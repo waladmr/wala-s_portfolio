@@ -91,6 +91,10 @@ Object.assign(window.I18N_DICT, {
   "Débutant": ["Beginner", "Principiante", "مبتدئ"],
 
   /* Application */
+  "Application": ["App", "Aplicación", "التطبيق"],
+  "Android (APK)": ["Android (APK)", "Android (APK)", "أندرويد (APK)"],
+  "iPhone / iPad": ["iPhone / iPad", "iPhone / iPad", "آيفون / آيباد"],
+  "Sur iPhone ou iPad : ouvrez ce site dans Safari, touchez le bouton Partager, puis « Sur l'écran d'accueil ».": ["On iPhone or iPad: open this site in Safari, tap the Share button, then “Add to Home Screen”.", "En iPhone o iPad: abre este sitio en Safari, toca el botón Compartir y luego «Añadir a pantalla de inicio».", "على آيفون أو آيباد: افتح هذا الموقع في Safari، اضغط على زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»."],
   "Installer l'app": ["Install the app", "Instalar la app", "ثبّت التطبيق"],
   "Yousfi Academy est installée sur votre appareil ✓": ["Yousfi Academy is installed on your device ✓", "Yousfi Academy está instalada en tu dispositivo ✓", "تمّ تثبيت Yousfi Academy على جهازك ✓"],
   "Sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil ».": ["On iPhone or iPad: tap the Share button, then “Add to Home Screen”.", "En iPhone o iPad: toca el botón Compartir y luego «Añadir a pantalla de inicio».", "على iPhone أو iPad: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»."],

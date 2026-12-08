@@ -1,0 +1,14 @@
+# Fichiers produits par app-android/build.sh (l'APK est publié dans « Releases », pas dans le dépôt)
+app-android/.build/
+app-android/sortie/
+*.apk
+*.idsig
+
+# Clé de signature Android : ne JAMAIS la publier (elle reste dans ~/.yousfi-academy-cle/)
+*.keystore
+*.jks
+keystore-motdepasse.txt
+
+# Divers
+__pycache__/
+.DS_Store

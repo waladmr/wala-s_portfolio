@@ -30,7 +30,7 @@
 
   const state = { cat: 'all', q: '' };
   const solo = () => A.videos.filter(v => !v.playlist || !plist(v.playlist));
-  const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};      // remplis par les extensions (academy-lab.js, academy-ai.js…)
+  const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};      // remplis par les extensions (js/academy/academy-lab.js, academy-ai.js…)
 
   /* ---------- Icônes (trait 1,75 px, grille 24) ---------- */
   const IC = {
@@ -510,7 +510,7 @@
       </section>` : ''}
 
       <section class="sec instructor">
-        <img src="${esc(F.photo || 'formateur.jpg')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy">
+        <img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy">
         <div><span class="eyebrow">${T('Votre formateur')}</span><h2>${esc(F.nom)}</h2><p class="ins-role">${T(F.titre || '')}</p>
           <p>${T(F.bio || '')}</p>
           <ul class="ticks">${(F.points || []).map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>
@@ -616,7 +616,7 @@
           <span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
           <h1>${T(p.titre)}</h1>
           <p class="ch-lead">${T(p.description)}</p>
-          <div class="ch-by"><img src="${esc(F.photo || 'formateur.jpg')}" alt="" width="40" height="40"><span>${T('Formateur')} <b>${esc(F.nom)}</b></span></div>
+          <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="" width="40" height="40"><span>${T('Formateur')} <b>${esc(F.nom)}</b></span></div>
           <ul class="ch-facts">
             <li>${ico('layers')}${nl(k.vs.length)}</li>
             ${k.level ? `<li>${ico('chart')}${k.level}</li>` : ''}
@@ -646,7 +646,7 @@
           </section>
 
           <section class="box trainer"><h2>${T('Formateur')}</h2>
-            <div class="tr-in"><img src="${esc(F.photo || 'formateur.jpg')}" alt="${esc(F.nom)}" width="96" height="120" loading="lazy">
+            <div class="tr-in"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="96" height="120" loading="lazy">
               <div><b>${esc(F.nom)}</b><span class="vmeta">${T(F.titre || '')}</span><p>${T(F.bio || '')}</p></div></div></section>
 
           ${certHTML(p)}
@@ -1032,7 +1032,7 @@
 
 
   /* ---------- Avis des visiteurs ----------
-     Publiés : liste « avis » de academy-data.js, visible par tous.
+     Publiés : liste « avis » de data/academy-data.js, visible par tous.
      Nouveaux : envoyés par e-mail au fondateur (FormSubmit). */
   const AVIS_EMAIL = 'walausfi@gmail.com';
   const stars5 = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
@@ -1164,7 +1164,7 @@
     x.strokeStyle = '#0F2742'; x.lineWidth = 6; x.strokeRect(60, 60, W - 120, H - 120);
     x.strokeStyle = '#B08A4A'; x.lineWidth = 1.5; x.strokeRect(84, 84, W - 168, H - 168);
     const gold = '#96671C';
-    const logo = withLogo === false ? null : await loadImg('academy-logo.jpg');
+    const logo = withLogo === false ? null : await loadImg('assets/images/academy-logo.jpg');
     if (logo) { x.save(); x.beginPath(); x.arc(W / 2, 250, 100, 0, Math.PI * 2); x.closePath(); x.clip(); x.drawImage(logo, W / 2 - 100, 150, 200, 200); x.restore(); }
     x.textAlign = 'center';
     const text = (s, y, font, color) => { x.font = font; x.fillStyle = color; x.fillText(s, W / 2, y, W - 300); };
@@ -1467,6 +1467,18 @@
       toast(t("Sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil »."), 7000);
     }
   });
+  // Pied de page « Application » : instructions iPhone (Safari → Partager → Sur l'écran d'accueil)
+  const iosHow = document.getElementById('iosHow');
+  if (iosHow) iosHow.addEventListener('click', e => {
+    e.preventDefault();
+    toast(t("Sur iPhone ou iPad : ouvrez ce site dans Safari, touchez le bouton Partager, puis « Sur l'écran d'accueil »."), 9000);
+  });
+  // Dans l'application Android, pas de bouton d'installation ni de lien de téléchargement
+  if (/YousfiAcademyApp/.test(navigator.userAgent)) {
+    installBtn.hidden = true;
+    const footApp = document.getElementById('footApp');
+    if (footApp) footApp.hidden = true;
+  }
 
   window.addEventListener('hashchange', () => render());
   document.addEventListener('langchange', () => { track('lang', lang()); render(true); });

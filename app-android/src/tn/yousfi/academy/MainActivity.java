@@ -1,0 +1,178 @@
+package tn.yousfi.academy;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.webkit.DownloadListener;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+
+/**
+ * Yousfi Academy — version « toujours à jour ».
+ * L'application ouvre directement le site publié : toute modification mise en ligne
+ * apparaît chez les élèves au prochain lancement, sans réinstaller l'application.
+ * Le service worker du site garde les pages et les cours pour le mode hors connexion.
+ */
+public class MainActivity extends Activity {
+
+    /** Adresse du site publié (GitHub Pages). */
+    static final String SITE = "https://waladmr.github.io/wala-s_portfolio/";
+    static final String ACCUEIL = SITE + "academy.html";
+
+    /** Cache les liens vers le portfolio : l'application ne montre que l'Academy. */
+    static final String SANS_PORTFOLIO =
+            "(function(){if(document.getElementById('ya-app-css'))return;"
+          + "var s=document.createElement('style');s.id='ya-app-css';"
+          + "s.textContent='a[href$=\"index.html\"],a[href=\"./\"]{display:none!important}';"
+          + "(document.head||document.documentElement).appendChild(s);})();";
+
+    static final String HORS_CONNEXION =
+            "<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
+          + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+          + "<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
+          + "background:#060D1A;color:#E6EDF7;font-family:sans-serif;text-align:center;padding:24px;box-sizing:border-box}"
+          + "h1{font-size:22px;margin:0 0 12px}p{opacity:.8;line-height:1.5}"
+          + "a{display:inline-block;margin-top:20px;padding:12px 28px;border-radius:999px;background:#4D8EFF;color:#fff;"
+          + "text-decoration:none;font-weight:600}</style></head><body><div>"
+          + "<h1>Pas de connexion Internet</h1>"
+          + "<p>Yousfi Academy a besoin d'Internet au premier lancement.<br>"
+          + "Ensuite, les cours déjà ouverts restent disponibles hors connexion.</p>"
+          + "<a href='" + ACCUEIL + "'>Réessayer</a></div></body></html>";
+
+    WebView web;
+    FrameLayout racine;
+    View pleinEcran;
+    WebChromeClient.CustomViewCallback finPleinEcran;
+    WebChromeClient chrome;
+
+    @Override
+    protected void onCreate(Bundle etat) {
+        super.onCreate(etat);
+        getWindow().setStatusBarColor(Color.parseColor("#060D1A"));
+        getWindow().setNavigationBarColor(Color.parseColor("#060D1A"));
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+
+        racine = new FrameLayout(this);
+        racine.setBackgroundColor(Color.parseColor("#060D1A"));
+        web = new WebView(this);
+        racine.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(racine);
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setAllowFileAccess(false);
+        s.setCacheMode(WebSettings.LOAD_DEFAULT);
+        s.setUserAgentString(s.getUserAgentString() + " YousfiAcademyApp/2.0");
+
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, String adresse) {
+                if (dansLApplication(adresse)) return false;
+                ouvrirAilleurs(adresse);   // portfolio, PDF, YouTube, GitHub, mail… : appli du téléphone
+                return true;
+            }
+
+            @Override
+            public void onPageStarted(WebView v, String adresse, android.graphics.Bitmap icone) {
+                v.evaluateJavascript(SANS_PORTFOLIO, null);
+            }
+
+            @Override
+            public void onPageFinished(WebView v, String adresse) {
+                v.evaluateJavascript(SANS_PORTFOLIO, null);
+            }
+
+            @Override
+            @SuppressWarnings("deprecation")
+            public void onReceivedError(WebView v, int code, String description, String adresse) {
+                // Page principale impossible à charger (et pas en cache) : écran « pas de connexion »
+                if (adresse != null && adresse.startsWith(SITE)) {
+                    v.loadDataWithBaseURL(SITE, HORS_CONNEXION, "text/html", "utf-8", null);
+                }
+            }
+        });
+
+        web.setDownloadListener(new DownloadListener() {
+            @Override
+            public void onDownloadStart(String adresse, String agent, String disposition, String mime, long taille) {
+                ouvrirAilleurs(adresse);
+            }
+        });
+
+        chrome = new WebChromeClient() {
+            @Override
+            public void onShowCustomView(View vue, CustomViewCallback cb) {   // vidéo en plein écran
+                if (pleinEcran != null) { cb.onCustomViewHidden(); return; }
+                pleinEcran = vue;
+                finPleinEcran = cb;
+                racine.addView(vue, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                web.setVisibility(View.GONE);
+                getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                if (pleinEcran == null) return;
+                racine.removeView(pleinEcran);
+                pleinEcran = null;
+                web.setVisibility(View.VISIBLE);
+                getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                if (finPleinEcran != null) finPleinEcran.onCustomViewHidden();
+            }
+        };
+        web.setWebChromeClient(chrome);
+
+        if (etat != null) web.restoreState(etat);
+        else web.loadUrl(ACCUEIL);
+    }
+
+    /** Pages de l'Academy : restent dans l'application. Le reste s'ouvre à l'extérieur. */
+    static boolean dansLApplication(String adresse) {
+        if (adresse == null || !adresse.startsWith(SITE)) return false;
+        String chemin = adresse.substring(SITE.length());
+        int coupe = chemin.indexOf('#');
+        if (coupe >= 0) chemin = chemin.substring(0, coupe);
+        coupe = chemin.indexOf('?');
+        if (coupe >= 0) chemin = chemin.substring(0, coupe);
+        if (chemin.isEmpty() || chemin.equals("index.html")) return false;   // portfolio
+        if (chemin.toLowerCase().endsWith(".pdf")) return false;              // fiches PDF : lecteur PDF
+        return true;
+    }
+
+    void ouvrirAilleurs(String adresse) {
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adresse))); } catch (Exception ignore) { }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (pleinEcran != null) { chrome.onHideCustomView(); return; }
+        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle etat) {
+        super.onSaveInstanceState(etat);
+        web.saveState(etat);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (web != null) web.destroy();
+        super.onDestroy();
+    }
+}

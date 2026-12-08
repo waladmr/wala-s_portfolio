@@ -1,8 +1,8 @@
 /* =====================================================================
    YOUSFI ACADEMY — Espace pratique
    Exercices générés · Défi du jour · Révision intelligente · Carte mentale
-   (le laboratoire virtuel est dans academy-sim.js, les pièces 3D ici,
-    le professeur IA dans academy-ai.js)
+   (le laboratoire virtuel est dans js/academy/academy-sim.js, les pièces 3D ici,
+    le professeur IA dans js/academy/academy-ai.js)
    ===================================================================== */
 window.YA_PLUGINS = window.YA_PLUGINS || [];
 window.YA_PLUGINS.push(function (Y) {
@@ -280,9 +280,9 @@ window.YA_PLUGINS.push(function (Y) {
 
   /* ---------- Pièces 3D et réalité augmentée ---------- */
   const MODELS = [
-    { id: 'engrenage', file: 'modele-engrenage-z20.glb', titre: 'Engrenage droit Z = 20', desc: 'Module m = 4 mm, diamètre primitif 80 mm, alésage Ø 20 mm, largeur 20 mm.', lab: 'engrenages' },
-    { id: 'ipe', file: 'modele-poutre-ipe160.glb', titre: 'Poutre IPE 160', desc: 'Profilé en I : h = 160 mm, b = 82 mm, âme 5 mm, semelles 7,4 mm, longueur 400 mm.', note: 'flexion-simple' },
-    { id: 'ecrou', file: 'modele-ecrou-m20.glb', titre: 'Écrou hexagonal M20', desc: 'Surplats 30 mm, hauteur 16 mm, perçage Ø 17,5 mm (sans filetage).', note: 'contrat-de-phase' }
+    { id: 'engrenage', file: 'assets/modeles-3d/modele-engrenage-z20.glb', titre: 'Engrenage droit Z = 20', desc: 'Module m = 4 mm, diamètre primitif 80 mm, alésage Ø 20 mm, largeur 20 mm.', lab: 'engrenages' },
+    { id: 'ipe', file: 'assets/modeles-3d/modele-poutre-ipe160.glb', titre: 'Poutre IPE 160', desc: 'Profilé en I : h = 160 mm, b = 82 mm, âme 5 mm, semelles 7,4 mm, longueur 400 mm.', note: 'flexion-simple' },
+    { id: 'ecrou', file: 'assets/modeles-3d/modele-ecrou-m20.glb', titre: 'Écrou hexagonal M20', desc: 'Surplats 30 mm, hauteur 16 mm, perçage Ø 17,5 mm (sans filetage).', note: 'contrat-de-phase' }
   ];
   let mvLoading = null;
   const loadMV = () => mvLoading || (mvLoading = new Promise(res => {

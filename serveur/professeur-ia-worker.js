@@ -18,7 +18,7 @@
         - ANTHROPIC_API_KEY  (type Secret) = votre clé
         - ALLOWED_ORIGIN     (type Text)   = https://waladmr.github.io
    5. Copier l'adresse du Worker (ex. https://yousfi-prof.xxx.workers.dev)
-      dans academy-data.js → config.ia.endpoint, puis republier le site.
+      dans data/academy-data.js → config.ia.endpoint, puis republier le site.
    ===================================================================== */
 
 const MODEL = 'claude-haiku-5-5';

@@ -22,7 +22,7 @@ window.ACADEMY = {
       categoryId: ''     // ex. 'DIC_kwDOWJcPzs4Cxxxxx' (donné par giscus.app)
     },
     /* Professeur IA : laisser vide = recherche dans les cours (sans serveur).
-       Pour une vraie IA, déployer professeur-ia-worker.js sur Cloudflare et
+       Pour une vraie IA, déployer serveur/professeur-ia-worker.js sur Cloudflare et
        coller ici son adresse, ex. 'https://yousfi-prof.xxx.workers.dev' */
     ia: {
       endpoint: ''
@@ -31,7 +31,7 @@ window.ACADEMY = {
     formateur: {
       nom: 'Wala Yousfi',
       titre: 'Élève ingénieur en génie mécanique · ENSIT',
-      photo: 'formateur.jpg',
+      photo: 'assets/images/formateur.jpg',
       bio: "Diplômé d'une licence en conception et fabrication mécanique (ISET Nabeul), aujourd'hui élève ingénieur à l'ENSIT. J'ai créé Yousfi Academy pour partager gratuitement des cours clairs, des fiches et des exercices corrigés en génie mécanique.",
       points: ['Certifié SOLIDWORKS Professional (CSWP, CSWPA-SM)', '10 certifications Dassault Systèmes', '9 mois de stage en industrie'],
       lien: 'index.html'
@@ -147,19 +147,19 @@ window.ACADEMY = {
   /* ---------- Documents PDF ---------- */
   documents: [
     { id: 'fiche-traction-compression', titre: 'Fiche : Traction et compression', categorie: 'rdm',
-      fichier: 'fiche-traction-compression.pdf', pages: 1,
+      fichier: 'documents/fiches/fiche-traction-compression.pdf', pages: 1,
       description: 'Contrainte normale, loi de Hooke, allongement et condition de résistance.' },
     { id: 'fiche-flexion-simple', titre: 'Fiche : Flexion simple', categorie: 'rdm',
-      fichier: 'fiche-flexion-simple.pdf', pages: 1,
+      fichier: 'documents/fiches/fiche-flexion-simple.pdf', pages: 1,
       description: 'Effort tranchant, moment fléchissant, contrainte maximale, flèches usuelles.' },
     { id: 'fiche-reynolds-moody', titre: 'Fiche : Reynolds, Moody et pertes de charge', categorie: 'fluides',
-      fichier: 'fiche-reynolds-moody.pdf', pages: 1,
+      fichier: 'documents/fiches/fiche-reynolds-moody.pdf', pages: 1,
       description: "Régimes d'écoulement, Colebrook et formule de Darcy-Weisbach." },
     { id: 'fiche-contrat-de-phase', titre: 'Fiche : Contrat de phase', categorie: 'fabrication',
-      fichier: 'fiche-contrat-de-phase.pdf', pages: 1,
+      fichier: 'documents/fiches/fiche-contrat-de-phase.pdf', pages: 1,
       description: 'Contenu du contrat de phase et calcul des conditions de coupe.' },
     { id: 'fiche-solidworks', titre: 'Fiche : Bonnes pratiques SOLIDWORKS', categorie: 'cao',
-      fichier: 'fiche-solidworks.pdf', pages: 1,
+      fichier: 'documents/fiches/fiche-solidworks.pdf', pages: 1,
       description: 'Esquisses robustes, arbre de création propre et mise en plan.' }
   ],
 

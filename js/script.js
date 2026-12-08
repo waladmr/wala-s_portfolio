@@ -358,17 +358,17 @@ if (certLightbox) {
 })();
 
 // === CV dans la langue choisie ===
-// Deux versions pour le moment : cv.pdf (français) et cv-en.pdf (anglais).
+// Deux versions pour le moment : documents/cv/cv.pdf (français) et documents/cv/cv-en.pdf (anglais).
 // Espagnol → version anglaise ; arabe → version française.
 // Pour ajouter une version plus tard (ex. cv-es.pdf), modifier la ligne ci-dessous.
 (function () {
-  const CV = { fr: 'cv.pdf', en: 'cv-en.pdf', es: 'cv-en.pdf', ar: 'cv.pdf' };
+  const CV = { fr: 'documents/cv/cv.pdf', en: 'documents/cv/cv-en.pdf', es: 'documents/cv/cv-en.pdf', ar: 'documents/cv/cv.pdf' };
   const update = () => {
     const l = (window.i18n && i18n.lang) || 'fr';
     const file = CV[l] || CV.fr;
     document.querySelectorAll('a[data-cv]').forEach(a => {
       a.href = file;
-      a.setAttribute('download', 'CV-Wala-Yousfi-' + (file === 'cv-en.pdf' ? 'EN' : 'FR') + '.pdf');
+      a.setAttribute('download', 'CV-Wala-Yousfi-' + (file === 'documents/cv/cv-en.pdf' ? 'EN' : 'FR') + '.pdf');
     });
   };
   document.addEventListener('langchange', update);

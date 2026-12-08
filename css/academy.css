@@ -708,7 +708,7 @@ html[data-theme="dark"] .toast { background: #E9EDF2; color: #14181F; }
 
 /* ---------- Pied de page ---------- */
 .foot { margin-top: 24px; border-top: 1px solid var(--line); background: var(--bg2); padding-top: 48px; }
-.foot-in { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 32px; padding-bottom: 36px; }
+.foot-in { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(auto-fit, minmax(120px, 1fr)); gap: 32px; padding-bottom: 36px; }
 .foot-brand p { color: var(--muted); margin-top: 10px; font-size: 14.5px; max-width: 34ch; }
 .foot-brand .foot-ar { font: 400 22px 'Amiri', serif; color: var(--accent); }
 .foot-col { display: grid; gap: 10px; align-content: start; font-size: 14.5px; }
@@ -1130,3 +1130,6 @@ html[data-theme="light"] .wb-overlay { background: rgba(245,246,248,.96); }
 .xpgrid, .exam-rules { background: var(--card); }
 .xpc, .exam-rules > div { box-shadow: 1px 0 0 var(--line), 0 1px 0 var(--line); }
 html[dir="rtl"] .xpc, html[dir="rtl"] .exam-rules > div { box-shadow: -1px 0 0 var(--line), 0 1px 0 var(--line); }
+
+/* Colonne « Application » masquée dans l'application Android */
+.foot-col[hidden] { display: none !important; }

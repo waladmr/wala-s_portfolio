@@ -1,7 +1,7 @@
 /* =====================================================================
    YOUSFI ACADEMY — Professeur IA
    • Sans serveur : recherche intelligente dans les notes, vidéos et fiches.
-   • Avec serveur (academy-data.js → config.ia.endpoint) : vraie IA qui
+   • Avec serveur (data/academy-data.js → config.ia.endpoint) : vraie IA qui
      répond en s'appuyant sur les cours. Voir professeur-ia-worker.js.
    ===================================================================== */
 window.YA_PLUGINS = window.YA_PLUGINS || [];
