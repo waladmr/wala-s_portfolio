@@ -1,0 +1,1490 @@
+/* =====================================================================
+   YOUSFI ACADEMY — moteur du site
+   Navigation par ancres (#videos, #video-xxx…), rendu des pages,
+   lecteur, progression, recherche et commentaires.
+   Le contenu se modifie dans academy-data.js.
+   ===================================================================== */
+{
+  const A = window.ACADEMY;
+  const main = document.getElementById('view');
+  const t = s => (window.i18n ? i18n.t(s) : s);
+  const lang = () => (window.i18n ? i18n.lang : 'fr');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const T = s => esc(t(s));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  };
+
+  const cat   = id => A.categories.find(c => c.id === id) || { titre: '', icone: '•', couleur: '#4D8EFF' };
+  const plist = id => A.playlists.find(p => p.id === id);
+  const vid   = id => A.videos.find(v => v.id === id);
+  const doc   = id => A.documents.find(d => d.id === id);
+  const note  = id => A.notes.find(n => n.id === id);
+  const ready = v => !!(v && ((v.youtube || '').trim() || (v.video || '').trim()));
+  const inPl  = id => A.videos.filter(v => v.playlist === id);
+  const seen  = () => store.get('ya-vues', []);
+  const isSeen = id => seen().includes(id);
+  const markSeen = id => { const s = seen(); if (!s.includes(id)) { s.push(id); store.set('ya-vues', s); } store.set('ya-derniere', id); logH('video', id); };
+  const unSeen = id => store.set('ya-vues', seen().filter(x => x !== id));
+
+  const state = { cat: 'all', q: '' };
+  const solo = () => A.videos.filter(v => !v.playlist || !plist(v.playlist));
+  const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};      // remplis par les extensions (academy-lab.js, academy-ai.js…)
+
+  /* ---------- Icônes (trait 1,75 px, grille 24) ---------- */
+  const IC = {
+    play: '<path d="M7 4.5v15l12-7.5z"/>',
+    book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
+    file: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/>',
+    note: '<path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>',
+    quiz: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.3 2.4c-.6.3-.9.8-.9 1.4v.6M12 16.8v.2"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    checkc: '<circle cx="12" cy="12" r="9"/><path d="m8 12.3 2.8 2.8L16.2 9.5"/>',
+    circle: '<circle cx="12" cy="12" r="9"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    award: '<circle cx="12" cy="9" r="6"/><path d="m8.5 13.8-1.5 7.2 5-2.6 5 2.6-1.5-7.2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    chart: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
+    layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+    grid: '<path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/>',
+    flask: '<path d="M9 3h6M10 3v6L4.8 18.2A1.9 1.9 0 0 0 6.5 21h11a1.9 1.9 0 0 0 1.7-2.8L14 9V3"/><path d="M7.5 15h9"/>',
+    cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4z"/>',
+    bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+    timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2h5"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    brain: '<path d="M12 5v14M8.5 4A3.5 3.5 0 0 0 5 7.5 3.5 3.5 0 0 0 4 14a3.5 3.5 0 0 0 4.5 5.5c1.6.4 3.5-.6 3.5-2.5M15.5 4A3.5 3.5 0 0 1 19 7.5a3.5 3.5 0 0 1 1 6.5 3.5 3.5 0 0 1-4.5 5.5c-1.6.4-3.5-.6-3.5-2.5"/>',
+    map: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="8" r="2.5"/><circle cx="9" cy="18" r="2.5"/><path d="m8.3 7 7.4.5M7 8.3l1.4 7.3M16.3 9.8l-5.6 6.6"/>',
+    spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+    download: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/>',
+    external: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+    lock: '<rect x="5" y="11" width="14" height="10" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+    arrowR: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+    arrowL: '<path d="M19 12H5m5-5-5 5 5 5"/>',
+    chevR: '<path d="m9 6 6 6-6 6"/>',
+    chevD: '<path d="m6 9 6 6 6-6"/>',
+    rotate: '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/>',
+    flag: '<path d="M5 21V4h11l-1.5 4L16 12H5"/>',
+    edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1"/>',
+    x: '<path d="M6 6l12 12M18 6 6 18"/>',
+    filter: '<path d="M4 5h16l-6 7.5V19l-4 2v-8.5z"/>',
+    star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.6M12 18.9v2.6M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.5 12h2.6M18.9 12h2.6M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/>',
+    send: '<path d="M4 12 20 4l-4 16-4-7z"/><path d="m12 13 8-9"/>',
+    list: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
+    home: '<path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+    calendar: '<rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    trend: '<path d="M4 17 10 11l4 4 6-7"/><path d="M15 8h5v5"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7"/>',
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'
+  };
+  const ico = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n] || ''}</svg>`;
+
+  /* ---------- Couvertures de formation : dessin technique par domaine ---------- */
+  const COV = {
+    rdm: ['#1C355E', '<path d="M40 112h240" stroke-width="5"/><path d="M40 112l-12 20h24zM280 112l-12 20h24z" fill="rgba(255,255,255,.18)"/><path d="M26 136h28M266 136h28M160 52v52m-8-12 8 12 8-12M100 70v34m-6-9 6 9 6-9M220 70v34m-6-9 6 9 6-9" /><path d="M40 146 160 168 280 146" stroke-dasharray="4 5"/><text x="168" y="62">F</text>'],
+    fluides: ['#0F4C5C', '<path d="M30 60h260M30 140h260" stroke-width="4"/><path d="M60 64c40 0 60 36 60 36s-20 36-60 36" /><path d="M60 100h66m-8-6 8 6-8 6M60 82h56m-8-5 8 5-8 5M60 118h56m-8-5 8 5-8 5M60 70h34m-7-4 7 4-7 4M60 130h34m-7-4 7 4-7 4"/><path d="M160 84c30-10 50 10 80 0s40-12 50-4M160 100c30-10 50 10 80 0s40-12 50-4M160 116c30-10 50 10 80 0s40-12 50-4" stroke-dasharray="3 5"/><text x="248" y="44">Re</text>'],
+    dynamique: ['#33295A', '<circle cx="150" cy="96" r="58"/><circle cx="150" cy="96" r="8"/><path d="M150 96 194 58"/><path d="M98 40a78 78 0 0 1 104 0m-10-8 10 8-12 4"/><circle cx="194" cy="58" r="4" fill="rgba(255,255,255,.5)"/><path d="M226 140h52m-10-7 10 7-10 7M252 120v40" stroke-dasharray="3 4"/><text x="214" y="36">ω</text>'],
+    cao: ['#4A3B16', '<path d="m160 40 70 40v64l-70 40-70-40V80z"/><path d="m90 80 70 40 70-40M160 120v64"/><path d="m118 96 42 24 42-24" stroke-dasharray="4 5"/><path d="M246 84v56m-6-50 6-6 6 6m-12 44 6 6 6-6"/><text x="256" y="116">80</text><circle cx="160" cy="80" r="12"/>'],
+    fabrication: ['#5A2F1C', '<path d="M40 76h150v48H40z"/><path d="M40 100h150" stroke-dasharray="10 4 2 4"/><path d="M190 86h40v28h-40"/><path d="m120 76 26-40h40l-18 40" fill="rgba(255,255,255,.12)"/><circle cx="250" cy="100" r="26"/><circle cx="250" cy="100" r="6"/><path d="M250 64v-10m0 92v10M214 100h-10m102 0h10"/><text x="236" y="40">Ø 48</text>']
+  };
+  function cover(catId, label, num) {
+    const c = COV[catId] || COV.rdm;
+    return `<span class="cover" style="--cv:${c[0]}"><svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs><pattern id="g-${catId}" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/></pattern></defs>
+      <rect width="320" height="180" fill="url(#g-${catId})"/>
+      <g fill="none" stroke="rgba(255,255,255,.78)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" font-family="Source Serif 4, Georgia, serif" font-size="18">${c[1]}</g></svg>
+      ${num ? `<span class="cover-num">${num}</span>` : ''}${label ? `<span class="cover-lbl">${label}</span>` : ''}</span>`;
+  }
+
+  /* ---------- Petits composants ---------- */
+  const LV = ['Débutant', 'Intermédiaire', 'Avancé'];
+  const mins = d => { const m = String(d || '').match(/^(?:(\d+):)?(\d+):(\d{2})$/); return m ? (+(m[1] || 0)) * 60 + (+m[2]) + (+m[3]) / 60 : null; };
+  function thumb(v, big) {
+    let img = '';
+    if (v.miniature) img = `<img src="${esc(v.miniature)}" alt="" loading="lazy">`;
+    else if ((v.youtube || '').trim()) img = `<img src="https://i.ytimg.com/vi/${encodeURIComponent(v.youtube.trim())}/hqdefault.jpg" alt="" loading="lazy">`;
+    else { const pl = v.playlist && inPl(v.playlist), i = pl ? pl.indexOf(v) : -1; img = cover(v.categorie, '', i >= 0 ? String(i + 1).padStart(2, '0') : ''); }
+    return `<span class="thumb${big ? ' thumb--big' : ''}${ready(v) ? '' : ' is-soon'}">${img}
+      ${ready(v) ? `<span class="play" aria-hidden="true">${ico('play')}</span>` : `<span class="soon">${T('À venir')}</span>`}
+      ${v.duree ? `<span class="dur">${esc(v.duree)}</span>` : ''}
+      ${isSeen(v.id) ? `<span class="seen">${ico('check')}<span>${T('Terminée')}</span></span>` : ''}
+    </span>`;
+  }
+  // une formation = une playlist, avec ses chiffres
+  function course(p) {
+    const vs = inPl(p.id);
+    const lv = [...new Set(vs.map(v => v.niveau).filter(Boolean))].sort((a, b) => LV.indexOf(a) - LV.indexOf(b));
+    const notes = [...new Set(vs.map(v => v.note).filter(Boolean))].map(note).filter(Boolean);
+    const docs = [...new Set(vs.map(v => v.document).filter(Boolean))].map(doc).filter(Boolean);
+    const done = vs.filter(v => isSeen(v.id)).length;
+    const next = vs.find(v => ready(v) && !isSeen(v.id)) || vs.find(ready) || vs[0];
+    const time = vs.reduce((s2, v) => s2 + (mins(v.duree) || 0), 0);
+    return { p, vs, lv, notes, docs, done, next, time, quizN: notes.filter(n => n.quiz && n.quiz.length).length,
+      avail: vs.filter(ready).length, pct: vs.length ? Math.round(done / vs.length * 100) : 0,
+      level: lv.length ? (lv.length > 1 ? T(lv[0]) + ' – ' + T(lv[lv.length - 1]) : T(lv[0])) : '' };
+  }
+  const FMT = () => (A.config.formateur || { nom: 'Wala Yousfi' });
+  const nl = n => n + ' ' + T(n === 1 ? 'leçon' : 'leçons');
+  function ccard(p) {
+    const k = course(p), c = cat(p.categorie);
+    return `<a class="ccard" href="#playlist-${esc(p.id)}">
+      ${cover(p.categorie)}
+      <span class="cc-body">
+        <span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
+        <b class="cc-title">${T(p.titre)}</b>
+        <span class="cc-by">${esc(FMT().nom)}</span>
+        <span class="cc-meta">${nl(k.vs.length)}${k.level ? ' · ' + k.level : ''} · ${T('Certificat')}</span>
+        ${k.done ? `<span class="pbar" title="${k.pct} %"><span style="width:${k.pct}%"></span></span><span class="cc-prog">${k.done} / ${k.vs.length} ${T('terminées')}</span>` : ''}
+      </span></a>`;
+  }
+  function vcard(v) {
+    const c = cat(v.categorie);
+    return `<a class="vcard" href="#video-${esc(v.id)}">
+      ${thumb(v)}
+      <span class="vbody">
+        <span class="eyebrow">${T(c.titre)}</span>
+        <b class="vtitle">${T(v.titre)}</b>
+        <span class="vmeta">${T(v.niveau || '')}${v.duree ? ' · ' + esc(v.duree) : ready(v) ? '' : ' · ' + T('À venir')}</span>
+      </span></a>`;
+  }
+  // ligne de résultat (catalogue, recommandations)
+  function rrow(it) {
+    if (it.type === 'formation') {
+      const k = course(it.p), c = cat(it.p.categorie);
+      return `<a class="rrow" href="#playlist-${esc(it.p.id)}">${cover(it.p.categorie)}
+        <span class="rr-body"><span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
+          <b class="rr-title">${T(it.p.titre)}</b><span class="rr-desc">${T(it.p.description)}</span>
+          <span class="rr-meta"><span>${esc(FMT().nom)}</span><span>${nl(k.vs.length)}</span>${k.level ? `<span>${k.level}</span>` : ''}<span>${ico('award')}${T('Certificat')}</span></span>
+          ${k.done ? `<span class="pbar"><span style="width:${k.pct}%"></span></span>` : ''}</span></a>`;
+    }
+    const v = it.v, c = cat(v.categorie), p = plist(v.playlist);
+    return `<a class="rrow" href="#video-${esc(v.id)}">${thumb(v)}
+      <span class="rr-body"><span class="eyebrow">${T('Leçon')} · ${T(c.titre)}</span>
+        <b class="rr-title">${T(v.titre)}</b><span class="rr-desc">${T(v.description)}</span>
+        <span class="rr-meta">${p ? `<span>${T('Formation')} : ${T(p.titre)}</span>` : `<span>${T('Leçon indépendante')}</span>`}<span>${T(v.niveau || '')}</span><span>${v.duree ? esc(v.duree) : ready(v) ? T('Vidéo') : T('À venir')}</span></span></span></a>`;
+  }
+  function dcard(d) {
+    const c = cat(d.categorie);
+    return `<article class="dcard">
+      <span class="pdf-ico" aria-hidden="true">PDF</span>
+      <span class="vbody">
+        <span class="eyebrow">${T(c.titre)} · ${d.pages || 1} ${T(d.pages > 1 ? 'pages' : 'page')}</span>
+        <b class="vtitle">${T(d.titre)}</b>
+        <span class="vdesc">${T(d.description)}</span>
+        <span class="btns">
+          <a class="btn btn--sm btn--primary" href="${esc(d.fichier)}" target="_blank" rel="noopener">${T('Lire')}${ico('external')}</a>
+          <a class="btn btn--sm btn--ghost" href="${esc(d.fichier)}" download>${ico('download')}${T('Télécharger')}</a>
+        </span>
+      </span></article>`;
+  }
+  function ncard(n) {
+    const c = cat(n.categorie), b = store.get('ya-quiz-' + n.id, null);
+    return `<a class="ncard" href="#note-${esc(n.id)}">
+      <span class="nico" aria-hidden="true">${esc(c.icone)}</span>
+      <span class="vbody">
+        <span class="eyebrow">${T(c.titre)} · ${n.lecture || 3} ${T('min de lecture')}</span>
+        <b class="vtitle">${T(n.titre)}</b>
+        <span class="vdesc">${T(n.resume)}</span>
+        ${n.quiz && n.quiz.length ? `<span class="vmeta">${b != null ? ico('checkc') + T('Quiz') + ' ' + b + '/' + n.quiz.length : ico('quiz') + T('Quiz') + ' · ' + n.quiz.length + ' ' + T('questions')}</span>` : ''}
+      </span></a>`;
+  }
+  const head = (kicker, title, sub, extra) => `
+    <header class="phead"><span class="eyebrow">${T(kicker)}</span>
+      <h1>${T(title)}</h1>${sub ? `<p>${T(sub)}</p>` : ''}${extra || ''}</header>`;
+  const chips = () => `<div class="chips" role="toolbar">
+      <button class="chip${state.cat === 'all' ? ' on' : ''}" data-cat="all">${T('Tous')}</button>
+      ${A.categories.map(c => `<button class="chip${state.cat === c.id ? ' on' : ''}" data-cat="${esc(c.id)}">${T(c.titre)}</button>`).join('')}
+    </div>`;
+  const byCat = list => state.cat === 'all' ? list : list.filter(x => x.categorie === state.cat);
+  const nv = n => n + ' ' + T(n === 1 ? 'vidéo' : 'vidéos');
+  const empty = msg => `<p class="empty">${T(msg)}</p>`;
+  const crumbs = items => `<nav class="crumbs" aria-label="${T("Fil d'Ariane")}">${items.map((x, i) => i < items.length - 1 ? `<a href="${x[0]}">${x[1]}</a>${ico('chevR')}` : `<span aria-current="page">${x[1]}</span>`).join('')}</nav>`;
+
+  /* ---------- Historique d'apprentissage ---------- */
+  function logH(k, id) {
+    const h = store.get('ya-hist', []).filter(x => !(x.k === k && x.id === id));
+    h.push({ k, id, ts: Date.now() }); store.set('ya-hist', h.slice(-40));
+  }
+
+
+  /* ---------- Progression : badges mécaniques, XP, 100 niveaux / 100 grades ---------- */
+  // Tout est calculé à partir des actions mémorisées sur l'appareil (localStorage).
+  const bump = (k, v) => { const l = store.get(k, []); if (!l.includes(v)) { l.push(v); store.set(k, l); } };
+  const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  /* Révision espacée (boîtes de Leitner) : chaque question répondue est reprogrammée */
+  const SRS_INT = [1, 3, 7, 14, 30];
+  const srsAll = () => store.get('ya-srs', {});
+  function srsRecord(key, ok) {
+    const m = srsAll(), it = m[key] || { box: 0 };
+    it.box = ok ? Math.min((it.box || 0) + 1, SRS_INT.length) : 1;
+    const d = new Date(); d.setDate(d.getDate() + (ok ? SRS_INT[it.box - 1] : 1));
+    it.due = dayKey(d); it.last = dayKey(new Date()); m[key] = it; store.set('ya-srs', m);
+  }
+  const srsDue = () => { const m = srsAll(), td = dayKey(new Date()); return Object.keys(m).filter(k => m[k].due <= td); };
+  const quizBests = () => A.notes.filter(n => n.quiz && n.quiz.length).map(n => ({ n, best: store.get('ya-quiz-' + n.id, null) }));
+  const passed = q => q.best != null && q.best >= Math.ceil(q.n.quiz.length * 0.75);
+  const themesTouched = () => {
+    const set = new Set();
+    store.get('ya-notes-lues', []).forEach(id => { const n = note(id); if (n) set.add(n.categorie); });
+    quizBests().filter(passed).forEach(q => set.add(q.n.categorie));
+    seen().forEach(id => { const v = vid(id); if (v) set.add(v.categorie); });
+    return set.size;
+  };
+  const streak = () => {
+    const days = new Set(store.get('ya-days', [])); let n = 0; const d = new Date();
+    if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+    while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  };
+
+  // Icônes mécaniques (traits, 24×24)
+  const MI = {
+    bolt: '<path d="M8 3h8l3 4-3 4H8L5 7z"/><path d="M10 11v10h4V11M10 14h4M10 17h4"/>',
+    plan: '<rect x="3" y="4" width="18" height="16" rx="1"/><path d="M7 8h6M7 12h10M7 16h4"/><circle cx="16.5" cy="15.5" r="2"/>',
+    tensile: '<path d="M2 12h3M19 12h3M4 9l-2 3 2 3M20 9l2 3-2 3"/><path d="M6 8h3l1 2h4l1-2h3v8h-3l-1-2h-4l-1 2H6z"/>',
+    caliper: '<path d="M3 4h4v16H3zM7 6h14v3H7M7 9h5v5H7M15 9v2"/>',
+    gauge: '<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M7.5 17.5h9M9 3h6"/>',
+    binder: '<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h6M9 16h6"/>',
+    wrench: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+    certified: '<circle cx="12" cy="12" r="5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/><path d="m10 12 1.5 1.5L14.5 10.5"/>',
+    gears: '<circle cx="9" cy="9.5" r="3.5"/><circle cx="16.5" cy="15.5" r="2.8"/><path d="M9 3.5v2M9 13.5v2M3 9.5h2M13 9.5h2M4.8 5.3l1.4 1.4M11.8 12.3l1.4 1.4M16.5 10.5v2M16.5 18.5v2M11.5 15.5h2M19.5 15.5h2"/>',
+    compass: '<circle cx="12" cy="5" r="2"/><path d="M12 7 6 21M12 7l6 14M8.2 16h7.6"/>',
+    ibeam: '<path d="M4 4h16v3h-6v10h6v3H4v-3h6V7H4z"/>',
+    piston: '<rect x="7" y="3" width="10" height="8" rx="1"/><path d="M7 6h10M7 8.5h10M12 11v4"/><circle cx="12" cy="17" r="2.5"/>',
+    process: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/>',
+    toolbox: '<rect x="3" y="8" width="18" height="12" rx="1.5"/><path d="M8 8V5h8v3M3 13h18M10 13v2.5h4V13"/>',
+    iso: '<text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" stroke="none" font-family="Space Grotesk, sans-serif">ISO</text><circle cx="12" cy="12" r="9.5"/>'
+  };
+  const BADGES = [
+    { id: 'premiers-pas', ico: 'bolt',      titre: 'Premier tour de vis',      desc: 'Regarder une première vidéo.',                          p: () => [Math.min(seen().length, 1), 1] },
+    { id: 'lecteur',      ico: 'plan',      titre: 'Lecteur de plans',         desc: 'Lire 3 notes de cours.',                                p: () => [Math.min(store.get('ya-notes-lues', []).length, 3), 3] },
+    { id: 'premier-quiz', ico: 'tensile',   titre: 'Premier essai de traction', desc: 'Terminer un premier quiz.',                            p: () => [Math.min(quizBests().filter(q => q.best != null).length, 1), 1] },
+    { id: 'sans-faute',   ico: 'caliper',   titre: 'Tolérance zéro',           desc: 'Obtenir la note maximale à un quiz.',                   p: () => [quizBests().some(q => q.best === q.n.quiz.length) ? 1 : 0, 1] },
+    { id: 'expert-quiz',  ico: 'gauge',     titre: 'Contrôle qualité',         desc: "Réussir tous les quiz de l'Académie (75 % ou plus).",   p: () => [quizBests().filter(passed).length, quizBests().length] },
+    { id: 'collection',   ico: 'binder',    titre: 'Classeur technique',       desc: 'Ouvrir 3 fiches PDF.',                                  p: () => [Math.min(store.get('ya-pdfs', []).length, 3), 3] },
+    { id: 'tour-themes',  ico: 'wrench',    titre: "Polyvalent de l'atelier",  desc: 'Étudier tous les thèmes disponibles : vidéo, note ou quiz réussi.',    p: () => [themesTouched(), A.categories.filter(c => A.notes.some(n => n.categorie === c.id) || A.videos.some(v => v.categorie === c.id && ready(v))).length] },
+    { id: 'diplome',      ico: 'certified', titre: 'Pièce certifiée',          desc: 'Obtenir un premier certificat de réussite.',            p: () => [Math.min(store.get('ya-certs', []).length, 1), 1] },
+    { id: 'communaute',   ico: 'gears',     titre: "Engrenage d'équipe",       desc: 'Publier un commentaire ou un avis.',                    p: () => [Math.min(store.get('ya-coms', 0), 1), 1] },
+    { id: 'proposition',  ico: 'compass',   titre: "Bureau d'études",          desc: 'Proposer un sujet de vidéo.',                           p: () => [Math.min(store.get('ya-props', 0), 1), 1] },
+    { id: 'major',        ico: 'ibeam',     titre: 'Résistance maximale',      desc: 'Obtenir au moins 16/20 en mode examen.',                p: () => [store.get('ya-exam-best', 0) >= 16 ? 1 : 0, 1] },
+    { id: 'concentre',    ico: 'piston',    titre: 'Moteur à plein régime',    desc: 'Terminer 4 sessions Pomodoro.',                         p: () => [Math.min(store.get('ya-pomos-total', 0), 4), 4] },
+    { id: 'organise',     ico: 'process',   titre: "Gamme d'usinage",          desc: 'Cocher 5 tâches de votre liste.',                       p: () => [Math.min(store.get('ya-todo', []).filter(x => x.done).length, 5), 5] },
+    { id: 'appli',        ico: 'toolbox',   titre: 'Boîte à outils',           desc: "Installer l'application Yousfi Academy.",               p: () => [store.get('ya-app', 0) ? 1 : 0, 1] },
+    { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] }
+  ];
+  const earned = () => BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; });
+
+  // Médaille en forme d'engrenage
+  const gearPath = (R, r, teeth) => {
+    let d = ''; const st = Math.PI * 2 / teeth;
+    for (let i = 0; i < teeth; i++) {
+      const a = i * st, pts = [[a - st * .28, r], [a - st * .16, R], [a + st * .16, R], [a + st * .28, r], [a + st * .5, r]];
+      pts.forEach(([ang, rad], k) => { d += (i === 0 && k === 0 ? 'M' : 'L') + (Math.sin(ang) * rad).toFixed(1) + ' ' + (-Math.cos(ang) * rad).toFixed(1) + ' '; });
+    }
+    return d + 'Z';
+  };
+  const GEAR = gearPath(48, 41, 14);
+  let gid = 0;
+  function medal(b, small) {
+    const [a, n] = b.p(), on = n > 0 && a >= n, g = 'mg' + (gid++);
+    return `<div class="medal${on ? ' on' : ''}${small ? ' sm' : ''}" title="${T(b.titre)} — ${T(b.desc)}">
+      <svg class="mgear" viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1">
+        ${on ? '<stop offset="0" stop-color="#FFF1C9"/><stop offset=".45" stop-color="#D4AF6A"/><stop offset="1" stop-color="#8A6A2C"/>' : '<stop offset="0" stop-color="#6B7A92"/><stop offset="1" stop-color="#2C384C"/>'}</linearGradient></defs>
+        <path d="${GEAR}" fill="url(#${g})"/><circle r="33" class="mg-in"/><circle r="33" fill="none" stroke="url(#${g})" stroke-width="1.5" opacity=".7"/>
+        <g transform="translate(-16 -16) scale(1.333)" class="mg-ico" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MI[b.ico]}</g></svg>
+      ${on ? '' : `<span class="mlock" aria-hidden="true">${ico('lock')}</span>`}
+      ${small ? '' : `<b>${T(b.titre)}</b><span class="mdesc">${T(b.desc)}</span>
+      ${on ? `<span class="mok">✓ ${T('Débloqué')}</span>` : `<span class="mbar"><span style="width:${n ? Math.round(a / n * 100) : 0}%"></span></span><span class="mprog">${a} / ${n}</span>`}`}
+    </div>`;
+  }
+
+  // Points d'expérience
+  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15 };
+  function xpSources() {
+    const q = quizBests();
+    return [
+      { k: 'Vidéos regardées', ico: 'bolt', v: seen().length * XPV.video, rule: '+' + XPV.video + ' ' + t('par vidéo') },
+      { k: 'Notes de cours lues', ico: 'plan', v: store.get('ya-notes-lues', []).length * XPV.note, rule: '+' + XPV.note + ' ' + t('par note') },
+      { k: 'Fiches PDF ouvertes', ico: 'binder', v: store.get('ya-pdfs', []).length * XPV.pdf, rule: '+' + XPV.pdf + ' ' + t('par fiche') },
+      { k: 'Quiz', ico: 'tensile', v: q.reduce((s, x) => s + (x.best || 0) * XPV.quizQ + (x.best === x.n.quiz.length ? XPV.quizPerfect : 0), 0), rule: '+' + XPV.quizQ + ' ' + t('par bonne réponse') + ', +' + XPV.quizPerfect + ' ' + t('si 100 %') },
+      { k: 'Mode examen', ico: 'ibeam', v: store.get('ya-exam-xp', 0), rule: '+3 ' + t('par point sur 20') },
+      { k: 'Certificats', ico: 'certified', v: store.get('ya-certs', []).length * XPV.cert, rule: '+' + XPV.cert + ' ' + t('par certificat') },
+      { k: 'Sessions Pomodoro', ico: 'piston', v: store.get('ya-pomos-total', 0) * XPV.pomo, rule: '+' + XPV.pomo + ' ' + t('par session') },
+      { k: 'Tâches terminées', ico: 'process', v: Math.min(store.get('ya-todo', []).filter(x => x.done).length, 200) * XPV.task, rule: '+' + XPV.task + ' ' + t('par tâche') },
+      { k: "Jours d'étude", ico: 'gauge', v: store.get('ya-days', []).length * XPV.day, rule: '+' + XPV.day + ' ' + t('par jour') },
+      { k: 'Commentaires et propositions', ico: 'gears', v: Math.min(store.get('ya-coms', 0), 20) * XPV.com + Math.min(store.get('ya-props', 0), 5) * XPV.prop, rule: '+' + XPV.com + ' / +' + XPV.prop },
+      ...EXT_XP.flatMap(f => f()),
+      { k: 'Badges débloqués', ico: 'wrench', v: earned().length * XPV.badge, rule: '+' + XPV.badge + ' ' + t('par badge') }
+    ];
+  }
+  const xpTotal = () => xpSources().reduce((s, x) => s + x.v, 0);
+  const nf = n => Number(n).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()] || 'fr-FR');
+
+  // 100 niveaux = 20 grades × 5 échelons (de « Recrue de l'atelier I » à « Maréchal de la mécanique V »)
+  const RANKS = ["Recrue de l'atelier", 'Soldat mécanicien', 'Caporal ajusteur', 'Caporal-chef monteur', 'Sergent tourneur',
+    'Sergent-chef fraiseur', 'Adjudant soudeur', 'Adjudant-chef usineur', 'Major technicien', 'Aspirant dessinateur',
+    'Sous-lieutenant projeteur', 'Lieutenant concepteur', "Capitaine du bureau d'études", 'Commandant de production', 'Lieutenant-colonel ingénieur',
+    'Colonel ingénieur en chef', 'Général de brigade technique', 'Général de division mécanique', "Général de corps d'ingénierie", 'Maréchal de la mécanique'];
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+  const MAXL = 100;
+  const lvlStart = L => 50 * (L - 1) + 6 * (L - 1) * (L - 2);          // XP cumulée pour atteindre le niveau L
+  const gradeOf = L => ({ r: Math.floor((L - 1) / 5), e: (L - 1) % 5 });
+  const gradeName = L => { const g = gradeOf(L); return t(RANKS[g.r]) + ' ' + ROMAN[g.e]; };
+  function levelInfo(x) {
+    let L = 1; while (L < MAXL && lvlStart(L + 1) <= x) L++;
+    const cur = x - lvlStart(L), need = L < MAXL ? lvlStart(L + 1) - lvlStart(L) : 0;
+    return { L, x, cur, need, pct: need ? Math.min(100, cur / need * 100) : 100, ...gradeOf(L) };
+  }
+  // Insigne du grade : engrenage aux couleurs du rang, chevrons / barrettes / étoiles, échelons
+  const TIERS = [['#E8B98A', '#A86B3C', '#6E4423'], ['#F1F5FA', '#A9B7CC', '#5E6C82'], ['#FFF1C9', '#D4AF6A', '#8A6A2C'], ['#FFD6DC', '#E0465E', '#7A1426']];
+  const star = (x, y, s) => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? s * .42 : s; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return `<path d="${d}Z"/>`; };
+  function insignia(L, cls) {
+    const { r, e } = gradeOf(L), tier = r < 5 ? 0 : r < 10 ? 1 : r < 16 ? 2 : 3, c = TIERS[tier], g = 'ig' + (gid++);
+    let marks = '';
+    if (r === 0) marks = '<circle r="6" fill="none" stroke-width="3"/>';
+    else if (r <= 4) { const n = Math.min(r, 3); for (let i = 0; i < n; i++) marks += `<path d="M-15 ${-8 + i * 8 - (n - 1) * 4} L0 ${0 + i * 8 - (n - 1) * 4} L15 ${-8 + i * 8 - (n - 1) * 4}" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`; if (r === 4) marks += '<rect x="-15" y="-22" width="30" height="3.6" rx="1.5" stroke="none"/>'; }
+    else if (r <= 9) { const n = r - 4; for (let i = 0; i < n; i++) marks += `<rect x="-14" y="${-(n * 6) / 2 + i * 6}" width="28" height="3.6" rx="1.2" stroke="none"/>`; }
+    else if (r <= 15) { const n = r - 9, pos = n <= 3 ? Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * 12, 0]) : Array.from({ length: n }, (_, i) => i < Math.ceil(n / 2) ? [(i - (Math.ceil(n / 2) - 1) / 2) * 12, -6] : [(i - Math.ceil(n / 2) - (Math.floor(n / 2) - 1) / 2) * 12, 7]); pos.forEach(([x, y]) => { marks += star(x, y, 5.5); }); }
+    else { const n = r - 14, sp = n >= 5 ? 10.5 : 12; for (let i = 0; i < n; i++) marks += star((i - (n - 1) / 2) * sp, r === 19 ? -6 : 0, r === 19 ? 5 : 6);
+      if (r === 19) marks += '<path d="M-22 2 Q-20 16 -4 19 M22 2 Q20 16 4 19" fill="none" stroke-width="2.4" stroke-linecap="round"/><path d="M-19 9l-5-2M-14 15l-5 0M19 9l5-2M14 15l5 0" fill="none" stroke-width="2" stroke-linecap="round"/>'; }
+    const pips = Array.from({ length: 5 }, (_, i) => `<circle cx="${(i - 2) * 7}" cy="27" r="2.4" class="${i <= e ? 'pip on' : 'pip'}"/>`).join('');
+    return `<svg class="insig ${cls || ''}" viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs>
+      <path d="${GEAR}" fill="url(#${g})"/><circle r="36" class="ig-in"/><circle r="36" fill="none" stroke="url(#${g})" stroke-width="1.5"/>
+      <g fill="url(#${g})" stroke="url(#${g})" transform="translate(0 -4)">${marks}</g>${pips}</svg>`;
+  }
+
+  // Notifications (badge débloqué, promotion)
+  const popWrap = document.createElement('div'); popWrap.className = 'pops'; popWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(popWrap);
+  function pop(html, href, big) {
+    const el = document.createElement('a'); el.className = 'pop' + (big ? ' pop--promo' : ''); el.href = href || '#badges';
+    el.innerHTML = html;
+    for (let k = 0; k < (big ? 22 : 14); k++) { const c = document.createElement('i'); c.className = 'spark'; c.style.setProperty('--a', (k / (big ? 22 : 14) * 360) + 'deg'); c.style.setProperty('--d', (40 + Math.random() * (big ? 80 : 50)) + 'px'); el.appendChild(c); }
+    popWrap.appendChild(el);
+    setTimeout(() => el.classList.add('out'), big ? 6500 : 5200); setTimeout(() => el.remove(), big ? 7100 : 5800);
+  }
+  function checkBadges(silent) {
+    const got = earned().map(b => b.id), known = store.get('ya-badges', null);
+    const lv = levelInfo(xpTotal()).L, knownL = store.get('ya-level', null);
+    if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); renderTicker(); return; }
+    const fresh = got.filter(id => !known.includes(id));
+    if (fresh.length) {
+      store.set('ya-badges', got);
+      fresh.forEach((id, i) => setTimeout(() => {
+        const b = BADGES.find(x => x.id === id);
+        pop(`${medal(b, true)}<span><span class="kicker">${T('Nouveau badge débloqué !')}</span><b>${T(b.titre)}</b><span class="mdesc">${T(b.desc)}</span></span>`);
+      }, i * 900));
+    }
+    const lv2 = levelInfo(xpTotal()).L;      // les badges rapportent de l'XP : on recalcule
+    if (knownL != null && lv2 > knownL) {
+      setTimeout(() => {
+        const rankUp = gradeOf(lv2).r > gradeOf(knownL).r;
+        pop(`${insignia(lv2, 'pop-ins')}<span><span class="kicker">${T(rankUp ? 'Promotion ! Nouveau grade' : 'Niveau supérieur !')}</span><b>${esc(gradeName(lv2))}</b><span class="mdesc">${T('Niveau')} ${lv2} / ${MAXL}</span></span>`, '#badges', true);
+      }, fresh.length * 900 + 300);
+    }
+    store.set('ya-level', lv2);
+    updateChip(); renderTicker();
+  }
+  function updateChip() {
+    const chip = document.getElementById('badgeChip'); if (!chip) return;
+    const li = levelInfo(xpTotal());
+    chip.innerHTML = `${insignia(li.L, 'chip-ins')}<span class="me-txt"><b>${T('Mon apprentissage')}</b><em>${T('Niveau')} ${li.L}</em></span>`;
+    chip.setAttribute('aria-label', t('Ma progression') + ' : ' + gradeName(li.L) + ', ' + t('niveau') + ' ' + li.L);
+    chip.title = gradeName(li.L) + ' · ' + nf(li.x) + ' XP';
+  }
+
+  /* ---------- Bandeau d'annonces ---------- */
+  function renderTicker() {
+    const box = document.getElementById('ticker'); if (!box) return;
+    if (sessionStorage.getItem('ya-notice-off')) { box.hidden = true; return; }
+    const li = levelInfo(xpTotal()), st = streak(), due = srsDue().length, last = vid(store.get('ya-derniere', ''));
+    const m = due ? ['#revision', 'brain', `${due} ${t(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}`, t('Réviser')]
+      : last && !isSeen(last.id) ? ['#video-' + last.id, 'play', t('Reprenez votre dernière leçon') + ' : ' + t(last.titre), t('Continuer')]
+      : st > 1 ? ['#tableau', 'calendar', `${st} ${t("jours d'étude d'affilée")}`, t('Mon apprentissage')]
+      : ['#playlists', 'award', t('Terminez une formation pour obtenir votre certificat de réussite.'), t('Voir les formations')];
+    box.hidden = false;
+    box.innerHTML = `<div class="wrap-wide nt-in">${ico(m[1])}<span>${esc(m[2])}</span><a href="${esc(m[0])}">${esc(m[3])}</a>
+      <button type="button" class="nt-x" aria-label="${T('Fermer')}">${ico('x')}</button></div>`;
+    box.querySelector('.nt-x').addEventListener('click', () => { try { sessionStorage.setItem('ya-notice-off', '1'); } catch (e) {} box.hidden = true; });
+  }
+
+  function track(kind, val) {
+    if (['note', 'pdf', 'cert'].includes(kind)) logH(kind, val);
+    if (kind === 'note') bump('ya-notes-lues', val);
+    if (kind === 'pdf') bump('ya-pdfs', val);
+    if (kind === 'cert') bump('ya-certs', val);
+    if (kind === 'lang') bump('ya-langs', val);
+    if (kind === 'com') store.set('ya-coms', store.get('ya-coms', 0) + 1);
+    if (kind === 'prop') store.set('ya-props', store.get('ya-props', 0) + 1);
+    if (kind === 'app') store.set('ya-app', 1);
+    checkBadges();
+  }
+
+  /* ---------- Pages ---------- */
+  const V = {};
+
+  /* Accueil */
+  V.accueil = () => {
+    const F = FMT(), last = vid(store.get('ya-derniere', ''));
+    const lp = last && plist(last.playlist), lk = lp && course(lp);
+    const started = A.playlists.map(course).filter(k => k.done && k.done < k.vs.length);
+    const pop = A.playlists.slice().sort((a, b) => inPl(b.id).length - inPl(a.id).length);
+    const recos = (() => {
+      const out = [];
+      started.forEach(k => { if (k.next && !isSeen(k.next.id)) out.push(k.next); });
+      solo().filter(v => !isSeen(v.id)).forEach(v => out.push(v));
+      A.playlists.forEach(p => { const k = course(p); if (!k.done && k.next) out.push(k.next); });
+      return [...new Set(out)].slice(0, 4);
+    })();
+    const fact = (n, l, h) => `<a href="${h}"><b>${n}</b><span>${T(l)}</span></a>`;
+    return `
+    <section class="hero">
+      <div class="wrap hero-in">
+        <div class="hero-txt">
+          <span class="eyebrow">${T('Génie mécanique · Cours gratuits')}</span>
+          <h1>${T('Apprenez la mécanique comme un ingénieur.')}</h1>
+          <p class="hero-sub">${T('Des formations structurées en RDM, mécanique des fluides, dynamique, CAO et fabrication : vidéos, notes de cours, fiches PDF, quiz et exercices corrigés.')}</p>
+          <form class="hero-search" id="heroSearch" role="search">
+            ${ico('search')}<input name="q" type="search" placeholder="${T('Que voulez-vous apprendre ? Ex. : flexion, Reynolds…')}" aria-label="${T('Rechercher une formation ou une leçon')}">
+            <button class="btn btn--primary" type="submit">${T('Rechercher')}</button>
+          </form>
+          <div class="hero-facts">
+            ${fact(A.playlists.length, 'formations', '#playlists')}${fact(A.videos.length, 'leçons', '#catalogue')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
+          </div>
+        </div>
+        <a class="hero-feature" href="#playlist-${esc(pop[0].id)}">
+          ${cover(pop[0].categorie)}
+          <span class="hf-body"><span class="eyebrow">${T('Formation à la une')}</span>
+            <b>${T(pop[0].titre)}</b>
+            <span class="hf-meta">${esc(F.nom)} · ${nl(inPl(pop[0].id).length)} · ${course(pop[0]).level}</span>
+            <span class="hf-cta">${T('Voir la formation')}${ico('arrowR')}</span></span>
+        </a>
+      </div>
+    </section>
+
+    ${last ? `<section class="resume-band"><div class="wrap">
+      <a class="resume" href="#video-${esc(last.id)}">${thumb(last)}
+        <span class="rs-txt"><span class="eyebrow">${T('Reprendre')}${lp ? ' · ' + T(lp.titre) : ''}</span><b>${T(last.titre)}</b>
+          ${lk ? `<span class="pbar"><span style="width:${lk.pct}%"></span></span><span class="vmeta">${lk.done} / ${lk.vs.length} ${T('leçons terminées')}</span>` : ''}</span>
+        <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
+
+    <div class="wrap">
+      <section class="sec">
+        <div class="sec-head"><h2>${T('Domaines')}</h2><a class="more" href="#catalogue">${T('Tout le catalogue')}${ico('arrowR')}</a></div>
+        <div class="domains">${A.categories.map(c => { const n = A.videos.filter(v => v.categorie === c.id).length, r = A.documents.filter(d => d.categorie === c.id).length + A.notes.filter(x => x.categorie === c.id).length;
+          return `<a class="domain" href="#catalogue" data-dom="${esc(c.id)}"><span class="dsym" style="--c:${esc(c.couleur)}">${esc(c.icone)}</span><b>${T(c.titre)}</b><span>${nl(n)} · ${r} ${T(r === 1 ? 'ressource' : 'ressources')}</span></a>`; }).join('')}</div>
+      </section>
+
+      <section class="sec">
+        <div class="sec-head"><div><h2>${T('Formations')}</h2><p>${T('Des parcours complets, du cours au certificat.')}</p></div><a class="more" href="#playlists">${T('Toutes les formations')}${ico('arrowR')}</a></div>
+        <div class="cgrid">${pop.map(ccard).join('')}</div>
+      </section>
+
+      <section class="sec method">
+        <h2 class="sr">${T("Comment fonctionne l'Académie")}</h2>
+        <ol class="steps">
+          <li><span class="stn">01</span><b>${T('Comprendre')}</b><p>${T('Une vidéo courte par notion, puis la note de cours et la fiche PDF pour retenir l\'essentiel.')}</p></li>
+          <li><span class="stn">02</span><b>${T("S'entraîner")}</b><p>${T('Des quiz après chaque leçon, des exercices générés avec correction pas à pas et un laboratoire virtuel.')}</p></li>
+          <li><span class="stn">03</span><b>${T('Valider')}</b><p>${T('Terminez une formation et réussissez ses quiz pour obtenir votre certificat de réussite.')}</p></li>
+        </ol>
+      </section>
+
+      ${recos.length ? `<section class="sec">
+        <div class="sec-head"><div><h2>${T('Recommandé pour vous')}</h2><p>${T(started.length ? 'La suite de vos formations et des leçons à découvrir.' : 'Pour bien commencer : une première leçon dans chaque domaine.')}</p></div></div>
+        <div class="vgrid">${recos.map(vcard).join('')}</div>
+      </section>` : ''}
+
+      ${HOME_SLOTS.length ? `<section class="sec practice">
+        <div class="sec-head"><div><h2>${T('Pratiquer')}</h2><p>${T('Passer de la théorie à la maîtrise, un exercice à la fois.')}</p></div><a class="more" href="#pratique">${T('Espace pratique')}${ico('arrowR')}</a></div>
+        <div class="practice-grid">${HOME_SLOTS.map(f => f()).join('')}
+          <nav class="plinks" aria-label="${T('Espace pratique')}">
+            <a href="#exercices">${ico('edit')}<span><b>${T('Exercices générés')}</b><em>${T('Correction pas à pas')}</em></span></a>
+            <a href="#labo">${ico('flask')}<span><b>${T('Laboratoire virtuel')}</b><em>${T('Poutre, écoulement, engrenages')}</em></span></a>
+            <a href="#revision">${ico('brain')}<span><b>${T('Révision intelligente')}</b><em>${T('Répétition espacée des questions')}</em></span></a>
+            <a href="#examen">${ico('timer')}<span><b>${T('Mode examen')}</b><em>${T('Épreuve chronométrée notée sur 20')}</em></span></a>
+            <a href="#prof">${ico('chat')}<span><b>${T('Professeur IA')}</b><em>${T('Posez vos questions de mécanique')}</em></span></a>
+          </nav></div>
+      </section>` : ''}
+
+      <section class="sec instructor">
+        <img src="${esc(F.photo || 'formateur.jpg')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy">
+        <div><span class="eyebrow">${T('Votre formateur')}</span><h2>${esc(F.nom)}</h2><p class="ins-role">${T(F.titre || '')}</p>
+          <p>${T(F.bio || '')}</p>
+          <ul class="ticks">${(F.points || []).map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>
+          <a class="btn btn--ghost" href="${esc(F.lien || 'index.html')}">${T('Voir le portfolio')}${ico('arrowR')}</a></div>
+      </section>
+    </div>
+
+    <section class="quote"><div class="wrap">
+      <p class="q-ar" lang="ar" dir="rtl">«إِذَا مَاتَ ابْنُ آدَمَ انْقَطَعَ عَمَلُهُ إِلَّا مِنْ ثَلَاثٍ: صَدَقَةٍ جَارِيَةٍ، أَوْ <mark>عِلْمٍ يُنْتَفَعُ بِهِ</mark>، أَوْ وَلَدٍ صَالِحٍ يَدْعُو لَهُ»</p>
+      ${lang() === 'ar' ? '' : `<p class="q-tr">${T("« Lorsque le fils d'Adam meurt, ses œuvres s'interrompent, sauf trois : une aumône continue, une science dont on tire profit, ou un enfant pieux qui invoque Dieu pour lui. »")}</p>`}
+      <p class="q-src" lang="ar" dir="rtl">رواه مسلم</p>
+    </div></section>
+
+    <div class="wrap">
+      <section class="sec community">
+        <div><h2>${T('Avis des visiteurs')}</h2>${(A.avis || []).length ? avisHTML(3) : `<p>${T('Votre avis aide à améliorer chaque formation. Il est envoyé directement au fondateur, puis publié après relecture.')}</p><a class="btn btn--ghost" href="#avis">${T('Donner mon avis')}${ico('arrowR')}</a>`}</div>
+        <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : les demandes des visiteurs passent en priorité.')}</p><a class="btn btn--ghost" href="#proposer">${T('Proposer une vidéo')}${ico('arrowR')}</a></div>
+      </section>
+    </div>`;
+  };
+
+  /* Catalogue : recherche + filtres */
+  const cf = { dom: [], niv: [], fmt: [], dur: [], q: '', sort: 'pert' };
+  const durOf = it => { const m = it.type === 'formation' ? (inPl(it.p.id).every(v => mins(v.duree)) ? course(it.p).time : 0) : mins(it.v.duree); return !m ? 'nd' : m < 10 ? 'court' : m <= 30 ? 'moyen' : 'long'; };
+  const lvOf = it => it.type === 'formation' ? course(it.p).lv : [it.v.niveau];
+  const catItems = () => [...A.playlists.map(p => ({ type: 'formation', p, cat: p.categorie, title: p.titre, txt: p.titre + ' ' + p.description + ' ' + (p.objectifs || []).join(' ') })),
+    ...A.videos.map(v => ({ type: 'lecon', v, cat: v.categorie, title: v.titre, txt: v.titre + ' ' + v.description }))];
+  const FILTERS = [
+    ['dom', 'Domaine', () => A.categories.map(c => [c.id, c.titre]), it => [it.cat]],
+    ['niv', 'Niveau', () => LV.map(l => [l, l]), lvOf],
+    ['fmt', 'Format', () => [['formation', 'Formation complète'], ['lecon', 'Leçon']], it => [it.type]],
+    ['dur', 'Durée', () => [['court', 'Moins de 10 min'], ['moyen', '10 à 30 min'], ['long', 'Plus de 30 min'], ['nd', 'Non renseignée']], it => [durOf(it)]]
+  ];
+  function catFilter(skip) {
+    const q = norm(cf.q);
+    return catItems().filter(it => (!q || q.split(/\s+/).every(w => norm(it.txt).includes(w) || norm(t(it.txt)).includes(w) || norm(t(it.title)).includes(w))) &&
+      FILTERS.every(([k, , , get]) => k === skip || !cf[k].length || get(it).some(x => cf[k].includes(x))));
+  }
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function catResults() {
+    let list = catFilter();
+    if (cf.sort === 'az') list.sort((a, b) => t(a.title).localeCompare(t(b.title), lang()));
+    else if (cf.sort === 'niv') list.sort((a, b) => LV.indexOf(lvOf(a)[0]) - LV.indexOf(lvOf(b)[0]));
+    else list.sort((a, b) => (a.type === b.type ? 0 : a.type === 'formation' ? -1 : 1));
+    const active = FILTERS.flatMap(([k, , opts]) => cf[k].map(v => [k, v, (opts().find(o => o[0] === v) || [v, v])[1]]));
+    return `<div class="res-bar"><span class="res-n"><b>${list.length}</b> ${T(list.length === 1 ? 'résultat' : 'résultats')}</span>
+        ${active.map(([k, v, l]) => `<button type="button" class="fchip" data-rm="${k}|${esc(v)}">${T(l)}${ico('x')}</button>`).join('')}
+        ${active.length ? `<button type="button" class="linkbtn" data-clear>${T('Effacer les filtres')}</button>` : ''}</div>
+      <div class="rlist">${list.map(rrow).join('') || `<div class="empty"><b>${T('Aucun résultat')}</b><p>${T('Essayez un autre mot ou retirez un filtre.')}</p></div>`}</div>`;
+  }
+  function catSide() {
+    return FILTERS.map(([k, label, opts, get]) => {
+      const base = catFilter(k);
+      return `<fieldset class="fgroup"><legend>${T(label)}</legend>${opts().map(([v, l]) => { const n = base.filter(it => get(it).includes(v)).length;
+        return `<label class="fopt${n ? '' : ' is-zero'}"><input type="checkbox" data-f="${k}" value="${esc(v)}"${cf[k].includes(v) ? ' checked' : ''}><span>${T(l)}</span><em>${n}</em></label>`; }).join('')}</fieldset>`;
+    }).join('');
+  }
+  V.catalogue = () => `<div class="wrap page">
+      ${head('Catalogue', 'Explorer les formations et les leçons', 'Filtrez par domaine, niveau, format ou durée pour trouver le bon cours.')}
+      <div class="catalog">
+        <aside class="fside"><details class="fbox" open><summary>${ico('filter')}${T('Filtres')}</summary><div id="catSide">${catSide()}</div></details></aside>
+        <div class="cmain">
+          <div class="ctools">
+            <label class="csearch">${ico('search')}<input id="catQ" type="search" value="${esc(cf.q)}" placeholder="${T('Rechercher dans le catalogue…')}" aria-label="${T('Rechercher dans le catalogue…')}"></label>
+            <label class="csort"><span>${T('Trier par')}</span><select id="catSort">
+              ${[['pert', 'Pertinence'], ['az', 'Titre (A–Z)'], ['niv', 'Niveau']].map(([v, l]) => `<option value="${v}"${cf.sort === v ? ' selected' : ''}>${T(l)}</option>`).join('')}</select></label>
+          </div>
+          <div id="catRes">${catResults()}</div>
+        </div>
+      </div></div>`;
+  function mountCatalogue() {
+    const side = document.getElementById('catSide'), res = document.getElementById('catRes');
+    const refresh = () => { side.innerHTML = catSide(); res.innerHTML = catResults(); wire(); };
+    const wire = () => {
+      side.querySelectorAll('[data-f]').forEach(cb => cb.addEventListener('change', () => {
+        const k = cb.dataset.f; cf[k] = cb.checked ? cf[k].concat(cb.value) : cf[k].filter(x => x !== cb.value); refresh();
+      }));
+      res.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { const [k, v] = b.dataset.rm.split('|'); cf[k] = cf[k].filter(x => x !== v); refresh(); }));
+      const cl = res.querySelector('[data-clear]'); if (cl) cl.addEventListener('click', () => { FILTERS.forEach(([k]) => { cf[k] = []; }); refresh(); });
+    };
+    wire();
+    let tm; document.getElementById('catQ').addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { cf.q = e.target.value; refresh(); }, 160); });
+    document.getElementById('catSort').addEventListener('change', e => { cf.sort = e.target.value; refresh(); });
+    if (window.innerWidth < 900) document.querySelector('.fbox').open = FILTERS.some(([k]) => cf[k].length);
+  }
+  V.videos = () => V.catalogue();
+
+  /* Liste des formations */
+  V.playlists = () => `<div class="wrap page">${head('Formations', 'Toutes les formations', 'Des parcours complets et ordonnés : chaque leçon s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
+      <div class="cgrid cgrid--wide">${A.playlists.map(ccard).join('')}</div>
+      ${solo().length ? `<section class="sec"><div class="sec-head"><div><h2>${T('Leçons indépendantes')}</h2><p>${T('Des tutoriels autonomes, à suivre dans n\'importe quel ordre.')}</p></div></div>
+        <div class="vgrid">${solo().map(vcard).join('')}</div></section>` : ''}</div>`;
+
+  /* Page de formation */
+  V.playlist = id => {
+    const p = plist(id); if (!p) return V.notfound();
+    const k = course(p), c = cat(p.categorie), F = FMT(), pr = plProgress(p.id);
+    const startLbl = k.done ? (k.done === k.vs.length ? 'Revoir la formation' : 'Continuer la formation') : 'Commencer la formation';
+    return `<div class="course">
+      <section class="course-hero"><div class="wrap ch-in">
+        <div class="ch-txt">
+          ${crumbs([['#catalogue', T('Catalogue')], ['#playlists', T('Formations')], ['', T(p.titre)]])}
+          <span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
+          <h1>${T(p.titre)}</h1>
+          <p class="ch-lead">${T(p.description)}</p>
+          <div class="ch-by"><img src="${esc(F.photo || 'formateur.jpg')}" alt="" width="40" height="40"><span>${T('Formateur')} <b>${esc(F.nom)}</b></span></div>
+          <ul class="ch-facts">
+            <li>${ico('layers')}${nl(k.vs.length)}</li>
+            ${k.level ? `<li>${ico('chart')}${k.level}</li>` : ''}
+            <li>${ico('chat')}${T('Français')}</li>
+            <li>${ico('award')}${T('Certificat de réussite')}</li>
+          </ul>
+        </div>
+      </div></section>
+
+      <div class="wrap course-grid">
+        <div class="course-main">
+          ${(p.objectifs || []).length ? `<section class="box learn"><h2>${T('Ce que vous allez apprendre')}</h2>
+            <ul class="ticks ticks--2">${p.objectifs.map(o => `<li>${ico('check')}${T(o)}</li>`).join('')}</ul></section>` : ''}
+
+          <section class="syllabus"><div class="sec-head"><h2>${T('Programme')}</h2><span class="vmeta">${nl(k.vs.length)} · ${k.notes.length} ${T(k.notes.length === 1 ? 'note' : 'notes')} · ${k.docs.length} ${T('fiches PDF')} · ${k.quizN} ${T('quiz')}</span></div>
+            ${k.vs.map((v, i) => { const n = v.note && note(v.note), d = v.document && doc(v.document), q = n && n.quiz && n.quiz.length ? n.quiz.length : 0, best = n ? store.get('ya-quiz-' + n.id, null) : null;
+              return `<details class="chap"${i === 0 || (k.next && k.next.id === v.id) ? ' open' : ''}>
+                <summary><span class="chn">${String(i + 1).padStart(2, '0')}</span><span class="cht"><b>${T(v.titre)}</b><em>${T(v.niveau || '')}${v.duree ? ' · ' + esc(v.duree) : ''}</em></span>
+                  <span class="chs ${isSeen(v.id) ? 'ok' : ''}">${isSeen(v.id) ? ico('checkc') + T('Terminée') : ready(v) ? '' : T('À venir')}</span>${ico('chevD', 'chv')}</summary>
+                <ul class="items">
+                  <li>${ico('play')}<a href="#video-${esc(v.id)}">${T('Vidéo')} : ${T(v.titre)}</a><span>${v.duree ? esc(v.duree) : ready(v) ? '' : T('À venir')}</span></li>
+                  ${n ? `<li>${ico('note')}<a href="#note-${esc(n.id)}">${T('Note de cours')} : ${T(n.titre)}</a><span>${n.lecture || 3} min</span></li>` : ''}
+                  ${d ? `<li>${ico('file')}<a href="${esc(d.fichier)}" target="_blank" rel="noopener">${T('Fiche PDF')} : ${T(d.titre)}</a><span>${d.pages || 1} p.</span></li>` : ''}
+                  ${q ? `<li>${ico('quiz')}<a href="#note-${esc(n.id)}">${T('Quiz')} · ${q} ${T('questions')}</a><span>${best != null ? best + '/' + q : ''}</span></li>` : ''}
+                  <li class="desc">${T(v.description)}</li>
+                </ul></details>`; }).join('')}
+          </section>
+
+          <section class="box trainer"><h2>${T('Formateur')}</h2>
+            <div class="tr-in"><img src="${esc(F.photo || 'formateur.jpg')}" alt="${esc(F.nom)}" width="96" height="120" loading="lazy">
+              <div><b>${esc(F.nom)}</b><span class="vmeta">${T(F.titre || '')}</span><p>${T(F.bio || '')}</p></div></div></section>
+
+          ${certHTML(p)}
+        </div>
+
+        <aside class="course-side"><div class="enroll">
+          ${cover(p.categorie)}
+          <div class="en-body">
+            ${k.done ? `<div class="en-prog"><span>${T('Votre progression')}</span><b>${k.pct} %</b></div><span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.done} / ${k.vs.length} ${T('leçons terminées')}</span>` : `<p class="en-free">${T('Gratuit')}</p>`}
+            ${k.next ? `<a class="btn btn--primary btn--block" href="#video-${esc(k.next.id)}">${T(startLbl)}</a>` : ''}
+            <b class="en-h">${T('Cette formation comprend')}</b>
+            <ul class="en-list">
+              <li>${ico('play')}${k.avail} / ${k.vs.length} ${T('vidéos disponibles')}</li>
+              ${k.notes.length ? `<li>${ico('note')}${k.notes.length} ${T(k.notes.length === 1 ? 'note de cours' : 'notes de cours')}</li>` : ''}
+              ${k.docs.length ? `<li>${ico('file')}${k.docs.length} ${T(k.docs.length === 1 ? 'fiche PDF à télécharger' : 'fiches PDF à télécharger')}</li>` : ''}
+              ${k.quizN ? `<li>${ico('quiz')}${k.quizN} ${T('quiz')}</li>` : ''}
+              <li>${ico('award')}${T('Certificat de réussite')}${pr.done ? ' · ' + T('obtenu') : ''}</li>
+              <li>${ico('phone')}${T('Accès sur ordinateur et mobile')}</li>
+            </ul>
+            <button type="button" class="btn btn--ghost btn--block" data-share>${ico('link')}${T('Copier le lien')}</button>
+          </div></div></aside>
+      </div></div>`;
+  };
+
+  /* Lecteur */
+  V.video = id => {
+    const v = vid(id); if (!v) return V.notfound();
+    const c = cat(v.categorie), p = plist(v.playlist), list = p ? inPl(p.id) : [];
+    const n = v.note && note(v.note), d = v.document && doc(v.document);
+    const idx = list.indexOf(v), prev = list[idx - 1], next = list[idx + 1], k = p && course(p);
+    let player;
+    if ((v.youtube || '').trim()) player = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtube.trim())}?rel=0&modestbranding=1" title="${T(v.titre)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    else if ((v.video || '').trim()) player = `<video id="vplayer" src="${esc(v.video)}" ${v.miniature ? `poster="${esc(v.miniature)}"` : ''} controls playsinline preload="metadata"></video>`;
+    else player = `<div class="nosrc">${cover(v.categorie)}<div><b>${T('Vidéo à venir')}</b><span>${T('Cette leçon est en préparation. Sa note de cours et sa fiche PDF sont déjà disponibles ci-dessous.')}</span></div></div>`;
+    const myNote = store.get('ya-mynote-' + v.id, null);
+    const tabs = [['apercu', 'Aperçu'], ['ressources', 'Ressources'], ['notes', 'Mes notes'], ...(n && n.quiz ? [['quiz', 'Quiz']] : []), ['questions', 'Questions']];
+    return `<div class="watch">
+      <div class="watch-top"><div class="wrap-wide wt-in">
+        ${crumbs([[p ? '#playlists' : '#catalogue', T(p ? 'Formations' : 'Catalogue')], ...(p ? [['#playlist-' + p.id, T(p.titre)]] : []), ['', T(v.titre)]])}
+        ${k ? `<span class="wt-prog"><span class="pbar"><span style="width:${k.pct}%"></span></span><span>${k.done} / ${k.vs.length}</span></span>` : ''}
+      </div></div>
+      <div class="wrap-wide watch-grid">
+        <div class="wmain">
+          <div class="player">${player}</div>
+          <div class="lesson-bar">
+            <div><span class="eyebrow">${p ? T('Leçon') + ' ' + (idx + 1) + ' / ' + list.length : T('Leçon indépendante')} · ${T(c.titre)}</span><h1>${T(v.titre)}</h1></div>
+            <div class="lb-act">
+              ${prev ? `<a class="btn btn--ghost btn--icon" href="#video-${esc(prev.id)}" aria-label="${T('Leçon précédente')}" title="${T('Leçon précédente')}">${ico('arrowL', 'flip')}</a>` : ''}
+              <button type="button" class="btn ${isSeen(v.id) ? 'btn--done' : 'btn--ghost'}" data-toggle-seen="${esc(v.id)}" aria-pressed="${isSeen(v.id)}">${ico(isSeen(v.id) ? 'checkc' : 'circle')}${T(isSeen(v.id) ? 'Terminée' : 'Marquer comme terminée')}</button>
+              ${next ? `<a class="btn btn--primary" href="#video-${esc(next.id)}">${T('Leçon suivante')}${ico('arrowR', 'flip')}</a>` : ''}
+            </div>
+          </div>
+          <div class="tabs" role="tablist">${tabs.map(([k2, l], i) => `<button type="button" role="tab" id="tab-${k2}" aria-controls="pan-${k2}" aria-selected="${i === 0}" data-tab="${k2}">${T(l)}${k2 === 'ressources' ? ` <em>${(d ? 1 : 0) + (n ? 1 : 0)}</em>` : ''}${k2 === 'notes' && myNote && myNote.txt ? ' <em>•</em>' : ''}</button>`).join('')}</div>
+          <section class="tpan" id="pan-apercu" role="tabpanel" aria-labelledby="tab-apercu">
+            <p class="lead">${T(v.description)}</p>
+            <dl class="facts">
+              <div><dt>${T('Niveau')}</dt><dd>${T(v.niveau || '—')}</dd></div>
+              <div><dt>${T('Durée')}</dt><dd>${v.duree ? esc(v.duree) : ready(v) ? '—' : T('À venir')}</dd></div>
+              <div><dt>${T('Domaine')}</dt><dd>${T(c.titre)}</dd></div>
+              <div><dt>${T('Formateur')}</dt><dd>${esc(FMT().nom)}</dd></div>
+            </dl>
+            <button type="button" class="linkbtn" data-share>${ico('link')}${T('Copier le lien de la leçon')}</button>
+          </section>
+          <section class="tpan" id="pan-ressources" role="tabpanel" aria-labelledby="tab-ressources" hidden>
+            ${(n || d) ? `<div class="reslist">${d ? dcard(d) : ''}${n ? ncard(n) : ''}</div>` : `<p class="empty">${T('Pas encore de ressource pour cette leçon.')}</p>`}
+          </section>
+          <section class="tpan" id="pan-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+            <label class="mynote"><span>${T('Vos notes personnelles sur cette leçon')}</span>
+              <textarea id="myNote" rows="8" maxlength="5000" placeholder="${T('Formules à retenir, questions à poser, points à revoir…')}">${esc(myNote ? myNote.txt : '')}</textarea></label>
+            <p class="vmeta" id="myNoteSt">${myNote && myNote.ts ? T('Enregistré') + ' · ' + esc(new Date(myNote.ts).toLocaleString(LOC())) : T('Enregistrement automatique sur cet appareil.')}</p>
+          </section>
+          ${n && n.quiz ? `<section class="tpan" id="pan-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>${quizHTML(n)}</section>` : ''}
+          <section class="tpan" id="pan-questions" role="tabpanel" aria-labelledby="tab-questions" hidden><div class="comments" data-term="video-${esc(v.id)}"></div></section>
+        </div>
+        <aside class="wside">
+          ${p ? `<div class="outline"><div class="ol-head"><span class="eyebrow">${T('Contenu de la formation')}</span><b>${T(p.titre)}</b><span class="vmeta">${k.done} / ${list.length} ${T('leçons terminées')}</span></div>
+            <ol>${list.map((x, i) => `<li class="${x.id === v.id ? 'cur' : ''}${isSeen(x.id) ? ' done' : ''}"><a href="#video-${esc(x.id)}"${x.id === v.id ? ' aria-current="true"' : ''}>
+              <span class="ol-st">${isSeen(x.id) ? ico('checkc') : x.id === v.id ? ico('play', 'ic-play') : `<i>${i + 1}</i>`}</span>
+              <span class="ol-t"><b>${T(x.titre)}</b><em>${ready(x) ? (x.duree ? esc(x.duree) : T('Vidéo')) : T('À venir')}</em></span></a></li>`).join('')}</ol></div>`
+          : `<div class="outline"><div class="ol-head"><span class="eyebrow">${T('Dans le même domaine')}</span><b>${T(c.titre)}</b></div>
+            <div class="mini">${A.videos.filter(x => x.categorie === v.categorie && x.id !== v.id).slice(0, 4).map(vcard).join('') || `<p class="vmeta">${T('Plus de leçons bientôt.')}</p>`}</div></div>`}
+        </aside>
+      </div></div>`;
+  };
+  const LOC = () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
+  function mountWatch(root, id) {
+    const tabs = root.querySelectorAll('[data-tab]');
+    const show = k => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k)); root.querySelectorAll('.tpan').forEach(p => { p.hidden = p.id !== 'pan-' + k; }); };
+    tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
+    root.querySelector('.tabs').addEventListener('keydown', e => {
+      const l = [...tabs], i = l.indexOf(document.activeElement); if (i < 0) return;
+      const dir = (e.key === 'ArrowRight') !== (document.documentElement.dir === 'rtl') ? 1 : -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const j = (i + dir + l.length) % l.length; l[j].focus(); show(l[j].dataset.tab); }
+    });
+    const ta = root.querySelector('#myNote'), st = root.querySelector('#myNoteSt'); let tm;
+    if (ta) ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => {
+      const txt = ta.value.trim();
+      if (txt) store.set('ya-mynote-' + id, { txt: ta.value, ts: Date.now() }); else { try { localStorage.removeItem('ya-mynote-' + id); } catch (e) {} }
+      st.textContent = t('Enregistré') + ' · ' + new Date().toLocaleString(LOC());
+    }, 500); });
+    const tg = root.querySelector('[data-toggle-seen]');
+    if (tg) tg.addEventListener('click', () => { const vId = tg.dataset.toggleSeen; if (isSeen(vId)) unSeen(vId); else { markSeen(vId); toast(t('Leçon terminée') + ' · +' + XPV.video + ' XP'); } checkBadges(); render(true); });
+  }
+
+  /* Ressources : fiches PDF et notes de cours */
+  const resTabs = cur => `<div class="seg" role="tablist">${[['documents', 'Fiches PDF', A.documents.length], ['notes', 'Notes de cours', A.notes.length]].map(([h, l, n]) => `<a role="tab" href="#${h}" aria-selected="${cur === h}">${T(l)} <em>${n}</em></a>`).join('')}</div>`;
+  V.documents = () => {
+    const list = byCat(A.documents);
+    return `<div class="wrap page">${head('Ressources', 'Fiches PDF', 'Des fiches de révision d\'une page, à lire en ligne ou à télécharger.')}
+      ${resTabs('documents')}${chips()}<div class="dgrid">${list.map(dcard).join('') || empty('Aucun document pour ce thème pour le moment.')}</div></div>`;
+  };
+  V.notes = () => {
+    const list = byCat(A.notes);
+    return `<div class="wrap page">${head('Ressources', 'Notes de cours', "L'essentiel de chaque leçon : formules, méthodes et exemples chiffrés.")}
+      ${resTabs('notes')}${chips()}<div class="dgrid">${list.map(ncard).join('') || empty('Aucune note pour ce thème pour le moment.')}</div></div>`;
+  };
+
+  V.note = id => {
+    const n = note(id); if (!n) return V.notfound();
+    const c = cat(n.categorie);
+    const vids = A.videos.filter(v => v.note === n.id), d = A.documents.find(x => A.videos.some(v => v.note === n.id && v.document === x.id));
+    return `<div class="wrap page note-page">
+      <article class="note">
+        ${crumbs([['#documents', T('Ressources')], ['#notes', T('Notes de cours')], ['', T(n.titre)]])}
+        <span class="eyebrow">${T(c.titre)} · ${n.lecture || 3} ${T('min de lecture')}</span>
+        <h1>${T(n.titre)}</h1>
+        <p class="lead">${T(n.resume)}</p>
+        ${lang() !== 'fr' ? `<span class="fr-only">${T('Contenu en français')}</span>` : ''}
+        <div class="note-body" lang="fr" dir="ltr">${n.html}</div>
+        ${quizHTML(n)}
+      </article>
+      <aside class="note-side">
+        ${d ? `<div><h2>${T('Version PDF')}</h2>${dcard(d)}</div>` : ''}
+        ${vids.length ? `<div><h2>${T('Leçons liées')}</h2><div class="mini">${vids.map(vcard).join('')}</div></div>` : ''}
+      </aside>
+      <div class="note-com"><h2>${T('Questions et commentaires')}</h2><div class="comments" data-term="note-${esc(n.id)}"></div></div>
+    </div>`;
+  };
+
+  /* Espace étudiant */
+  V.tableau = () => {
+    const li = levelInfo(xpTotal()), st = streak(), nom = store.get('ya-nom', '');
+    const ks = A.playlists.map(course), going = ks.filter(k => k.done), certs = store.get('ya-certs', []);
+    const quizOk = A.notes.filter(n => n.quiz && n.quiz.length && store.get('ya-quiz-' + n.id, -1) >= Math.ceil(n.quiz.length * PASS)).length;
+    const hist = store.get('ya-hist', []).slice().reverse().slice(0, 8);
+    const ago = ts => { const s2 = (Date.now() - ts) / 1000; try { const rtf = new Intl.RelativeTimeFormat(LOC(), { numeric: 'auto' });
+      return s2 < 3600 ? rtf.format(-Math.max(1, Math.round(s2 / 60)), 'minute') : s2 < 86400 ? rtf.format(-Math.round(s2 / 3600), 'hour') : rtf.format(-Math.round(s2 / 86400), 'day'); } catch (e) { return new Date(ts).toLocaleDateString(LOC()); } };
+    const hitem = h => { const m = { video: [vid(h.id), 'play', '#video-', 'Leçon regardée'], note: [note(h.id), 'note', '#note-', 'Note lue'], pdf: [doc(h.id), 'file', '', 'Fiche ouverte'], quiz: [note(h.id), 'quiz', '#note-', 'Quiz terminé'], cert: [plist(h.id), 'award', '#playlist-', 'Certificat obtenu'] }[h.k];
+      if (!m || !m[0]) return ''; const href = h.k === 'pdf' ? m[0].fichier : m[2] + h.id;
+      return `<li>${ico(m[1])}<span><a href="${esc(href)}">${T(m[0].titre)}</a><em>${T(m[3])} · ${esc(ago(h.ts))}</em></span></li>`; };
+    const recos = [...going.filter(k => k.next && !isSeen(k.next.id)).map(k => ({ type: 'lecon', v: k.next })), ...ks.filter(k => !k.done).map(k => ({ type: 'formation', p: k.p }))].slice(0, 3);
+    const due = srsDue().length;
+    const kpi = (n, l, ic) => `<div class="kpi">${ico(ic)}<b>${n}</b><span>${T(l)}</span></div>`;
+    return `<div class="wrap page dash">
+      <header class="dash-head">
+        <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1>
+          <p>${T('Votre progression est enregistrée sur cet appareil, sans compte ni inscription.')}</p></div>
+        <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
+      </header>
+      <div class="kpis">
+        ${kpi(seen().length, seen().length === 1 ? 'leçon terminée' : 'leçons terminées', 'checkc')}
+        ${kpi(going.length, going.length === 1 ? 'formation commencée' : 'formations commencées', 'layers')}
+        ${kpi(quizOk, quizOk === 1 ? 'quiz réussi' : 'quiz réussis', 'quiz')}
+        ${kpi(certs.length, certs.length === 1 ? 'certificat' : 'certificats', 'award')}
+        ${kpi(st, st === 1 ? "jour d'étude d'affilée" : "jours d'étude d'affilée", 'calendar')}
+      </div>
+      ${due ? `<a class="alert" href="#revision">${ico('brain')}<span><b>${due} ${T(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}</b> ${T('La révision espacée vous fait retenir durablement.')}</span><span class="btn btn--sm btn--primary">${T('Réviser')}</span></a>` : ''}
+      <section class="sec"><div class="sec-head"><h2>${T('Formations en cours')}</h2><a class="more" href="#playlists">${T('Toutes les formations')}${ico('arrowR')}</a></div>
+        ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${cover(k.p.categorie)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
+            <span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.pct} % · ${k.done} / ${k.vs.length} ${T('leçons terminées')}${k.next && !isSeen(k.next.id) ? ' · ' + T('Suivante') + ' : ' + T(k.next.titre) : ''}</span></div>
+            <a class="btn btn--primary" href="${k.next && !isSeen(k.next.id) ? '#video-' + esc(k.next.id) : '#playlist-' + esc(k.p.id)}">${T(k.done === k.vs.length ? 'Revoir' : 'Continuer')}</a></div>`).join('')}</div>`
+          : `<div class="empty"><b>${T('Aucune formation commencée')}</b><p>${T('Choisissez une formation pour démarrer : votre progression apparaîtra ici.')}</p><a class="btn btn--primary" href="#playlists">${T('Parcourir les formations')}</a></div>`}
+      </section>
+      <div class="dash-cols">
+        <section class="box"><h2>${T('Historique')}</h2>${hist.length ? `<ul class="hist">${hist.map(hitem).join('')}</ul>` : `<p class="vmeta">${T('Vos dernières leçons, notes et fiches consultées apparaîtront ici.')}</p>`}</section>
+        <section class="box"><h2>${T('Certificats obtenus')}</h2>${certs.length ? `<ul class="certs">${certs.map(id => plist(id)).filter(Boolean).map(p => `<li>${ico('award')}<span><b>${T(p.titre)}</b><a href="#playlist-${esc(p.id)}">${T('Télécharger à nouveau')}</a></span></li>`).join('')}</ul>`
+          : `<p class="vmeta">${T('Terminez toutes les leçons d\'une formation et réussissez ses quiz (75 %) pour obtenir votre certificat.')}</p>`}</section>
+      </div>
+      ${recos.length ? `<section class="sec"><div class="sec-head"><h2>${T('Recommandations')}</h2></div><div class="rlist">${recos.map(rrow).join('')}</div></section>` : ''}
+      <section class="sec"><div class="sec-head"><h2>${T('Badges')} <small>${earned().length} / ${BADGES.length}</small></h2><a class="more" href="#badges">${T('Grades et badges')}${ico('arrowR')}</a></div>
+        <div class="bstrip-medals">${BADGES.map(b => medal(b, true)).join('')}</div></section>
+    </div>`;
+  };
+
+  V.avis = () => `<div class="wrap page narrow">${head('Communauté', 'Avis des visiteurs', "Votre avis compte : il est envoyé directement au fondateur de l'Académie, puis publié ici après relecture.", `<a class="btn btn--ghost head-cta" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>`)}
+      ${avisHTML()}</div>`;
+
+
+  V.proposer = () => `<div class="wrap page narrow">${head('Communauté', 'Proposer une vidéo', "Quel sujet aimeriez-vous voir expliqué ? Les propositions guident les prochaines vidéos de l'Académie.")}
+      <form class="propose rv" id="proposeForm" novalidate>
+        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <div class="pgrid">
+          <label><span>${T('Votre prénom')} *</span><input name="nom" maxlength="40" required value="${esc(store.get('ya-nom', ''))}"></label>
+          <label><span>${T('Votre e-mail (facultatif, pour être prévenu de la sortie)')}</span><input name="email" type="email" maxlength="80"></label>
+        </div>
+        <label><span>${T('Thème')}</span><select name="theme">${A.categories.map(c => `<option value="${esc(c.titre)}">${T(c.titre)}</option>`).join('')}<option value="Autre">${T('Autre')}</option></select></label>
+        <label><span>${T('Sujet souhaité')} *</span><input name="sujet" maxlength="120" required placeholder="${T('Ex. : torsion d\'un arbre, assemblages SOLIDWORKS, pompes centrifuges…')}"></label>
+        <label><span>${T('Détails (facultatif)')}</span><textarea name="details" rows="4" maxlength="1500" placeholder="${T('Ce qui vous bloque, le niveau souhaité, un exercice précis…')}"></textarea></label>
+        <div class="crow"><p class="pstatus" role="status" aria-live="polite"></p><button class="btn btn--primary btn--lg" type="submit">${T('Envoyer ma proposition')}</button></div>
+      </form></div>`;
+
+
+  V.badges = () => {
+    const x = xpTotal(), li = levelInfo(x), src = xpSources(), k = earned().length, st = streak();
+    return `<div class="wrap page">${crumbs([['#tableau', T('Mon apprentissage')], ['', T('Grades et badges')]])}${head('Mon apprentissage', 'Grades et badges', "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur cet appareil.")}
+      <section class="rankcard rv">
+        <div class="rc-ins">${insignia(li.L, 'big-ins')}</div>
+        <div class="rc-txt"><span class="kicker">${T('Votre grade')}</span><h2>${esc(gradeName(li.L))}</h2>
+          <p class="rc-lvl"><b>${T('Niveau')} ${li.L}</b> / ${MAXL} · ${nf(x)} XP${st ? ` · ${st} ${T(st === 1 ? 'jour' : 'jours')}` : ''}</p>
+          <div class="xpbar xpbar--big"><span style="width:${li.pct}%"></span></div>
+          <p class="vmeta">${li.L < MAXL ? `${nf(li.cur)} / ${nf(li.need)} XP — ${T('encore')} <b>${nf(li.need - li.cur)} XP</b> ${T('pour passer')} <b>${esc(gradeName(li.L + 1))}</b>` : T('Grade maximal atteint. Respect, Maréchal !')}</p></div>
+      </section>
+
+      <section class="block rv"><h2>${T("Comment gagner de l'XP")}</h2>
+        <div class="xpgrid">${src.map(s2 => `<div class="xpc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MI[s2.ico]}</svg>
+          <span><b>${T(s2.k)}</b><em>${esc(s2.rule)}</em></span><strong>${nf(s2.v)} XP</strong></div>`).join('')}</div></section>
+
+      <section class="block rv"><div class="bhead"><h2>${T('Badges')} <small>${k} / ${BADGES.length}</small></h2></div>
+        <div class="medals">${BADGES.map(b => `<div>${medal(b)}</div>`).join('')}</div></section>
+
+      <section class="block rv"><h2>${T('Les 100 grades')}</h2><p class="vmeta" style="margin-bottom:14px">${T('20 grades de 5 échelons chacun. Les chevrons, barrettes et étoiles de l\'insigne évoluent avec le grade.')}</p>
+        <ol class="ranks">${RANKS.map((rk, r) => { const L0 = r * 5 + 1, L1 = L0 + 4, cur = li.r === r, done = li.r > r;
+          return `<li class="${cur ? 'cur' : done ? 'done' : 'lock'}">${insignia(cur ? li.L : done ? L1 : L0, 'row-ins')}
+            <span class="rk-name"><b>${T(rk)}</b><em>${T('Niveaux')} ${L0}–${L1} · ${nf(lvlStart(L0))} XP</em></span>
+            <span class="rk-pips">${ROMAN.map((ro, e) => `<i class="${(done || (cur && e <= li.e)) ? 'on' : ''}">${ro}</i>`).join('')}</span></li>`; }).join('')}</ol></section>
+    </div>`;
+  };
+
+
+  /* ---------- Mode examen ---------- */
+  // Questions tirées de tous les quiz, mélangées, chronométrées, notées sur 20.
+  const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+  const bank = () => A.notes.flatMap(n => (n.quiz || []).map((q, i) => ({ key: n.id + '-' + i, n, q })));
+  const SEC_PER_Q = 60;
+  let exam = { phase: 'setup', cats: A.categories.map(c => c.id), size: 10 };
+  let examTimer = null;
+  const fmtTime = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
+  const mention = n => n >= 16 ? 'Très bien' : n >= 14 ? 'Bien' : n >= 12 ? 'Assez bien' : n >= 10 ? 'Passable' : 'Insuffisant';
+  const fr = x => String(x).replace('.', lang() === 'en' ? '.' : ',');
+
+  function examStart() {
+    const pool = shuffle(bank().filter(b => exam.cats.includes(b.n.categorie)));
+    const qs = pool.slice(0, Math.min(exam.size, pool.length)).map(b => {
+      const order = shuffle(b.q.choix.map((_, j) => j));
+      return { ...b, order, pick: null, flag: false };
+    });
+    if (!qs.length) return;
+    Object.assign(exam, { phase: 'run', qs, cur: 0, start: Date.now(), deadline: Date.now() + qs.length * SEC_PER_Q * 1000 });
+  }
+  function examFinish() {
+    clearInterval(examTimer);
+    const good = exam.qs.filter(x => x.pick === x.q.bonne).length;
+    exam.qs.forEach(x => srsRecord(x.key, x.pick === x.q.bonne));
+    const note20 = Math.round(good / exam.qs.length * 40) / 2;
+    Object.assign(exam, { phase: 'done', good, note20, took: Math.min(Date.now(), exam.deadline) - exam.start });
+    store.set('ya-exam-best', Math.max(store.get('ya-exam-best', 0), note20));
+    store.set('ya-exams', store.get('ya-exams', 0) + 1);
+    if (store.get('ya-exams', 0) <= 100) store.set('ya-exam-xp', store.get('ya-exam-xp', 0) + Math.round(note20 * 3));
+    checkBadges();
+  }
+
+  V.examen = () => {
+    if (exam.phase === 'run' && Date.now() >= exam.deadline) examFinish();
+    const best = store.get('ya-exam-best', null);
+    if (exam.phase === 'setup') {
+      const all = bank();
+      const avail = all.filter(b => exam.cats.includes(b.n.categorie)).length;
+      return `<div class="wrap page narrow">${head('Évaluation', 'Mode examen', 'Toutes les questions des quiz, mélangées et chronométrées. Pas de correction pendant l\'épreuve : la note sur 20 et le corrigé arrivent à la fin.')}
+        <section class="exam-setup rv">
+          <div class="exam-rules">
+            <div><b>${SEC_PER_Q / 60} min</b><span>${T('par question')}</span></div>
+            <div><b>${ico('rotate')}</b><span>${T('questions et réponses mélangées')}</span></div>
+            <div><b>/20</b><span>${T('note finale et mention')}</span></div>
+            ${best != null ? `<div><b>${fr(best)}</b><span>${T('votre meilleure note')}</span></div>` : ''}
+          </div>
+          <h3>${T('Thèmes')}</h3>
+          <div class="chips exam-cats">${A.categories.map(c => { const k = all.filter(b => b.n.categorie === c.id).length; return k ? `<button type="button" class="chip${exam.cats.includes(c.id) ? ' on' : ''}" data-ecat="${esc(c.id)}" ">${T(c.titre)} <em>${k}</em></button>` : ''; }).join('')}</div>
+          <h3>${T('Nombre de questions')}</h3>
+          <div class="chips">${[10, 20].filter(n => n <= all.length).map(n => `<button type="button" class="chip${exam.size === n ? ' on' : ''}" data-esize="${n}">${n} ${T('questions')}</button>`).join('')}</div>
+          <p class="vmeta">${Math.min(exam.size, avail)} ${T('questions')} · ${T('durée')} ${Math.min(exam.size, avail) * SEC_PER_Q / 60} min${avail < exam.size ? ' · ' + T('pas assez de questions dans ces thèmes : toutes seront utilisées') : ''}</p>
+          <button type="button" class="btn btn--primary btn--lg" id="examGo"${avail ? '' : ' disabled'}>${T("Commencer l'examen")}</button>
+        </section></div>`;
+    }
+    if (exam.phase === 'run') {
+      const x = exam.qs[exam.cur], N = exam.qs.length, done = exam.qs.filter(q => q.pick != null).length;
+      const c = cat(x.n.categorie);
+      return `<div class="wrap page narrow exam-run">
+        <div class="exam-bar"><span class="kicker">${T('Mode examen')}</span>
+          <span class="exam-count">${T('Question')} ${exam.cur + 1} / ${N}</span>
+          <span class="exam-time" id="examTime">${fmtTime(exam.deadline - Date.now())}</span></div>
+        <div class="progress"><span style="width:${done / N * 100}%"></span></div>
+        <div class="exam-dots">${exam.qs.map((q, i) => `<button type="button" class="edot${i === exam.cur ? ' cur' : ''}${q.pick != null ? ' ans' : ''}${q.flag ? ' flag' : ''}" data-go="${i}" aria-label="${T('Question')} ${i + 1}">${i + 1}</button>`).join('')}</div>
+        <section class="exam-q">
+          <span class="tag" style="--c:${esc(c.couleur)}">${T(c.titre)} · ${T(x.n.titre)}</span>
+          <p class="qq" lang="fr" dir="ltr">${esc(x.q.q)}</p>
+          <div class="qopts" lang="fr" dir="ltr">${x.order.map((j, k) => `<button type="button" class="qopt${x.pick === j ? ' sel' : ''}" data-pick="${j}"><i>${String.fromCharCode(65 + k)}</i><span>${esc(x.q.choix[j])}</span></button>`).join('')}</div>
+          <div class="exam-nav">
+            <button type="button" class="btn btn--ghost" data-go="${exam.cur - 1}"${exam.cur === 0 ? ' disabled' : ''}>← ${T('Précédente')}</button>
+            <button type="button" class="btn btn--ghost" id="examFlag">${ico('flag')}${x.flag ? T('Marquée') : T('Marquer pour revoir')}</button>
+            ${exam.cur < N - 1 ? `<button type="button" class="btn btn--glass" data-go="${exam.cur + 1}">${T('Suivante')} →</button>` : ''}
+          </div>
+        </section>
+        <div class="exam-end">
+          <span class="vmeta">${done} / ${N} ${T('réponses')}${done < N ? ' · ' + (N - done) + ' ' + T('sans réponse') : ''}</span>
+          <button type="button" class="btn btn--gold" id="examEnd">${T("Terminer l'examen")}</button>
+          <div class="exam-confirm" id="examConfirm" hidden><span>${T('Il reste des questions sans réponse. Terminer quand même ?')}</span>
+            <button type="button" class="btn btn--gold" id="examEndYes">${T('Oui, terminer')}</button><button type="button" class="btn btn--ghost" id="examEndNo">${T('Continuer')}</button></div>
+        </div></div>`;
+    }
+    // résultats
+    const N = exam.qs.length, pct = exam.good / N * 100;
+    const per = A.categories.map(c => { const qs = exam.qs.filter(x => x.n.categorie === c.id); return qs.length ? { c, ok: qs.filter(x => x.pick === x.q.bonne).length, n: qs.length } : null; }).filter(Boolean);
+    return `<div class="wrap page narrow">
+      <section class="exam-res rv">
+        <div class="lvl-ring exam-ring" style="--p:${pct}"><b>${fr(exam.note20)}</b><span>/ 20</span></div>
+        <div><span class="kicker">${T('Résultat de l\'examen')}</span><h2>${T(mention(exam.note20))}</h2>
+          <p>${exam.good} / ${N} ${T('bonnes réponses')} · ${T('temps')} ${fmtTime(exam.took)}${best != null ? ` · ${T('meilleure note')} ${fr(best)}/20` : ''}</p>
+          <div class="cta"><button type="button" class="btn btn--gold" id="examAgain">${ico('rotate')}${T("Repasser l'examen")}</button><a class="btn btn--glass" href="#notes">${T('Revoir les notes')}</a></div></div>
+      </section>
+      <div class="block rv"><h2>${T('Résultats par thème')}</h2>
+        <div class="exam-themes">${per.map(r => `<div><span>${T(r.c.titre)}</span><span class="mbar"><span style="width:${r.ok / r.n * 100}%;background:${esc(r.c.couleur)}"></span></span><b>${r.ok}/${r.n}</b></div>`).join('')}</div></div>
+      <div class="block rv"><h2>${T('Corrigé')}</h2>
+        <ol class="exam-review" lang="fr" dir="ltr">${exam.qs.map(x => { const ok = x.pick === x.q.bonne; return `<li class="${ok ? 'is-ok' : 'is-ko'}">
+          <p class="qq">${ok ? '✓' : '✗'} ${esc(x.q.q)}</p>
+          ${!ok ? `<p class="er-you">${T('Votre réponse')} : <b>${x.pick == null ? T('aucune') : esc(x.q.choix[x.pick])}</b></p>` : ''}
+          <p class="er-ok">${T('Bonne réponse')} : <b>${esc(x.q.choix[x.q.bonne])}</b></p>
+          <p class="qexp">${esc(x.q.explication || '')} <a href="#note-${esc(x.n.id)}">${T('Revoir la note')} →</a></p></li>`; }).join('')}</ol></div>
+    </div>`;
+  };
+
+  function mountExam() {
+    clearInterval(examTimer);
+    const go = document.getElementById('examGo');
+    main.querySelectorAll('[data-ecat]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.ecat; exam.cats = exam.cats.includes(id) ? exam.cats.filter(x => x !== id) : exam.cats.concat(id); render(true);
+    }));
+    main.querySelectorAll('[data-esize]').forEach(b => b.addEventListener('click', () => { exam.size = +b.dataset.esize; render(true); }));
+    if (go) go.addEventListener('click', () => { examStart(); render(true); window.scrollTo(0, 0); });
+    if (exam.phase === 'run' && document.getElementById('examTime')) {
+      const tEl = document.getElementById('examTime');
+      examTimer = setInterval(() => {
+        const left = exam.deadline - Date.now();
+        tEl.textContent = fmtTime(left); tEl.classList.toggle('low', left < 60000);
+        if (left <= 0) { examFinish(); render(true); window.scrollTo(0, 0); }
+      }, 500);
+      main.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+        exam.qs[exam.cur].pick = +b.dataset.pick;
+        if (exam.cur < exam.qs.length - 1) setTimeout(() => { exam.cur++; render(true); }, 220); else render(true);
+      }));
+      main.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { exam.cur = +b.dataset.go; render(true); }));
+      document.getElementById('examFlag').addEventListener('click', () => { const q = exam.qs[exam.cur]; q.flag = !q.flag; render(true); });
+      const end = () => { examFinish(); render(true); window.scrollTo(0, 0); };
+      document.getElementById('examEnd').addEventListener('click', () => {
+        if (exam.qs.some(q => q.pick == null)) document.getElementById('examConfirm').hidden = false; else end();
+      });
+      document.getElementById('examEndYes').addEventListener('click', end);
+      document.getElementById('examEndNo').addEventListener('click', () => { document.getElementById('examConfirm').hidden = true; });
+    }
+    const again = document.getElementById('examAgain');
+    if (again) again.addEventListener('click', () => { exam.phase = 'setup'; render(true); });
+  }
+
+  V.recherche = () => {
+    const q = state.q.trim().toLowerCase();
+    const hit = (...xs) => xs.some(x => x && (x.toLowerCase().includes(q) || t(x).toLowerCase().includes(q)));
+    const vs = q ? A.videos.filter(v => hit(v.titre, v.description, cat(v.categorie).titre)) : [];
+    const ds = q ? A.documents.filter(d => hit(d.titre, d.description)) : [];
+    const ns = q ? A.notes.filter(n => hit(n.titre, n.resume, n.html.replace(/<[^>]+>/g, ' '))) : [];
+    const ps = q ? A.playlists.filter(p => hit(p.titre, p.description, ...(p.objectifs || []))) : [];
+    const total = ps.length + vs.length + ds.length + ns.length;
+    return `<div class="wrap page">${head('Recherche', 'Résultats de recherche', '', `<p class="q">« ${esc(state.q)} » · ${total} ${T(total === 1 ? 'résultat' : 'résultats')}</p>`)}
+      ${ps.length ? `<h2 class="sh">${T('Formations')}</h2><div class="rlist">${ps.map(p => rrow({ type: 'formation', p })).join('')}</div>` : ''}
+      ${vs.length ? `<h2 class="sh">${T('Leçons')}</h2><div class="rlist">${vs.map(v => rrow({ type: 'lecon', v })).join('')}</div>` : ''}
+      ${ns.length ? `<h2 class="sh">${T('Notes de cours')}</h2><div class="dgrid">${ns.map(ncard).join('')}</div>` : ''}
+      ${ds.length ? `<h2 class="sh">${T('Fiches PDF')}</h2><div class="dgrid">${ds.map(dcard).join('')}</div>` : ''}
+      ${total ? '' : empty('Aucun résultat. Essayez un autre mot, par exemple « flexion » ou « Reynolds ».')}</div>`;
+  };
+
+  V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
+
+
+
+
+
+  /* ---------- Avis des visiteurs ----------
+     Publiés : liste « avis » de academy-data.js, visible par tous.
+     Nouveaux : envoyés par e-mail au fondateur (FormSubmit). */
+  const AVIS_EMAIL = 'walausfi@gmail.com';
+  const stars5 = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+  function avisHTML(max) {
+    const list = (A.avis || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    const shown = max ? list.slice(0, max) : list;
+    const avg = list.length ? list.reduce((s2, a) => s2 + (+a.note || 0), 0) / list.length : 0;
+    const mine = store.get('ya-mes-avis', []);
+    const loc = ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
+    const card = (a, pending) => `<div class="cmt${pending ? ' pending' : ''}"><span class="av" style="--h:${(String(a.nom).charCodeAt(0) * 37) % 360}">${esc(String(a.nom).charAt(0).toUpperCase())}</span>
+      <div><b>${esc(a.nom)}</b> <span class="vmeta">${a.date ? esc(new Date(a.date).toLocaleDateString(loc)) : ''}</span>
+      ${a.note ? `<span class="stars" aria-label="${+a.note}/5">${stars5(+a.note)}</span>` : ''}
+      ${pending ? `<span class="pend">${T('En attente de publication')}</span>` : ''}
+      <p>${esc(a.texte)}</p></div></div>`;
+    return `<div class="avis rv">
+      ${list.length ? `<div class="avis-sum"><b>${avg.toFixed(1).replace('.', lang() === 'en' ? '.' : ',')}</b><span class="stars">${stars5(Math.round(avg))}</span><span class="vmeta">${list.length} ${T(list.length === 1 ? 'avis publié' : 'avis publiés')}</span></div>` : ''}
+      <div class="clist">${shown.map(a => card(a)).join('') || `<p class="empty">${T('Aucun avis publié pour le moment. Soyez le premier à donner le vôtre !')}</p>`}</div>
+      ${max && list.length > max ? `<a class="more" href="#avis">${T('Voir tous les avis')} →</a>` : ''}
+      ${mine.length ? `<div class="clist mine">${mine.slice(-2).reverse().map(a => card(a, true)).join('')}</div>` : ''}
+      <form class="cform avis-form" novalidate>
+        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <b class="af-title">${T('Laisser un avis')}</b>
+        <div class="crow"><input name="nom" maxlength="40" required placeholder="${T('Votre prénom')}" aria-label="${T('Votre prénom')}" value="${esc(store.get('ya-nom', ''))}">
+          <div class="rate" role="radiogroup" aria-label="${T('Votre note')}">${[5, 4, 3, 2, 1].map(i => `<input type="radio" name="note" id="av-r${i}-${max || 0}" value="${i}"${i === 5 ? ' checked' : ''}><label for="av-r${i}-${max || 0}" title="${i}/5">★</label>`).join('')}</div></div>
+        <textarea name="msg" maxlength="1000" rows="3" required placeholder="${T('Qu\'avez-vous pensé de l\'Académie ? Ce qui vous a aidé, ce qui manque…')}" aria-label="${T('Votre avis')}"></textarea>
+        <div class="crow"><span class="cnote astatus" role="status" aria-live="polite">${T("Votre avis est envoyé par e-mail au fondateur, puis publié ici après relecture.")}</span><button class="btn btn--primary" type="submit">${T('Envoyer mon avis')}</button></div>
+      </form></div>`;
+  }
+  function mountAvis(form) {
+    const st = form.querySelector('.astatus'), btn = form.querySelector('button[type=submit]');
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = k => (form.elements[k].value || '').trim();
+      if (v('_honey')) return;
+      const nom = v('nom'), msg = v('msg'), note = +((form.querySelector('input[name=note]:checked') || {}).value || 5);
+      if (!nom || !msg) { st.className = 'cnote astatus ko'; st.textContent = t('Merci d\'indiquer votre prénom et votre avis.'); return; }
+      store.set('ya-nom', nom);
+      btn.disabled = true; st.className = 'cnote astatus'; st.textContent = t('Envoi en cours…');
+      try {
+        const res = await fetch('https://formsubmit.co/ajax/' + AVIS_EMAIL, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ prenom: nom, note: note + '/5 ' + stars5(note), avis: msg, langue: lang(), date: new Date().toLocaleString('fr-FR'),
+            _subject: 'Yousfi Academy — Nouvel avis ' + stars5(note) + ' de ' + nom, _template: 'table', _captcha: 'false' })
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!(res.ok && String(out.success) === 'true')) throw new Error('refus');
+        const l = store.get('ya-mes-avis', []); l.push({ nom, note, texte: msg, date: dayKey(new Date()) }); store.set('ya-mes-avis', l.slice(-10));
+        track('com');
+        toast(t('Merci ! Votre avis a été envoyé au fondateur.'));
+        render(true);
+      } catch (err) {
+        st.className = 'cnote astatus ko';
+        st.textContent = t("L'envoi a échoué. Vous pouvez m'écrire directement à") + ' ' + AVIS_EMAIL;
+        btn.disabled = false;
+      }
+    });
+  }
+
+  /* ---------- Envoi des propositions (FormSubmit → e-mail) ---------- */
+  const OWNER_EMAIL = 'walausfi@gmail.com';
+  function mountPropose(f) {
+    const st = f.querySelector('.pstatus'), btn = f.querySelector('button[type=submit]');
+    const say = (cls, msg) => { st.className = 'pstatus ' + cls; st.textContent = msg; };
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      const v = k => f.elements[k].value.trim();
+      if (v('_honey')) return;
+      if (!v('nom') || !v('sujet') || (v('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email')))) { say('ko', t('Merci d\'indiquer votre prénom, un sujet et, si vous le souhaitez, une adresse e-mail valide.')); return; }
+      store.set('ya-nom', v('nom'));
+      btn.disabled = true; say('', t('Envoi en cours…'));
+      try {
+        const res = await fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ prenom: v('nom'), email: v('email') || '—', theme: v('theme'), sujet: v('sujet'), details: v('details') || '—',
+            _subject: 'Yousfi Academy — Proposition de vidéo : ' + v('sujet'), _template: 'table', _captcha: 'false',
+            ...(v('email') ? { _replyto: v('email') } : {}) })
+        });
+        const out = await res.json().catch(() => ({}));
+        if (res.ok && String(out.success) === 'true') { say('ok', t('Merci ! Votre proposition a bien été envoyée.')); f.reset(); f.elements['nom'].value = store.get('ya-nom', ''); toast(t('Merci ! Votre proposition a bien été envoyée.')); track('prop'); }
+        else throw new Error('refus');
+      } catch (err) {
+        say('ko', t("L'envoi a échoué. Vous pouvez m'écrire directement à") + ' ' + OWNER_EMAIL);
+      } finally { btn.disabled = false; }
+    });
+  }
+
+  /* ---------- Certificat de réussite (par playlist) ---------- */
+  const PASS = 0.75;   // score minimal aux quiz : 75 %
+  function plProgress(id) {
+    const vs = inPl(id);
+    const items = [];
+    vs.filter(ready).forEach(v => items.push({ type: 'video', label: v.titre, href: '#video-' + v.id, done: isSeen(v.id) }));
+    [...new Set(vs.map(v => v.note).filter(Boolean))].map(note).filter(n => n && n.quiz && n.quiz.length).forEach(n => {
+      const best = store.get('ya-quiz-' + n.id, null), need = Math.ceil(n.quiz.length * PASS);
+      items.push({ type: 'quiz', label: n.titre, href: '#note-' + n.id, done: best != null && best >= need, best, total: n.quiz.length, need });
+    });
+    const hasVideo = items.some(i => i.type === 'video');
+    return { items, hasVideo, done: hasVideo && items.every(i => i.done), count: items.filter(i => i.done).length };
+  }
+  function certHTML(p) {
+    const pr = plProgress(p.id);
+    if (!pr.items.length) return '';
+    const pct = Math.round(pr.count / pr.items.length * 100);
+    return `<section class="cert rv${pr.done ? ' is-done' : ''}">
+      <div class="cert-head"><span class="cert-medal" aria-hidden="true">${ico('award')}</span><div>
+        <span class="kicker">${T('Certificat de réussite')}</span>
+        <h2>${T(pr.done ? 'Félicitations, vous avez terminé cette formation !' : 'Terminez la formation pour obtenir votre certificat')}</h2>
+        <span class="vmeta">${pr.count} / ${pr.items.length} ${T('étapes validées')} · ${T('quiz réussis à 75 % minimum')}</span></div></div>
+      <div class="progress"><span style="width:${pct}%"></span></div>
+      <ul class="cert-steps">${pr.items.map(i => `<li class="${i.done ? 'ok' : ''}"><a href="${esc(i.href)}"><span class="ck" aria-hidden="true">${i.done ? '✓' : ''}</span>
+        <span>${T(i.type === 'video' ? 'Regarder' : 'Réussir le quiz')} : <b>${T(i.label)}</b>${i.type === 'quiz' && i.best != null ? ` <em>(${i.best}/${i.total})</em>` : ''}</span></a></li>`).join('')}</ul>
+      ${!pr.hasVideo ? `<p class="vmeta">${T('Le certificat sera disponible dès la publication des vidéos de cette formation.')}</p>` : ''}
+      ${pr.done ? `<form class="cert-form" data-pl="${esc(p.id)}">
+          <input name="nom" maxlength="50" required placeholder="${T('Votre nom complet (tel qu\'il apparaîtra)')}" aria-label="${T('Votre nom complet (tel qu\'il apparaîtra)')}" value="${esc(store.get('ya-nom', ''))}">
+          <button class="btn btn--primary" type="submit">${ico('download')}${T('Télécharger mon certificat')}</button></form>
+        <div class="cert-preview" hidden><img alt="${T('Certificat de réussite')}"></div>` : ''}
+    </section>`;
+  }
+  function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+  async function drawCert(p, nom, withLogo) {
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+    const W = 2000, H = 1414, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), rtl = lang() === 'ar';
+    const serif = rtl ? "'Amiri', serif" : "'Source Serif 4', Georgia, serif";
+    const sans = rtl ? "'Cairo', sans-serif" : "'Inter', 'Helvetica', sans-serif";
+    x.direction = rtl ? 'rtl' : 'ltr';
+    // fond clair et cadre sobre
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+    x.strokeStyle = '#0F2742'; x.lineWidth = 6; x.strokeRect(60, 60, W - 120, H - 120);
+    x.strokeStyle = '#B08A4A'; x.lineWidth = 1.5; x.strokeRect(84, 84, W - 168, H - 168);
+    const gold = '#96671C';
+    const logo = withLogo === false ? null : await loadImg('academy-logo.jpg');
+    if (logo) { x.save(); x.beginPath(); x.arc(W / 2, 250, 100, 0, Math.PI * 2); x.closePath(); x.clip(); x.drawImage(logo, W / 2 - 100, 150, 200, 200); x.restore(); }
+    x.textAlign = 'center';
+    const text = (s, y, font, color) => { x.font = font; x.fillStyle = color; x.fillText(s, W / 2, y, W - 300); };
+    text(t('CERTIFICAT DE RÉUSSITE'), 500, `700 78px ${serif}`, gold);
+    text(t('Ce certificat est décerné à'), 590, `400 34px ${sans}`, '#5B6472');
+    text(nom, 720, `700 110px ${serif}`, '#14181F');
+    x.strokeStyle = gold; x.lineWidth = 2; x.beginPath(); x.moveTo(W / 2 - 420, 765); x.lineTo(W / 2 + 420, 765); x.stroke();
+    text(t('pour avoir suivi avec succès la formation'), 840, `400 34px ${sans}`, '#5B6472');
+    text('« ' + t(p.titre) + ' »', 925, `700 54px ${serif}`, '#0F2742');
+    const pr = plProgress(p.id);
+    const nv2 = pr.items.filter(i => i.type === 'video').length, nq = pr.items.filter(i => i.type === 'quiz').length;
+    text(`${nv2} ${t(nv2 === 1 ? 'vidéo' : 'vidéos')} · ${nq} ${t('quiz réussis')}`, 990, `400 30px ${sans}`, '#5B6472');
+    // bas : date, signature, identifiant
+    const d = new Date(), locale = ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
+    const id = 'YA-' + (Array.from(nom + p.id + d.toDateString()).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)).toString(36).toUpperCase().slice(0, 6);
+    x.font = `400 28px ${sans}`; x.fillStyle = '#3D4552';
+    x.textAlign = 'center';
+    x.fillText(d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), 520, 1170);
+    x.fillText('Wala Yousfi', W - 520, 1170);
+    x.strokeStyle = '#CBD1DA'; x.lineWidth = 1.5;
+    [[520], [W - 520]].forEach(([cx]) => { x.beginPath(); x.moveTo(cx - 200, 1120); x.lineTo(cx + 200, 1120); x.stroke(); });
+    x.font = `600 22px ${sans}`; x.fillStyle = '#687180';
+    x.fillText(t('Date'), 520, 1210); x.fillText(t('Fondateur, Yousfi Academy'), W - 520, 1210);
+    x.font = "700 44px 'Amiri', serif"; x.fillStyle = gold; x.fillText('عِلْمٌ يُنْتَفَعُ بِهِ', W / 2, 1165);
+    x.font = `400 20px ${sans}`; x.fillStyle = '#8A93A0';
+    x.fillText(t('Attestation de suivi en ligne') + ' · N° ' + id, W / 2, 1265);
+    return c;
+  }
+  function mountCert(form) {
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const nom = form.elements['nom'].value.trim(); if (!nom) return;
+      store.set('ya-nom', nom);
+      const p = plist(form.dataset.pl), btn = form.querySelector('button');
+      btn.disabled = true;
+      let c = await drawCert(p, nom), url;
+      try { url = c.toDataURL('image/png'); }
+      catch (err) { c = await drawCert(p, nom, false); url = c.toDataURL('image/png'); }   // logo bloqué (fichier local)
+      const box = form.nextElementSibling; box.hidden = false;
+      box.querySelector('img').src = url;
+      c.toBlob(b => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(b);
+        a.download = 'Certificat-Yousfi-Academy-' + p.id + '.png';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        btn.disabled = false;
+        toast(t('Votre certificat est prêt ✓'));
+        track('cert', p.id);
+      }, 'image/png');
+    });
+  }
+
+  /* ---------- Quiz ---------- */
+  function quizHTML(n) {
+    if (!n || !n.quiz || !n.quiz.length) return '';
+    const best = store.get('ya-quiz-' + n.id, null), N = n.quiz.length;
+    return `<section class="quiz rv" data-quiz="${esc(n.id)}">
+      <div class="qhead"><span class="qbadge" aria-hidden="true">${ico('quiz')}</span><div>
+        <span class="kicker">${T('Quiz de la leçon')}</span><h2>${T('Testez vos connaissances')}</h2>
+        <span class="vmeta">${N} ${T('questions')}${best != null ? ` · ${T('Meilleur score')} : ${best}/${N}` : ''}${lang() !== 'fr' ? ` · <span class="fr-only">${T('Contenu en français')}</span>` : ''}</span></div></div>
+      <div class="qbar"><span></span></div>
+      <ol class="qlist" lang="fr" dir="ltr">${n.quiz.map((q, i) => `<li class="qitem">
+        <p class="qq"><b>${i + 1}.</b> ${esc(q.q)}</p>
+        <div class="qopts">${q.choix.map((c, j) => `<button type="button" class="qopt" data-j="${j}"><i>${String.fromCharCode(65 + j)}</i><span>${esc(c)}</span></button>`).join('')}</div>
+        <p class="qexp" hidden></p></li>`).join('')}</ol>
+      <div class="qfoot" hidden><div><b class="qscore"></b><span class="qmsg"></span></div><span class="qfoot-btns"><button type="button" class="btn btn--ghost qreset">${ico('rotate')}${T('Recommencer')}</button><a class="btn btn--primary" href="#examen">${ico('timer')}${T('Mode examen')}</a></span></div>
+    </section>`;
+  }
+  function mountQuiz(el) {
+    const n = note(el.dataset.quiz); if (!n) return;
+    const N = n.quiz.length, got = [];
+    const bar = el.querySelector('.qbar span');
+    el.querySelectorAll('.qitem').forEach((li, i) => {
+      const q = n.quiz[i];
+      li.querySelectorAll('.qopt').forEach(b => b.addEventListener('click', () => {
+        if (got[i] != null) return;
+        const j = +b.dataset.j, ok = j === q.bonne;
+        got[i] = ok;
+        srsRecord(n.id + '-' + i, ok);
+        li.querySelectorAll('.qopt').forEach(x => { x.disabled = true; if (+x.dataset.j === q.bonne) x.classList.add('ok'); });
+        if (!ok) b.classList.add('ko');
+        li.classList.add(ok ? 'is-ok' : 'is-ko');
+        const ex = li.querySelector('.qexp');
+        ex.hidden = false; ex.textContent = '';
+        const v = document.createElement('b'); v.textContent = (ok ? '✓ ' + t('Bonne réponse !') : '✗ ' + t('Pas tout à fait.')) + ' ';
+        ex.append(v, q.explication || '');
+        const done = got.filter(x => x != null).length;
+        bar.style.width = (done / N * 100) + '%';
+        if (done === N) {
+          const score = got.filter(Boolean).length;
+          store.set('ya-quiz-' + n.id, Math.max(score, store.get('ya-quiz-' + n.id, 0))); logH('quiz', n.id);
+          checkBadges();
+          const f = el.querySelector('.qfoot'); f.hidden = false;
+          f.querySelector('.qscore').textContent = t('Votre score') + ' : ' + score + ' / ' + N;
+          f.querySelector('.qmsg').textContent = ' — ' + t(score === N ? 'Parfait, leçon maîtrisée !' : score >= N / 2 ? 'Bien joué ! Relisez les explications pour progresser.' : 'Relisez la note puis réessayez.');
+          f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }));
+    });
+    el.querySelector('.qreset').addEventListener('click', () => {
+      const fresh = document.createElement('div'); fresh.innerHTML = quizHTML(n);
+      const nq = fresh.firstElementChild; nq.classList.add('vis'); el.replaceWith(nq); mountQuiz(nq);
+    });
+  }
+
+  /* ---------- Commentaires ---------- */
+  const G = A.config.giscus || {};
+  const giscusOn = !!(G.repo && G.repoId && G.category && G.categoryId);
+
+  function mountComments(el) {
+    const term = el.dataset.term, rating = el.dataset.rating === '1';
+    if (giscusOn) {
+      const s = document.createElement('script');
+      s.src = 'https://giscus.app/client.js';
+      Object.entries({
+        'data-repo': G.repo, 'data-repo-id': G.repoId, 'data-category': G.category, 'data-category-id': G.categoryId,
+        'data-mapping': 'specific', 'data-term': term, 'data-strict': '1', 'data-reactions-enabled': '1',
+        'data-emit-metadata': '0', 'data-input-position': 'top', 'data-theme': document.documentElement.dataset.theme === 'dark' ? 'transparent_dark' : 'light',
+        'data-lang': ({ fr: 'fr', en: 'en', es: 'es', ar: 'ar' })[lang()] || 'fr', 'data-loading': 'lazy'
+      }).forEach(([k, v]) => s.setAttribute(k, v));
+      s.crossOrigin = 'anonymous'; s.async = true;
+      el.innerHTML = ''; el.appendChild(s);
+      return;
+    }
+    const key = 'ya-com-' + term;
+    const draw = () => {
+      const list = store.get(key, []);
+      const stars = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
+      el.innerHTML = `
+        <form class="cform">
+          <div class="crow"><input name="nom" maxlength="40" required placeholder="${T('Votre prénom')}" aria-label="${T('Votre prénom')}" value="${esc(store.get('ya-nom', ''))}">
+            ${rating ? `<div class="rate" role="radiogroup" aria-label="${T('Votre note')}">${[5, 4, 3, 2, 1].map(i => `<input type="radio" name="note" id="${esc(term)}-r${i}" value="${i}"${i === 5 ? ' checked' : ''}><label for="${esc(term)}-r${i}" title="${i}/5">★</label>`).join('')}</div>` : ''}</div>
+          <textarea name="msg" maxlength="1000" rows="3" required placeholder="${T('Écrivez votre commentaire ou votre question…')}" aria-label="${T('Commentaire')}"></textarea>
+          <div class="crow"><span class="cnote">${T('Aperçu local : votre commentaire est enregistré sur cet appareil uniquement.')}</span><button class="btn btn--primary" type="submit">${T('Publier')}</button></div>
+        </form>
+        <div class="clist">${list.length ? list.slice().reverse().map(c => `
+          <div class="cmt"><span class="av" style="--h:${(c.nom.charCodeAt(0) * 37) % 360}">${esc(c.nom.charAt(0).toUpperCase())}</span>
+            <div><b>${esc(c.nom)}</b> <span class="vmeta">${esc(new Date(c.date).toLocaleDateString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()]))}</span>
+            ${c.note ? `<span class="stars" aria-label="${c.note}/5">${stars(c.note)}</span>` : ''}
+            <p></p></div></div>`).join('') : `<p class="empty">${T('Aucun commentaire pour le moment. Soyez le premier à écrire !')}</p>`}</div>`;
+      // texte des visiteurs inséré comme texte, jamais comme HTML
+      const ps = el.querySelectorAll('.cmt p'), rev = list.slice().reverse();
+      ps.forEach((p, i) => { p.textContent = rev[i].msg; });
+      el.querySelector('form').addEventListener('submit', e => {
+        e.preventDefault();
+        const f = e.target, nom = f.nom.value.trim(), msg = f.msg.value.trim();
+        if (!nom || !msg) return;
+        const l = store.get(key, []);
+        l.push({ nom, msg, note: rating ? Number((f.querySelector('input[name=note]:checked') || {}).value || 5) : 0, date: Date.now() });
+        store.set(key, l);
+        draw();
+        track('com');
+      });
+    };
+    draw();
+  }
+
+  /* ---------- Routeur ---------- */
+  const NAV = { catalogue: 'catalogue', videos: 'catalogue', recherche: 'catalogue', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'documents', notes: 'documents', note: 'documents', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { accueil: '', catalogue: 'Catalogue', videos: 'Catalogue', playlists: 'Formations', documents: 'Fiches PDF', notes: 'Notes de cours', avis: 'Avis des visiteurs', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+
+  function parse() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
+    const m = h.match(/^(video|playlist|formation|note)-(.+)$/);
+    if (m) return { view: m[1] === 'formation' ? 'playlist' : m[1], id: m[2] };
+    return { view: V[h] && !['video', 'playlist', 'note', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
+  }
+
+  let lastKey = '';
+  function render(keepScroll) {
+    const r = parse();
+    main.classList.remove('in');
+    main.innerHTML = V[r.view](r.id);
+    void main.offsetWidth; main.classList.add('in');
+
+    const sec = NAV[r.view] || '';
+    document.querySelectorAll('.nav-links a, .me-link').forEach(a => { const on = a.getAttribute('href') === '#' + sec; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.body.dataset.view = r.view;
+    let ttl = TITLES[r.view];
+    if (r.view === 'video') ttl = (vid(r.id) || {}).titre;
+    if (r.view === 'playlist') ttl = (plist(r.id) || {}).titre;
+    if (r.view === 'note') ttl = (note(r.id) || {}).titre;
+    document.title = (ttl ? t(ttl) + ' · ' : '') + 'Yousfi Academy';
+
+    const key = location.hash;
+    if (!keepScroll && key !== lastKey) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    lastKey = key;
+    mount();
+  }
+
+  function mount() {
+    const r0 = parse();
+    // apparition au défilement
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: 0.08 });
+    main.querySelectorAll('.rv').forEach(el => io.observe(el));
+    // compteurs
+    main.querySelectorAll('[data-count]').forEach(el => {
+      const end = +el.dataset.count, t0 = performance.now(), D = 1200;
+      const step = now => { const k = Math.min(1, (now - t0) / D); el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
+      requestAnimationFrame(step);
+    });
+    if (r0.view === 'catalogue' || r0.view === 'videos') mountCatalogue();
+    if (r0.view === 'video' && vid(r0.id)) mountWatch(main, r0.id);
+    const hs = document.getElementById('heroSearch');
+    if (hs) hs.addEventListener('submit', e => { e.preventDefault(); cf.q = hs.q.value.trim(); FILTERS.forEach(([k]) => { cf[k] = []; }); location.hash = 'catalogue'; });
+    main.querySelectorAll('[data-dom]').forEach(a => a.addEventListener('click', () => { FILTERS.forEach(([k]) => { cf[k] = []; }); cf.q = ''; cf.dom = [a.dataset.dom]; }));
+    // filtres par thème
+    main.querySelectorAll('.chip[data-cat]').forEach(b => b.addEventListener('click', () => { state.cat = b.dataset.cat; render(true); }));
+    main.querySelectorAll('.theme[data-cat]').forEach(a => a.addEventListener('click', () => { state.cat = a.dataset.cat; }));
+    // carrousel
+    main.querySelectorAll('[data-scroll]').forEach(b => b.addEventListener('click', () => {
+      const row = b.closest('.block').querySelector('.row');
+      const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
+      row.scrollBy({ left: dir * +b.dataset.scroll * row.clientWidth * 0.8, behavior: 'smooth' });
+    }));
+    // lecteur mp4 : marquer comme vu à la lecture
+    const vp = document.getElementById('vplayer');
+    if (vp) vp.addEventListener('play', () => { markSeen(parse().id); checkBadges(); }, { once: true });
+    const r = parse();
+    if (r.view === 'video' && vid(r.id)) store.set('ya-derniere', r.id);
+    if (r.view === 'note' && note(r.id)) track('note', r.id);
+    main.querySelectorAll('.dcard a[href$=".pdf"]').forEach(a => a.addEventListener('click', () => {
+      const d = A.documents.find(x => x.fichier === a.getAttribute('href')); if (d) track('pdf', d.id);
+    }));
+
+    main.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(location.href); toast(t('Lien copié')); }
+      catch (e) { b.textContent = location.href; }
+    }));
+    main.querySelectorAll('.quiz[data-quiz]').forEach(mountQuiz);
+    main.querySelectorAll('.cert-form').forEach(mountCert);
+    const pf = document.getElementById('proposeForm'); if (pf) mountPropose(pf);
+    if (parse().view === 'examen') mountExam(); else clearInterval(examTimer);
+    main.querySelectorAll('.comments').forEach(mountComments);
+    main.querySelectorAll('.avis-form').forEach(mountAvis);
+    (EXT_MOUNTS[r.view] || []).forEach(f => { try { f(main, r.id); } catch (e) { console.error(e); } });
+  }
+
+  /* ---------- En-tête ---------- */
+  const nav = document.getElementById('navbar');
+  const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 30);
+  window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  const toggle = document.getElementById('navToggle'), links = document.getElementById('navLinks');
+  toggle.addEventListener('click', () => { links.classList.toggle('open'); toggle.setAttribute('aria-expanded', links.classList.contains('open')); });
+  links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { links.classList.remove('open'); state.cat = 'all'; }));
+  const sf = document.getElementById('searchForm');
+  sf.addEventListener('submit', e => {
+    e.preventDefault();
+    state.q = sf.q.value;
+    if (location.hash === '#recherche') render(); else location.hash = 'recherche';
+    sf.q.blur();
+    links.classList.remove('open');
+  });
+
+
+  /* ---------- Thème clair / sombre (choix partagé avec le portfolio) ---------- */
+  const themeBtn = document.getElementById('themeBtn');
+  const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>';
+  const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
+  const paintTheme = () => {
+    const light = document.documentElement.dataset.theme === 'light';
+    themeBtn.innerHTML = light ? MOON : SUN;
+    const label = t(light ? 'Passer au thème sombre' : 'Passer au thème clair');
+    themeBtn.setAttribute('aria-label', label); themeBtn.title = label;
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#FFFFFF' : '#10161F';
+  };
+  themeBtn.addEventListener('click', () => {
+    const light = document.documentElement.dataset.theme !== 'light';
+    document.documentElement.dataset.theme = light ? 'light' : 'dark';
+    try { localStorage.setItem('ya-theme', light ? 'light' : 'dark'); } catch (e) {}   // texte brut, propre à l'Académie
+    paintTheme();
+  });
+  document.addEventListener('langchange', paintTheme);
+  paintTheme();
+
+  /* ---------- Application installable ---------- */
+  const toastEl = document.getElementById('toast');
+  let toastT;
+  const toast = (msg, ms) => {
+    toastEl.textContent = msg; toastEl.hidden = false; toastEl.classList.add('on');
+    clearTimeout(toastT); toastT = setTimeout(() => { toastEl.classList.remove('on'); setTimeout(() => { toastEl.hidden = true; }, 300); }, ms || 4000);
+  };
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+  const installBtn = document.getElementById('installBtn');
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredPrompt = e; if (!standalone) installBtn.hidden = false; });
+  window.addEventListener('appinstalled', () => { track('app'); installBtn.hidden = true; deferredPrompt = null; toast(t("Yousfi Academy est installée sur votre appareil ✓")); });
+  if (isIOS && !standalone) installBtn.hidden = false;
+  installBtn.addEventListener('click', async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      try { await deferredPrompt.userChoice; } catch (e) {}
+      deferredPrompt = null; installBtn.hidden = true;
+    } else if (isIOS) {
+      toast(t("Sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil »."), 7000);
+    }
+  });
+
+  window.addEventListener('hashchange', () => render());
+  document.addEventListener('langchange', () => { track('lang', lang()); render(true); });
+  document.addEventListener('ya-progress', () => checkBadges());
+  if (standalone) store.set('ya-app', 1);
+  bump('ya-langs', lang());
+  bump('ya-days', dayKey(new Date()));
+  /* ---------- Extensions ---------- */
+  const API = {
+    A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
+    bank: () => bank(), srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
+    view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
+    onMount(name, fn) { (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(fn); },
+    xp(fn) { EXT_XP.push(fn); },
+    home(fn) { HOME_SLOTS.push(fn); }
+  };
+  (window.YA_PLUGINS || []).forEach(f => { try { f(API); } catch (e) { console.error(e); } });
+
+  checkBadges(store.get('ya-badges', null) === null);   // première visite : pas de notification pour l'existant
+  render();
+}

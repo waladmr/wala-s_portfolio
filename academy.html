@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <!-- Thème clair par défaut ; sombre si choisi sur l'Académie. Appliqué avant l'affichage. -->
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem('ya-theme') === 'dark' ? 'dark' : 'light'; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yousfi Academy</title>
+  <meta name="description" content="Yousfi Academy : vidéos, playlists, fiches PDF, notes de cours et quiz gratuits en génie mécanique — RDM, SOLIDWORKS, mécanique des fluides, fabrication." />
+  <meta name="theme-color" content="#FFFFFF" />
+  <link rel="canonical" href="https://waladmr.github.io/wala-s_portfolio/academy.html" />
+  <link rel="icon" href="academy-logo-mini.jpg" />
+  <link rel="apple-touch-icon" href="academy-icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Yousfi Academy" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Yousfi Academy" />
+  <meta property="og:title" content="Yousfi Academy — Apprendre le génie mécanique, gratuitement" />
+  <meta property="og:description" content="Vidéos, playlists, fiches PDF, notes de cours et quiz : RDM, SOLIDWORKS, mécanique des fluides et fabrication." />
+  <meta property="og:url" content="https://waladmr.github.io/wala-s_portfolio/academy.html" />
+  <meta property="og:image" content="https://waladmr.github.io/wala-s_portfolio/og-academy.jpg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Logo et couverture de Yousfi Academy" />
+  <meta property="og:locale" content="fr_FR" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Yousfi Academy — Apprendre le génie mécanique, gratuitement" />
+  <meta name="twitter:description" content="Vidéos, playlists, fiches PDF, notes de cours et quiz en génie mécanique." />
+  <meta name="twitter:image" content="https://waladmr.github.io/wala-s_portfolio/og-academy.jpg" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "EducationalOrganization",
+    "name": "Yousfi Academy",
+    "url": "https://waladmr.github.io/wala-s_portfolio/academy.html",
+    "logo": "https://waladmr.github.io/wala-s_portfolio/academy-logo.jpg",
+    "description": "Ressources gratuites en génie mécanique : vidéos, fiches PDF, notes de cours et quiz.",
+    "founder": { "@type": "Person", "name": "Wala Yousfi", "url": "https://waladmr.github.io/wala-s_portfolio/" }
+  }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="academy.css" />
+</head>
+<body>
+  <a class="skip" href="#view">Aller au contenu</a>
+  <header class="navbar" id="navbar">
+    <div class="nav-inner">
+      <a href="#accueil" class="brand" aria-label="Yousfi Academy — Accueil">
+        <img src="academy-logo-mini.jpg" alt="" width="36" height="36" />
+        <span class="wordmark">Yousfi<b>Academy</b></span>
+      </a>
+      <nav aria-label="Navigation principale">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#catalogue">Catalogue</a></li>
+          <li><a href="#playlists">Formations</a></li>
+          <li><a href="#documents">Ressources</a></li>
+          <li><a href="#pratique">Pratique</a></li>
+          <li class="nav-mobile-only"><a href="#tableau">Mon apprentissage</a></li>
+        </ul>
+      </nav>
+      <form class="search" id="searchForm" role="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input name="q" type="search" placeholder="Rechercher…" aria-label="Rechercher une formation, une leçon ou une fiche" />
+      </form>
+      <a href="#tableau" class="me-link" id="badgeChip" data-no-i18n><b>…</b></a>
+      <button class="install-btn" id="installBtn" type="button" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        <span>Installer l'app</span>
+      </button>
+      <button class="theme-btn" id="themeBtn" type="button" data-no-i18n></button>
+      <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <div class="notice" id="ticker" data-no-i18n role="region" aria-label="Annonce" hidden></div>
+  <main id="view" data-no-i18n></main>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="foot">
+    <div class="wrap foot-in">
+      <div class="foot-brand">
+        <span class="wordmark">Yousfi<b>Academy</b></span>
+        <p>Le savoir en génie mécanique, partagé gratuitement.</p>
+        <p class="foot-ar" lang="ar" dir="rtl">عِلْمٌ يُنْتَفَعُ بِهِ</p>
+      </div>
+      <div class="foot-col">
+        <b>Apprendre</b>
+        <a href="#catalogue">Catalogue</a>
+        <a href="#playlists">Formations</a>
+        <a href="#documents">Fiches PDF</a>
+        <a href="#notes">Notes de cours</a>
+      </div>
+      <div class="foot-col">
+        <b>Pratiquer</b>
+        <a href="#exercices">Exercices générés</a>
+        <a href="#labo">Laboratoire virtuel</a>
+        <a href="#examen">Mode examen</a>
+        <a href="#prof">Professeur IA</a>
+      </div>
+      <div class="foot-col">
+        <b>Communauté</b>
+        <a href="#tableau">Mon apprentissage</a>
+        <a href="#avis">Avis des visiteurs</a>
+        <a href="#proposer">Proposer une vidéo</a>
+        <a href="index.html">Portfolio de Wala Yousfi</a>
+      </div>
+    </div>
+    <p class="foot-copy wrap">© 2026 Yousfi Academy — Wala Yousfi</p>
+  </footer>
+
+  <script src="academy-data.js"></script>
+  <script src="i18n-dict.js"></script>
+  <script src="academy-dict.js"></script>
+  <script src="i18n.js"></script>
+  <script src="academy-lab.js"></script>
+  <script src="academy-sim.js"></script>
+  <script src="academy-ai.js"></script>
+  <script src="academy.js"></script>
+  <script src="academy-tools.js"></script>
+  <script src="stats.js"></script>
+</body>
+</html>
