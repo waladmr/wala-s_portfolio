@@ -50,7 +50,16 @@ Site publié avec GitHub Pages :
 
 ---
 
-## Mettre à jour le site
+## Interface d'administration (fondateur)
+
+**https://waladmr.github.io/wala-s_portfolio/admin.html** — ajouter ou supprimer des vidéos sans toucher au code.
+
+- Connexion avec un **jeton d'accès GitHub** du compte `waladmr` (fine-grained token, dépôt `wala-s_portfolio` seulement, permission *Contents : Read and write*). La page refuse tout autre compte ; sans jeton, personne ne peut publier.
+- Ajouter : choisir la playlist (ou en créer une), glisser le MP4 (95 Mo max) ou coller un lien YouTube, titre, description, niveau. La durée et la miniature sont calculées automatiquement.
+- Chaque publication fait un seul envoi sur GitHub : vidéo + miniature + `data/academy-data.js` + version de `sw.js`. Le site et l'application sont à jour 1 à 3 minutes après.
+- Le code est dans `admin.html`, `js/admin/admin.js` et `css/admin.css`.
+
+## Mettre à jour le site à la main
 
 ### Ajouter une vidéo
 1. Copier la vidéo et sa miniature dans `videos/<theme>/` (ex. `videos/rdm/ch6-flambement.mp4` et `.jpg`).
