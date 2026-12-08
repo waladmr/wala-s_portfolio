@@ -217,11 +217,11 @@ window.YA_PLUGINS.push(function (Y) {
   const NODES = [
     // id, libellé, thème, x, y, ressources
     ['hooke', 'Loi de Hooke', 'rdm', 120, 80, { note: 'traction-compression' }],
-    ['traction', 'Traction / compression', 'rdm', 120, 190, { note: 'traction-compression', exo: ['traction'], video: ['traction-compression'] }],
+    ['traction', 'Traction / compression', 'rdm', 120, 190, { note: 'traction-compression', exo: ['traction'], video: ['rdm-ch2-traction', 'rdm-ch2-dimensionnement'] }],
     ['inertie', 'Moment quadratique', 'rdm', 330, 80, { note: 'flexion-simple', exo: ['flexion'] }],
-    ['flexion', 'Flexion simple', 'rdm', 330, 190, { note: 'flexion-simple', exo: ['flexion', 'flexion-q'], video: ['flexion-simple', 'rdm-lab-prise-en-main'], lab: 'poutre' }],
-    ['torsion', 'Torsion', 'rdm', 120, 300, { exo: ['torsion'], video: ['torsion-arbres'] }],
-    ['flambement', 'Flambement', 'rdm', 330, 300, { video: ['flambement-euler'] }],
+    ['flexion', 'Flexion simple', 'rdm', 330, 190, { note: 'flexion-simple', exo: ['flexion', 'flexion-q'], video: ['rdm-ch5-flexion', 'rdm-ch5-deformee'], lab: 'poutre' }],
+    ['torsion', 'Torsion', 'rdm', 120, 300, { exo: ['torsion'], video: ['rdm-ch4-torsion', 'rdm-ch4-dimensionnement'] }],
+    ['flambement', 'Flambement', 'rdm', 330, 300, { video: ['rdm-ch1-cohesion'] }],
     ['hydro', 'Hydrostatique', 'fluides', 540, 80, { exo: ['hydro'], video: ['hydrostatique'] }],
     ['bernoulli', 'Bernoulli', 'fluides', 540, 190, { video: ['bernoulli'] }],
     ['reynolds', 'Nombre de Reynolds', 'fluides', 740, 80, { note: 'reynolds-moody', exo: ['reynolds'], lab: 'ecoulement' }],
