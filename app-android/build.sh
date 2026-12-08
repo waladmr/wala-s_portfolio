@@ -14,7 +14,9 @@
 #  (yousfi-academy.keystore + keystore-motdepasse.txt). Sans elle, impossible
 #  de publier une mise à jour : faites-en une sauvegarde.
 #
-#  Usage :  ./app-android/build.sh        → app-android/sortie/YousfiAcademy.apk
+#  Usage :  ./app-android/build.sh          → app-android/sortie/YousfiAcademy.apk
+#           ./app-android/build.sh admin    → app-android/sortie/YousfiAdmin.apk
+#                                             (administration, réservée au fondateur)
 # =====================================================================
 set -euo pipefail
 
@@ -23,8 +25,14 @@ DEPOT="$(cd "$ICI/.." && pwd)"
 CLE_DIR="${YA_CLE_DIR:-$HOME/.yousfi-academy-cle}"
 ANDROID_JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
 JAVAC=/usr/lib/jvm/java-17-openjdk-amd64/bin/javac
-B="$ICI/.build"
-SORTIE="$ICI/sortie/YousfiAcademy.apk"
+VARIANTE="${1:-academy}"
+B="$ICI/.build-$VARIANTE"
+case "$VARIANTE" in
+  academy) NOM_APK=YousfiAcademy ;;
+  admin)   NOM_APK=YousfiAdmin ;;
+  *) echo "Variante inconnue : $VARIANTE (academy ou admin)"; exit 1 ;;
+esac
+SORTIE="$ICI/sortie/$NOM_APK.apk"
 
 for outil in aapt dalvik-exchange zipalign apksigner python3; do
   command -v "$outil" >/dev/null || { echo "Outil manquant : $outil (voir la commande apt en haut du script)"; exit 1; }
@@ -35,18 +43,28 @@ done
 
 rm -rf "$B"; mkdir -p "$B/gen" "$B/classes" "$B/res" "$ICI/sortie"
 cp -r "$ICI/res/." "$B/res/"
+MANIFESTE="$B/AndroidManifest.xml"
+if [ "$VARIANTE" = admin ]; then
+  # Application séparée : autre identifiant, autre nom, ouvre admin.html
+  sed -e 's/package="tn.yousfi.academy"/package="tn.yousfi.academy.admin"/' \
+      -e 's/android:label="Yousfi Academy"/android:label="Yousfi Admin"/' \
+      -e 's/android:value="academy.html"/android:value="admin.html"/' "$ICI/AndroidManifest.xml" > "$MANIFESTE"
+else
+  cp "$ICI/AndroidManifest.xml" "$MANIFESTE"
+fi
 
 echo "1/6 Icônes (à partir de outils/logo/)…"
-python3 - "$DEPOT" "$B/res" <<'PY'
+python3 - "$DEPOT" "$B/res" "$VARIANTE" <<'PY'
 import sys, subprocess, tempfile, os
 from PIL import Image
-depot, res = sys.argv[1], sys.argv[2]
+depot, res, variante = sys.argv[1], sys.argv[2], sys.argv[3]
 tmp = tempfile.mkdtemp()
 subprocess.run([sys.executable, os.path.join(depot, 'outils/logo/faire_icones.py'),
-                os.path.join(depot, 'assets/images/academy-logo.jpg')], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
-g = Image.open(os.path.join(tmp, 'icone-1024.png')).convert('RGB')
+                os.path.join(depot, 'assets/images/academy-logo.jpg'), '--admin'], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
+pre = 'admin-' if variante == 'admin' else ''
+g = Image.open(os.path.join(tmp, pre + 'icone-1024.png')).convert('RGB')
 fond = Image.open(os.path.join(tmp, 'adaptive-fond-1024.png')).convert('RGB')
-avant = Image.open(os.path.join(tmp, 'adaptive-avant-plan-1024.png')).convert('RGBA')
+avant = Image.open(os.path.join(tmp, pre + 'adaptive-avant-plan-1024.png')).convert('RGBA')
 for dossier, taille in (('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)):
     d = os.path.join(res, 'mipmap-' + dossier); os.makedirs(d, exist_ok=True)
     g.resize((taille, taille), Image.LANCZOS).save(os.path.join(d, 'ic_launcher.png'), optimize=True)
@@ -56,15 +74,15 @@ avant.resize((432, 432), Image.LANCZOS).save(os.path.join(d, 'ic_avant_plan.png'
 PY
 
 echo "2/6 Ressources…"
-aapt package -f -m -J "$B/gen" -M "$ICI/AndroidManifest.xml" -S "$B/res" -I "$ANDROID_JAR"
+aapt package -f -m -J "$B/gen" -M "$MANIFESTE" -S "$B/res" -I "$ANDROID_JAR"
 echo "3/6 Compilation Java…"
 "$JAVAC" -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$B/classes" \
-  "$B/gen/tn/yousfi/academy/R.java" "$ICI"/src/tn/yousfi/academy/*.java 2>&1 | grep -v "warning" || true
+  $(find "$B/gen" -name R.java) "$ICI"/src/tn/yousfi/academy/*.java 2>&1 | grep -v "warning" || true
 [ -f "$B/classes/tn/yousfi/academy/MainActivity.class" ] || { echo "Échec de la compilation"; exit 1; }
 echo "4/6 Conversion pour Android (dex)…"
 dalvik-exchange --dex --output="$B/classes.dex" "$B/classes"
 echo "5/6 Assemblage…"
-aapt package -f -M "$ICI/AndroidManifest.xml" -S "$B/res" -I "$ANDROID_JAR" -F "$B/app-non-signee.apk"
+aapt package -f -M "$MANIFESTE" -S "$B/res" -I "$ANDROID_JAR" -F "$B/app-non-signee.apk"
 (cd "$B" && aapt add -f app-non-signee.apk classes.dex >/dev/null)
 zipalign -f -p 4 "$B/app-non-signee.apk" "$B/app-alignee.apk"
 echo "6/6 Signature…"
@@ -74,4 +92,5 @@ rm -f "$SORTIE.idsig"
 apksigner verify "$SORTIE"
 echo
 echo "APK prête : $SORTIE ($(du -h "$SORTIE" | cut -f1))"
-echo "Publication : gh release create vX.Y \"$SORTIE\" --title \"Yousfi Academy X.Y\""
+[ "$VARIANTE" = academy ] && echo "Publication : gh release create vX.Y \"$SORTIE\" --title \"Yousfi Academy X.Y\""
+[ "$VARIANTE" = admin ] && echo "À installer sur le téléphone du fondateur uniquement (ne pas publier)."

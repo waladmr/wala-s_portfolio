@@ -50,14 +50,25 @@ Site publié avec GitHub Pages :
 
 ---
 
-## Interface d'administration (fondateur)
+## Yousfi Admin — application d'administration (fondateur)
 
-**https://waladmr.github.io/wala-s_portfolio/admin.html** — ajouter ou supprimer des vidéos sans toucher au code.
+**https://waladmr.github.io/wala-s_portfolio/admin.html** — gérer tout le contenu et les réglages sans toucher au code.
+Installable comme une application (Android : APK `YousfiAdmin.apk` ; iPhone : Safari → Partager → Sur l'écran d'accueil).
 
-- Connexion avec un **jeton d'accès GitHub** du compte `waladmr` (fine-grained token, dépôt `wala-s_portfolio` seulement, permission *Contents : Read and write*). La page refuse tout autre compte ; sans jeton, personne ne peut publier.
-- Ajouter : choisir la playlist (ou en créer une), glisser le MP4 (95 Mo max) ou coller un lien YouTube, titre, description, niveau. La durée et la miniature sont calculées automatiquement.
-- Chaque publication fait un seul envoi sur GitHub : vidéo + miniature + `data/academy-data.js` + version de `sw.js`. Le site et l'application sont à jour 1 à 3 minutes après.
-- Le code est dans `admin.html`, `js/admin/admin.js` et `css/admin.css`.
+| Section | Ce qu'on peut faire |
+|---|---|
+| Vidéos | ajouter (MP4 ou YouTube ; durée et miniature automatiques), modifier, réordonner, supprimer |
+| Formations | créer, modifier (titre, thème, description, objectifs), réordonner, supprimer |
+| Fiches PDF | envoyer un PDF, modifier, supprimer |
+| Notes et quiz | modifier le contenu HTML, le résumé et toutes les questions de quiz |
+| Avis | publier ou retirer les avis reçus |
+| Thèmes | nom, icône, couleur |
+| Réglages | formateur (nom, photo, présentation…), Giscus, Professeur IA, nom et couleurs de l'application |
+
+- **Accès** : jeton d'accès GitHub du compte `waladmr` (fine-grained token, dépôt `wala-s_portfolio` seulement, permission *Contents : Read and write*). Tout autre compte est refusé ; sans jeton, rien ne peut être modifié.
+- **Publication** : les changements s'accumulent (« N modifications non publiées »), puis **Publier** envoie tout en un seul commit : `data/academy-data.js` régénéré et vérifié, `manifest.webmanifest`, nouveaux fichiers, suppression des fichiers devenus inutiles, version de `sw.js`. Le site et l'application sont à jour 1 à 3 minutes après.
+- Un élément encore utilisé (ex. un thème qui a des vidéos) ne peut pas être supprimé : l'application indique ce qui l'utilise.
+- Code : `admin.html`, `admin.webmanifest`, `js/admin/admin.js`, `css/admin.css`.
 
 ## Mettre à jour le site à la main
 
@@ -88,7 +99,8 @@ Le site est en ligne 1 à 3 minutes plus tard (onglet **Actions** sur GitHub).
 L'APK n'est à reconstruire que si l'on change l'icône, le nom de l'application ou son code (`app-android/src/`).
 
 ```bash
-./app-android/build.sh
+./app-android/build.sh          # Yousfi Academy (public)
+./app-android/build.sh admin    # Yousfi Admin (téléphone du fondateur uniquement, ne pas publier)
 ```
 
 Avant de construire : augmenter `android:versionCode` (+1) et `android:versionName` dans `app-android/AndroidManifest.xml`.

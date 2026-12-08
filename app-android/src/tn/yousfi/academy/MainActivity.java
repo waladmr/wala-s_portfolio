@@ -8,7 +8,10 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.webkit.DownloadListener;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -25,7 +28,10 @@ public class MainActivity extends Activity {
 
     /** Adresse du site publié (GitHub Pages). */
     static final String SITE = "https://waladmr.github.io/wala-s_portfolio/";
-    static final String ACCUEIL = SITE + "academy.html";
+    /** Page de départ : lue dans le manifeste (meta-data « page ») — academy.html ou admin.html. */
+    String accueil = SITE + "academy.html";
+    static final int CHOIX_FICHIER = 42;
+    ValueCallback<Uri[]> retourFichiers;
 
     /** Cache les liens vers le portfolio : l'application ne montre que l'Academy. */
     static final String SANS_PORTFOLIO =
@@ -34,7 +40,7 @@ public class MainActivity extends Activity {
           + "s.textContent='a[href$=\"index.html\"],a[href=\"./\"]{display:none!important}';"
           + "(document.head||document.documentElement).appendChild(s);})();";
 
-    static final String HORS_CONNEXION =
+    String horsConnexion() { return
             "<!doctype html><html lang='fr'><head><meta charset='utf-8'>"
           + "<meta name='viewport' content='width=device-width,initial-scale=1'>"
           + "<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;"
@@ -45,7 +51,7 @@ public class MainActivity extends Activity {
           + "<h1>Pas de connexion Internet</h1>"
           + "<p>Yousfi Academy a besoin d'Internet au premier lancement.<br>"
           + "Ensuite, les cours déjà ouverts restent disponibles hors connexion.</p>"
-          + "<a href='" + ACCUEIL + "'>Réessayer</a></div></body></html>";
+          + "<a href='" + accueil + "'>Réessayer</a></div></body></html>"; }
 
     WebView web;
     FrameLayout racine;
@@ -56,6 +62,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle etat) {
         super.onCreate(etat);
+        try {
+            ActivityInfo ai = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
+            if (ai.metaData != null && ai.metaData.getString("page") != null) accueil = SITE + ai.metaData.getString("page");
+        } catch (PackageManager.NameNotFoundException ignore) { }
         getWindow().setStatusBarColor(Color.parseColor("#060D1A"));
         getWindow().setNavigationBarColor(Color.parseColor("#060D1A"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -101,7 +111,7 @@ public class MainActivity extends Activity {
             public void onReceivedError(WebView v, int code, String description, String adresse) {
                 // Page principale impossible à charger (et pas en cache) : écran « pas de connexion »
                 if (adresse != null && adresse.startsWith(SITE)) {
-                    v.loadDataWithBaseURL(SITE, HORS_CONNEXION, "text/html", "utf-8", null);
+                    v.loadDataWithBaseURL(SITE, horsConnexion(), "text/html", "utf-8", null);
                 }
             }
         });
@@ -114,6 +124,16 @@ public class MainActivity extends Activity {
         });
 
         chrome = new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> retour, FileChooserParams params) {
+                // Choix de fichiers (vidéos, PDF, images) pour l'administration
+                if (retourFichiers != null) retourFichiers.onReceiveValue(null);
+                retourFichiers = retour;
+                try { startActivityForResult(params.createIntent(), CHOIX_FICHIER); }
+                catch (Exception e) { retourFichiers = null; retour.onReceiveValue(null); return false; }
+                return true;
+            }
+
             @Override
             public void onShowCustomView(View vue, CustomViewCallback cb) {   // vidéo en plein écran
                 if (pleinEcran != null) { cb.onCustomViewHidden(); return; }
@@ -138,7 +158,7 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(chrome);
 
         if (etat != null) web.restoreState(etat);
-        else web.loadUrl(ACCUEIL);
+        else web.loadUrl(accueil);
     }
 
     /** Pages de l'Academy : restent dans l'application. Le reste s'ouvre à l'extérieur. */
@@ -156,6 +176,16 @@ public class MainActivity extends Activity {
 
     void ouvrirAilleurs(String adresse) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adresse))); } catch (Exception ignore) { }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int resultat, Intent donnees) {
+        if (code == CHOIX_FICHIER && retourFichiers != null) {
+            retourFichiers.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultat, donnees));
+            retourFichiers = null;
+            return;
+        }
+        super.onActivityResult(code, resultat, donnees);
     }
 
     @Override

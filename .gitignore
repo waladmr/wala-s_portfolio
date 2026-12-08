@@ -1,5 +1,5 @@
 # Fichiers produits par app-android/build.sh (l'APK est publié dans « Releases », pas dans le dépôt)
-app-android/.build/
+app-android/.build*/
 app-android/sortie/
 *.apk
 *.idsig

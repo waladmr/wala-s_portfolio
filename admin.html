@@ -2,33 +2,41 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Administration · Yousfi Academy</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Yousfi Admin</title>
   <!-- Page privée : non référencée par les moteurs de recherche, absente des menus et du sitemap -->
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#0B1B36" />
-  <link rel="icon" href="assets/icons/academy-favicon.png" type="image/png" />
+  <link rel="icon" href="assets/icons/admin-icon-192.png" type="image/png" />
+  <link rel="apple-touch-icon" href="assets/icons/admin-icon-180.png" />
+  <link rel="manifest" href="admin.webmanifest" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Yousfi Admin" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="stylesheet" href="css/admin.css" />
 </head>
 <body>
   <header class="barre">
     <div class="barre-in">
-      <a class="marque" href="academy.html"><img src="assets/icons/academy-icon-192.png" alt="" width="34" height="34" /><span>Yousfi<b>Academy</b></span></a>
-      <span class="etiquette">Administration</span>
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" hidden>☰</button>
+      <a class="marque" href="academy.html" target="_blank" rel="noopener"><img src="assets/icons/admin-icon-192.png" alt="" width="32" height="32" /><span>Yousfi<b>Admin</b></span></a>
+      <div class="publier-zone" id="publierZone" hidden>
+        <span class="en-attente" id="enAttente">Aucune modification</span>
+        <button type="button" class="btn btn-ghost" id="annuler" disabled>Annuler</button>
+        <button type="button" class="btn btn-or" id="publier" disabled>Publier</button>
+      </div>
       <div class="compte" id="compte" hidden>
         <img id="avatar" alt="" width="28" height="28" />
-        <span id="login"></span>
-        <button type="button" class="btn btn-ghost" id="deconnexion">Se déconnecter</button>
+        <button type="button" class="btn btn-ghost" id="deconnexion">Déconnexion</button>
       </div>
     </div>
   </header>
 
-  <main class="page">
-    <!-- ================= Connexion ================= -->
-    <section class="carte" id="ecranConnexion">
-      <h1>Espace fondateur</h1>
-      <p class="sous">Cette page publie directement sur le site. Elle ne fonctionne qu'avec un <b>jeton d'accès GitHub</b> du compte du fondateur : sans lui, personne ne peut rien publier.</p>
-
+  <!-- ================= Connexion ================= -->
+  <main class="page" id="ecranConnexion">
+    <section class="carte">
+      <h1>Yousfi Admin</h1>
+      <p class="sous">Gérez tout le contenu et les réglages de Yousfi Academy. Accès réservé au fondateur : la connexion se fait avec un <b>jeton d'accès GitHub</b> du compte <code>waladmr</code>. Sans lui, personne ne peut rien modifier.</p>
       <form id="formConnexion" class="pile">
         <label>Jeton d'accès GitHub
           <input type="password" id="jeton" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required />
@@ -37,96 +45,35 @@
         <button class="btn btn-principal" type="submit">Se connecter</button>
         <p class="erreur" id="erreurConnexion" hidden></p>
       </form>
-
       <details class="aide">
         <summary>Créer un jeton (une seule fois)</summary>
         <ol>
-          <li>Sur GitHub, ouvrez <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
-          <li><b>Token name</b> : « Admin Yousfi Academy ». <b>Expiration</b> : 90 jours (ou plus).</li>
+          <li>Ouvrez <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
+          <li><b>Token name</b> : « Yousfi Admin ». <b>Expiration</b> : 90 jours (ou plus).</li>
           <li><b>Repository access</b> : <i>Only select repositories</i> → <code>wala-s_portfolio</code>.</li>
           <li><b>Permissions</b> → <b>Contents</b> : <i>Read and write</i>. Rien d'autre.</li>
           <li><b>Generate token</b>, copiez-le et collez-le ci-dessus. Ne le partagez avec personne.</li>
         </ol>
       </details>
     </section>
-
-    <!-- ================= Espace admin ================= -->
-    <section id="ecranAdmin" hidden>
-      <nav class="onglets" role="tablist">
-        <button type="button" class="onglet actif" data-onglet="ajouter">＋ Ajouter une vidéo</button>
-        <button type="button" class="onglet" data-onglet="liste">Vidéos publiées</button>
-      </nav>
-
-      <!-- ---------- Ajouter ---------- -->
-      <form class="carte pile" id="formVideo" data-panneau="ajouter">
-        <h2>Ajouter une vidéo</h2>
-
-        <fieldset>
-          <legend>1. Playlist</legend>
-          <label>Playlist
-            <select id="playlist" required></select>
-          </label>
-          <div id="nouvellePlaylist" class="pile retrait" hidden>
-            <label>Titre de la nouvelle playlist <input id="plTitre" maxlength="120" /></label>
-            <label>Thème <select id="plCategorie"></select></label>
-            <label>Description <textarea id="plDescription" rows="2" maxlength="400"></textarea></label>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend>2. Vidéo</legend>
-          <div class="choix">
-            <label class="case"><input type="radio" name="source" value="fichier" checked /> Fichier MP4</label>
-            <label class="case"><input type="radio" name="source" value="youtube" /> Lien YouTube</label>
-          </div>
-          <div id="blocFichier" class="pile">
-            <label class="depot" id="depot">
-              <input type="file" id="fichierVideo" accept="video/mp4" />
-              <span id="depotTexte">Glissez la vidéo ici ou <u>choisissez un fichier</u> (MP4, 95 Mo maximum)</span>
-            </label>
-            <video id="apercuVideo" controls playsinline hidden></video>
-          </div>
-          <label id="blocYoutube" hidden>Lien YouTube
-            <input id="lienYoutube" placeholder="https://youtu.be/XXXXXXXXXXX" />
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend>3. Informations</legend>
-          <label>Titre <input id="titre" required maxlength="140" placeholder="Ex. Ch.6 — Flambement des poutres" /></label>
-          <label>Description <textarea id="description" rows="3" maxlength="500" placeholder="Ce que l'élève va apprendre dans cette vidéo."></textarea></label>
-          <div class="ligne">
-            <label>Niveau
-              <select id="niveau"><option>Débutant</option><option selected>Intermédiaire</option><option>Avancé</option></select>
-            </label>
-            <label>Durée <input id="duree" placeholder="m:ss" pattern="\d{1,3}:\d{2}" /></label>
-          </div>
-        </fieldset>
-
-        <fieldset id="blocMiniature">
-          <legend>4. Miniature</legend>
-          <p class="sous">Choisissez l'image affichée avant la lecture : un moment de la vidéo, ou votre propre image.</p>
-          <canvas id="miniature" width="640" height="360"></canvas>
-          <label>Moment de la vidéo <input type="range" id="momentMiniature" min="0" max="100" value="96" /></label>
-          <label>ou une image (JPG/PNG) <input type="file" id="fichierMiniature" accept="image/jpeg,image/png" /></label>
-        </fieldset>
-
-        <div class="actions">
-          <button class="btn btn-principal" type="submit" id="publier">Publier la vidéo</button>
-        </div>
-        <ol class="journal" id="journal" hidden></ol>
-      </form>
-
-      <!-- ---------- Liste ---------- -->
-      <div class="carte" data-panneau="liste" hidden>
-        <h2>Vidéos publiées</h2>
-        <p class="sous">Supprimer une vidéo la retire du site et efface son fichier.</p>
-        <div id="liste"></div>
-        <ol class="journal" id="journalListe" hidden></ol>
-      </div>
-    </section>
   </main>
 
+  <!-- ================= Application ================= -->
+  <div class="appli" id="ecranAdmin" hidden>
+    <nav class="menu" id="menu" aria-label="Sections"></nav>
+    <main class="contenu" id="contenu"></main>
+  </div>
+
+  <!-- Fenêtre d'édition -->
+  <div class="voile" id="voile" hidden>
+    <form class="fenetre" id="fenetre" novalidate>
+      <header><h2 id="fenetreTitre"></h2><button type="button" class="fermer" id="fenetreFermer" aria-label="Fermer">✕</button></header>
+      <div class="fenetre-corps" id="fenetreCorps"></div>
+      <footer><span class="erreur" id="fenetreErreur"></span><button type="button" class="btn" id="fenetreAnnuler">Annuler</button><button type="submit" class="btn btn-principal">Enregistrer</button></footer>
+    </form>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
   <script src="js/admin/admin.js"></script>
 </body>
 </html>
