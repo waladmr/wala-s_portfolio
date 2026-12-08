@@ -89,7 +89,12 @@
     fluides: ['#0F4C5C', '<path d="M30 60h260M30 140h260" stroke-width="4"/><path d="M60 64c40 0 60 36 60 36s-20 36-60 36" /><path d="M60 100h66m-8-6 8 6-8 6M60 82h56m-8-5 8 5-8 5M60 118h56m-8-5 8 5-8 5M60 70h34m-7-4 7 4-7 4M60 130h34m-7-4 7 4-7 4"/><path d="M160 84c30-10 50 10 80 0s40-12 50-4M160 100c30-10 50 10 80 0s40-12 50-4M160 116c30-10 50 10 80 0s40-12 50-4" stroke-dasharray="3 5"/><text x="248" y="44">Re</text>'],
     dynamique: ['#33295A', '<circle cx="150" cy="96" r="58"/><circle cx="150" cy="96" r="8"/><path d="M150 96 194 58"/><path d="M98 40a78 78 0 0 1 104 0m-10-8 10 8-12 4"/><circle cx="194" cy="58" r="4" fill="rgba(255,255,255,.5)"/><path d="M226 140h52m-10-7 10 7-10 7M252 120v40" stroke-dasharray="3 4"/><text x="214" y="36">ω</text>'],
     cao: ['#4A3B16', '<path d="m160 40 70 40v64l-70 40-70-40V80z"/><path d="m90 80 70 40 70-40M160 120v64"/><path d="m118 96 42 24 42-24" stroke-dasharray="4 5"/><path d="M246 84v56m-6-50 6-6 6 6m-12 44 6 6 6-6"/><text x="256" y="116">80</text><circle cx="160" cy="80" r="12"/>'],
-    fabrication: ['#5A2F1C', '<path d="M40 76h150v48H40z"/><path d="M40 100h150" stroke-dasharray="10 4 2 4"/><path d="M190 86h40v28h-40"/><path d="m120 76 26-40h40l-18 40" fill="rgba(255,255,255,.12)"/><circle cx="250" cy="100" r="26"/><circle cx="250" cy="100" r="6"/><path d="M250 64v-10m0 92v10M214 100h-10m102 0h10"/><text x="236" y="40">Ø 48</text>']
+    fabrication: ['#5A2F1C', '<path d="M40 76h150v48H40z"/><path d="M40 100h150" stroke-dasharray="10 4 2 4"/><path d="M190 86h40v28h-40"/><path d="m120 76 26-40h40l-18 40" fill="rgba(255,255,255,.12)"/><circle cx="250" cy="100" r="26"/><circle cx="250" cy="100" r="6"/><path d="M250 64v-10m0 92v10M214 100h-10m102 0h10"/><text x="236" y="40">Ø 48</text>'],
+    conception: ['#14452F', '<circle cx="120" cy="96" r="44"/><circle cx="120" cy="96" r="10"/><path d="M120 44v-10M120 158v-10M68 96H58M182 96h-10M83 59l-7-7M164 140l-7-7M83 133l-7 7M164 52l-7 7"/><circle cx="214" cy="96" r="28"/><circle cx="214" cy="96" r="7"/><path d="M214 62v-8M214 138v-8M180 96h-8M256 96h-8"/><text x="250" y="40">i = 1,6</text>'],
+    thermique: ['#5C2316', '<path d="M60 40h70v100H60z"/><path d="M130 60h120M130 90h120M130 120h120" stroke-dasharray="6 6"/><path d="m238 54 12 6-12 6M238 84l12 6-12 6M238 114l12 6-12 6"/><path d="M95 60c-10 12 10 20 0 32s10 20 0 32" /><text x="214" y="164">φ = λ·S·ΔT/e</text>'],
+    materiaux: ['#2E3644', '<path d="M50 150c20-90 50-110 90-110" /><path d="M140 40c40 0 80 10 130 30" stroke-dasharray="5 5"/><path d="M50 150h230M50 150V30"/><circle cx="140" cy="40" r="5" fill="rgba(255,255,255,.6)"/><text x="62" y="28">σ</text><text x="270" y="170">ε</text><text x="150" y="70">Re</text>'],
+    numerique: ['#33215C', '<path d="M50 140 110 50l60 90 60-90 40 60"/><path d="M50 140h220M110 50l60 90M170 140l60-90"/><path d="M50 140 110 50M110 50h120" stroke-dasharray="4 4"/><circle cx="50" cy="140" r="4"/><circle cx="110" cy="50" r="4"/><circle cx="170" cy="140" r="4"/><circle cx="230" cy="50" r="4"/><circle cx="270" cy="110" r="4"/><text x="236" y="168">[K]{u} = {F}</text>'],
+    production: ['#0E3E4A', '<path d="M40 50h240M40 150h240" stroke-dasharray="8 6"/><path d="M40 100h240"/><path d="M50 110 80 86l30 30 30-40 30 22 30-12 30 26 30-18" /><text x="250" y="44">LSC</text><text x="250" y="170">LIC</text>']
   };
   function cover(catId, label, num) {
     const c = COV[catId] || COV.rdm;
@@ -129,15 +134,19 @@
   }
   const FMT = () => (A.config.formateur || { nom: 'Wala Yousfi' });
   const nl = n => n + ' ' + T(n === 1 ? 'leçon' : 'leçons');
+  const anneeTxt = a => a ? T(a === 1 ? '1re année' : a + 'e année') : '';
+  // disponibilité d'une playlist : « 11 vidéos » / « 2 / 5 vidéos disponibles » / « Bientôt · 5 vidéos prévues »
+  const dispoTxt = k => k.avail === k.vs.length ? nv(k.vs.length)
+    : k.avail ? k.avail + ' / ' + k.vs.length + ' ' + T('vidéos disponibles') : k.vs.length + ' ' + T('vidéos prévues');
   function ccard(p) {
     const k = course(p), c = cat(p.categorie);
-    return `<a class="ccard" href="#playlist-${esc(p.id)}">
-      ${cover(p.categorie)}
+    return `<a class="ccard${k.avail ? '' : ' is-soon'}" href="#playlist-${esc(p.id)}">
+      ${cover(p.categorie, k.avail ? '' : T('Bientôt'))}
       <span class="cc-body">
-        <span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
+        <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}</span>
         <b class="cc-title">${T(p.titre)}</b>
-        <span class="cc-by">${esc(FMT().nom)}</span>
-        <span class="cc-meta">${nl(k.vs.length)}${k.level ? ' · ' + k.level : ''} · ${T('Certificat')}</span>
+        <span class="cc-by">${esc(FMT().nom)}${p.module ? ' · ' + esc(p.module) : ''}</span>
+        <span class="cc-meta">${dispoTxt(k)}${k.level ? ' · ' + k.level : ''}${k.avail ? ' · ' + T('Certificat') : ''}</span>
         ${k.done ? `<span class="pbar" title="${k.pct} %"><span style="width:${k.pct}%"></span></span><span class="cc-prog">${k.done} / ${k.vs.length} ${T('terminées')}</span>` : ''}
       </span></a>`;
   }
@@ -156,7 +165,7 @@
     if (it.type === 'formation') {
       const k = course(it.p), c = cat(it.p.categorie);
       return `<a class="rrow" href="#playlist-${esc(it.p.id)}">${cover(it.p.categorie)}
-        <span class="rr-body"><span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
+        <span class="rr-body"><span class="eyebrow">${T('Playlist')} · ${T(c.titre)}</span>
           <b class="rr-title">${T(it.p.titre)}</b><span class="rr-desc">${T(it.p.description)}</span>
           <span class="rr-meta"><span>${esc(FMT().nom)}</span><span>${nl(k.vs.length)}</span>${k.level ? `<span>${k.level}</span>` : ''}<span>${ico('award')}${T('Certificat')}</span></span>
           ${k.done ? `<span class="pbar"><span style="width:${k.pct}%"></span></span>` : ''}</span></a>`;
@@ -165,7 +174,7 @@
     return `<a class="rrow" href="#video-${esc(v.id)}">${thumb(v)}
       <span class="rr-body"><span class="eyebrow">${T('Leçon')} · ${T(c.titre)}</span>
         <b class="rr-title">${T(v.titre)}</b><span class="rr-desc">${T(v.description)}</span>
-        <span class="rr-meta">${p ? `<span>${T('Formation')} : ${T(p.titre)}</span>` : `<span>${T('Leçon indépendante')}</span>`}<span>${T(v.niveau || '')}</span><span>${v.duree ? esc(v.duree) : ready(v) ? T('Vidéo') : T('À venir')}</span></span></span></a>`;
+        <span class="rr-meta">${p ? `<span>${T('Playlist')} : ${T(p.titre)}</span>` : `<span>${T('Vidéo indépendante')}</span>`}<span>${T(v.niveau || '')}</span><span>${v.duree ? esc(v.duree) : ready(v) ? T('Vidéo') : T('À venir')}</span></span></span></a>`;
   }
   function dcard(d) {
     const c = cat(d.categorie);
@@ -404,7 +413,7 @@
     const m = due ? ['#revision', 'brain', `${due} ${t(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}`, t('Réviser')]
       : last && !isSeen(last.id) ? ['#video-' + last.id, 'play', t('Reprenez votre dernière leçon') + ' : ' + t(last.titre), t('Continuer')]
       : st > 1 ? ['#tableau', 'calendar', `${st} ${t("jours d'étude d'affilée")}`, t('Mon apprentissage')]
-      : ['#playlists', 'award', t('Terminez une formation pour obtenir votre certificat de réussite.'), t('Voir les formations')];
+      : ['#playlists', 'award', t('Terminez une playlist pour obtenir votre certificat de réussite.'), t('Voir les playlists')];
     box.hidden = false;
     box.innerHTML = `<div class="wrap-wide nt-in">${ico(m[1])}<span>${esc(m[2])}</span><a href="${esc(m[0])}">${esc(m[3])}</a>
       <button type="button" class="nt-x" aria-label="${T('Fermer')}">${ico('x')}</button></div>`;
@@ -431,7 +440,8 @@
     const F = FMT(), last = vid(store.get('ya-derniere', ''));
     const lp = last && plist(last.playlist), lk = lp && course(lp);
     const started = A.playlists.map(course).filter(k => k.done && k.done < k.vs.length);
-    const pop = A.playlists.slice().sort((a, b) => inPl(b.id).length - inPl(a.id).length);
+    const pop = A.playlists.slice().sort((a, b) => course(b).avail - course(a).avail || inPl(b.id).length - inPl(a.id).length);
+    const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready), dernieres = vidsPretes.slice().reverse().slice(0, 8);
     const recos = (() => {
       const out = [];
       started.forEach(k => { if (k.next && !isSeen(k.next.id)) out.push(k.next); });
@@ -446,21 +456,25 @@
         <div class="hero-txt">
           <span class="eyebrow">${T('Génie mécanique · Cours gratuits')}</span>
           <h1>${T('Apprenez la mécanique comme un ingénieur.')}</h1>
-          <p class="hero-sub">${T('Des formations structurées en RDM, mécanique des fluides, dynamique, CAO et fabrication : vidéos, notes de cours, fiches PDF, quiz et exercices corrigés.')}</p>
+          <p class="hero-sub">${T('Des playlists structurées comme le cycle ingénieur : RDM, mécanique des fluides, dynamique, thermique, conception, matériaux et fabrication. Vidéos, notes de cours, fiches PDF, quiz et exercices corrigés.')}</p>
           <form class="hero-search" id="heroSearch" role="search">
             ${ico('search')}<input name="q" type="search" placeholder="${T('Que voulez-vous apprendre ? Ex. : flexion, Reynolds…')}" aria-label="${T('Rechercher une formation ou une leçon')}">
             <button class="btn btn--primary" type="submit">${T('Rechercher')}</button>
           </form>
+          <div class="hero-cta">
+            <a class="btn btn--primary" href="#playlists">${ico('layers')}${T('Parcourir les playlists')}</a>
+            <a class="btn btn--ghost" href="#videos">${ico('play')}${T('Voir les vidéos')}</a>
+          </div>
           <div class="hero-facts">
-            ${fact(A.playlists.length, 'formations', '#playlists')}${fact(A.videos.length, 'leçons', '#catalogue')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
+            ${fact(A.playlists.length, 'playlists', '#playlists')}${fact(vidsPretes.length, 'vidéos', '#videos')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
           </div>
         </div>
         <a class="hero-feature" href="#playlist-${esc(pop[0].id)}">
           ${cover(pop[0].categorie)}
-          <span class="hf-body"><span class="eyebrow">${T('Formation à la une')}</span>
+          <span class="hf-body"><span class="eyebrow">${T('Playlist à la une')}</span>
             <b>${T(pop[0].titre)}</b>
-            <span class="hf-meta">${esc(F.nom)} · ${nl(inPl(pop[0].id).length)} · ${course(pop[0]).level}</span>
-            <span class="hf-cta">${T('Voir la formation')}${ico('arrowR')}</span></span>
+            <span class="hf-meta">${esc(F.nom)} · ${dispoTxt(course(pop[0]))} · ${course(pop[0]).level}</span>
+            <span class="hf-cta">${T('Voir la playlist')}${ico('arrowR')}</span></span>
         </a>
       </div>
     </section>
@@ -472,15 +486,40 @@
         <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
 
     <div class="wrap">
-      <section class="sec">
-        <div class="sec-head"><h2>${T('Domaines')}</h2><a class="more" href="#catalogue">${T('Tout le catalogue')}${ico('arrowR')}</a></div>
-        <div class="domains">${A.categories.map(c => { const n = A.videos.filter(v => v.categorie === c.id).length, r = A.documents.filter(d => d.categorie === c.id).length + A.notes.filter(x => x.categorie === c.id).length;
-          return `<a class="domain" href="#catalogue" data-dom="${esc(c.id)}"><span class="dsym" style="--c:${esc(c.couleur)}">${esc(c.icone)}</span><b>${T(c.titre)}</b><span>${nl(n)} · ${r} ${T(r === 1 ? 'ressource' : 'ressources')}</span></a>`; }).join('')}</div>
+      <section class="sec explore">
+        <h2 class="sr">${T('Deux façons d’apprendre')}</h2>
+        <a class="ex-card" href="#playlists"><span class="ex-ico">${ico('layers')}</span>
+          <span><span class="eyebrow">${T('Catégorie')} 1</span><b>${T('Playlists')}</b>
+          <span class="ex-txt">${T('Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur : de la 1re à la 3e année.')}</span>
+          <span class="ex-n">${A.playlists.length} ${T('playlists')} · ${plDispo.length} ${T(plDispo.length === 1 ? 'disponible' : 'disponibles')}</span></span>${ico('arrowR', 'ex-go')}</a>
+        <a class="ex-card" href="#videos"><span class="ex-ico">${ico('play')}</span>
+          <span><span class="eyebrow">${T('Catégorie')} 2</span><b>${T('Vidéos')}</b>
+          <span class="ex-txt">${T('Toutes les vidéos, une notion à la fois : cherchez un sujet précis et regardez directement la bonne leçon.')}</span>
+          <span class="ex-n">${vidsPretes.length} ${T('vidéos disponibles')} · ${A.videos.length - vidsPretes.length} ${T('à venir')}</span></span>${ico('arrowR', 'ex-go')}</a>
+      </section>
+
+      ${plDispo.length ? `<section class="sec">
+        <div class="sec-head"><div><h2>${T('Playlists disponibles')}</h2><p>${T('Des parcours complets, de la première vidéo au certificat.')}</p></div><a class="more" href="#playlists">${T('Toutes les playlists')}${ico('arrowR')}</a></div>
+        <div class="cgrid">${plDispo.slice(0, 6).map(ccard).join('')}</div>
+      </section>` : ''}
+
+      ${dernieres.length ? `<section class="sec">
+        <div class="sec-head"><div><h2>${T('Dernières vidéos')}</h2><p>${T('Les leçons ajoutées le plus récemment.')}</p></div><a class="more" href="#videos">${T('Toutes les vidéos')}${ico('arrowR')}</a></div>
+        <div class="vgrid">${dernieres.map(vcard).join('')}</div>
+      </section>` : ''}
+
+      <section class="sec programme">
+        <div class="sec-head"><div><h2>${T('Le programme complet')}</h2><p>${T('Toutes les playlists prévues, organisées comme le cycle ingénieur en génie mécanique.')}</p></div></div>
+        <div class="prog-grid">${ANNEES.map(([a, ttl, sous]) => { const l = A.playlists.filter(p => p.annee === a); return l.length ? `<div class="prog-col">
+          <h3>${T(ttl)}</h3><p class="prog-sous">${T(sous)}</p>
+          <ul>${l.map(p => { const k = course(p); return `<li><a href="#playlist-${esc(p.id)}"><span class="prog-dot${k.avail ? ' on' : ''}" title="${T(k.avail ? 'Disponible' : 'Bientôt')}"></span><span><b>${T(p.titre)}</b><em>${dispoTxt(k)}${p.module ? ' · ' + esc(p.module) : ''}</em></span></a></li>`; }).join('')}</ul></div>` : ''; }).join('')}</div>
+        <p class="prog-legende"><span class="prog-dot on"></span>${T('Disponible')}<span class="prog-dot"></span>${T('En préparation')}</p>
       </section>
 
       <section class="sec">
-        <div class="sec-head"><div><h2>${T('Formations')}</h2><p>${T('Des parcours complets, du cours au certificat.')}</p></div><a class="more" href="#playlists">${T('Toutes les formations')}${ico('arrowR')}</a></div>
-        <div class="cgrid">${pop.map(ccard).join('')}</div>
+        <div class="sec-head"><h2>${T('Domaines')}</h2><a class="more" href="#videos">${T('Toutes les vidéos')}${ico('arrowR')}</a></div>
+        <div class="domains">${A.categories.map(c => { const n = A.videos.filter(v => v.categorie === c.id && ready(v)).length, pl = A.playlists.filter(p => p.categorie === c.id).length;
+          return `<a class="domain" href="#videos" data-cat-dom="${esc(c.id)}"><span class="dsym" style="--c:${esc(c.couleur)}">${esc(c.icone)}</span><b>${T(c.titre)}</b><span>${pl} ${T(pl === 1 ? 'playlist' : 'playlists')} · ${nv(n)}</span></a>`; }).join('')}</div>
       </section>
 
       <section class="sec method">
@@ -596,13 +635,51 @@
     document.getElementById('catSort').addEventListener('change', e => { cf.sort = e.target.value; refresh(); });
     if (window.innerWidth < 900) document.querySelector('.fbox').open = FILTERS.some(([k]) => cf[k].length);
   }
-  V.videos = () => V.catalogue();
+  /* ---------- Les deux catégories du site : PLAYLISTS et VIDÉOS ---------- */
+  // ordre d'affichage : playlists ayant des vidéos d'abord, puis par année
+  const plTries = () => A.playlists.slice().sort((a, b) => (course(b).avail > 0) - (course(a).avail > 0) || (a.annee || 9) - (b.annee || 9));
+  const ANNEES = [[1, '1re année', 'Tronc commun · semestres 1 et 2'], [2, '2e année', 'Tronc commun · semestres 3 et 4'], [3, '3e année', 'Options PROD, CFAO et CPI']];
 
-  /* Liste des formations */
-  V.playlists = () => `<div class="wrap page">${head('Formations', 'Toutes les formations', 'Des parcours complets et ordonnés : chaque leçon s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
-      <div class="cgrid cgrid--wide">${A.playlists.map(ccard).join('')}</div>
-      ${solo().length ? `<section class="sec"><div class="sec-head"><div><h2>${T('Leçons indépendantes')}</h2><p>${T('Des tutoriels autonomes, à suivre dans n\'importe quel ordre.')}</p></div></div>
-        <div class="vgrid">${solo().map(vcard).join('')}</div></section>` : ''}</div>`;
+  /* Page PLAYLISTS : parcours complets, classés par année du cycle ingénieur */
+  V.playlists = () => {
+    const dispo = A.playlists.filter(p => course(p).avail).length;
+    const sec = (titre, sous, liste) => liste.length ? `<section class="sec annee-sec"><div class="sec-head"><div><h2>${T(titre)}</h2><p>${T(sous)}</p></div><span class="annee-n">${liste.length} ${T(liste.length === 1 ? 'playlist' : 'playlists')}</span></div>
+        <div class="cgrid cgrid--wide">${liste.map(ccard).join('')}</div></section>` : '';
+    return `<div class="wrap page">${head('Playlists', 'Toutes les playlists', 'Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur en génie mécanique : chaque vidéo s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
+      <p class="page-stat"><b>${dispo}</b> ${T(dispo === 1 ? 'playlist disponible' : 'playlists disponibles')} · <b>${A.playlists.length - dispo}</b> ${T('en préparation')} · <a href="#videos">${T('Voir toutes les vidéos')}${ico('arrowR')}</a></p>
+      ${ANNEES.map(([a, t, s]) => sec(t, s, A.playlists.filter(p => p.annee === a).sort((x, y) => (course(y).avail > 0) - (course(x).avail > 0)))).join('')}
+      ${sec('Autres playlists', 'Hors programme d\'une année précise', A.playlists.filter(p => !ANNEES.some(([a]) => a === p.annee)))}</div>`;
+  };
+
+  /* Page VIDÉOS : toutes les vidéos, avec recherche et filtre par thème */
+  const vq = v => esc(norm([v.titre, v.description, (plist(v.playlist) || {}).titre, cat(v.categorie).titre, t(v.titre)].join(' ')));
+  const vcardQ = v => vcard(v).replace('<a class="vcard"', `<a class="vcard" data-q="${vq(v)}"`);
+  V.videos = () => {
+    const tout = byCat(A.videos), prets = tout.filter(ready), bientot = tout.filter(v => !ready(v));
+    return `<div class="wrap page">${head('Vidéos', 'Toutes les vidéos', 'Chaque leçon en vidéo, à regarder seule ou dans sa playlist. Filtrez par thème ou cherchez une notion.')}
+      <div class="vtools">
+        <label class="csearch">${ico('search')}<input id="vidQ" type="search" placeholder="${T('Chercher une vidéo : flambement, Bernoulli, engrenage…')}" aria-label="${T('Chercher une vidéo')}"></label>
+        ${chips()}
+      </div>
+      <section class="sec"><div class="sec-head"><div><h2>${T('Disponibles')}</h2><p>${prets.length} ${T(prets.length === 1 ? 'vidéo à regarder maintenant' : 'vidéos à regarder maintenant')}</p></div></div>
+        ${prets.length ? `<div class="vgrid" data-vliste>${prets.map(vcardQ).join('')}</div>` : `<div class="empty"><b>${T('Pas encore de vidéo dans ce thème')}</b><p>${T('Les vidéos de ce thème sont en préparation : elles apparaissent ci-dessous.')}</p></div>`}
+        <div class="empty" data-vide hidden><b>${T('Aucun résultat')}</b><p>${T('Essayez un autre mot.')}</p></div></section>
+      ${bientot.length ? `<section class="sec"><details class="a-venir"${prets.length ? '' : ' open'}><summary><h2>${T('À venir')}</h2><span>${bientot.length} ${T('vidéos en préparation')}</span>${ico('chevD', 'chv')}</summary>
+        <div class="vgrid" data-vliste>${bientot.map(vcardQ).join('')}</div></details></section>` : ''}</div>`;
+  };
+  function mountVideos() {
+    const inp = document.getElementById('vidQ'); if (!inp) return;
+    inp.value = state.q || '';
+    const filtrer = () => {
+      state.q = inp.value;
+      const mots = norm(inp.value).split(/\s+/).filter(Boolean);
+      let n = 0;
+      main.querySelectorAll('[data-vliste] .vcard').forEach(a => { const ok = mots.every(m => a.dataset.q.includes(m)); a.hidden = !ok; if (ok && !a.closest('.a-venir')) n++; });
+      const vide = main.querySelector('[data-vide]'); if (vide) vide.hidden = !(mots.length && !n);
+      const av = main.querySelector('.a-venir'); if (av && mots.length) av.open = true;
+    };
+    inp.addEventListener('input', filtrer); if (inp.value) filtrer();
+  }
 
   /* Page de formation */
   V.playlist = id => {
@@ -612,8 +689,8 @@
     return `<div class="course">
       <section class="course-hero"><div class="wrap ch-in">
         <div class="ch-txt">
-          ${crumbs([['#catalogue', T('Catalogue')], ['#playlists', T('Formations')], ['', T(p.titre)]])}
-          <span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
+          ${crumbs([['#playlists', T('Playlists')], ['', T(p.titre)]])}
+          <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}${p.module ? ' · ' + esc(p.module) : ''}</span>
           <h1>${T(p.titre)}</h1>
           <p class="ch-lead">${T(p.description)}</p>
           <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="" width="40" height="40"><span>${T('Formateur')} <b>${esc(F.nom)}</b></span></div>
@@ -685,14 +762,14 @@
     const tabs = [['apercu', 'Aperçu'], ['ressources', 'Ressources'], ['notes', 'Mes notes'], ...(n && n.quiz ? [['quiz', 'Quiz']] : []), ['questions', 'Questions']];
     return `<div class="watch">
       <div class="watch-top"><div class="wrap-wide wt-in">
-        ${crumbs([[p ? '#playlists' : '#catalogue', T(p ? 'Formations' : 'Catalogue')], ...(p ? [['#playlist-' + p.id, T(p.titre)]] : []), ['', T(v.titre)]])}
+        ${crumbs([[p ? '#playlists' : '#videos', T(p ? 'Playlists' : 'Vidéos')], ...(p ? [['#playlist-' + p.id, T(p.titre)]] : []), ['', T(v.titre)]])}
         ${k ? `<span class="wt-prog"><span class="pbar"><span style="width:${k.pct}%"></span></span><span>${k.done} / ${k.vs.length}</span></span>` : ''}
       </div></div>
       <div class="wrap-wide watch-grid">
         <div class="wmain">
           <div class="player">${player}</div>
           <div class="lesson-bar">
-            <div><span class="eyebrow">${p ? T('Leçon') + ' ' + (idx + 1) + ' / ' + list.length : T('Leçon indépendante')} · ${T(c.titre)}</span><h1>${T(v.titre)}</h1></div>
+            <div><span class="eyebrow">${p ? T('Leçon') + ' ' + (idx + 1) + ' / ' + list.length : T('Vidéo indépendante')} · ${T(c.titre)}</span><h1>${T(v.titre)}</h1></div>
             <div class="lb-act">
               ${prev ? `<a class="btn btn--ghost btn--icon" href="#video-${esc(prev.id)}" aria-label="${T('Leçon précédente')}" title="${T('Leçon précédente')}">${ico('arrowL', 'flip')}</a>` : ''}
               <button type="button" class="btn ${isSeen(v.id) ? 'btn--done' : 'btn--ghost'}" data-toggle-seen="${esc(v.id)}" aria-pressed="${isSeen(v.id)}">${ico(isSeen(v.id) ? 'checkc' : 'circle')}${T(isSeen(v.id) ? 'Terminée' : 'Marquer comme terminée')}</button>
@@ -814,7 +891,7 @@
         ${kpi(st, st === 1 ? "jour d'étude d'affilée" : "jours d'étude d'affilée", 'calendar')}
       </div>
       ${due ? `<a class="alert" href="#revision">${ico('brain')}<span><b>${due} ${T(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}</b> ${T('La révision espacée vous fait retenir durablement.')}</span><span class="btn btn--sm btn--primary">${T('Réviser')}</span></a>` : ''}
-      <section class="sec"><div class="sec-head"><h2>${T('Formations en cours')}</h2><a class="more" href="#playlists">${T('Toutes les formations')}${ico('arrowR')}</a></div>
+      <section class="sec"><div class="sec-head"><h2>${T('Playlists en cours')}</h2><a class="more" href="#playlists">${T('Toutes les playlists')}${ico('arrowR')}</a></div>
         ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${cover(k.p.categorie)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
             <span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.pct} % · ${k.done} / ${k.vs.length} ${T('leçons terminées')}${k.next && !isSeen(k.next.id) ? ' · ' + T('Suivante') + ' : ' + T(k.next.titre) : ''}</span></div>
             <a class="btn btn--primary" href="${k.next && !isSeen(k.next.id) ? '#video-' + esc(k.next.id) : '#playlist-' + esc(k.p.id)}">${T(k.done === k.vs.length ? 'Revoir' : 'Continuer')}</a></div>`).join('')}</div>`
@@ -1018,7 +1095,7 @@
     const ps = q ? A.playlists.filter(p => hit(p.titre, p.description, ...(p.objectifs || []))) : [];
     const total = ps.length + vs.length + ds.length + ns.length;
     return `<div class="wrap page">${head('Recherche', 'Résultats de recherche', '', `<p class="q">« ${esc(state.q)} » · ${total} ${T(total === 1 ? 'résultat' : 'résultats')}</p>`)}
-      ${ps.length ? `<h2 class="sh">${T('Formations')}</h2><div class="rlist">${ps.map(p => rrow({ type: 'formation', p })).join('')}</div>` : ''}
+      ${ps.length ? `<h2 class="sh">${T('Playlists')}</h2><div class="rlist">${ps.map(p => rrow({ type: 'formation', p })).join('')}</div>` : ''}
       ${vs.length ? `<h2 class="sh">${T('Leçons')}</h2><div class="rlist">${vs.map(v => rrow({ type: 'lecon', v })).join('')}</div>` : ''}
       ${ns.length ? `<h2 class="sh">${T('Notes de cours')}</h2><div class="dgrid">${ns.map(ncard).join('')}</div>` : ''}
       ${ds.length ? `<h2 class="sh">${T('Fiches PDF')}</h2><div class="dgrid">${ds.map(dcard).join('')}</div>` : ''}
@@ -1324,8 +1401,8 @@
   }
 
   /* ---------- Routeur ---------- */
-  const NAV = { catalogue: 'catalogue', videos: 'catalogue', recherche: 'catalogue', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'documents', notes: 'documents', note: 'documents', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { accueil: '', catalogue: 'Catalogue', videos: 'Catalogue', playlists: 'Formations', documents: 'Fiches PDF', notes: 'Notes de cours', avis: 'Avis des visiteurs', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const NAV = { catalogue: 'videos', videos: 'videos', recherche: 'videos', video: 'videos', playlists: 'playlists', playlist: 'playlists', documents: 'documents', notes: 'documents', note: 'documents', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { accueil: '', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', avis: 'Avis des visiteurs', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
@@ -1367,7 +1444,8 @@
       const step = now => { const k = Math.min(1, (now - t0) / D); el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
-    if (r0.view === 'catalogue' || r0.view === 'videos') mountCatalogue();
+    if (r0.view === 'catalogue') mountCatalogue();
+    if (r0.view === 'videos') mountVideos();
     if (r0.view === 'video' && vid(r0.id)) mountWatch(main, r0.id);
     const hs = document.getElementById('heroSearch');
     if (hs) hs.addEventListener('submit', e => { e.preventDefault(); cf.q = hs.q.value.trim(); FILTERS.forEach(([k]) => { cf[k] = []; }); location.hash = 'catalogue'; });
@@ -1375,6 +1453,7 @@
     // filtres par thème
     main.querySelectorAll('.chip[data-cat]').forEach(b => b.addEventListener('click', () => { state.cat = b.dataset.cat; render(true); }));
     main.querySelectorAll('.theme[data-cat]').forEach(a => a.addEventListener('click', () => { state.cat = a.dataset.cat; }));
+    main.querySelectorAll('[data-cat-dom]').forEach(a => a.addEventListener('click', () => { state.cat = a.dataset.catDom; state.q = ''; }));
     // carrousel
     main.querySelectorAll('[data-scroll]').forEach(b => b.addEventListener('click', () => {
       const row = b.closest('.block').querySelector('.row');

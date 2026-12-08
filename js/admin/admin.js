@@ -229,10 +229,12 @@
         { cle: 'titre', label: 'Titre', type: 'text', requis: true },
         { cle: 'id', label: 'Identifiant', type: 'id' },
         { cle: 'categorie', label: 'Thème', type: 'select', options: optCategories },
+        { cle: 'annee', label: 'Année du cycle ingénieur', type: 'annee', demi: true },
+        { cle: 'module', label: 'Code du module (ex. GM12-21)', type: 'text', demi: true },
         { cle: 'description', label: 'Description', type: 'textarea' },
         { cle: 'objectifs', label: 'Objectifs (ce que l’élève saura faire)', type: 'liste' }
       ],
-      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', description: '', objectifs: [] }),
+      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [] }),
       references: p => etat.A.videos.filter(v => v.playlist === p.id).map(v => 'la vidéo « ' + v.titre + ' »')
     },
     categories: {
@@ -363,6 +365,11 @@
       s.value = valeur == null ? '' : valeur;
       if (s.value !== String(valeur == null ? '' : valeur) && valeur) s.insertAdjacentHTML('beforeend', `<option value="${echap(valeur)}" selected>${echap(valeur)}</option>`);
       return { el: box, input: s, lire: () => s.value };
+    }
+    if (t === 'annee') {
+      box.innerHTML = lib + '<select><option value="1">1re année</option><option value="2">2e année</option><option value="3">3e année</option><option value="0">Sans année</option></select>';
+      const s = box.querySelector('select'); s.value = String(valeur || 0);
+      return { el: box, lire: () => Number(s.value) };
     }
     if (t === 'bonne') {
       box.innerHTML = lib + '<input type="number" min="1">';
