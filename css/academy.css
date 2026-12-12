@@ -1308,3 +1308,12 @@ body.reels-open .tbubble { display: none !important; }
 .rv-media { overflow: hidden; background: linear-gradient(#081B36, #061329); }
 .rv-yt { position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; height: auto; aspect-ratio: 9 / 16; max-height: 100%; }
 .rv-yt iframe { width: 100%; height: 100%; }
+/* Reels YouTube sans l'interface YouTube : on ne touche jamais le lecteur directement ;
+   l'image de couverture le cache tant que la vidéo ne joue pas (chargement, pause) */
+.rv-yt iframe { pointer-events: none; }
+.rv-cover { position: absolute; top: 50%; left: 0; transform: translateY(-50%); width: 100%; aspect-ratio: 9 / 16; max-height: 100%; object-fit: cover; background: #081B36; transition: opacity .25s; }
+.rv-playico { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: rgba(3,29,58,.55); color: #F5F0E6; transition: opacity .25s; pointer-events: none; }
+.rv-playico .ic { width: 34px; height: 34px; fill: currentColor; margin-inline-start: 4px; }
+.rv-item.yt-on .rv-cover, .rv-item.yt-on .rv-playico { opacity: 0; pointer-events: none; }
+.rv-tap { position: absolute; inset: 0; z-index: 1; border: 0; background: transparent; cursor: pointer; }
+.rv-item[data-yt] .rv-side { z-index: 2; }

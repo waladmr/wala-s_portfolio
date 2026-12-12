@@ -1087,11 +1087,11 @@
     return `<div class="reels-view" id="reelsView" data-start="${esc(id)}">
       <a class="rv-close" href="#hub" aria-label="${T('Fermer')}">${ico('x')}</a>
       ${rs.map(r => { const c = cat(r.categorie) || {}, on = aime.includes(r.id); return `<section class="rv-item" data-reel="${esc(r.id)}" ${r.youtube && !r.video ? `data-yt="${esc(r.youtube)}"` : ''}>
-        <div class="rv-media">${r.video ? `<video src="${esc(r.video)}" ${r.miniature ? `poster="${esc(r.miniature)}"` : ''} loop playsinline preload="none"></video>` : `<div class="rv-yt"></div>`}</div>
+        <div class="rv-media">${r.video ? `<video src="${esc(r.video)}" ${r.miniature ? `poster="${esc(r.miniature)}"` : ''} loop playsinline preload="none"></video>` : `<div class="rv-yt"></div>${r.miniature ? `<img class="rv-cover" src="${esc(r.miniature)}" alt="">` : '<span class="rv-cover"></span>'}<span class="rv-playico" aria-hidden="true">${ico('play')}</span><button type="button" class="rv-tap" aria-label="${T('Lecture / pause')}"></button>`}</div>
         <div class="rv-side">
           <button type="button" class="rv-btn${on ? ' on' : ''}" data-like aria-pressed="${on}">${ico('star')}<span>${T('J’aime')}</span></button>
           <button type="button" class="rv-btn" data-share>${ico('link')}<span>${T('Partager')}</span></button>
-          ${r.video ? `<button type="button" class="rv-btn" data-son>${ico('play')}<span>${T('Son')}</span></button>` : ''}
+          <button type="button" class="rv-btn" data-son>${ico('play')}<span>${T('Son')}</span></button>
         </div>
         <div class="rv-txt">${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}<b>${T(r.titre)}</b>${r.description ? `<p>${T(r.description)}</p>` : ''}<span class="rv-by">${esc(FMT().nom)}</span></div>
       </section>`; }).join('')}
@@ -1105,12 +1105,39 @@
     document.body.classList.add('reels-open');
     const items = [...box.querySelectorAll('.rv-item')];
     let son = true;
-    const stop = it => { const v = it.querySelector('video'); if (v) v.pause(); const y = it.querySelector('.rv-yt'); if (y) y.innerHTML = ''; };
+    const stop = it => { const v = it.querySelector('video'); if (v) v.pause(); const y = it.querySelector('.rv-yt'); if (y) { y.innerHTML = ''; it.classList.remove('yt-on'); delete it.dataset.ytOk; delete it.dataset.ytVu; } };
+    // Commandes envoyées au lecteur YouTube (API iframe), et état reçu en retour : l'image de couverture cache l'interface YouTube tant que la vidéo ne joue pas
+    const ytCmd = (it, func, args) => { const f = it.querySelector('.rv-yt iframe'); if (f) f.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); };
+    // les sous-titres sont déjà incrustés dans les reels : on coupe ceux de YouTube
+    const sansSousTitres = it => { ytCmd(it, 'unloadModule', ['captions']); };
+    const onMsg = e => {
+      if (!/youtube/.test(e.origin)) return;
+      let d; try { d = JSON.parse(e.data); } catch (err) { return; }
+      const it = items.find(x => { const f = x.querySelector('.rv-yt iframe'); return f && f.contentWindow === e.source; }); if (!it) return;
+      if (!it.dataset.ytOk) { it.dataset.ytOk = '1'; sansSousTitres(it); }
+      const st = d.event === 'onStateChange' ? d.info : d.info && typeof d.info.playerState === 'number' ? d.info.playerState : null;
+      if (st === 1) {
+        // au tout premier démarrage, YouTube affiche son titre et son logo ~3 s : la couverture reste, puis la vidéo repart du début
+        if (!it.dataset.ytVu) { it.dataset.ytVu = '1'; setTimeout(() => { if (!it.dataset.ytOk) return; ytCmd(it, 'seekTo', [0, true]); sansSousTitres(it); it.classList.add('yt-on'); }, 3000); }
+        else if (it.dataset.ytVu === '1' && !it.classList.contains('yt-on')) { /* attente du délai ci-dessus */ }
+        else it.classList.add('yt-on');
+      } else if (st === 2 || st === 0) { it.classList.remove('yt-on'); if (it.dataset.ytVu) it.dataset.ytVu = '2'; }
+      if (d.info && typeof d.info.muted === 'boolean') it.classList.toggle('yt-muet', d.info.muted);
+    };
+    window.addEventListener('message', onMsg);
     const jouer = it => {
       const v = it.querySelector('video');
       if (v) { v.muted = !son; v.play().catch(() => { v.muted = true; son = false; v.play().catch(() => {}); }); }
       const y = it.querySelector('.rv-yt');
-      if (y && !y.firstChild) y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.dataset.yt)}?autoplay=1&loop=1&playlist=${encodeURIComponent(it.dataset.yt)}&rel=0&modestbranding=1&playsinline=1" title="Reel" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      if (y && !y.firstChild) {
+        const id = encodeURIComponent(it.dataset.yt);
+        y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&mute=${son ? 0 : 1}&loop=1&playlist=${id}&controls=0&cc_load_policy=0&disablekb=1&fs=0&iv_load_policy=3&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}" title="Reel" allow="autoplay; encrypted-media" tabindex="-1"></iframe>`;
+        const f = y.firstChild;
+        // le lecteur YouTube ne répond qu'une fois prêt : on s'annonce jusqu'à sa première réponse
+        const ecoute = () => { try { f.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: it.dataset.reel, channel: 'widget' }), '*'); } catch (e) {} };
+        let n = 0; const tm = setInterval(() => { if (it.dataset.ytOk || !f.isConnected || ++n > 40) return clearInterval(tm); ecoute(); }, 400);
+        f.addEventListener('load', ecoute);
+      } else if (y) ytCmd(it, 'playVideo');
       history.replaceState(null, '', '#reel-' + it.dataset.reel);
     };
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > 0.6) { items.forEach(x => x !== e.target && stop(x)); jouer(e.target); } }), { root: box, threshold: [0.6] });
@@ -1129,13 +1156,18 @@
         else navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(t('Lien copié')));
         return;
       }
+      if (it.dataset.yt) {
+        if (e.target.closest('[data-son]')) { son = !son; ytCmd(it, son ? 'unMute' : 'mute'); return; }
+        if (e.target.closest('.rv-tap')) ytCmd(it, it.classList.contains('yt-on') ? 'pauseVideo' : 'playVideo');
+        return;
+      }
       const v = it.querySelector('video'); if (!v) return;
       if (e.target.closest('[data-son]')) { son = !son; v.muted = !son; if (v.paused) v.play().catch(() => {}); return; }
       if (e.target.closest('.rv-media')) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
     });
     const esc2 = e => { if (e.key === 'Escape') location.hash = 'hub'; };
     document.addEventListener('keydown', esc2);
-    reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); box.remove(); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
+    reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); box.remove(); window.removeEventListener('message', onMsg); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
   }
   (EXT_MOUNTS.reel = EXT_MOUNTS.reel || []).push(root => mountReels(root));
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
