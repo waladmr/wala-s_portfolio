@@ -1334,3 +1334,34 @@ body.reels-open .tbubble { display: none !important; }
 html[data-theme="dark"] .cpt-admin { color: #E2AE4F; }
 .cpt-etat { margin: 0; font-size: 14px; color: var(--body); } .cpt-etat b { color: var(--ok, #1E7A46); }
 .cpt-etat--erreur b { color: var(--ko); } .cpt-etat--sync b { color: var(--muted); }
+
+/* ---------- Page de connexion obligatoire (comme Instagram / Facebook) ---------- */
+html.verrou body > *:not(#porte):not(#toast):not(script):not(style) { display: none !important; }
+html.verrou body { padding-bottom: 0 !important; }
+.porte { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 16px; box-sizing: border-box; background: var(--bg2); }
+.porte-in { width: 100%; max-width: 384px; display: grid; gap: 12px; }
+.porte-carte { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 36px 32px 26px; display: grid; gap: 14px; text-align: center; }
+.porte-logo { height: 60px; width: auto; margin: 0 auto 2px; display: block; }
+.porte-slogan { margin: 0 0 6px; color: var(--muted); font-size: 15px; }
+.porte .cpt-form { max-width: none; text-align: start; gap: 10px; }
+.porte-champ { display: grid; gap: 4px; }
+.porte-champ > span { font-size: 13px; font-weight: 600; color: var(--body); }
+.porte .cpt-form input { padding: 12px 13px; background: var(--bg2); border-radius: 8px; font-size: 15px; }
+.porte-btn { width: 100%; justify-content: center; margin-top: 6px; min-height: 46px; font-size: 15.5px; border-radius: 8px; }
+.porte .cpt-msg { text-align: center; min-height: 1.2em; }
+.porte-oubli { justify-self: center; font-size: 14px; }
+.porte-info { margin: 0; color: var(--body); font-size: 14.5px; text-align: center; }
+.porte-bas { padding: 20px; font-size: 15px; color: var(--body); display: block; }
+.porte-bas .linkbtn { font-weight: 700; font-size: inherit; }
+.porte-envoye { display: grid; gap: 8px; justify-items: center; }
+.porte-envoye .ic { width: 40px; height: 40px; color: var(--primary); }
+.porte-envoye b { font-size: 18px; color: var(--ink); }
+.porte-envoye p { margin: 0; }
+.porte-langues { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
+.porte-langues button { border: 0; background: none; padding: 4px; cursor: pointer; color: var(--muted); font: 13.5px var(--fb); }
+.porte-langues button[aria-current] { color: var(--ink); font-weight: 700; }
+@media (max-width: 480px) {
+  .porte { background: var(--card); place-items: start center; padding-top: 48px; }
+  .porte-carte { border: 0; padding: 12px 8px; }
+  .porte-bas { border: 1px solid var(--line); }
+}

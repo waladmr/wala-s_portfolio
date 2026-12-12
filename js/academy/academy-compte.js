@@ -47,7 +47,8 @@ window.YA_PLUGINS.push(function (Y) {
           if (ev === 'PASSWORD_RECOVERY') recuperation = true;
           const avant = user && user.id; user = session ? session.user : null;
           // (différé : on n'appelle pas Supabase depuis l'intérieur de ce rappel, cela peut bloquer la bibliothèque)
-          if (user && user.id !== avant) setTimeout(connecte, 0); else if (!user) { admin = false; etat = 'deconnecte'; setTimeout(dessiner, 0); }
+          if (user && user.id !== avant) setTimeout(() => { ouvrir(); connecte(); }, 0);
+          else if (!user && ev === 'SIGNED_OUT') { admin = false; etat = 'deconnecte'; setTimeout(verrouiller, 0); }
         });
         ok(sb);
       };
@@ -58,7 +59,7 @@ window.YA_PLUGINS.push(function (Y) {
   }
 
   async function demarrer() {
-    try { await charger(); } catch (e) { etat = 'horsligne'; dessiner(); return; }
+    try { await charger(); } catch (e) { etat = 'horsligne'; dessiner(); return; }   // hors ligne : une session déjà enregistrée garde l'accès
     if (jetons) {
       const j = jetons; jetons = null;
       if (j.error_description) { Y.toast(t('Ce lien n’est plus valable. Demandez-en un nouveau.'), 7000); }
@@ -70,7 +71,9 @@ window.YA_PLUGINS.push(function (Y) {
       }
     }
     const { data } = await sb.auth.getSession();
-    if (data.session && !user) { user = data.session.user; connecte(); } else dessiner();
+    if (data.session && !user) { user = data.session.user; ouvrir(); connecte(); }
+    else if (!data.session) { user = null; verrouiller(); }   // session absente ou expirée → page de connexion
+    else dessiner();
   }
 
   async function connecte() {
@@ -176,45 +179,87 @@ window.YA_PLUGINS.push(function (Y) {
     }
   }
 
-  /* ---------- Carte « Mon compte » en haut de l'onglet Profil ---------- */
+  /* =====================================================================
+     Interface
+     - Page de connexion obligatoire (#porte) : personne n'entre dans la plateforme sans compte.
+     - Carte « Mon compte » en haut de l'onglet Profil, une fois connecté.
+     ===================================================================== */
   let mode = 'connexion';
-  function carte() {
-    if (recuperation && user) return `<h2>${ico('lock')}${T('Choisir un nouveau mot de passe')}</h2>
-      <form class="cpt-form" data-f="nouveau" novalidate>
-        <label><span>${T('Nouveau mot de passe')}</span><input name="mdp" type="password" minlength="8" autocomplete="new-password" required></label>
-        <div class="cpt-act"><button class="btn btn--primary" type="submit">${T('Enregistrer')}</button></div><p class="cpt-msg" role="status"></p></form>`;
-    if (user) {
-      const quand = derniereSync ? new Date(derniereSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
-      const st = { sync: ['…', 'Synchronisation en cours…'], ok: ['✓', 'Progression enregistrée sur votre compte' + (quand ? ' · ' + quand : '')], erreur: ['!', 'Synchronisation impossible pour le moment : votre progression reste sur cet appareil et sera envoyée plus tard.'] }[etat] || ['', ''];
-      return `<div class="cpt-ok"><span class="cpt-av">${esc((store.get('ya-nom', '') || user.email || '?').trim().charAt(0).toUpperCase())}</span>
+  const LOGO = `<img class="logo-h logo-clair porte-logo" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="188" height="64">
+    <img class="logo-h logo-sombre porte-logo" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="188" height="64">`;
+
+  const champ = (nom, label, type, ac, extra) => `<label class="porte-champ"><span>${T(label)}</span><input name="${nom}" type="${type}" autocomplete="${ac}" required ${extra || ''}></label>`;
+  function formulaire(m) {
+    if (m === 'nouveau') return `<form class="cpt-form" data-f="nouveau" novalidate>
+        <p class="porte-info">${T('Choisissez un nouveau mot de passe pour votre compte.')}</p>
+        ${champ('mdp', 'Nouveau mot de passe', 'password', 'new-password', 'minlength="8"')}
+        <button class="btn btn--primary porte-btn" type="submit">${T('Enregistrer et entrer')}</button><p class="cpt-msg" role="status" aria-live="polite"></p></form>`;
+    if (envoye) return `<div class="porte-envoye">${ico('mail')}<b>${T('Vérifiez votre boîte mail')}</b><p>${esc(envoye)}</p>
+        <p class="vmeta">${T('Pensez à regarder dans les courriers indésirables.')}</p>
+        <button type="button" class="btn btn--primary porte-btn" data-mode="connexion">${T('Retour à la connexion')}</button></div>`;
+    const insc = m === 'inscription', oubli = m === 'oubli';
+    return `<form class="cpt-form" data-f="${m}" novalidate>
+        ${insc ? `<p class="porte-info">${T('Inscrivez-vous pour accéder aux cours, aux exercices et au Mechanical Hub.')}</p>` : ''}
+        ${oubli ? `<p class="porte-info">${T('Entrez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.')}</p>` : ''}
+        ${insc ? `<label class="porte-champ"><span>${T('Prénom')}</span><input name="nom" maxlength="80" autocomplete="given-name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
+        ${champ('email', 'Adresse e-mail', 'email', 'email')}
+        ${oubli ? '' : champ('mdp', insc ? 'Mot de passe (8 caractères minimum)' : 'Mot de passe', 'password', insc ? 'new-password' : 'current-password', 'minlength="8"')}
+        <button class="btn btn--primary porte-btn" type="submit">${T(insc ? 'S’inscrire' : oubli ? 'Envoyer le lien' : 'Se connecter')}</button>
+        <p class="cpt-msg" role="status" aria-live="polite"></p>
+        ${m === 'connexion' ? `<button type="button" class="linkbtn porte-oubli" data-mode="oubli">${T('Mot de passe oublié ?')}</button>` : ''}
+      </form>`;
+  }
+  const LANGUES = [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English'], ['es', 'Español']];
+  function porteHTML() {
+    const m = recuperation && user ? 'nouveau' : mode;
+    const bas = m === 'connexion' ? `${T('Vous n’avez pas de compte ?')} <button type="button" class="linkbtn" data-mode="inscription">${T('Inscrivez-vous')}</button>`
+      : m === 'nouveau' ? '' : `${T('Vous avez déjà un compte ?')} <button type="button" class="linkbtn" data-mode="connexion">${T('Connectez-vous')}</button>`;
+    return `<div class="porte-in">
+      <div class="porte-carte">${LOGO}
+        <p class="porte-slogan">${T('Le génie mécanique, expliqué simplement.')}</p>
+        ${etat === 'horsligne' && !sb ? `<p class="porte-info">${T('Connexion impossible : vérifiez votre accès à Internet, puis réessayez.')}</p><button type="button" class="btn btn--primary porte-btn" data-reessayer>${T('Réessayer')}</button>` : formulaire(m)}
+      </div>
+      ${bas ? `<div class="porte-carte porte-bas">${bas}</div>` : ''}
+      <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
+    </div>`;
+  }
+  function carteCompte() {
+    if (!user) return '';
+    const quand = derniereSync ? new Date(derniereSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+    const st = { sync: ['…', 'Synchronisation en cours…'], ok: ['✓', 'Progression enregistrée sur votre compte' + (quand ? ' · ' + quand : '')], erreur: ['!', 'Synchronisation impossible pour le moment : votre progression reste sur cet appareil et sera envoyée plus tard.'], horsligne: ['!', 'Hors ligne : votre progression sera envoyée au retour de la connexion.'] }[etat] || ['', ''];
+    return `<div class="cpt-ok"><span class="cpt-av">${esc((store.get('ya-nom', '') || user.email || '?').trim().charAt(0).toUpperCase())}</span>
         <div><b>${esc(store.get('ya-nom', '') || t('Mon compte'))}</b>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
         <button type="button" class="btn btn--ghost" data-deco>${T('Se déconnecter')}</button></div>
         <p class="cpt-etat cpt-etat--${etat}"><b>${st[0]}</b> ${T(st[1])}</p>
         ${admin ? `<p><a class="btn btn--primary" href="admin.html">${ico('gear')}${T('Ouvrir Yousfi Admin')}</a></p>` : ''}`;
-    }
-    if (etat === 'horsligne') return `<h2>${ico('user')}${T('Mon compte')}</h2><p class="vmeta">${T('Connexion au compte indisponible (hors ligne). Votre progression reste enregistrée sur cet appareil.')}</p>`;
-    if (envoye) return `<h2>${ico('mail')}${T('Vérifiez votre boîte mail')}</h2><p>${T(envoye)}</p><p class="vmeta">${T('Pensez à regarder dans les courriers indésirables.')}</p><button type="button" class="linkbtn" data-mode="connexion">${T('Retour à la connexion')}</button>`;
-    const insc = mode === 'inscription', oubli = mode === 'oubli';
-    return `<h2>${ico('user')}${T(insc ? 'Créer un compte' : oubli ? 'Mot de passe oublié' : 'Se connecter')}</h2>
-      <p class="vmeta">${T('Gratuit. Votre progression (vidéos, quiz, exercices, notes) est sauvegardée et retrouvée sur tous vos appareils.')}</p>
-      <form class="cpt-form" data-f="${mode}" novalidate>
-        ${insc ? `<label><span>${T('Prénom')}</span><input name="nom" maxlength="80" autocomplete="given-name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
-        <label><span>${T('Adresse e-mail')}</span><input name="email" type="email" autocomplete="email" required></label>
-        ${oubli ? '' : `<label><span>${T('Mot de passe')}${insc ? ' <em>(' + T('8 caractères minimum') + ')</em>' : ''}</span><input name="mdp" type="password" minlength="8" autocomplete="${insc ? 'new-password' : 'current-password'}" required></label>`}
-        <div class="cpt-act"><button class="btn btn--primary" type="submit">${T(insc ? 'Créer mon compte' : oubli ? 'Recevoir un lien' : 'Se connecter')}</button>
-          ${insc || oubli ? `<button type="button" class="linkbtn" data-mode="connexion">${T('J’ai déjà un compte')}</button>`
-            : `<button type="button" class="linkbtn" data-mode="inscription">${T('Créer un compte')}</button><button type="button" class="linkbtn" data-mode="oubli">${T('Mot de passe oublié ?')}</button>`}</div>
-        <p class="cpt-msg" role="status" aria-live="polite"></p>
-      </form>`;
   }
-  function dessiner() {
-    const box = document.getElementById('compte'); if (!box) return;
-    box.innerHTML = carte();
-    box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; envoye = ''; dessiner(); }));
+  function lier(box) {
+    box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; envoye = ''; dessiner(); const i = document.querySelector('#porte input'); if (i) i.focus(); }));
+    box.querySelectorAll('[data-langue]').forEach(b => b.addEventListener('click', () => { if (window.i18n) i18n.set(b.dataset.langue); }));
+    const re = box.querySelector('[data-reessayer]'); if (re) re.addEventListener('click', () => { etat = 'deconnecte'; dessiner(); demarrer(); });
     const deco = box.querySelector('[data-deco]');
-    if (deco) deco.addEventListener('click', async () => { await sb.auth.signOut(); user = null; admin = false; etat = 'deconnecte'; mode = 'connexion'; dessiner(); Y.toast(t('Vous êtes déconnecté. Votre progression reste sur cet appareil.')); });
+    if (deco) deco.addEventListener('click', async () => { deco.disabled = true; try { await sb.auth.signOut(); } catch (e) {} user = null; admin = false; etat = 'deconnecte'; mode = 'connexion'; verrouiller(); });
     const f = box.querySelector('form'); if (f) f.addEventListener('submit', e => { e.preventDefault(); soumettre(f); });
   }
+  function dessiner() {
+    const c = document.getElementById('compte'); if (c) { c.innerHTML = carteCompte(); c.hidden = !user; lier(c); }
+    const p = document.getElementById('porte'); if (p) { p.innerHTML = porteHTML(); lier(p); }
+  }
+
+  /* ---------- Verrou : sans session, seule la page de connexion est visible ---------- */
+  function verrouiller() {
+    document.documentElement.classList.add('verrou');
+    let p = document.getElementById('porte');
+    if (!p) { p = document.createElement('div'); p.id = 'porte'; p.className = 'porte'; document.body.appendChild(p); }
+    dessiner();
+  }
+  function ouvrir() {
+    if (recuperation) return verrouiller();          // lien « mot de passe oublié » : d'abord le nouveau mot de passe
+    document.documentElement.classList.remove('verrou');
+    const p = document.getElementById('porte'); if (p) p.remove();
+  }
+  document.addEventListener('langchange', () => dessiner());
+
   const MSG = {
     'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
     'Email not confirmed': 'Confirmez d’abord votre adresse : cliquez sur le lien reçu par e-mail.',
@@ -224,29 +269,33 @@ window.YA_PLUGINS.push(function (Y) {
     const msg = f.querySelector('.cpt-msg'), btn = f.querySelector('button[type=submit]');
     const v = k => (f.elements[k] ? f.elements[k].value.trim() : '');
     const dire = (cl, m) => { msg.className = 'cpt-msg ' + cl; msg.textContent = m; };
-    const mode2 = f.dataset.f;
-    if (mode2 !== 'nouveau' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return dire('ko', t('Adresse e-mail invalide.'));
-    if ((mode2 === 'inscription' || mode2 === 'nouveau') && f.elements.mdp.value.length < 8) return dire('ko', t('Le mot de passe doit contenir au moins 8 caractères.'));
-    if (mode2 === 'inscription' && !v('nom')) return dire('ko', t('Indiquez votre prénom.'));
+    const m = f.dataset.f;
+    if (m !== 'nouveau' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return dire('ko', t('Adresse e-mail invalide.'));
+    if (m === 'inscription' && !v('nom')) return dire('ko', t('Indiquez votre prénom.'));
+    if ((m === 'inscription' || m === 'nouveau') && f.elements.mdp.value.length < 8) return dire('ko', t('Le mot de passe doit contenir au moins 8 caractères.'));
+    if (m === 'connexion' && !f.elements.mdp.value) return dire('ko', t('Entrez votre mot de passe.'));
     btn.disabled = true; dire('', t('Un instant…'));
     try {
       await charger();
       let r;
-      if (mode2 === 'connexion') r = await sb.auth.signInWithPassword({ email: v('email'), password: f.elements.mdp.value });
-      else if (mode2 === 'inscription') {
+      if (m === 'connexion') r = await sb.auth.signInWithPassword({ email: v('email'), password: f.elements.mdp.value });
+      else if (m === 'inscription') {
         store.set('ya-nom', v('nom'));
         r = await sb.auth.signUp({ email: v('email'), password: f.elements.mdp.value, options: { data: { nom: v('nom') }, emailRedirectTo: PAGE } });
-        if (!r.error) { envoye = 'Un lien de confirmation a été envoyé à ' + v('email') + '. Cliquez dessus pour activer votre compte, puis connectez-vous.'; dessiner(); return; }
-      } else if (mode2 === 'oubli') {
+        if (!r.error) {
+          if (r.data && r.data.session) return;   // (si la confirmation par e-mail était désactivée : entrée directe)
+          envoye = t('Un lien de confirmation a été envoyé à') + ' ' + v('email') + '. ' + t('Cliquez dessus pour activer votre compte, puis connectez-vous.'); dessiner(); return;
+        }
+      } else if (m === 'oubli') {
         r = await sb.auth.resetPasswordForEmail(v('email'), { redirectTo: PAGE });
-        if (!r.error) { envoye = 'Si un compte existe avec ' + v('email') + ', un lien pour choisir un nouveau mot de passe vient d’être envoyé.'; dessiner(); return; }
-      } else if (mode2 === 'nouveau') {
+        if (!r.error) { envoye = t('Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d’être envoyé à') + ' ' + v('email') + '.'; dessiner(); return; }
+      } else if (m === 'nouveau') {
         r = await sb.auth.updateUser({ password: f.elements.mdp.value });
-        if (!r.error) { recuperation = false; Y.toast(t('Mot de passe modifié.')); dessiner(); return; }
+        if (!r.error) { recuperation = false; Y.toast(t('Mot de passe modifié.')); ouvrir(); dessiner(); return; }
       }
       if (r.error) throw r.error;
     } catch (err) {
-      dire('ko', t(MSG[err.message] || (err.status === 429 ? 'Trop de tentatives : réessayez dans quelques minutes.' : 'Une erreur est survenue. Vérifiez votre connexion et réessayez.')));
+      dire('ko', t(MSG[err.message] || (err.status === 429 ? 'Trop de tentatives : réessayez dans quelques minutes.' : err.message === 'hors ligne' ? 'Connexion impossible : vérifiez votre accès à Internet, puis réessayez.' : 'Une erreur est survenue. Vérifiez votre connexion et réessayez.')));
       btn.disabled = false;
     }
   }
@@ -256,10 +305,12 @@ window.YA_PLUGINS.push(function (Y) {
     const box = document.createElement('section'); box.id = 'compte'; box.className = 'compte';
     page.insertBefore(box, page.firstChild);
     dessiner();
-    if (!sb) demarrer();
   });
 
-  // Au chargement : on ne contacte Supabase que si l'appareil a déjà une session ou revient d'un lien e-mail
+  /* ---------- Démarrage ----------
+     Pas de session enregistrée sur l'appareil → page de connexion immédiatement (rien d'autre n'est visible).
+     Session enregistrée → on entre tout de suite (même hors ligne) et on la vérifie en arrière-plan. */
   let deja = false; try { deja = !!localStorage.getItem(CLE_SESSION); } catch (e) {}
-  if (deja || jetons) demarrer();
+  if (!deja || (jetons && jetons.type === 'recovery')) verrouiller();
+  demarrer();
 });
