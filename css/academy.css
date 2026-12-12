@@ -1264,7 +1264,7 @@ html.ya-apk body:not([data-view="tableau"]) .foot { display: none; }
 .reels-sec { margin-bottom: 36px; }
 .reels-sec .sec-head h2 { display: flex; align-items: center; gap: 8px; }
 .reels-sec .sec-head h2 .ic { width: 22px; height: 22px; color: #E2AE4F; }
-.reel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.reel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 .reel-card { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #031D3A; color: #F5F0E6; text-decoration: none; }
 .reel-card img, .reel-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .reel-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(3,29,58,.9)); }
@@ -1374,3 +1374,5 @@ html.verrou body { padding-bottom: 0 !important; }
 .note-com { display: none !important; }
 
 .porte-legal { text-align: center; margin: 4px 0 0; font-size: 13px; } .porte-legal a { color: var(--muted); }
+/* Téléphone : le fil d'Ariane au-dessus de la vidéo se chevauchait ; on garde seulement la progression */
+@media (max-width: 600px) { .wt-in .crumbs { display: none; } .wt-in { justify-content: flex-end; } }
