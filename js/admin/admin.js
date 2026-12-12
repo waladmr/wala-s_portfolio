@@ -137,6 +137,7 @@
     playlists: 'Formations (playlists). Une vidéo appartient à une formation par son champ « playlist ».',
     videos: 'Vidéos. youtube = identifiant YouTube, ou video = fichier .mp4 du site. Sans les deux : « Bientôt disponible ».',
     documents: 'Fiches PDF',
+    reels: 'Reels du Mechanical Hub : vidéos verticales courtes (MP4 ou YouTube Shorts)',
     notes: 'Notes de cours (HTML) et quiz'
   };
   const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -164,7 +165,7 @@
     return '{\n' + p.map(s => pad + '  ' + s).join(',\n') + '\n' + pad + '}';
   }
   function genererDonnees(A) {
-    const ordre = ['config', 'categories', 'playlists', 'videos', 'documents', 'notes'];
+    const ordre = ['config', 'categories', 'playlists', 'videos', 'documents', 'reels', 'notes'];
     const cles = ordre.filter(k => k in A).concat(Object.keys(A).filter(k => !ordre.includes(k)));
     const corps = cles.map(k => (COMMENTAIRES[k] ? `  /* ---------- ${COMMENTAIRES[k]} ---------- */\n` : '') + `  ${k}: ${js(A[k], 2)}`).join(',\n\n');
     const src = ENTETE + 'window.ACADEMY = {\n\n' + corps + '\n};\n';
@@ -236,6 +237,23 @@
       nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [] }),
       references: p => etat.A.videos.filter(v => v.playlist === p.id).map(v => 'la vidéo « ' + v.titre + ' »')
     },
+    reels: {
+      titre: 'Reels', icone: '▮', cle: 'reels', singulier: 'un reel',
+      resume: r => [r.date, r.duree, r.video ? 'MP4' : r.youtube ? 'YouTube Shorts' : 'sans vidéo'].filter(Boolean).join(' · '),
+      vignette: r => r.miniature ? `<img class="vignette" src="${echap(urlFichier(r.miniature))}" alt="" loading="lazy">` : (r.youtube ? `<img class="vignette" src="https://i.ytimg.com/vi/${echap(r.youtube)}/hqdefault.jpg" alt="" loading="lazy">` : '<span class="vignette">▮</span>'),
+      champs: [
+        { cle: 'titre', label: 'Titre', type: 'text', requis: true },
+        { cle: 'id', label: 'Identifiant', type: 'id', aide: 'Sert dans l’adresse du reel. Créé à partir du titre.' },
+        { cle: 'categorie', label: 'Thème', type: 'select', options: optCategories, demi: true },
+        { cle: 'date', label: 'Date de publication', type: 'date', demi: true },
+        { cle: 'video', label: 'Fichier vidéo verticale (MP4, format 9:16)', type: 'video', portrait: true, dossier: 'videos/reels/', aide: '95 Mo maximum. Idéalement moins d’une minute.' },
+        { cle: 'youtube', label: 'Ou lien YouTube Shorts', type: 'youtube', aide: 'Laisser vide si le reel est un fichier MP4.' },
+        { cle: 'duree', label: 'Durée (m:ss)', type: 'text', demi: true },
+        { cle: 'miniature', label: 'Miniature', type: 'image', aide: 'Facultatif : remplace l’image tirée de la vidéo.', chemin: (r, e) => 'videos/reels/' + r.id + '.' + e },
+        { cle: 'description', label: 'Légende', type: 'textarea' }
+      ],
+      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', date: new Date().toISOString().slice(0, 10), duree: '', youtube: '', video: '', miniature: '', description: '' })
+    },
     categories: {
       titre: 'Thèmes', icone: '◆', cle: 'categories', singulier: 'un thème',
       resume: c => etat.A.videos.filter(v => v.categorie === c.id).length + ' vidéo(s) · ' + etat.A.documents.filter(d => d.categorie === c.id).length + ' fiche(s)',
@@ -251,7 +269,8 @@
         etat.A.playlists.filter(x => x.categorie === c.id).map(x => 'la formation « ' + x.titre + ' »'),
         etat.A.videos.filter(x => x.categorie === c.id).map(x => 'la vidéo « ' + x.titre + ' »'),
         etat.A.documents.filter(x => x.categorie === c.id).map(x => 'la fiche « ' + x.titre + ' »'),
-        etat.A.notes.filter(x => x.categorie === c.id).map(x => 'la note « ' + x.titre + ' »'))
+        etat.A.notes.filter(x => x.categorie === c.id).map(x => 'la note « ' + x.titre + ' »'),
+        (etat.A.reels || []).filter(x => x.categorie === c.id).map(x => 'le reel « ' + x.titre + ' »'))
     },
     documents: {
       titre: 'Fiches PDF', icone: '▤', cle: 'documents', singulier: 'une fiche',
@@ -409,7 +428,7 @@
     if (t === 'video') {
       box.innerHTML = lib + `<div class="fichier"><span class="actuel"></span><input type="file" accept="video/mp4"><span class="nouveau" hidden></span>
         <video playsinline muted controls hidden></video>
-        <div class="miniature-zone pile" hidden><canvas width="640" height="360"></canvas>
+        <div class="miniature-zone pile" hidden><canvas width="${def.portrait ? 360 : 640}" height="${def.portrait ? 640 : 360}"></canvas>
         <label class="champ">Moment de la miniature <input type="range" min="0" max="100" value="96"></label></div></div>`;
       const act = box.querySelector('.actuel'), inp = box.querySelector('input[type=file]'), nv = box.querySelector('.nouveau');
       const vid = box.querySelector('video'), zone = box.querySelector('.miniature-zone'), cv = box.querySelector('canvas'), cur = box.querySelector('input[type=range]');
@@ -457,10 +476,10 @@
       if (d.type === 'video') {
         const f = c.fichier();
         if (f) {
-          const chemin = dossierVideos(cible.playlist) + cible.id + '.mp4';
+          const dos = d.dossier || dossierVideos(cible.playlist), chemin = dos + cible.id + '.mp4';
           etat.fichiers.set(chemin, f); definir(cible, cle, chemin); cible.youtube = '';
           const imgPerso = ctx.champs.miniature && ctx.champs.miniature.fichier();
-          if (!imgPerso) { const m = await c.miniature(); const cm = dossierVideos(cible.playlist) + cible.id + '.jpg'; etat.fichiers.set(cm, m); cible.miniature = cm; }
+          if (!imgPerso) { const m = await c.miniature(); const cm = dos + cible.id + '.jpg'; etat.fichiers.set(cm, m); cible.miniature = cm; }
         }
       } else if (d.type === 'fichier' || d.type === 'image') {
         const f = c.fichier();
@@ -531,6 +550,8 @@
     ['accueil', '⌂', 'Tableau de bord'],
     ['Contenu'],
     ['videos'], ['playlists'], ['documents'], ['notes'],
+    ['Mechanical Hub'],
+    ['reels'],
     ['Organisation'],
     ['categories'],
     ['Paramètres'],
@@ -573,7 +594,7 @@
     const A = etat.A;
     const tuile = (s, n, t) => `<button type="button" class="tuile" data-section="${s}"><b>${n}</b><span>${t}</span></button>`;
     c.innerHTML = `<div class="entete"><h1>Bonjour ${echap(etat.login)} 👋</h1></div>
-      <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}</div>
+      <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('reels', (A.reels || []).length, 'reels')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}</div>
       <div class="carte"><h2>Dernières publications</h2><ul class="historique" id="historique"><li><small>Chargement…</small></li></ul>
       <div class="liens-rapides"><a class="btn" href="${SITE}academy.html" target="_blank" rel="noopener">Voir le site</a>
       <a class="btn" href="https://github.com/${DEPOT.proprietaire}/${DEPOT.nom}/actions" target="_blank" rel="noopener">État de la mise en ligne</a>
@@ -627,6 +648,7 @@
     const s = new Set();
     A.videos.forEach(v => { if (v.video) s.add(v.video); if (v.miniature) s.add(v.miniature); });
     A.documents.forEach(d => d.fichier && s.add(d.fichier));
+    (A.reels || []).forEach(r => { if (r.video) s.add(r.video); if (r.miniature) s.add(r.miniature); });
     const p = obtenir(A, 'config.formateur.photo'); if (p) s.add(p);
     return s;
   }
@@ -692,7 +714,7 @@
     const sha = await shaBranche();
     const [d, m, s] = await Promise.all([lireTexte(F_DONNEES, sha), lireTexte(F_MANIFESTE, sha), lireTexte(F_SW, sha)]);
     const A = evaluerDonnees(d);
-    ['categories', 'playlists', 'videos', 'documents', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; });
+    ['categories', 'playlists', 'videos', 'documents', 'reels', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; });
     if (!A.config) A.config = {};
     etat.base = { sha, A: copie(A), manifeste: JSON.parse(m), srcSW: s };
     etat.A = copie(A); etat.manifeste = JSON.parse(m); etat.filtre = '__tout__';

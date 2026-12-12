@@ -424,6 +424,9 @@ window.ACADEMY = {
       description: 'Esquisses robustes, arbre de création propre et mise en plan.' }
   ],
 
+  /* ---------- Reels du Mechanical Hub : vidéos verticales courtes (MP4 ou YouTube Shorts) ---------- */
+  reels: [],
+
   /* ---------- Notes de cours (HTML) ---------- */
   notes: [
     { id: 'traction-compression', titre: 'Traction et compression', categorie: 'rdm', lecture: 4,

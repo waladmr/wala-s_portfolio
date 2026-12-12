@@ -1259,3 +1259,41 @@ html.ya-apk body:not([data-view="tableau"]) .foot { display: none; }
 .propose-band { display: flex; align-items: center; justify-content: space-between; gap: 18px 32px; flex-wrap: wrap; padding: clamp(20px, 3vw, 28px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card2); margin-bottom: 24px; }
 .propose-band h2 { font: 700 24px var(--fs); margin: 0 0 4px; }
 .propose-band p { color: var(--body); max-width: 60ch; }
+
+/* ---------- Mechanical Hub : Reels ---------- */
+.reels-sec { margin-bottom: 36px; }
+.reels-sec .sec-head h2 { display: flex; align-items: center; gap: 8px; }
+.reels-sec .sec-head h2 .ic { width: 22px; height: 22px; color: #E2AE4F; }
+.reel-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.reel-card { position: relative; display: block; aspect-ratio: 9 / 16; border-radius: 12px; overflow: hidden; background: #031D3A; color: #F5F0E6; text-decoration: none; }
+.reel-card img, .reel-card video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.reel-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 55%, rgba(3,29,58,.9)); }
+.reel-card:hover { outline: 2px solid #E2AE4F; outline-offset: 2px; }
+.reel-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #031D3A; background: #E2AE4F; padding: 3px 8px; border-radius: 999px; }
+.reel-card .reel-tag { position: absolute; top: 10px; inset-inline-start: 10px; z-index: 1; }
+.reel-card .reel-play { position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; transform: translate(-50%, -50%); z-index: 1; color: rgba(245,240,230,.9); fill: currentColor; }
+.reel-info { position: absolute; inset-inline: 12px; bottom: 12px; z-index: 1; display: grid; gap: 2px; }
+.reel-info b { font-size: 14.5px; line-height: 1.3; }
+.reel-info em { font-style: normal; font-size: 12.5px; color: #C9D3E3; }
+.reels-vide { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 40px 20px; border: 1px dashed var(--line2); border-radius: var(--r-lg); color: var(--body); }
+.reels-vide .ic { width: 34px; height: 34px; color: #E2AE4F; }
+.reels-vide b { color: var(--ink); font-size: 17px; }
+
+/* Lecteur plein écran, défilement vertical */
+body.reels-open { overflow: hidden; }
+body.reels-open .tabbar { display: none !important; }
+.reels-view { position: fixed; inset: 0; z-index: 200; background: #000; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.reels-view::-webkit-scrollbar { display: none; }
+.rv-item { position: relative; height: 100vh; height: 100dvh; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; }
+.rv-media { position: relative; height: 100%; aspect-ratio: 9 / 16; max-width: 100%; background: #031D3A; cursor: pointer; }
+.rv-media video, .rv-yt, .rv-yt iframe { width: 100%; height: 100%; object-fit: cover; border: 0; display: block; }
+.rv-close { position: fixed; top: 14px; inset-inline-end: 14px; z-index: 3; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.45); color: #fff; }
+.rv-close .ic { width: 22px; height: 22px; }
+.rv-side { position: absolute; inset-inline-end: max(12px, calc(50% - 50vh * 9 / 16 + 12px)); bottom: 120px; z-index: 2; display: grid; gap: 16px; }
+.rv-btn { display: grid; justify-items: center; gap: 3px; border: 0; background: none; color: #F5F0E6; font: 600 12px var(--fb); cursor: pointer; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+.rv-btn .ic { width: 30px; height: 30px; padding: 9px; box-sizing: content-box; border-radius: 50%; background: rgba(0,0,0,.35); }
+.rv-btn.on .ic { color: #E2AE4F; fill: #E2AE4F; }
+.rv-txt { position: absolute; inset-inline-start: max(16px, calc(50% - 50vh * 9 / 16 + 16px)); inset-inline-end: max(84px, calc(50% - 50vh * 9 / 16 + 84px)); bottom: 28px; z-index: 2; display: grid; gap: 6px; justify-items: start; color: #F5F0E6; text-shadow: 0 1px 3px rgba(0,0,0,.7); pointer-events: none; }
+.rv-txt b { font-size: 17px; line-height: 1.3; }
+.rv-txt p { font-size: 14px; color: #E4E9F0; max-height: 4.5em; overflow: hidden; }
+.rv-by { font-size: 13px; color: #C9D3E3; }

@@ -60,6 +60,7 @@ Installable comme une application (Android : APK `YousfiAdmin.apk` ; iPhone : Sa
 | Vidéos | ajouter (MP4 ou YouTube ; durée et miniature automatiques), modifier, réordonner, supprimer |
 | Formations | créer, modifier (titre, thème, description, objectifs), réordonner, supprimer |
 | Fiches PDF | envoyer un PDF, modifier, supprimer |
+| Reels | publier un reel du Mechanical Hub : vidéo verticale MP4 (9:16, moins d'une minute) ou lien YouTube Shorts |
 | Notes et quiz | modifier le contenu HTML, le résumé et toutes les questions de quiz |
 | Thèmes | nom, icône, couleur |
 | Réglages | fondateur (nom, photo, présentation…), Giscus, Professeur IA, nom et couleurs de l'application |

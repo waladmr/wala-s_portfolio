@@ -479,7 +479,7 @@
         <a class="ex-card ex-card--hub" href="#hub"><span class="ex-ico">${ico('spark')}</span>
           <span><span class="eyebrow">Mechanical Hub</span><b>${T('Reels, podcasts et conférences')}</b>
           <span class="ex-txt">${T('Le génie mécanique en format court et en discussion : notions en moins d’une minute, épisodes audio, interviews.')}</span>
-          <span class="ex-n">${T('Bientôt disponible')}</span></span>${ico('arrowR', 'ex-go')}</a>
+          <span class="ex-n">${REELS().length ? REELS().length + ' reels' : T('Bientôt disponible')}</span></span>${ico('arrowR', 'ex-go')}</a>
       </section>
 
       <section class="sec method">
@@ -1050,9 +1050,15 @@
   };
 
   /* Mechanical Hub : contenus courts et discussions (en préparation) */
+  /* ---------- Mechanical Hub ----------
+     Reels : liste « reels » de data/academy-data.js (ajoutés depuis Yousfi Admin).
+     Chaque reel : fichier MP4 vertical (videos/reels/…) ou identifiant YouTube Shorts. */
+  const REELS = () => (A.reels || []).filter(r => r && r.id && (r.video || r.youtube)).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const reelImg = r => r.miniature ? esc(r.miniature) : r.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(r.youtube)}/hqdefault.jpg` : '';
+  const reelLikes = () => store.get('ya-reels-aime', []);
   V.hub = () => {
-    const blocs = [
-      ['play', 'Reels', 'Des vidéos verticales courtes : une notion de mécanique en moins d’une minute.'],
+    const rs = REELS();
+    const bientot = [
       ['chat', 'Podcasts', 'Des épisodes audio à écouter en déplacement : parcours, industrie, fabrication.'],
       ['user', 'Engineering Talks', 'Interviews, conférences et présentations de projets, en vidéo longue.']
     ];
@@ -1060,10 +1066,77 @@
       <div class="hub-hero"><div class="wrap"><span class="eyebrow">Mechanical Hub</span>
         <h1>${T('Le génie mécanique, autrement')}</h1>
         <p>${T('Un espace à part, à côté des cours de l’Academy : formats courts, audio et discussions avec des ingénieurs.')}</p></div></div>
-      <div class="wrap page hub-grid">${blocs.map(([i, ti, tx]) => `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
-        <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
+      <div class="wrap page">
+        <section class="reels-sec">
+          <div class="sec-head"><div><h2>${ico('play')} Reels</h2><p>${T('Une notion de mécanique en moins d’une minute.')}</p></div>${rs.length ? `<a class="btn btn--primary" href="#reel-${esc(rs[0].id)}">${ico('play')}${T('Regarder')}</a>` : ''}</div>
+          ${rs.length ? `<div class="reel-grid">${rs.map(r => { const c = cat(r.categorie) || {}; const im = reelImg(r); return `<a class="reel-card" href="#reel-${esc(r.id)}">
+              ${im ? `<img src="${im}" alt="" loading="lazy">` : r.video ? `<video src="${esc(r.video)}#t=0.5" muted playsinline preload="metadata"></video>` : ''}
+              ${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}${ico('play', 'reel-play')}
+              <span class="reel-info"><b>${T(r.titre)}</b>${r.duree ? `<em>${esc(r.duree)}</em>` : ''}</span></a>`; }).join('')}</div>`
+          : `<div class="reels-vide">${ico('play')}<b>${T('Les premiers reels arrivent bientôt.')}</b><span>${T('Revenez vite : une notion de mécanique en moins d’une minute.')}</span></div>`}
+        </section>
+        <div class="hub-grid">${bientot.map(([i, ti, tx]) => `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
+          <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
+        </div>
       </div></div>`;
   };
+  /* Lecteur vertical plein écran : on fait défiler les reels comme sur un téléphone */
+  V.reel = id => {
+    const rs = REELS(); if (!rs.some(r => r.id === id)) return V.notfound();
+    const aime = reelLikes();
+    return `<div class="reels-view" id="reelsView" data-start="${esc(id)}">
+      <a class="rv-close" href="#hub" aria-label="${T('Fermer')}">${ico('x')}</a>
+      ${rs.map(r => { const c = cat(r.categorie) || {}, on = aime.includes(r.id); return `<section class="rv-item" data-reel="${esc(r.id)}" ${r.youtube && !r.video ? `data-yt="${esc(r.youtube)}"` : ''}>
+        <div class="rv-media">${r.video ? `<video src="${esc(r.video)}" ${r.miniature ? `poster="${esc(r.miniature)}"` : ''} loop playsinline preload="none"></video>` : `<div class="rv-yt"></div>`}</div>
+        <div class="rv-side">
+          <button type="button" class="rv-btn${on ? ' on' : ''}" data-like aria-pressed="${on}">${ico('star')}<span>${T('J’aime')}</span></button>
+          <button type="button" class="rv-btn" data-share>${ico('link')}<span>${T('Partager')}</span></button>
+          ${r.video ? `<button type="button" class="rv-btn" data-son>${ico('play')}<span>${T('Son')}</span></button>` : ''}
+        </div>
+        <div class="rv-txt">${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}<b>${T(r.titre)}</b>${r.description ? `<p>${T(r.description)}</p>` : ''}<span class="rv-by">${esc(FMT().nom)}</span></div>
+      </section>`; }).join('')}
+    </div>`;
+  };
+  let reelsCleanup = null;   // appelé par render() avant chaque changement de page
+  function mountReels(root) {
+    if (reelsCleanup) reelsCleanup();
+    const box = root.querySelector('#reelsView'); if (!box) return;
+    document.body.classList.add('reels-open');
+    const items = [...box.querySelectorAll('.rv-item')];
+    let son = true;
+    const stop = it => { const v = it.querySelector('video'); if (v) v.pause(); const y = it.querySelector('.rv-yt'); if (y) y.innerHTML = ''; };
+    const jouer = it => {
+      const v = it.querySelector('video');
+      if (v) { v.muted = !son; v.play().catch(() => { v.muted = true; son = false; v.play().catch(() => {}); }); }
+      const y = it.querySelector('.rv-yt');
+      if (y && !y.firstChild) y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.dataset.yt)}?autoplay=1&loop=1&playlist=${encodeURIComponent(it.dataset.yt)}&rel=0&modestbranding=1&playsinline=1" title="Reel" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      history.replaceState(null, '', '#reel-' + it.dataset.reel);
+    };
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > 0.6) { items.forEach(x => x !== e.target && stop(x)); jouer(e.target); } }), { root: box, threshold: [0.6] });
+    items.forEach(it => io.observe(it));
+    const start = items.find(it => it.dataset.reel === box.dataset.start); if (start) box.scrollTop = start.offsetTop;
+    box.addEventListener('click', e => {
+      const it = e.target.closest('.rv-item'); if (!it) return;
+      if (e.target.closest('[data-like]')) {
+        const b = e.target.closest('[data-like]'), l = reelLikes(), on = !l.includes(it.dataset.reel);
+        store.set('ya-reels-aime', on ? l.concat(it.dataset.reel) : l.filter(x => x !== it.dataset.reel));
+        b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); return;
+      }
+      if (e.target.closest('[data-share]')) {
+        const url = location.href.split('#')[0] + '#reel-' + it.dataset.reel;
+        if (navigator.share) navigator.share({ title: 'Yousfi Academy', url }).catch(() => {});
+        else navigator.clipboard && navigator.clipboard.writeText(url).then(() => toast(t('Lien copié')));
+        return;
+      }
+      const v = it.querySelector('video'); if (!v) return;
+      if (e.target.closest('[data-son]')) { son = !son; v.muted = !son; if (v.paused) v.play().catch(() => {}); return; }
+      if (e.target.closest('.rv-media')) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
+    });
+    const esc2 = e => { if (e.key === 'Escape') location.hash = 'hub'; };
+    document.addEventListener('keydown', esc2);
+    reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
+  }
+  (EXT_MOUNTS.reel = EXT_MOUNTS.reel || []).push(root => mountReels(root));
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
 
 
@@ -1308,18 +1381,19 @@
 
   /* ---------- Routeur ---------- */
   // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
-  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
   const TITLES = { accueil: '', hub: 'Mechanical Hub', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
-    const m = h.match(/^(video|playlist|formation|note)-(.+)$/);
+    const m = h.match(/^(video|playlist|formation|note|reel)-(.+)$/);
     if (m) return { view: m[1] === 'formation' ? 'playlist' : m[1], id: m[2] };
-    return { view: V[h] && !['video', 'playlist', 'note', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
+    return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
   }
 
   let lastKey = '';
   function render(keepScroll) {
+    if (typeof reelsCleanup === 'function') reelsCleanup();
     const r = parse();
     main.classList.remove('in');
     main.innerHTML = V[r.view](r.id);
@@ -1332,6 +1406,7 @@
     if (r.view === 'video') ttl = (vid(r.id) || {}).titre;
     if (r.view === 'playlist') ttl = (plist(r.id) || {}).titre;
     if (r.view === 'note') ttl = (note(r.id) || {}).titre;
+    if (r.view === 'reel') ttl = ((A.reels || []).find(x => x.id === r.id) || {}).titre;
     document.title = (ttl ? t(ttl) + ' · ' : '') + 'Yousfi Academy';
 
     const key = location.hash;
