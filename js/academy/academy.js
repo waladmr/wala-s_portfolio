@@ -1101,6 +1101,7 @@
   function mountReels(root) {
     if (reelsCleanup) reelsCleanup();
     const box = root.querySelector('#reelsView'); if (!box) return;
+    document.body.appendChild(box);   // hors de <main> : vrai plein écran, au-dessus de tout
     document.body.classList.add('reels-open');
     const items = [...box.querySelectorAll('.rv-item')];
     let son = true;
@@ -1134,7 +1135,7 @@
     });
     const esc2 = e => { if (e.key === 'Escape') location.hash = 'hub'; };
     document.addEventListener('keydown', esc2);
-    reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
+    reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); box.remove(); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
   }
   (EXT_MOUNTS.reel = EXT_MOUNTS.reel || []).push(root => mountReels(root));
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;

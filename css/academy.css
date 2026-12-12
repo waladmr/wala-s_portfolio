@@ -1301,3 +1301,13 @@ body.reels-open .navbar, body.reels-open .foot { visibility: hidden; }
 /* Reel YouTube : laisser la place aux commandes du lecteur YouTube en bas */
 .rv-item[data-yt] .rv-txt { bottom: 104px; }
 .rv-item[data-yt] .rv-txt p { display: none; }
+/* Reels YouTube en plein écran : le lecteur remplit tout l'écran (comme « cover »), sans bandes noires */
+body.reels-open .tbubble { display: none !important; }
+.rv-media { overflow: hidden; }
+.rv-yt { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: 100%; height: max(100%, calc(100vw * 16 / 9)); height: max(100%, calc(min(100vw, 100dvh * 9 / 16) * 16 / 9)); }
+.rv-yt iframe { width: 100%; height: 100%; }
+@media (max-aspect-ratio: 9/16) {
+  /* écran plus étroit que 9:16 (la plupart des téléphones) : on garde toute la hauteur et on rogne un peu les côtés */
+  .rv-yt { width: calc(100vh * 9 / 16); width: calc(100dvh * 9 / 16); height: 100%; }
+}
