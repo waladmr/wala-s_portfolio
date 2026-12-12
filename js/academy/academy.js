@@ -1577,6 +1577,7 @@
   // Dans l'application Android, pas de bouton d'installation ni de lien de téléchargement
   if (/YousfiAcademyApp/.test(navigator.userAgent)) {
     installBtn.hidden = true;
+    document.documentElement.classList.add('ya-apk');   // pied de page affiché seulement dans Profil (voir academy.css)
     const footApp = document.getElementById('footApp');
     if (footApp) footApp.hidden = true;
   }

@@ -1252,3 +1252,6 @@ html[data-theme="dark"] .hub-soon { color: #E2AE4F; }
 .vexos .exos { margin-top: 14px; }
 .vexos-vide { margin-top: 10px; color: var(--body); }
 .vexos-more { margin-top: 14px; }
+
+/* Application Android : le pied de page n'apparaît que dans Profil (#tableau) */
+html.ya-apk body:not([data-view="tableau"]) .foot { display: none; }
