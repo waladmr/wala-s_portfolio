@@ -1,0 +1,62 @@
+# Supabase — Phase 1 (comptes, rôles, base de données)
+
+Le site continue de fonctionner comme avant tant que la connexion à Supabase n'est pas branchée.
+Sauvegarde faite avant la migration : tag Git `avant-migration`.
+
+| Fichier | Rôle |
+|---|---|
+| `01-schema.sql` | Crée les tables, les rôles (`etudiant`, `admin`) et toutes les règles de sécurité (RLS). À exécuter **une seule fois**. |
+| `02-import-contenus.sql` | Importe les contenus actuels (thèmes, playlists, vidéos, fiches, notes, quiz, reels). Peut être relancé : il met à jour sans effacer la progression des étudiants. |
+| `../outils/supabase/generer-import.html` | Regénère `02-import-contenus.sql` à partir de `data/academy-data.js` (ouvrir la page, cliquer « Télécharger »). |
+| `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
+
+Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
+
+---
+
+## Étapes à faire par le fondateur
+
+### 1. Créer le projet
+1. Aller sur **supabase.com** → *Start your project* → se connecter (avec GitHub, par exemple).
+2. **New project** :
+   - *Name* : `yousfi-academy`
+   - *Database password* : cliquer **Generate a password** et le **garder dans un gestionnaire de mots de passe** (il ne sert qu'en cas de besoin ; ne jamais l'envoyer à personne).
+   - *Region* : **Central EU (Frankfurt)** ou **West EU (Paris)** (le plus proche de la Tunisie).
+   - Offre **Free**.
+3. Attendre 1 à 2 minutes que le projet soit prêt.
+
+### 2. Créer les tables
+1. Menu de gauche → **SQL Editor** → **New query**.
+2. Copier tout le contenu de `01-schema.sql`, coller, cliquer **Run**. Résultat attendu : *Success. No rows returned*.
+3. **New query** à nouveau → copier tout `02-import-contenus.sql` → **Run**. Le tableau final doit afficher :
+   thèmes 10 · playlists 16 · vidéos 84 · fiches 5 · notes 5 · questions 20 · reels 5.
+
+### 3. Régler la connexion par e-mail
+**Authentication** → **Sign In / Providers** → **Email** : activé, *Confirm email* activé.
+**Authentication** → **URL Configuration** :
+- *Site URL* : `https://waladmr.github.io/wala-s_portfolio/academy.html`
+- *Redirect URLs* : ajouter `https://waladmr.github.io/wala-s_portfolio/**`
+
+### 4. Créer le compte admin (le vôtre)
+1. **Authentication** → **Users** → **Add user** → *Create new user* : votre e-mail + un mot de passe, cocher **Auto Confirm User**.
+2. **SQL Editor** → **New query** → remplacer l'e-mail puis **Run** :
+   ```sql
+   insert into public.roles_utilisateurs (user_id, role)
+   select id, 'admin' from auth.users where email = 'VOTRE-EMAIL@exemple.com';
+   ```
+   Résultat attendu : *1 row affected*. C'est la **seule** façon de devenir admin : personne ne peut se donner ce rôle depuis le site.
+
+### 5. Me transmettre deux informations (et seulement celles-là)
+**Project Settings** → **API** (ou **Data API** / **API Keys**) :
+- **Project URL** : `https://xxxxxxxx.supabase.co`
+- la clé publique : **anon public** (ou **Publishable key**, qui commence par `sb_publishable_`)
+
+Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code du site, la sécurité étant assurée par les règles RLS testées.
+
+> ⚠️ Ne jamais copier nulle part la clé **service_role** / **Secret key** (`sb_secret_…`), ni le mot de passe de la base. Elles donnent un accès total et ne doivent jamais apparaître dans le site, dans le dépôt GitHub ou dans une conversation.
+
+---
+
+## Bon à savoir (offre gratuite)
+- Un projet gratuit est **mis en pause après 7 jours sans activité** : il se réactive d'un clic dans le tableau de bord. À la mise en production réelle, l'offre Pro (≈ 25 $/mois) évite cette pause.
+- Limites gratuites : 500 Mo de base, 1 Go de fichiers, 50 000 utilisateurs actifs par mois — largement suffisant pour démarrer.

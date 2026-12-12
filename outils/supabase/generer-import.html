@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Yousfi Academy — Générer l'import Supabase</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 860px; margin: 32px auto; padding: 0 16px; color: #14181F; }
+  h1 { font-size: 22px; } textarea { width: 100%; height: 360px; font: 12px/1.4 monospace; }
+  button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 0; background: #031D3A; color: #fff; cursor: pointer; margin-right: 8px; }
+  .ok { color: #1E7A46; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Import des contenus actuels vers Supabase</h1>
+<p>Cette page lit <code>data/academy-data.js</code> et produit le fichier SQL <code>02-import-contenus.sql</code>.
+Elle peut être relancée autant de fois que nécessaire : l'import met à jour les contenus sans effacer la progression des étudiants.</p>
+<p id="etat"></p>
+<button type="button" id="telecharger">Télécharger 02-import-contenus.sql</button>
+<button type="button" id="copier">Copier</button>
+<textarea id="sortie" readonly></textarea>
+
+<script src="../../data/academy-data.js"></script>
+<script>
+/* Génère le SQL d'import à partir de window.ACADEMY (aucun envoi réseau : tout se passe dans le navigateur). */
+function genererImport(A) {
+  const s = v => v == null || v === '' ? 'null' : "'" + String(v).replace(/'/g, "''") + "'";
+  const n = v => v == null || v === '' || isNaN(+v) ? 'null' : String(+v);
+  const b = v => v ? 'true' : 'false';
+  const arr = l => 'array[' + (l || []).map(s).join(', ') + ']::text[]';
+  const json = v => s(JSON.stringify(v)) + '::jsonb';
+  const L = [];
+  L.push('-- =====================================================================');
+  L.push('--  Yousfi Academy — Phase 1 — Import des contenus actuels');
+  L.push('--  Généré par outils/supabase/generer-import.html depuis data/academy-data.js');
+  L.push('--  Peut être exécuté plusieurs fois : met à jour sans toucher à la progression des étudiants.');
+  L.push('-- =====================================================================');
+  L.push('begin;');
+  L.push('');
+  L.push('-- Réglages du site');
+  for (const [k, v] of Object.entries(A.config || {}))
+    L.push(`insert into public.config_site (cle, valeur) values (${s(k)}, ${json(v)}) on conflict (cle) do update set valeur = excluded.valeur;`);
+  L.push('');
+  L.push(`-- Thèmes (${A.categories.length})`);
+  A.categories.forEach((c, i) => L.push(`insert into public.categories (id, titre, icone, couleur, ordre) values (${s(c.id)}, ${s(c.titre)}, ${s(c.icone)}, ${s(c.couleur)}, ${i}) on conflict (id) do update set titre = excluded.titre, icone = excluded.icone, couleur = excluded.couleur, ordre = excluded.ordre;`));
+  L.push('');
+  L.push(`-- Playlists (${A.playlists.length})`);
+  A.playlists.forEach((p, i) => L.push(`insert into public.playlists (id, titre, categorie_id, annee, module, description, objectifs, ordre) values (${s(p.id)}, ${s(p.titre)}, ${s(p.categorie)}, ${n(p.annee)}, ${s(p.module)}, ${s(p.description)}, ${arr(p.objectifs)}, ${i}) on conflict (id) do update set titre = excluded.titre, categorie_id = excluded.categorie_id, annee = excluded.annee, module = excluded.module, description = excluded.description, objectifs = excluded.objectifs, ordre = excluded.ordre;`));
+  L.push('');
+  L.push(`-- Fiches PDF (${A.documents.length})`);
+  A.documents.forEach((d, i) => L.push(`insert into public.documents (id, titre, categorie_id, fichier, pages, description, ordre) values (${s(d.id)}, ${s(d.titre)}, ${s(d.categorie)}, ${s(d.fichier)}, ${n(d.pages)}, ${s(d.description)}, ${i}) on conflict (id) do update set titre = excluded.titre, categorie_id = excluded.categorie_id, fichier = excluded.fichier, pages = excluded.pages, description = excluded.description, ordre = excluded.ordre;`));
+  L.push('');
+  L.push(`-- Notes de cours (${A.notes.length}) et questions de quiz`);
+  A.notes.forEach((x, i) => {
+    L.push(`insert into public.notes (id, titre, categorie_id, lecture, resume, html, ordre) values (${s(x.id)}, ${s(x.titre)}, ${s(x.categorie)}, ${n(x.lecture)}, ${s(x.resume)}, ${s(x.html)}, ${i}) on conflict (id) do update set titre = excluded.titre, categorie_id = excluded.categorie_id, lecture = excluded.lecture, resume = excluded.resume, html = excluded.html, ordre = excluded.ordre;`);
+    L.push(`delete from public.quiz_questions where note_id = ${s(x.id)};`);
+    (x.quiz || []).forEach((q, j) => L.push(`insert into public.quiz_questions (note_id, ordre, question, choix, bonne, explication) values (${s(x.id)}, ${j}, ${s(q.q)}, ${arr(q.choix)}, ${n(q.bonne)}, ${s(q.explication)});`));
+  });
+  L.push('');
+  L.push(`-- Vidéos (${A.videos.length}) et leur version française`);
+  const rang = {};
+  A.videos.forEach(v => {
+    const k = v.playlist || ''; rang[k] = (rang[k] || 0) + 1;
+    L.push(`insert into public.videos (id, playlist_id, categorie_id, niveau, duree, ordre, note_id, document_id) values (${s(v.id)}, ${s(v.playlist)}, ${s(v.categorie)}, ${s(v.niveau)}, ${s(v.duree)}, ${rang[k]}, ${s(v.note)}, ${s(v.document)}) on conflict (id) do update set playlist_id = excluded.playlist_id, categorie_id = excluded.categorie_id, niveau = excluded.niveau, duree = excluded.duree, ordre = excluded.ordre, note_id = excluded.note_id, document_id = excluded.document_id;`);
+    L.push(`insert into public.videos_versions (video_id, langue, titre, description, fichier, youtube, miniature) values (${s(v.id)}, 'fr', ${s(v.titre)}, ${s(v.description)}, ${s(v.video)}, ${s(v.youtube)}, ${s(v.miniature)}) on conflict (video_id, langue) do update set titre = excluded.titre, description = excluded.description, fichier = excluded.fichier, youtube = excluded.youtube, miniature = excluded.miniature;`);
+  });
+  L.push('');
+  L.push(`-- Reels (${(A.reels || []).length})`);
+  (A.reels || []).forEach((r, i) => L.push(`insert into public.reels (id, titre, categorie_id, date_publication, duree, fichier, youtube, miniature, description, ordre) values (${s(r.id)}, ${s(r.titre)}, ${s(r.categorie)}, ${s(r.date)}, ${s(r.duree)}, ${s(r.video)}, ${s(r.youtube)}, ${s(r.miniature)}, ${s(r.description)}, ${i}) on conflict (id) do update set titre = excluded.titre, categorie_id = excluded.categorie_id, date_publication = excluded.date_publication, duree = excluded.duree, fichier = excluded.fichier, youtube = excluded.youtube, miniature = excluded.miniature, description = excluded.description, ordre = excluded.ordre;`));
+  L.push('');
+  L.push('commit;');
+  L.push('');
+  L.push('-- Contrôle : nombres attendus');
+  L.push(`--   thèmes ${A.categories.length} · playlists ${A.playlists.length} · vidéos ${A.videos.length} · fiches ${A.documents.length} · notes ${A.notes.length} · questions ${A.notes.reduce((t, x) => t + (x.quiz || []).length, 0)} · reels ${(A.reels || []).length}`);
+  L.push('select (select count(*) from public.categories) as themes, (select count(*) from public.playlists) as playlists, (select count(*) from public.videos) as videos,');
+  L.push('       (select count(*) from public.documents) as fiches, (select count(*) from public.notes) as notes, (select count(*) from public.quiz_questions) as questions, (select count(*) from public.reels) as reels;');
+  return L.join('\n') + '\n';
+}
+
+const sql = genererImport(window.ACADEMY);
+document.getElementById('sortie').value = sql;
+document.getElementById('etat').innerHTML = '<span class="ok">✓ Fichier prêt</span> (' + Math.round(sql.length / 1024) + ' Ko).';
+document.getElementById('telecharger').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([sql], { type: 'text/plain' }));
+  a.download = '02-import-contenus.sql'; a.click();
+};
+document.getElementById('copier').onclick = () => navigator.clipboard.writeText(sql);
+window.SQL_IMPORT = sql;
+</script>
+</body>
+</html>
