@@ -163,6 +163,21 @@ window.YA_PLUGINS.push(function (Y) {
     setTimeout(() => Y.render(true), ok ? 1400 : 1800);
   };
   Y.home(() => defiHTML());
+  /* Exercices liés à une vidéo : sous le lecteur, d'après les notions de la carte mentale (NODES) */
+  Y.onMount('video', (root, vId) => {
+    const box = root.querySelector('#vexos'); if (!box) return;
+    const ids = [...new Set(NODES.filter(n => (n[5].video || []).includes(vId)).flatMap(n => n[5].exo || []))].filter(gen);
+    const v = Y.vid(vId), n = v && v.note && Y.note(v.note), quiz = n && n.quiz && n.quiz.length;
+    const quizBtn = quiz ? `<button type="button" class="btn btn--ghost" data-go-quiz>${Y.ico('quiz')}${T('Quiz de la leçon')} · ${quiz} ${T('questions')}</button>` : '';
+    box.innerHTML = `<div class="vexos-head"><h2>${Y.ico('edit')}${T('Exercices de cette vidéo')}</h2>
+        ${ids.length ? `<span class="vmeta">${T('Valeurs différentes à chaque fois · correction pas à pas')} · +20 XP</span>` : ''}</div>
+      ${ids.length ? `<div class="exos">${ids.map(id => exoHTML(gen(id), Math.floor(Math.random() * 1e9))).join('')}</div>${quizBtn ? `<p class="vexos-more">${quizBtn}</p>` : ''}`
+        : `<p class="vexos-vide">${T('Les exercices de cette leçon sont en préparation.')}${quiz ? ' ' + T('En attendant, testez-vous avec le quiz.') : ''}</p>${quizBtn ? `<p class="vexos-more">${quizBtn}</p>` : ''}`}`;
+    box.hidden = false;
+    box.querySelectorAll('.exo').forEach(el => mountExo(el, exoSolved));
+    const qb = box.querySelector('[data-go-quiz]');
+    if (qb) qb.addEventListener('click', () => { const tab = root.querySelector('#tab-quiz'); if (tab) { tab.click(); tab.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  });
   Y.onMount('accueil', root => { const el = root.querySelector('.defi .exo'); if (el) mountExo(el, (ok) => defiDone(ok)); });
 
   /* ---------- Révision intelligente ---------- */

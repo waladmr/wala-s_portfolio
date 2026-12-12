@@ -1199,3 +1199,56 @@ html[dir="rtl"] .xpc, html[dir="rtl"] .exam-rules > div { box-shadow: -1px 0 0 v
 .logo-pied { width: auto; height: 56px; display: block; }
 html[data-theme="dark"] .logo-clair, html:not([data-theme="dark"]) .logo-sombre { display: none !important; }
 @media (max-width: 380px) { .brand .logo-h { height: 32px; } }
+
+/* =====================================================================
+   Nouvelle navigation : Accueil · Academy · Mechanical Hub · Profil
+   ===================================================================== */
+/* Barre d'onglets en bas (téléphone et tablette) */
+.tabbar { display: none; }
+@media (max-width: 960px) {
+  .nav-toggle, nav[aria-label="Navigation principale"]:not(.tabbar) { display: none !important; }
+  .tabbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); position: fixed; inset-inline: 0; bottom: 0; z-index: 60; background: var(--bg); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; font: 600 11.5px var(--fb); color: var(--muted); text-decoration: none; border-top: 3px solid transparent; }
+  .tabbar a.active { color: var(--ink); border-top-color: #E2AE4F; }
+  .tabbar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body[data-view="hub"] .tabbar { background: #031D3A; border-top-color: #0A2647; }
+  body[data-view="hub"] .tabbar a { color: #C9D3E3; }
+  body[data-view="hub"] .tabbar a.active { color: #E2AE4F; }
+  body { padding-bottom: calc(63px + env(safe-area-inset-bottom)); }
+  .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  .tbubble { bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* Accueil : 3 cartes (Playlists, Vidéos, Mechanical Hub) */
+.explore { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.ex-card--hub { background: #031D3A; border-color: #031D3A; color: #F5F0E6; }
+.ex-card--hub .ex-ico { background: rgba(226,174,79,.16); color: #E2AE4F; }
+.ex-card--hub .eyebrow { color: #E2AE4F; }
+.ex-card--hub .ex-txt { color: #C9D3E3; }
+.ex-card--hub .ex-n, .ex-card--hub .ex-go { color: #8FA0B8; }
+.ex-card--hub:hover { border-color: #E2AE4F; }
+.ex-card--hub:hover .ex-go { color: #E2AE4F; }
+
+/* Page Mechanical Hub (identité sombre bleu marine et or) */
+.hub-hero { background: #031D3A; color: #F5F0E6; padding: clamp(36px, 6vw, 64px) 0; }
+.hub-hero .eyebrow { color: #E2AE4F; letter-spacing: .14em; }
+.hub-hero h1 { font: 700 clamp(30px, 4.5vw, 44px)/1.15 var(--fs); margin: 8px 0 10px; color: #F5F0E6; }
+.hub-hero p { max-width: 640px; color: #C9D3E3; font-size: 16px; }
+.hub-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.hub-card { padding: 24px; border-radius: var(--r-lg); background: var(--card); border: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.hub-ico { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center; background: #031D3A; color: #E2AE4F; }
+.hub-ico .ic { width: 26px; height: 26px; }
+.hub-card h2 { font: 700 21px var(--fs); margin: 6px 0 0; color: var(--ink); }
+.hub-card p { color: var(--body); font-size: 14.5px; }
+.hub-soon { align-self: flex-start; margin-top: auto; padding: 4px 10px; border-radius: 999px; background: rgba(226,174,79,.16); color: #8A5A0B; font-size: 12.5px; font-weight: 700; }
+html[data-theme="dark"] .hub-soon { color: #E2AE4F; }
+.hub-cta { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; color: var(--body); margin-top: 6px; }
+
+/* Exercices de la vidéo, sous le lecteur */
+.vexos { margin: 22px 0 8px; padding: clamp(16px, 2.5vw, 22px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card2); }
+.vexos-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.vexos-head h2 { display: flex; align-items: center; gap: 8px; font: 700 19px var(--fb); color: var(--ink); margin: 0; }
+.vexos-head h2 .ic { width: 20px; height: 20px; color: var(--primary); }
+.vexos .exos { margin-top: 14px; }
+.vexos-vide { margin-top: 10px; color: var(--body); }
+.vexos-more { margin-top: 14px; }

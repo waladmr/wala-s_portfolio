@@ -56,11 +56,10 @@
       </a>
       <nav aria-label="Navigation principale">
         <ul class="nav-links" id="navLinks">
-          <li><a href="#playlists">Playlists</a></li>
-          <li><a href="#videos">Vidéos</a></li>
-          <li><a href="#documents">Ressources</a></li>
-          <li><a href="#pratique">Pratique</a></li>
-          <li class="nav-mobile-only"><a href="#tableau">Mon apprentissage</a></li>
+          <li><a href="#accueil">Accueil</a></li>
+          <li><a href="#playlists">Academy</a></li>
+          <li><a href="#hub">Mechanical Hub</a></li>
+          <li><a href="#tableau">Profil</a></li>
         </ul>
       </nav>
       <form class="search" id="searchForm" role="search">
@@ -119,6 +118,14 @@
     </div>
     <p class="foot-copy wrap">© 2026 Yousfi Academy — Wala Yousfi</p>
   </footer>
+
+  <!-- Barre d'onglets en bas (téléphone) -->
+  <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
+    <a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
+    <a href="#playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Academy</span></a>
+    <a href="#hub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/></svg><span>Hub</span></a>
+    <a href="#tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></a>
+  </nav>
 
   <script src="data/academy-data.js"></script>
   <script src="js/i18n-dict.js"></script>

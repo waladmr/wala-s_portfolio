@@ -496,6 +496,10 @@
           <span><span class="eyebrow">${T('Catégorie')} 2</span><b>${T('Vidéos')}</b>
           <span class="ex-txt">${T('Toutes les vidéos, une notion à la fois : cherchez un sujet précis et regardez directement la bonne leçon.')}</span>
           <span class="ex-n">${vidsPretes.length} ${T('vidéos disponibles')} · ${A.videos.length - vidsPretes.length} ${T('à venir')}</span></span>${ico('arrowR', 'ex-go')}</a>
+        <a class="ex-card ex-card--hub" href="#hub"><span class="ex-ico">${ico('spark')}</span>
+          <span><span class="eyebrow">Mechanical Hub</span><b>${T('Reels, podcasts et conférences')}</b>
+          <span class="ex-txt">${T('Le génie mécanique en format court et en discussion : notions en moins d’une minute, épisodes audio, interviews.')}</span>
+          <span class="ex-n">${T('Bientôt disponible')}</span></span>${ico('arrowR', 'ex-go')}</a>
       </section>
 
       ${plDispo.length ? `<section class="sec">
@@ -776,6 +780,7 @@
               ${next ? `<a class="btn btn--primary" href="#video-${esc(next.id)}">${T('Leçon suivante')}${ico('arrowR', 'flip')}</a>` : ''}
             </div>
           </div>
+          <section class="vexos" id="vexos" data-vid="${esc(v.id)}" hidden></section>
           <div class="tabs" role="tablist">${tabs.map(([k2, l], i) => `<button type="button" role="tab" id="tab-${k2}" aria-controls="pan-${k2}" aria-selected="${i === 0}" data-tab="${k2}">${T(l)}${k2 === 'ressources' ? ` <em>${(d ? 1 : 0) + (n ? 1 : 0)}</em>` : ''}${k2 === 'notes' && myNote && myNote.txt ? ' <em>•</em>' : ''}</button>`).join('')}</div>
           <section class="tpan" id="pan-apercu" role="tabpanel" aria-labelledby="tab-apercu">
             <p class="lead">${T(v.description)}</p>
@@ -1102,6 +1107,21 @@
       ${total ? '' : empty('Aucun résultat. Essayez un autre mot, par exemple « flexion » ou « Reynolds ».')}</div>`;
   };
 
+  /* Mechanical Hub : contenus courts et discussions (en préparation) */
+  V.hub = () => {
+    const blocs = [
+      ['play', 'Reels', 'Des vidéos verticales courtes : une notion de mécanique en moins d’une minute.'],
+      ['chat', 'Podcasts', 'Des épisodes audio à écouter en déplacement : parcours, industrie, fabrication.'],
+      ['user', 'Engineering Talks', 'Interviews, conférences et présentations de projets, en vidéo longue.']
+    ];
+    return `<div class="hub">
+      <div class="hub-hero"><div class="wrap"><span class="eyebrow">Mechanical Hub</span>
+        <h1>${T('Le génie mécanique, autrement')}</h1>
+        <p>${T('Un espace à part, à côté des cours de l’Academy : formats courts, audio et discussions avec des ingénieurs.')}</p></div></div>
+      <div class="wrap page hub-grid">${blocs.map(([i, ti, tx]) => `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
+        <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
+      </div></div>`;
+  };
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
 
 
@@ -1402,8 +1422,9 @@
   }
 
   /* ---------- Routeur ---------- */
-  const NAV = { catalogue: 'videos', videos: 'videos', recherche: 'videos', video: 'videos', playlists: 'playlists', playlist: 'playlists', documents: 'documents', notes: 'documents', note: 'documents', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { accueil: '', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', avis: 'Avis des visiteurs', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
+  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { accueil: '', hub: 'Mechanical Hub', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', avis: 'Avis des visiteurs', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
@@ -1420,7 +1441,7 @@
     void main.offsetWidth; main.classList.add('in');
 
     const sec = NAV[r.view] || '';
-    document.querySelectorAll('.nav-links a, .me-link').forEach(a => { const on = a.getAttribute('href') === '#' + sec; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    document.querySelectorAll('.nav-links a, .me-link, .tabbar a').forEach(a => { const on = a.getAttribute('href') === '#' + sec; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.dataset.view = r.view;
     let ttl = TITLES[r.view];
     if (r.view === 'video') ttl = (vid(r.id) || {}).titre;
