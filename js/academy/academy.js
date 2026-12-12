@@ -1056,28 +1056,38 @@
   const REELS = () => (A.reels || []).filter(r => r && r.id && (r.video || r.youtube));   // dans l'ordre de la liste (réordonnable dans Yousfi Admin)
   const reelImg = r => r.miniature ? esc(r.miniature) : r.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(r.youtube)}/hqdefault.jpg` : '';
   const reelLikes = () => store.get('ya-reels-aime', []);
+  /* Hub : trois sections (Reels, Podcasts, Engineering Talks) ; les reels ont leur propre page #reels */
   V.hub = () => {
-    const rs = REELS();
-    const bientot = [
-      ['chat', 'Podcasts', 'Des épisodes audio à écouter en déplacement : parcours, industrie, fabrication.'],
-      ['user', 'Engineering Talks', 'Interviews, conférences et présentations de projets, en vidéo longue.']
+    const n = REELS().length;
+    const blocs = [
+      ['play', 'Reels', 'Une notion de mécanique en moins d’une minute, en vidéo verticale.', '#reels', n ? n + ' reels' : ''],
+      ['chat', 'Podcasts', 'Des épisodes audio à écouter en déplacement : parcours, industrie, fabrication.', '', ''],
+      ['user', 'Engineering Talks', 'Interviews, conférences et présentations de projets, en vidéo longue.', '', '']
     ];
     return `<div class="hub">
       <div class="hub-hero"><div class="wrap"><span class="eyebrow">Mechanical Hub</span>
         <h1>${T('Le génie mécanique, autrement')}</h1>
         <p>${T('Un espace à part, à côté des cours de l’Academy : formats courts, audio et discussions avec des ingénieurs.')}</p></div></div>
+      <div class="wrap page hub-grid">${blocs.map(([i, ti, tx, href, nb]) => href
+          ? `<a class="hub-card hub-card--lien" href="${href}"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-go">${nb ? esc(nb) + ' · ' : ''}${T('Ouvrir')}${ico('arrowR')}</span></a>`
+          : `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
+        <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
+      </div></div>`;
+  };
+  /* Section Reels : la grille de tous les reels */
+  V.reels = () => {
+    const rs = REELS();
+    return `<div class="hub">
       <div class="wrap page">
+        ${crumbs([['#hub', 'Mechanical Hub'], ['', 'Reels']])}
         <section class="reels-sec">
-          <div class="sec-head"><div><h2>${ico('play')} Reels</h2><p>${T('Une notion de mécanique en moins d’une minute.')}</p></div>${rs.length ? `<a class="btn btn--primary" href="#reel-${esc(rs[0].id)}">${ico('play')}${T('Regarder')}</a>` : ''}</div>
+          <div class="sec-head"><div><h1 class="reels-titre">${ico('play')} Reels</h1><p>${T('Une notion de mécanique en moins d’une minute.')}</p></div>${rs.length ? `<a class="btn btn--primary" href="#reel-${esc(rs[0].id)}">${ico('play')}${T('Regarder')}</a>` : ''}</div>
           ${rs.length ? `<div class="reel-grid">${rs.map(r => { const c = cat(r.categorie) || {}; const im = reelImg(r); return `<a class="reel-card" href="#reel-${esc(r.id)}">
               ${im ? `<img src="${im}" alt="" loading="lazy">` : r.video ? `<video src="${esc(r.video)}#t=0.5" muted playsinline preload="metadata"></video>` : ''}
               ${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}${ico('play', 'reel-play')}
               <span class="reel-info"><b>${T(r.titre)}</b>${r.duree ? `<em>${esc(r.duree)}</em>` : ''}</span></a>`; }).join('')}</div>`
           : `<div class="reels-vide">${ico('play')}<b>${T('Les premiers reels arrivent bientôt.')}</b><span>${T('Revenez vite : une notion de mécanique en moins d’une minute.')}</span></div>`}
         </section>
-        <div class="hub-grid">${bientot.map(([i, ti, tx]) => `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
-          <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
-        </div>
       </div></div>`;
   };
   /* Lecteur vertical plein écran : on fait défiler les reels comme sur un téléphone */
@@ -1085,7 +1095,7 @@
     const rs = REELS(); if (!rs.some(r => r.id === id)) return V.notfound();
     const aime = reelLikes();
     return `<div class="reels-view" id="reelsView" data-start="${esc(id)}">
-      <a class="rv-close" href="#hub" aria-label="${T('Fermer')}">${ico('x')}</a>
+      <a class="rv-close" href="#reels" aria-label="${T('Fermer')}">${ico('x')}</a>
       ${rs.map(r => { const c = cat(r.categorie) || {}, on = aime.includes(r.id); return `<section class="rv-item" data-reel="${esc(r.id)}" ${r.youtube && !r.video ? `data-yt="${esc(r.youtube)}"` : ''}>
         <div class="rv-media">${r.video ? `<video src="${esc(r.video)}" ${r.miniature ? `poster="${esc(r.miniature)}"` : ''} loop playsinline preload="none"></video>` : `<div class="rv-yt"></div>`}</div>
         <div class="rv-side">
@@ -1133,7 +1143,7 @@
       if (e.target.closest('[data-son]')) { son = !son; v.muted = !son; if (v.paused) v.play().catch(() => {}); return; }
       if (e.target.closest('.rv-media')) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
     });
-    const esc2 = e => { if (e.key === 'Escape') location.hash = 'hub'; };
+    const esc2 = e => { if (e.key === 'Escape') location.hash = 'reels'; };
     document.addEventListener('keydown', esc2);
     reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); box.remove(); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
   }
@@ -1382,8 +1392,8 @@
 
   /* ---------- Routeur ---------- */
   // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
-  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { accueil: '', hub: 'Mechanical Hub', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
