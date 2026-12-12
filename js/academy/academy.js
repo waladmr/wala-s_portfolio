@@ -829,7 +829,7 @@
     return `<div class="wrap page dash">
       <header class="dash-head">
         <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1>
-          <p>${T('Votre progression est enregistrée sur cet appareil, sans compte ni inscription.')}</p></div>
+          <p>${T('Votre progression est enregistrée sur cet appareil. Avec un compte gratuit, vous la retrouvez sur tous vos appareils.')}</p></div>
         <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
       </header>
       <div class="kpis">

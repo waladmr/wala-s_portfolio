@@ -1316,3 +1316,21 @@ body.reels-open .tbubble { display: none !important; }
 .hub-go .ic { width: 16px; height: 16px; }
 .reels-titre { display: flex; align-items: center; gap: 10px; font: 700 clamp(28px, 4vw, 36px)/1.15 var(--fs); margin: 0; }
 .reels-titre .ic { width: 26px; height: 26px; color: #E2AE4F; }
+
+/* ---------- Mon compte (onglet Profil) ---------- */
+.compte { margin-bottom: 24px; padding: clamp(18px, 3vw, 24px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); display: grid; gap: 12px; }
+.compte h2 { display: flex; align-items: center; gap: 8px; font: 700 20px var(--fb); margin: 0; color: var(--ink); }
+.compte h2 .ic { width: 20px; height: 20px; color: var(--primary); }
+.cpt-form { display: grid; gap: 12px; max-width: 460px; }
+.cpt-form label { display: grid; gap: 6px; } .cpt-form label > span { font-weight: 600; font-size: 14px; } .cpt-form label em { font-weight: 400; color: var(--muted); font-style: normal; }
+.cpt-form input { width: 100%; padding: 12px 14px; border-radius: var(--r); border: 1px solid var(--line2); background: var(--bg); color: var(--ink); font: inherit; box-sizing: border-box; }
+.cpt-form input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+.cpt-act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.cpt-msg { min-height: 1.4em; margin: 0; font-size: 14px; } .cpt-msg.ko { color: var(--ko); }
+.cpt-ok { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.cpt-ok > div { flex: 1; min-width: 180px; }
+.cpt-av { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: #031D3A; color: #F5F0E6; font-weight: 700; font-size: 19px; flex: none; }
+.cpt-admin { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(226,174,79,.18); color: #8A5A0B; font-size: 12px; font-weight: 700; }
+html[data-theme="dark"] .cpt-admin { color: #E2AE4F; }
+.cpt-etat { margin: 0; font-size: 14px; color: var(--body); } .cpt-etat b { color: var(--ok, #1E7A46); }
+.cpt-etat--erreur b { color: var(--ko); } .cpt-etat--sync b { color: var(--muted); }

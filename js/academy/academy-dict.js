@@ -881,7 +881,7 @@ Object.assign(window.I18N_DICT, {
   "Des fiches de révision d'une page, à lire en ligne ou à télécharger.": ["One-page revision sheets to read online or download.", "Fichas de repaso de una página, para leer en línea o descargar.", "بطاقات مراجعة من صفحة واحدة، للقراءة أو التحميل."],
   "Bonjour": ["Hello", "Hola", "مرحبًا"],
   "Votre tableau de bord": ["Your dashboard", "Tu panel", "لوحة متابعتك"],
-  "Votre progression est enregistrée sur cet appareil, sans compte ni inscription.": ["Your progress is saved on this device, with no account or sign-up.", "Tu progreso se guarda en este dispositivo, sin cuenta ni registro.", "يُحفظ تقدّمك على هذا الجهاز، دون حساب أو تسجيل."],
+  "Votre progression est enregistrée sur cet appareil. Avec un compte gratuit, vous la retrouvez sur tous vos appareils.": ["Your progress is saved on this device. With a free account, you get it back on all your devices.", "Tu progreso se guarda en este dispositivo. Con una cuenta gratuita, lo recuperas en todos tus dispositivos.", "يُحفَظ تقدّمك على هذا الجهاز. ومع حساب مجاني تجده على كل أجهزتك."],
   "leçon terminée": ["lesson completed", "lección completada", "درس مكتمل"],
   "formation commencée": ["course started", "curso empezado", "تكوين بدأته"],
   "formations commencées": ["courses started", "cursos empezados", "تكوينات بدأتها"],
