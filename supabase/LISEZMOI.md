@@ -60,3 +60,16 @@ Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code
 ## Bon à savoir (offre gratuite)
 - Un projet gratuit est **mis en pause après 7 jours sans activité** : il se réactive d'un clic dans le tableau de bord. À la mise en production réelle, l'offre Pro (≈ 25 $/mois) évite cette pause.
 - Limites gratuites : 500 Mo de base, 1 Go de fichiers, 50 000 utilisateurs actifs par mois — largement suffisant pour démarrer.
+
+---
+
+## E-mails (en place depuis le 12/12/2026)
+
+- **Envoi** : SMTP Gmail du compte `yousfiacademy@gmail.com` (mot de passe d'application Google, saisi uniquement dans Supabase).
+  Supabase → Authentication → Emails → SMTP Settings : hôte `smtp.gmail.com`, port `465`. Limite Gmail ≈ 500 e-mails/jour.
+- **Limite Supabase** : 30 e-mails/heure (Authentication → Rate Limits).
+- **Modèles en français avec le logo** (Authentication → Emails → Templates) :
+  - *Confirm sign up* : bouton vers `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=email`
+  - *Reset password* : bouton vers `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=recovery`
+  Le site vérifie lui-même ces liens (`js/academy/academy-compte.js`, `verifyOtp`) : ne pas remettre `{{ .ConfirmationURL }}`.
+- Pour passer plus tard à un vrai domaine (Resend, Brevo…) : seuls les réglages SMTP changent, rien dans le site.
