@@ -60,7 +60,7 @@ from PIL import Image
 depot, res, variante = sys.argv[1], sys.argv[2], sys.argv[3]
 tmp = tempfile.mkdtemp()
 subprocess.run([sys.executable, os.path.join(depot, 'outils/logo/faire_icones.py'),
-                os.path.join(depot, 'assets/images/academy-logo.jpg'), '--admin'], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
+                os.path.join(depot, 'assets/branding'), '--admin'], cwd=tmp, check=True, stdout=subprocess.DEVNULL)
 pre = 'admin-' if variante == 'admin' else ''
 g = Image.open(os.path.join(tmp, pre + 'icone-1024.png')).convert('RGB')
 fond = Image.open(os.path.join(tmp, 'adaptive-fond-1024.png')).convert('RGB')

@@ -6,13 +6,13 @@
    - Les vidéos ne sont pas stockées (trop lourdes).
    Après une modification du site, augmenter VERSION pour forcer la mise à jour.
    ===================================================================== */
-const VERSION = 'ya-v11';
+const VERSION = 'ya-v12';
 const CORE = [
   'academy.html', 'css/academy.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'data/academy-data.js', 'js/academy/academy-dict.js',
   'js/i18n.js', 'js/i18n-dict.js', 'js/stats.js', 'manifest.webmanifest',
   'assets/images/academy-logo.jpg', 'assets/images/academy-logo-mini.jpg', 'assets/images/academy-couverture.jpg', 'assets/images/academy-couverture-mini.jpg',
   'assets/icons/academy-icon-192.png', 'assets/icons/academy-icon-512.png', 'assets/projets/projet-rdm-lab.jpg',
-  'assets/images/formateur.jpg', 'assets/modeles-3d/modele-engrenage-z20.glb', 'assets/modeles-3d/modele-ecrou-m20.glb', 'assets/modeles-3d/modele-poutre-ipe160.glb'
+  'assets/branding/logo-horizontal-fond-clair.svg', 'assets/branding/logo-horizontal-fond-sombre.svg', 'assets/images/formateur.jpg', 'assets/modeles-3d/modele-engrenage-z20.glb', 'assets/modeles-3d/modele-ecrou-m20.glb', 'assets/modeles-3d/modele-poutre-ipe160.glb'
 ];
 
 self.addEventListener('install', e => {

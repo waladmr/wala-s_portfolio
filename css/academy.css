@@ -1190,3 +1190,12 @@ html[dir="rtl"] .xpc, html[dir="rtl"] .exam-rules > div { box-shadow: -1px 0 0 v
   .ex-card { padding: 18px; gap: 14px; }
   .ex-card b { font-size: 21px; }
 }
+
+/* =====================================================================
+   Logo officiel (kit assets/branding/) : version claire ou sombre selon le thème
+   ===================================================================== */
+.brand .logo-h { width: auto; height: 48px; border-radius: 0; display: block; }
+@media (max-width: 900px) { .brand .logo-h { height: 40px; } }
+.logo-pied { width: auto; height: 56px; display: block; }
+html[data-theme="dark"] .logo-clair, html:not([data-theme="dark"]) .logo-sombre { display: none !important; }
+@media (max-width: 380px) { .brand .logo-h { height: 32px; } }

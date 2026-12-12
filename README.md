@@ -116,10 +116,13 @@ La clé de signature est gardée **hors du dépôt**, dans `~/.yousfi-academy-cl
 
 Pas d'application à télécharger : ouvrir l'Academy dans **Safari**, toucher **Partager**, puis **« Sur l'écran d'accueil »**. L'Academy s'ouvre alors comme une application et se met à jour toute seule.
 
-## Icônes
+## Logo et icônes
 
-Les icônes viennent de l'emblème de `assets/images/academy-logo.jpg`. Pour les refaire après un changement de logo :
+Le kit de logos officiel est dans **`assets/branding/`** (SVG + PNG, couleurs et règles d'usage dans `LISEZMOI.txt`) :
+logo horizontal (barre du haut, versions fond clair / fond sombre), logo institutionnel avec blason (certificats), « Y » seul, icône d'application.
+
+Pour régénérer les icônes du site et de l'application Android après un changement du kit :
 ```bash
-cd /tmp && python3 ~/Projets/wala-s_portfolio/outils/logo/faire_icones.py ~/Projets/wala-s_portfolio/assets/images/academy-logo.jpg
+cd /tmp && python3 ~/Projets/wala-s_portfolio/outils/logo/faire_icones.py ~/Projets/wala-s_portfolio/assets/branding --admin
 ```
-puis redimensionner `icone-1024.png` vers `assets/icons/` (192, 512, 180 et 64 px).
+(`./app-android/build.sh` le fait automatiquement pour les APK.)

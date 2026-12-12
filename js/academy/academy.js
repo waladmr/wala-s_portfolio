@@ -1241,8 +1241,9 @@
     x.strokeStyle = '#0F2742'; x.lineWidth = 6; x.strokeRect(60, 60, W - 120, H - 120);
     x.strokeStyle = '#B08A4A'; x.lineWidth = 1.5; x.strokeRect(84, 84, W - 168, H - 168);
     const gold = '#96671C';
-    const logo = withLogo === false ? null : await loadImg('assets/images/academy-logo.jpg');
-    if (logo) { x.save(); x.beginPath(); x.arc(W / 2, 250, 100, 0, Math.PI * 2); x.closePath(); x.clip(); x.drawImage(logo, W / 2 - 100, 150, 200, 200); x.restore(); }
+    // logo institutionnel du kit officiel (blason + nom), conseillé pour les attestations
+    const logo = withLogo === false ? null : await loadImg('assets/branding/logo-institutionnel-fond-clair-560.png');
+    if (logo) { const lh = 230, lw = Math.round(logo.width * lh / logo.height); x.drawImage(logo, W / 2 - lw / 2, 125, lw, lh); }
     x.textAlign = 'center';
     const text = (s, y, font, color) => { x.font = font; x.fillStyle = color; x.fillText(s, W / 2, y, W - 300); };
     text(t('CERTIFICAT DE RÉUSSITE'), 500, `700 78px ${serif}`, gold);

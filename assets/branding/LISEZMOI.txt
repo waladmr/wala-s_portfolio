@@ -1,0 +1,62 @@
+YOUSFI ACADEMY - LOGO KIT
+
+Each logo comes as SVG (vector: sharp at any size, for print, the website and
+design tools) and as PNG with a transparent background in several sizes.
+The lettering in the SVG files is already turned into shapes, so no font is needed.
+
+1 Institutional logo   Official use: documents, certificates, letters, the About page.
+   - "for dark backgrounds": ivory text. "for light backgrounds": navy text.
+   - "navy background": ready-made version with the navy square behind it.
+   - "Shield only": the crest without the name, for small spaces or stamps.
+
+2 Website logo
+   - Header logo: the top bar of the site (white or light background).
+   - Footer logo: the bottom of the site (navy background).
+   - Mark: the Y with the cap and orbit alone (profile pictures, watermarks).
+   - Favicon: the little icon in the browser tab (use the 32x32 and 180x180 files).
+
+3 App icon
+   - "square": upload this one to the App Store and Google Play. The store rounds
+     the corners itself. Sizes 1024 to 48 px are included.
+   - "rounded": for presentations, posters and mock-ups.
+
+COLOURS
+   Navy          #031D3A   main background, shield
+   Dark navy     #0A2647   the Y and text on light backgrounds
+   Ivory         #F5F0E6   text and Y on dark backgrounds, shield panels
+   Gold          #E2AE4F   cap, orbit, lines (with a shine from #F7D78A to #B98328)
+FONT
+   Cinzel Bold (free, Google Fonts).
+
+Tips: leave empty space around the logo about the height of the cap; do not
+stretch, recolour or add shadows to it.
+
+----------------------------------------------------------------------------
+
+YOUSFI ACADEMY - KIT DE LOGOS
+
+Chaque logo existe en SVG (vectoriel : net a toutes les tailles, pour
+l'impression, le site web et les logiciels de design) et en PNG a fond
+transparent en plusieurs tailles. Le texte des SVG est deja converti en formes :
+aucune police n'est necessaire.
+
+1 Logo institutionnel  Usage officiel : documents, attestations, courriers, page A propos.
+   - "for dark backgrounds" : texte ivoire (fonds fonces).
+   - "for light backgrounds" : texte bleu marine (fonds clairs).
+   - "navy background" : version prete avec le carre bleu marine.
+   - "Shield only" : le blason seul, pour les petits espaces ou les tampons.
+
+2 Logo du site web
+   - Header logo : barre du haut du site (fond blanc ou clair).
+   - Footer logo : bas du site (fond bleu marine).
+   - Mark : le Y avec la toque et l'orbite seul (photo de profil, filigrane).
+   - Favicon : la petite icone de l'onglet (fichiers 32x32 et 180x180).
+
+3 Icone de l'application
+   - "square" : a envoyer sur l'App Store et Google Play (le store arrondit les
+     coins lui-meme). Tailles de 1024 a 48 px incluses.
+   - "rounded" : pour les presentations, affiches et maquettes.
+
+COULEURS et POLICE : voir la liste en anglais ci-dessus (codes identiques).
+Conseils : laisser un espace vide autour du logo ; ne pas le deformer,
+changer ses couleurs ni ajouter d'ombre.
