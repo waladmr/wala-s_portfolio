@@ -52,23 +52,18 @@ Site publié avec GitHub Pages :
 
 ## Yousfi Admin — application d'administration (fondateur)
 
-**https://waladmr.github.io/wala-s_portfolio/admin.html** — gérer tout le contenu et les réglages sans toucher au code.
-Installable comme une application (Android : APK `YousfiAdmin.apk` ; iPhone : Safari → Partager → Sur l'écran d'accueil).
+**https://waladmr.github.io/wala-s_portfolio/admin.html** — gérer tout le contenu sans toucher au code.
 
-| Section | Ce qu'on peut faire |
-|---|---|
-| Vidéos | ajouter (MP4 ou YouTube ; durée et miniature automatiques), modifier, réordonner, supprimer |
-| Formations | créer, modifier (titre, thème, description, objectifs), réordonner, supprimer |
-| Fiches PDF | envoyer un PDF, modifier, supprimer |
-| Reels | publier un reel du Mechanical Hub : vidéo verticale MP4 (9:16, moins d'une minute) ou lien YouTube Shorts |
-| Notes et quiz | modifier le contenu HTML, le résumé et toutes les questions de quiz |
-| Thèmes | nom, icône, couleur |
-| Réglages | fondateur (nom, photo, présentation…), Giscus, Professeur IA, nom et couleurs de l'application |
+- **Accès** : votre compte Yousfi Academy (e-mail + mot de passe). Seul un compte qui a le rôle **admin** dans la base Supabase peut entrer et modifier ; c'est la base qui l'impose.
+- **Contenus** : vidéos (lien YouTube), formations, fiches PDF (stockage privé), notes et quiz, reels, thèmes, réglages.
+- **Publier** : envoie les fichiers (images → stockage public, PDF → stockage privé) puis enregistre seulement ce qui a changé dans la base. Le site les affiche au chargement suivant, sans republication GitHub.
+- **Tableau de bord** : dernières questions des étudiants, bouton « Télécharger une sauvegarde » (à faire chaque semaine).
+- Code : `admin.html`, `js/admin/admin.js`, `js/ya-supabase.js` (lecture/écriture de la base, partagé avec le site).
 
-- **Accès** : jeton d'accès GitHub du compte `waladmr` (fine-grained token, dépôt `wala-s_portfolio` seulement, permission *Contents : Read and write*). Tout autre compte est refusé ; sans jeton, rien ne peut être modifié.
-- **Publication** : les changements s'accumulent (« N modifications non publiées »), puis **Publier** envoie tout en un seul commit : `data/academy-data.js` régénéré et vérifié, `manifest.webmanifest`, nouveaux fichiers, suppression des fichiers devenus inutiles, version de `sw.js`. Le site et l'application sont à jour 1 à 3 minutes après.
-- Un élément encore utilisé (ex. un thème qui a des vidéos) ne peut pas être supprimé : l'application indique ce qui l'utilise.
-- Code : `admin.html`, `admin.webmanifest`, `js/admin/admin.js`, `css/admin.css`.
+## Base de données et comptes (Supabase)
+
+Voir **`supabase/LISEZMOI.md`** : schéma, règles de sécurité, e-mails, tests.
+Les contenus ne sont plus dans `data/academy-data.js` : ils sont dans la base et ne sont lisibles que par les comptes connectés.
 
 ## Mettre à jour le site à la main
 

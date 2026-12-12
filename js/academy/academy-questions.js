@@ -1,0 +1,71 @@
+/* =====================================================================
+   Yousfi Academy — Questions des étudiants sous chaque vidéo (onglet « Questions »)
+   Enregistrées dans la base (table « questions ») : visibles par tous les comptes connectés,
+   le fondateur (admin) y répond depuis la même page. Remplace les commentaires locaux.
+   ===================================================================== */
+window.YA_PLUGINS = window.YA_PLUGINS || [];
+window.YA_PLUGINS.push(function (Y) {
+  const { T, t, esc } = Y;
+  const LOC = () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[Y.lang()] || 'fr-FR';
+  const date = d => { try { return new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return ''; } };
+
+  async function monter(root, videoId) {
+    const ancien = root.querySelector('.comments'); if (!ancien || !Y.compte) return;
+    const box = ancien.cloneNode(false); box.classList.add('questions'); ancien.replaceWith(box);   // on retire l'ancien système local
+    box.innerHTML = `<p class="vmeta">${T('Chargement…')}</p>`;
+    let sb;
+    try { sb = await Y.compte.client(); } catch (e) { box.innerHTML = `<p class="empty">${T('Questions indisponibles hors ligne.')}</p>`; return; }
+
+    const dessiner = async () => {
+      const moi = Y.compte.utilisateur(), admin = Y.compte.estAdmin();
+      const { data, error } = await sb.from('questions').select('id,user_id,auteur,texte,reponse,repondu_le,cree_le').eq('video_id', videoId).order('cree_le', { ascending: false });
+      if (error) { box.innerHTML = `<p class="empty">${T('Questions indisponibles pour le moment.')}</p>`; return; }
+      box.innerHTML = `
+        <form class="cform q-form">
+          <textarea name="texte" maxlength="1000" rows="3" required placeholder="${T('Une question sur cette leçon ? Écrivez-la ici, le fondateur vous répondra.')}" aria-label="${T('Votre question')}"></textarea>
+          <div class="crow"><span class="cnote">${T('Visible par les étudiants connectés, avec votre prénom.')}</span><button class="btn btn--primary" type="submit">${T('Publier')}</button></div>
+        </form>
+        <div class="clist">${(data || []).length ? data.map(q => `
+          <div class="cmt" data-q="${q.id}"><span class="av" style="--h:${((q.auteur || '?').charCodeAt(0) * 37) % 360}">${esc((q.auteur || '?').charAt(0).toUpperCase())}</span>
+            <div><b>${esc(q.auteur || t('Étudiant'))}</b> <span class="vmeta">${esc(date(q.cree_le))}</span>
+              <p class="q-texte"></p>
+              ${q.reponse ? `<div class="q-reponse"><b>${T('Réponse du fondateur')}</b><p></p></div>` : ''}
+              <div class="q-act">
+                ${admin ? `<button type="button" class="linkbtn" data-repondre>${T(q.reponse ? 'Modifier la réponse' : 'Répondre')}</button>` : ''}
+                ${moi && (q.user_id === moi.id || admin) ? `<button type="button" class="linkbtn" data-suppr>${T('Supprimer')}</button>` : ''}
+              </div>
+            </div></div>`).join('') : `<p class="empty">${T('Aucune question pour le moment. Soyez le premier à demander !')}</p>`}</div>`;
+      // texte des étudiants inséré comme texte, jamais comme HTML
+      (data || []).forEach(q => {
+        const el = box.querySelector(`[data-q="${q.id}"]`);
+        el.querySelector('.q-texte').textContent = q.texte;
+        if (q.reponse) el.querySelector('.q-reponse p').textContent = q.reponse;
+        const rep = el.querySelector('[data-repondre]');
+        if (rep) rep.onclick = async () => {
+          const r = prompt(t('Votre réponse :'), q.reponse || ''); if (r == null) return;
+          const res = await sb.from('questions').update({ reponse: r.trim() || null }).eq('id', q.id);
+          if (res.error) Y.toast(t('Impossible d’enregistrer la réponse.')); else dessiner();
+        };
+        const sup = el.querySelector('[data-suppr]');
+        if (sup) sup.onclick = async () => {
+          if (!confirm(t('Supprimer cette question ?'))) return;
+          const res = await sb.from('questions').delete().eq('id', q.id);
+          if (res.error) Y.toast(t('Suppression impossible.')); else dessiner();
+        };
+      });
+      box.querySelector('form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = e.target, texte = f.texte.value.trim(), btn = f.querySelector('button');
+        if (!texte) return;
+        if (!Y.compte.utilisateur()) { Y.toast(t('Connectez-vous pour poser une question.')); return; }
+        btn.disabled = true;
+        const res = await sb.from('questions').insert({ video_id: videoId, user_id: Y.compte.utilisateur().id, texte });
+        btn.disabled = false;
+        if (res.error) { Y.toast(t('Envoi impossible. Réessayez.')); return; }
+        Y.track('com'); dessiner();
+      });
+    };
+    dessiner();
+  }
+  Y.onMount('video', (root, id) => { monter(root, id); });
+});

@@ -1,19 +1,16 @@
 /* =====================================================================
    YOUSFI ADMIN — application d'administration de Yousfi Academy
 
-   Sécurité : le site n'a pas de serveur. Tout passe par l'API GitHub avec
-   un jeton personnel du fondateur (compte FONDATEUR, droit d'écriture sur
-   le dépôt). Sans ce jeton, la page ne peut rien lire de privé ni publier.
+   Sécurité : connexion avec le compte Yousfi Academy du fondateur (e-mail + mot de passe).
+   Seul un compte qui a le rôle « admin » dans la base peut entrer et modifier les contenus :
+   ce sont les règles de sécurité (RLS) de la base Supabase qui l'imposent, pas cette page.
 
    Fonctionnement :
-   1. À la connexion, l'application lit data/academy-data.js et
-      manifest.webmanifest tels qu'ils sont sur GitHub.
-   2. Toutes les modifications se font sur une copie, dans le navigateur.
-   3. « Publier » envoie tout en UN seul commit : fichier de données régénéré,
-      manifeste, nouveaux fichiers (vidéos, miniatures, PDF, images),
-      suppression des fichiers devenus inutiles, et sw.js avec un numéro de
-      version augmenté. GitHub Pages republie le site en 1 à 3 minutes et
-      l'application Android suit automatiquement.
+   1. À la connexion, l'application lit tous les contenus dans la base (js/ya-supabase.js).
+   2. Les modifications se font sur une copie, dans le navigateur.
+   3. « Publier » envoie les fichiers (images → stockage public « medias », fiches PDF →
+      stockage privé « fiches ») puis enregistre seulement ce qui a changé dans la base.
+      Le site et l'application les affichent au prochain chargement.
    ===================================================================== */
 (function () {
   'use strict';
@@ -21,74 +18,17 @@
   /* ------------------------------------------------------------------ */
   /*  Réglages                                                            */
   /* ------------------------------------------------------------------ */
-  const DEPOT = { proprietaire: 'waladmr', nom: 'wala-s_portfolio', branche: 'main' };
-  const FONDATEUR = 'waladmr';
   const SITE = 'https://waladmr.github.io/wala-s_portfolio/';
-  const F_DONNEES = 'data/academy-data.js', F_MANIFESTE = 'manifest.webmanifest', F_SW = 'sw.js';
-  const TAILLE_MAX = 95 * 1024 * 1024;           // l'API GitHub refuse au-delà de 100 Mo
-  const CLE_JETON = 'ya-admin-jeton';
-  const API = 'https://api.github.com';
-  // Dossiers dont les fichiers peuvent être effacés automatiquement s'ils ne servent plus
-  const DOSSIERS_GERES = ['videos/', 'documents/fiches/', 'assets/images/admin/'];
+  const TAILLE_MAX = 20 * 1024 * 1024;           // fiches PDF : 20 Mo, images : 10 Mo (limites du stockage)
 
   const $ = id => document.getElementById(id);
   const etat = {
-    jeton: '', login: '',
-    base: null,          // { sha, A, manifeste, srcSW } : version publiée
-    A: null,             // copie de travail de window.ACADEMY
-    manifeste: null,     // copie de travail du manifeste
-    fichiers: new Map(), // chemin → Blob en attente d'envoi
+    sb: null, login: '',
+    base: null,          // { A } : version publiée (lue dans la base)
+    A: null,             // copie de travail
+    fichiers: new Map(), // chemin provisoire → Blob en attente d'envoi
     section: 'accueil', filtre: ''
   };
-
-  /* ------------------------------------------------------------------ */
-  /*  API GitHub                                                          */
-  /* ------------------------------------------------------------------ */
-  async function gh(chemin, options = {}) {
-    const r = await fetch(API + chemin, {
-      ...options,
-      headers: {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': 'Bearer ' + etat.jeton,
-        'X-GitHub-Api-Version': '2022-11-28',
-        ...(options.body ? { 'Content-Type': 'application/json' } : {})
-      },
-      cache: 'no-store'
-    });
-    if (!r.ok) {
-      let msg = r.status + ' ' + r.statusText;
-      try { const j = await r.json(); if (j.message) msg = j.message + ' (' + r.status + ')'; } catch (e) {}
-      const err = new Error(msg); err.status = r.status; throw err;
-    }
-    return r.status === 204 ? null : r.json();
-  }
-  const depot = c => `/repos/${DEPOT.proprietaire}/${DEPOT.nom}${c}`;
-  async function lireTexte(chemin, ref) {
-    const j = await gh(depot(`/contents/${chemin}?ref=${ref}`));
-    return base64VersTexte(j.content.replace(/\n/g, ''));
-  }
-  async function shaBranche() { return (await gh(depot(`/git/ref/heads/${DEPOT.branche}`))).object.sha; }
-
-  /** Envoie plusieurs fichiers (ajout, remplacement, suppression) en un seul commit. */
-  async function commit(fichiers, message, journal) {
-    const parent = await shaBranche();
-    if (etat.base && parent !== etat.base.sha) {
-      const e = new Error('Le site a été modifié ailleurs depuis votre connexion.'); e.conflit = true; throw e;
-    }
-    const cp = await gh(depot(`/git/commits/${parent}`));
-    const arbre = [];
-    for (const f of fichiers) {
-      if (f.supprimer) { journal('Suppression de ' + f.chemin); arbre.push({ path: f.chemin, mode: '100644', type: 'blob', sha: null }); continue; }
-      journal(`Envoi de ${f.chemin}${f.taille ? ' (' + taille(f.taille) + ')' : ''}…`);
-      const b = await gh(depot('/git/blobs'), { method: 'POST', body: JSON.stringify({ content: f.base64, encoding: 'base64' }) });
-      arbre.push({ path: f.chemin, mode: '100644', type: 'blob', sha: b.sha });
-    }
-    journal('Enregistrement…');
-    const t = await gh(depot('/git/trees'), { method: 'POST', body: JSON.stringify({ base_tree: cp.tree.sha, tree: arbre }) });
-    const c = await gh(depot('/git/commits'), { method: 'POST', body: JSON.stringify({ message, tree: t.sha, parents: [parent] }) });
-    await gh(depot(`/git/refs/heads/${DEPOT.branche}`), { method: 'PATCH', body: JSON.stringify({ sha: c.sha, force: false }) });
-    return c.sha;
-  }
 
   /* ------------------------------------------------------------------ */
   /*  Encodage, petits outils                                             */
@@ -111,73 +51,8 @@
   function urlFichier(chemin) {
     if (!chemin) return '';
     if (etat.fichiers.has(chemin)) { const b = etat.fichiers.get(chemin); return b._url || (b._url = URL.createObjectURL(b)); }
-    return /^https?:/.test(chemin) ? chemin : chemin;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /*  Fichier de données : lecture et régénération                        */
-  /* ------------------------------------------------------------------ */
-  function evaluerDonnees(source) {
-    const w = {};
-    new Function('window', source)(w);
-    if (!w.ACADEMY || !Array.isArray(w.ACADEMY.videos)) throw new Error('Fichier de données illisible');
-    return w.ACADEMY;
-  }
-
-  const ENTETE =
-`/* =====================================================================
-   YOUSFI ACADEMY — CONTENU ET RÉGLAGES
-   Ce fichier est géré par l'application Yousfi Admin (admin.html).
-   Il peut aussi être modifié à la main en gardant la même structure.
-   ===================================================================== */
-`;
-  const COMMENTAIRES = {
-    config: 'Réglages : fondateur, commentaires (Giscus), Professeur IA',
-    categories: 'Thèmes',
-    playlists: 'Formations (playlists). Une vidéo appartient à une formation par son champ « playlist ».',
-    videos: 'Vidéos. youtube = identifiant YouTube, ou video = fichier .mp4 du site. Sans les deux : « Bientôt disponible ».',
-    documents: 'Fiches PDF',
-    reels: 'Reels du Mechanical Hub : vidéos verticales courtes (MP4 ou YouTube Shorts)',
-    notes: 'Notes de cours (HTML) et quiz'
-  };
-  const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
-  function chaine(s) {
-    if (s.includes('\n')) return '`' + s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${') + '`';
-    const esc = x => x.replace(/\\/g, '\\\\').replace(/\r/g, '\\r').replace(/\t/g, '\\t');
-    if (s.includes("'") && !s.includes('"')) return '"' + esc(s) + '"';
-    return "'" + esc(s).replace(/'/g, "\\'") + "'";
-  }
-  function js(v, ind) {
-    const pad = ' '.repeat(ind);
-    if (typeof v === 'string') return chaine(v);
-    if (typeof v === 'number' || typeof v === 'boolean') return String(v);
-    if (v == null) return 'null';
-    if (Array.isArray(v)) {
-      if (!v.length) return '[]';
-      const it = v.map(x => js(x, ind + 2)), l = '[' + it.join(', ') + ']';
-      if (!it.some(s => s.includes('\n')) && l.length + ind < 110) return l;
-      return '[\n' + it.map(s => pad + '  ' + s).join(',\n') + '\n' + pad + ']';
-    }
-    const k = Object.keys(v);
-    if (!k.length) return '{}';
-    const p = k.map(c => (IDENT.test(c) ? c : chaine(c)) + ': ' + js(v[c], ind + 2)), l = '{ ' + p.join(', ') + ' }';
-    if (!p.some(s => s.includes('\n')) && l.length + ind < 130) return l;
-    return '{\n' + p.map(s => pad + '  ' + s).join(',\n') + '\n' + pad + '}';
-  }
-  function genererDonnees(A) {
-    const ordre = ['config', 'categories', 'playlists', 'videos', 'documents', 'reels', 'notes'];
-    const cles = ordre.filter(k => k in A).concat(Object.keys(A).filter(k => !ordre.includes(k)));
-    const corps = cles.map(k => (COMMENTAIRES[k] ? `  /* ---------- ${COMMENTAIRES[k]} ---------- */\n` : '') + `  ${k}: ${js(A[k], 2)}`).join(',\n\n');
-    const src = ENTETE + 'window.ACADEMY = {\n\n' + corps + '\n};\n';
-    // Vérification : le fichier produit redonne exactement les mêmes données
-    if (JSON.stringify(evaluerDonnees(src)) !== JSON.stringify(A)) throw new Error('Vérification du fichier de données échouée : rien n’a été publié.');
-    return src;
-  }
-  function augmenterVersionSW(src) {
-    let v = null;
-    const s = src.replace(/(const VERSION = ')ya-v(\d+)(';)/, (m, a, n, b) => { v = 'ya-v' + (+n + 1); return a + v + b; });
-    if (!v) throw new Error('Numéro de version introuvable dans sw.js');
-    return { source: s, version: v };
+    if (chemin.startsWith('supabase://')) return '';          // fiche privée : pas d'aperçu direct
+    return /^https?:/.test(chemin) ? chemin : SITE + chemin;
   }
 
   /* ------------------------------------------------------------------ */
@@ -318,19 +193,8 @@
     { cle: 'config.formateur.bio', label: 'Présentation', type: 'textarea' },
     { cle: 'config.formateur.points', label: 'Points forts', type: 'liste' },
     { cle: 'config.formateur.lien', label: 'Lien « Voir le portfolio »', type: 'text' },
-    { groupe: 'Commentaires partagés (Giscus)' },
-    { cle: 'config.giscus.repo', label: 'Dépôt', type: 'text', demi: true },
-    { cle: 'config.giscus.repoId', label: 'Repo ID', type: 'text', demi: true },
-    { cle: 'config.giscus.category', label: 'Catégorie', type: 'text', demi: true },
-    { cle: 'config.giscus.categoryId', label: 'Category ID', type: 'text', demi: true, aide: 'Vide = commentaires gardés sur l’appareil du visiteur. Valeur donnée par giscus.app.' },
     { groupe: 'Professeur IA' },
-    { cle: 'config.ia.endpoint', label: 'Adresse du serveur IA', type: 'text', aide: 'Vide = recherche dans les cours sans serveur. Voir serveur/professeur-ia-worker.js.' },
-    { groupe: 'Application (nom, icône et couleurs à l’installation)' },
-    { cle: 'manifeste.name', label: 'Nom de l’application', type: 'text', demi: true },
-    { cle: 'manifeste.short_name', label: 'Nom court (sous l’icône)', type: 'text', demi: true },
-    { cle: 'manifeste.description', label: 'Description', type: 'textarea' },
-    { cle: 'manifeste.theme_color', label: 'Couleur de la barre', type: 'color', demi: true },
-    { cle: 'manifeste.background_color', label: 'Couleur de fond au démarrage', type: 'color', demi: true }
+    { cle: 'config.ia.endpoint', label: 'Adresse du serveur IA', type: 'text', aide: 'Vide = recherche dans les cours sans serveur. Voir serveur/professeur-ia-worker.js.' }
   ];
 
   /* ------------------------------------------------------------------ */
@@ -420,33 +284,15 @@
       let choisi = null;
       inp.onchange = () => {
         choisi = inp.files[0] || null;
-        if (choisi && choisi.size > TAILLE_MAX) { alert('Fichier trop lourd (' + taille(choisi.size) + ') : 95 Mo maximum.'); inp.value = ''; choisi = null; }
+        if (choisi && choisi.size > TAILLE_MAX) { alert('Fichier trop lourd (' + taille(choisi.size) + ') : 20 Mo maximum.'); inp.value = ''; choisi = null; }
         nv.hidden = !choisi; if (choisi) nv.textContent = '✓ ' + choisi.name + ' (' + taille(choisi.size) + ') sera envoyé à la publication';
       };
       return { el: box, fichier: () => choisi, lire: () => valeur || '' };
     }
     if (t === 'video') {
-      box.innerHTML = lib + `<div class="fichier"><span class="actuel"></span><input type="file" accept="video/mp4"><span class="nouveau" hidden></span>
-        <video playsinline muted controls hidden></video>
-        <div class="miniature-zone pile" hidden><canvas width="${def.portrait ? 360 : 640}" height="${def.portrait ? 640 : 360}"></canvas>
-        <label class="champ">Moment de la miniature <input type="range" min="0" max="100" value="96"></label></div></div>`;
-      const act = box.querySelector('.actuel'), inp = box.querySelector('input[type=file]'), nv = box.querySelector('.nouveau');
-      const vid = box.querySelector('video'), zone = box.querySelector('.miniature-zone'), cv = box.querySelector('canvas'), cur = box.querySelector('input[type=range]');
-      act.textContent = valeur ? 'Actuel : ' + valeur : 'Aucun fichier';
-      let choisi = null;
-      const dessiner = () => new Promise(res => {
-        const fin = () => { vid.removeEventListener('seeked', fin); const g = cv.getContext('2d'), r = Math.min(cv.width / vid.videoWidth, cv.height / vid.videoHeight), w = vid.videoWidth * r, h = vid.videoHeight * r; g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(vid, (cv.width - w) / 2, (cv.height - h) / 2, w, h); res(); };
-        vid.addEventListener('seeked', fin); vid.currentTime = Math.max(0, Math.min(vid.duration * cur.value / 100, vid.duration - 0.1));
-      });
-      inp.onchange = () => {
-        const f = inp.files[0]; if (!f) return;
-        if (f.size > TAILLE_MAX) { alert('Vidéo trop lourde (' + taille(f.size) + '). 95 Mo maximum : réduisez la qualité ou utilisez YouTube.'); inp.value = ''; return; }
-        choisi = f; nv.hidden = false; nv.textContent = '✓ ' + f.name + ' (' + taille(f.size) + ') sera envoyée à la publication';
-        vid.src = URL.createObjectURL(f); vid.hidden = false; zone.hidden = false;
-        vid.onloadedmetadata = () => { if (ctx.champs.duree) ctx.champs.duree.input.value = mmss(vid.duration); dessiner(); };
-      };
-      cur.oninput = () => { if (choisi) dessiner(); };
-      return { el: box, fichier: () => choisi, miniature: () => choisi ? new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85)) : null, lire: () => valeur || '' };
+      // Les nouvelles vidéos se publient par YouTube (champ ci-dessous) : le stockage de la base est réservé aux images et aux fiches.
+      box.innerHTML = lib + `<p class="aide-champ">${valeur ? 'Fichier actuel : ' + echap(valeur) + ' (conservé).' : 'Publiez la vidéo sur YouTube, puis collez son lien dans le champ suivant.'}</p>`;
+      return { el: box, lire: () => valeur || '' };
     }
     throw new Error('Type de champ inconnu : ' + t);
   }
@@ -473,15 +319,8 @@
     if (avant) avant(cible);
     for (const [cle, c] of Object.entries(ctx.champs)) {
       const d = c.def;
-      if (d.type === 'video') {
-        const f = c.fichier();
-        if (f) {
-          const dos = d.dossier || dossierVideos(cible.playlist), chemin = dos + cible.id + '.mp4';
-          etat.fichiers.set(chemin, f); definir(cible, cle, chemin); cible.youtube = '';
-          const imgPerso = ctx.champs.miniature && ctx.champs.miniature.fichier();
-          if (!imgPerso) { const m = await c.miniature(); const cm = dos + cible.id + '.jpg'; etat.fichiers.set(cm, m); cible.miniature = cm; }
-        }
-      } else if (d.type === 'fichier' || d.type === 'image') {
+      if (d.type === 'video') continue;          // vidéos : par YouTube
+      if (d.type === 'fichier' || d.type === 'image') {
         const f = c.fichier();
         if (f) { const chemin = d.chemin(cible, ext(f.name)); etat.fichiers.set(chemin, f); definir(cible, cle, chemin); }
       }
@@ -593,27 +432,80 @@
   async function afficherAccueil(c) {
     const A = etat.A;
     const tuile = (s, n, t) => `<button type="button" class="tuile" data-section="${s}"><b>${n}</b><span>${t}</span></button>`;
+    const aMigrer = A.documents.filter(d => /^documents\//.test(d.fichier || ''));
     c.innerHTML = `<div class="entete"><h1>Bonjour ${echap(etat.login)} 👋</h1></div>
-      <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('reels', (A.reels || []).length, 'reels')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}</div>
-      <div class="carte"><h2>Dernières publications</h2><ul class="historique" id="historique"><li><small>Chargement…</small></li></ul>
+      <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('reels', (A.reels || []).length, 'reels')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}</div>
+      ${aMigrer.length ? `<div class="carte"><h2>Fiches PDF à protéger</h2>
+        <p>${aMigrer.length} fiche(s) sont encore publiques sur GitHub. Ce bouton les copie dans le stockage privé : seuls les étudiants connectés pourront les ouvrir.</p>
+        <button type="button" class="btn btn-principal" id="migrerFiches">Protéger les ${aMigrer.length} fiches</button><ol class="journal" id="journalFiches"></ol></div>` : ''}
+      <div class="carte"><h2>Questions des étudiants</h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
+      <div class="carte"><h2>Sauvegarde</h2>
+        <p>Télécharge un fichier avec tous les contenus, les comptes (prénom, rôles), la progression et les questions. À faire régulièrement (par exemple chaque semaine) et à garder en lieu sûr.</p>
+        <button type="button" class="btn" id="sauvegarde">Télécharger une sauvegarde</button></div>
       <div class="liens-rapides"><a class="btn" href="${SITE}academy.html" target="_blank" rel="noopener">Voir le site</a>
-      <a class="btn" href="https://github.com/${DEPOT.proprietaire}/${DEPOT.nom}/actions" target="_blank" rel="noopener">État de la mise en ligne</a>
-      <a class="btn" href="https://github.com/${DEPOT.proprietaire}/${DEPOT.nom}" target="_blank" rel="noopener">Dépôt GitHub</a></div></div>`;
+        <a class="btn" href="https://supabase.com/dashboard/project/wqgnwbhwopzlwxnydgti" target="_blank" rel="noopener">Tableau de bord Supabase</a></div>`;
+    const sb = etat.sb;
     try {
-      const l = await gh(depot('/commits?per_page=8'));
-      $('historique').innerHTML = l.map(x => `<li>${echap(x.commit.message.split('\n')[0])}<br><small>${new Date(x.commit.author.date).toLocaleString('fr-FR')} · ${echap(x.commit.author.name)}</small></li>`).join('');
-    } catch (e) { $('historique').innerHTML = '<li><small>Historique indisponible.</small></li>'; }
+      const { data, error } = await sb.from('questions').select('auteur,texte,reponse,video_id,cree_le').order('cree_le', { ascending: false }).limit(8);
+      if (error) throw error;
+      const titre = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
+      $('questionsRecentes').innerHTML = data.length ? data.map(q => `<li>${q.reponse ? '✓' : '•'} <b>${echap(q.auteur || 'Étudiant')}</b> : ${echap(q.texte.slice(0, 140))}<br><small><a href="${SITE}academy.html#video-${encodeURIComponent(q.video_id)}" target="_blank" rel="noopener">${echap(titre(q.video_id))}</a> · ${new Date(q.cree_le).toLocaleString('fr-FR')}${q.reponse ? ' · répondu' : ' · à répondre (depuis la page de la vidéo)'}</small></li>`).join('') : '<li><small>Aucune question pour le moment.</small></li>';
+    } catch (e) { $('questionsRecentes').innerHTML = '<li><small>Questions indisponibles.</small></li>'; }
+    const mig = $('migrerFiches');
+    if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
+    $('sauvegarde').onclick = sauvegarder;
+  }
+
+  /** Copie les fiches PDF publiques (GitHub) dans le stockage privé, puis met à jour la base. */
+  async function migrerFiches(liste, bouton) {
+    if (nbModifs() && !confirm('Des modifications ne sont pas publiées : elles seront publiées en même temps. Continuer ?')) return;
+    bouton.disabled = true;
+    const j = t => { const li = document.createElement('li'); li.textContent = t; $('journalFiches').appendChild(li); };
+    try {
+      for (const d of liste) {
+        j('Copie de ' + d.fichier + '…');
+        const r = await fetch(SITE + d.fichier, { cache: 'no-store' }); if (!r.ok) throw new Error('Fichier introuvable : ' + d.fichier);
+        const nom = d.fichier.split('/').pop();
+        const up = await etat.sb.storage.from('fiches').upload(nom, await r.blob(), { upsert: true, contentType: 'application/pdf' });
+        if (up.error) throw up.error;
+        const x = etat.A.documents.find(y => y.id === d.id); x.fichier = 'supabase://fiches/' + nom;
+      }
+      await YASupa.ecrire(etat.sb, etat.base.A, etat.A, j);
+      etat.base = { A: copie(etat.A) }; majEtat();
+      j('✓ Les fiches sont maintenant privées.'); toast('Fiches protégées.');
+      setTimeout(afficher, 1500);
+    } catch (e) { j('✗ ' + messageErreur(e)); bouton.disabled = false; }
+  }
+
+  /** Sauvegarde JSON : tout ce que le compte admin peut lire (les notes personnelles des étudiants restent privées). */
+  async function sauvegarder() {
+    const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
+    try {
+      const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions'];
+      const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
+      for (const tb of tables) {
+        const { data, error } = await etat.sb.from(tb).select('*');
+        if (error) throw new Error(tb + ' : ' + error.message);
+        out.tables[tb] = data;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' }));
+      a.download = 'yousfi-academy-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json'; a.click();
+      toast('Sauvegarde téléchargée.');
+    } catch (e) { alert('Sauvegarde impossible : ' + messageErreur(e)); }
+    b.disabled = false; b.textContent = 'Télécharger une sauvegarde';
   }
 
   function afficherReglages(c) {
-    c.innerHTML = `<div class="entete"><h1>⚙ Réglages et application</h1><div class="droite"><button type="button" class="btn btn-principal" id="appliquerReglages">Enregistrer les réglages</button></div></div><div class="carte pile" id="formReglages"></div><p class="erreur" id="erreurReglages"></p>`;
-    const vue = { config: etat.A.config, manifeste: etat.manifeste };
+    c.innerHTML = `<div class="entete"><h1>⚙ Réglages</h1><div class="droite"><button type="button" class="btn btn-principal" id="appliquerReglages">Enregistrer les réglages</button></div></div><div class="carte"><div id="formReglages" class="pile"></div><p class="erreur" id="erreurReglages"></p></div>`;
+    const vue = { config: etat.A.config };
     const ctx = formulaire($('formReglages'), REGLAGES, vue, false);
     $('appliquerReglages').onclick = async () => {
       try {
         const cible = copie(vue);
         await appliquerFormulaire(ctx, cible);
-        etat.A.config = cible.config; etat.manifeste = cible.manifeste;
+        etat.A.config = cible.config;
         majEtat(); afficher(); toast('Réglages enregistrés. Pensez à publier.');
       } catch (e) { $('erreurReglages').textContent = e.message; }
     };
@@ -629,11 +521,12 @@
       const a = etat.A[k], b = etat.base.A[k];
       if (Array.isArray(a) && Array.isArray(b)) {
         const ids = new Set(a.concat(b).map(x => x.id || JSON.stringify(x)));
-        for (const id of ids) { const x = a.find(y => (y.id || JSON.stringify(y)) === id), y = b.find(z => (z.id || JSON.stringify(z)) === id); if (JSON.stringify(x) !== JSON.stringify(y)) n++; }
-        if (!n && JSON.stringify(a) !== JSON.stringify(b)) n++;   // seulement l'ordre a changé
+        let m = 0;
+        for (const id of ids) { const x = a.find(y => (y.id || JSON.stringify(y)) === id), y = b.find(z => (z.id || JSON.stringify(z)) === id); if (JSON.stringify(x) !== JSON.stringify(y)) m++; }
+        if (!m && JSON.stringify(a) !== JSON.stringify(b)) m++;   // seulement l'ordre a changé
+        n += m;
       } else if (JSON.stringify(a) !== JSON.stringify(b)) n++;
     }
-    if (JSON.stringify(etat.manifeste) !== JSON.stringify(etat.base.manifeste)) n++;
     return n;
   }
   function majEtat() {
@@ -643,14 +536,23 @@
     $('publier').disabled = !n; $('annuler').disabled = !n;
   }
 
-  /** Chemins de fichiers utilisés par les données (vidéos, miniatures, PDF, photo). */
-  function fichiersUtilises(A) {
-    const s = new Set();
-    A.videos.forEach(v => { if (v.video) s.add(v.video); if (v.miniature) s.add(v.miniature); });
-    A.documents.forEach(d => d.fichier && s.add(d.fichier));
-    (A.reels || []).forEach(r => { if (r.video) s.add(r.video); if (r.miniature) s.add(r.miniature); });
-    const p = obtenir(A, 'config.formateur.photo'); if (p) s.add(p);
-    return s;
+  /** Envoie les fichiers en attente dans le stockage et remplace leurs chemins provisoires par l'adresse finale. */
+  async function envoyerFichiers(j) {
+    const remplacements = new Map();
+    for (const [chemin, blob] of etat.fichiers) {
+      if (!JSON.stringify(etat.A).includes(JSON.stringify(chemin))) continue;          // plus utilisé
+      const pdf = /\.pdf$/i.test(chemin);
+      const seau = pdf ? 'fiches' : 'medias', nom = pdf ? chemin.split('/').pop() : chemin;
+      j('Envoi de ' + nom + ' (' + taille(blob.size) + ')…');
+      const r = await etat.sb.storage.from(seau).upload(nom, blob, { upsert: true, contentType: blob.type || (pdf ? 'application/pdf' : 'image/jpeg') });
+      if (r.error) throw r.error;
+      remplacements.set(chemin, pdf ? 'supabase://fiches/' + nom : etat.sb.storage.from('medias').getPublicUrl(nom).data.publicUrl);
+    }
+    if (remplacements.size) {
+      let s = JSON.stringify(etat.A);
+      remplacements.forEach((v, k) => { s = s.split(JSON.stringify(k)).join(JSON.stringify(v)); });
+      etat.A = JSON.parse(s);
+    }
   }
 
   async function publierTout() {
@@ -661,70 +563,52 @@
     $('publier').disabled = true;
     try {
       j('Préparation…');
-      const fichiers = [], utilises = fichiersUtilises(etat.A), avant = fichiersUtilises(etat.base.A);
-      for (const [chemin, blob] of etat.fichiers) if (utilises.has(chemin)) fichiers.push({ chemin, base64: await blobVersBase64(blob), taille: blob.size });
-      for (const chemin of avant) if (!utilises.has(chemin) && !etat.fichiers.has(chemin) && DOSSIERS_GERES.some(d => chemin.startsWith(d))) fichiers.push({ chemin, supprimer: true });
-      if (JSON.stringify(etat.A) !== JSON.stringify(etat.base.A)) fichiers.push({ chemin: F_DONNEES, base64: texteVersBase64(genererDonnees(etat.A)) });
-      if (JSON.stringify(etat.manifeste) !== JSON.stringify(etat.base.manifeste)) fichiers.push({ chemin: F_MANIFESTE, base64: texteVersBase64(JSON.stringify(etat.manifeste, null, 2) + '\n') });
-      const sw = augmenterVersionSW(etat.base.srcSW);
-      fichiers.push({ chemin: F_SW, base64: texteVersBase64(sw.source) });
-      const sha = await commit(fichiers, messageCommit(), j);
-      j(`✓ Publié (${sha.slice(0, 7)}). Le site et l'application seront à jour dans 1 à 3 minutes.`, 'ok');
-      etat.base = { sha, A: copie(etat.A), manifeste: copie(etat.manifeste), srcSW: sw.source };
-      etat.fichiers.clear(); majEtat(); setTimeout(afficher, 2500);
+      await envoyerFichiers(j);
+      await YASupa.ecrire(etat.sb, etat.base.A, etat.A, j);
+      j('✓ Publié. Le site et l\'application affichent les changements au prochain chargement.', 'ok');
+      etat.base = { A: copie(etat.A) }; etat.fichiers.clear(); majEtat(); setTimeout(afficher, 2500);
     } catch (e) {
       j('✗ ' + messageErreur(e), 'ko'); $('publier').disabled = false;
     }
   }
-  function messageCommit() {
-    const parties = [];
-    for (const [nom, S] of Object.entries(SECTIONS)) {
-      const a = etat.A[S.cle], b = etat.base.A[S.cle] || [];
-      const id = x => S.sansId ? JSON.stringify(x) : x.id, nom1 = x => x.titre || x.nom;
-      const ajoutes = a.filter(x => !b.some(y => id(y) === id(x))), retires = b.filter(y => !a.some(x => id(x) === id(y)));
-      const modifies = a.filter(x => { const y = b.find(z => id(z) === id(x)); return y && JSON.stringify(y) !== JSON.stringify(x); });
-      ajoutes.forEach(x => parties.push('Ajouter « ' + nom1(x) + ' »'));
-      modifies.forEach(x => parties.push('Modifier « ' + nom1(x) + ' »'));
-      retires.forEach(x => parties.push('Supprimer « ' + nom1(x) + ' »'));
-    }
-    if (JSON.stringify(etat.A.config) !== JSON.stringify(etat.base.A.config) || JSON.stringify(etat.manifeste) !== JSON.stringify(etat.base.manifeste)) parties.push('Mettre à jour les réglages');
-    if (!parties.length) parties.push('Réorganiser le contenu');
-    return parties.length === 1 ? parties[0] : 'Mise à jour de l’Academy (' + parties.length + ' changements)\n\n- ' + parties.join('\n- ');
-  }
   function messageErreur(err) {
-    if (err.conflit) return err.message + ' Rechargez la page (vos modifications non publiées seront perdues) puis recommencez.';
-    if (err.status === 401) return 'Jeton refusé ou expiré : déconnectez-vous et créez un nouveau jeton.';
-    if (err.status === 403) return "Accès refusé : le jeton n'a pas la permission Contents « Read and write ».";
-    if (err.status === 422 && /fast forward/i.test(err.message)) return "Le site a été modifié pendant l'envoi. Rechargez la page et recommencez.";
-    if (err.status === 413) return 'Fichier trop lourd pour GitHub (100 Mo maximum).';
-    return err.message || String(err);
+    const m = (err && (err.message || err.error_description)) || String(err);
+    if (/row-level security|permission denied|42501/i.test(m)) return 'Refusé par la base : ce compte n’a pas le rôle admin.';
+    if (/JWT|session|expired/i.test(m)) return 'Session expirée : déconnectez-vous puis reconnectez-vous.';
+    if (/Failed to fetch|NetworkError|hors ligne/i.test(m)) return 'Connexion impossible : vérifiez votre accès à Internet.';
+    return m;
   }
 
   /* ------------------------------------------------------------------ */
-  /*  Connexion                                                           */
+  /*  Connexion (compte Yousfi Academy avec le rôle admin)                */
   /* ------------------------------------------------------------------ */
-  async function connecter(jeton, souvenir) {
-    etat.jeton = jeton.trim();
-    const moi = await gh('/user');
-    if (moi.login.toLowerCase() !== FONDATEUR.toLowerCase()) throw new Error('Ce jeton appartient au compte « ' + moi.login + ' ». Seul le fondateur peut administrer la plateforme.');
-    const repo = await gh(depot(''));
-    if (repo.permissions && !repo.permissions.push) throw new Error("Ce jeton n'a pas le droit d'écrire dans le dépôt (permission Contents : Read and write).");
-    (souvenir ? localStorage : sessionStorage).setItem(CLE_JETON, etat.jeton);
-    etat.login = moi.login;
-    const sha = await shaBranche();
-    const [d, m, s] = await Promise.all([lireTexte(F_DONNEES, sha), lireTexte(F_MANIFESTE, sha), lireTexte(F_SW, sha)]);
-    const A = evaluerDonnees(d);
-    ['categories', 'playlists', 'videos', 'documents', 'reels', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; });
-    if (!A.config) A.config = {};
-    etat.base = { sha, A: copie(A), manifeste: JSON.parse(m), srcSW: s };
-    etat.A = copie(A); etat.manifeste = JSON.parse(m); etat.filtre = '__tout__';
-    $('avatar').src = moi.avatar_url; $('compte').hidden = false; $('publierZone').hidden = false; $('menuBtn').hidden = false;
+  async function client() {
+    if (!etat.sb) etat.sb = await YASupa.charger({ auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    return etat.sb;
+  }
+  async function ouvrirSession(session) {
+    const sb = await client();
+    const r = await sb.rpc('est_admin');
+    if (r.error) throw r.error;
+    if (!r.data) { await sb.auth.signOut(); throw new Error('Ce compte n’a pas le rôle admin. Seul le fondateur peut ouvrir Yousfi Admin.'); }
+    const { data: p } = await sb.from('profils').select('nom').eq('id', session.user.id).maybeSingle();
+    etat.login = (p && p.nom) || session.user.email;
+    const A = await YASupa.lire(sb);
+    etat.base = { A: copie(A) }; etat.A = copie(A); etat.filtre = '__tout__';
+    $('avatar').hidden = true; $('compte').hidden = false; $('publierZone').hidden = false; $('menuBtn').hidden = false;
     $('ecranConnexion').hidden = true; $('ecranAdmin').hidden = false;
     majEtat(); afficher();
   }
-  function deconnecter() {
+  async function connecter(email, mdp) {
+    const sb = await client();
+    const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password: mdp });
+    if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message);
+    await ouvrirSession(data.session);
+  }
+  async function deconnecter() {
     if (nbModifs() && !confirm('Des modifications ne sont pas publiées. Se déconnecter quand même ?')) return;
-    localStorage.removeItem(CLE_JETON); sessionStorage.removeItem(CLE_JETON); etat.base = null; location.reload();
+    try { await etat.sb.auth.signOut(); } catch (e) {}
+    etat.base = null; location.reload();
   }
 
   /* ------------------------------------------------------------------ */
@@ -734,14 +618,16 @@
     $('formConnexion').addEventListener('submit', async e => {
       e.preventDefault();
       const err = $('erreurConnexion'); err.hidden = true;
-      try { await connecter($('jeton').value, $('seSouvenir').checked); $('jeton').value = ''; }
-      catch (x) { etat.jeton = ''; err.textContent = messageErreur(x); err.hidden = false; }
+      const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+      try { await connecter($('email').value, $('motdepasse').value); $('motdepasse').value = ''; }
+      catch (x) { err.textContent = messageErreur(x); err.hidden = false; }
+      btn.disabled = false;
     });
     $('deconnexion').onclick = deconnecter;
     $('publier').onclick = publierTout;
     $('annuler').onclick = () => {
       if (!confirm('Abandonner toutes les modifications non publiées ?')) return;
-      etat.A = copie(etat.base.A); etat.manifeste = copie(etat.base.manifeste); etat.fichiers.clear(); majEtat(); afficher();
+      etat.A = copie(etat.base.A); etat.fichiers.clear(); majEtat(); afficher();
     };
     $('menuBtn').onclick = () => $('menu').classList.toggle('ouvert');
     document.addEventListener('click', e => {
@@ -757,11 +643,12 @@
     $('fenetreFermer').onclick = $('fenetreAnnuler').onclick = fermerFenetre;
     window.addEventListener('beforeunload', e => { if (etat.base && nbModifs()) { e.preventDefault(); e.returnValue = ''; } });
 
-    const memo = localStorage.getItem(CLE_JETON) || sessionStorage.getItem(CLE_JETON);
-    if (memo) connecter(memo, !!localStorage.getItem(CLE_JETON)).catch(() => { localStorage.removeItem(CLE_JETON); sessionStorage.removeItem(CLE_JETON); etat.jeton = ''; });
+    // déjà connecté sur ce navigateur (même compte que le site) : entrée directe
+    client().then(sb => sb.auth.getSession()).then(({ data }) => { if (data && data.session) return ouvrirSession(data.session); })
+      .catch(x => { const err = $('erreurConnexion'); err.textContent = messageErreur(x); err.hidden = false; });
   }
 
-  // Fonctions exposées pour les tests automatiques (aucun accès au jeton)
-  window.YAAdmin = { genererDonnees, evaluerDonnees, augmenterVersionSW, slug, idYoutube, etat: () => etat, nbModifs };
+  // Fonctions exposées pour les tests automatiques
+  window.YAAdmin = { slug, idYoutube, etat: () => etat, nbModifs };
   demarrer();
 })();

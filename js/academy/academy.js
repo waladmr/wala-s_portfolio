@@ -1155,7 +1155,7 @@
 
 
   /* ---------- Envoi des propositions (FormSubmit → e-mail) ---------- */
-  const OWNER_EMAIL = 'walausfi@gmail.com';
+  const OWNER_EMAIL = 'walausfii@gmail.com';
   function mountPropose(f) {
     const st = f.querySelector('.pstatus'), btn = f.querySelector('button[type=submit]');
     const say = (cls, msg) => { st.className = 'pstatus ' + cls; st.textContent = msg; };

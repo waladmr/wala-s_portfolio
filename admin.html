@@ -36,25 +36,17 @@
   <main class="page" id="ecranConnexion">
     <section class="carte">
       <h1>Yousfi Admin</h1>
-      <p class="sous">Gérez tout le contenu et les réglages de Yousfi Academy. Accès réservé au fondateur : la connexion se fait avec un <b>jeton d'accès GitHub</b> du compte <code>waladmr</code>. Sans lui, personne ne peut rien modifier.</p>
+      <p class="sous">Gérez tout le contenu et les réglages de Yousfi Academy. Connectez-vous avec <b>votre compte Yousfi Academy</b> (le même que sur le site) : seul un compte qui a le rôle <b>admin</b> peut entrer.</p>
       <form id="formConnexion" class="pile">
-        <label>Jeton d'accès GitHub
-          <input type="password" id="jeton" autocomplete="off" spellcheck="false" placeholder="github_pat_…" required />
+        <label>Adresse e-mail
+          <input type="email" id="email" autocomplete="email" required />
         </label>
-        <label class="case"><input type="checkbox" id="seSouvenir" /> Rester connecté sur cet appareil</label>
+        <label>Mot de passe
+          <input type="password" id="motdepasse" autocomplete="current-password" required />
+        </label>
         <button class="btn btn-principal" type="submit">Se connecter</button>
         <p class="erreur" id="erreurConnexion" hidden></p>
       </form>
-      <details class="aide">
-        <summary>Créer un jeton (une seule fois)</summary>
-        <ol>
-          <li>Ouvrez <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Settings → Developer settings → Fine-grained tokens → Generate new token</a>.</li>
-          <li><b>Token name</b> : « Yousfi Admin ». <b>Expiration</b> : 90 jours (ou plus).</li>
-          <li><b>Repository access</b> : <i>Only select repositories</i> → <code>wala-s_portfolio</code>.</li>
-          <li><b>Permissions</b> → <b>Contents</b> : <i>Read and write</i>. Rien d'autre.</li>
-          <li><b>Generate token</b>, copiez-le et collez-le ci-dessus. Ne le partagez avec personne.</li>
-        </ol>
-      </details>
     </section>
   </main>
 
@@ -74,6 +66,7 @@
   </div>
 
   <div class="toast" id="toast" hidden></div>
+  <script src="js/ya-supabase.js"></script>
   <script src="js/admin/admin.js"></script>
 </body>
 </html>

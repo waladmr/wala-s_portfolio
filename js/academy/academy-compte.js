@@ -42,33 +42,20 @@ window.YA_PLUGINS.push(function (Y) {
   }
 
   /* ---------- Chargement de la bibliothèque Supabase (seulement si utile) ---------- */
-  let chargement = null;
   function charger() {
     if (sb) return Promise.resolve(sb);
-    if (!chargement) chargement = new Promise((ok, ko) => {
-      const essayer = n => {
-      if (window.supabase && window.supabase.createClient) return pret();
-      if (n >= CFG.libs.length) { chargement = null; return ko(new Error('hors ligne')); }
-      const s = document.createElement('script');
-      s.src = CFG.libs[n]; s.async = true;
-      s.onload = () => (window.supabase && window.supabase.createClient ? pret() : essayer(n + 1));
-      s.onerror = () => { s.remove(); essayer(n + 1); };
-      document.head.appendChild(s);
-      };
-      const pret = () => {
-        sb = window.supabase.createClient(CFG.url, CFG.cle, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
-        sb.auth.onAuthStateChange((ev, session) => {
-          if (ev === 'PASSWORD_RECOVERY') recuperation = true;
-          const avant = user && user.id; user = session ? session.user : null;
-          // (différé : on n'appelle pas Supabase depuis l'intérieur de ce rappel, cela peut bloquer la bibliothèque)
-          if (user && user.id !== avant) setTimeout(() => { ouvrir(); connecte(); }, 0);
-          else if (!user && ev === 'SIGNED_OUT') { admin = false; etat = 'deconnecte'; setTimeout(verrouiller, 0); }
-        });
-        ok(sb);
-      };
-      essayer(0);
+    return window.YASupa.charger({ auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }).then(c => {
+      if (sb) return sb;
+      sb = c;
+      sb.auth.onAuthStateChange((ev, session) => {
+        if (ev === 'PASSWORD_RECOVERY') recuperation = true;
+        const avant = user && user.id; user = session ? session.user : null;
+        // (différé : on n'appelle pas Supabase depuis l'intérieur de ce rappel, cela peut bloquer la bibliothèque)
+        if (user && user.id !== avant) setTimeout(() => { ouvrir(); connecte(); }, 0);
+        else if (!user && ev === 'SIGNED_OUT') { admin = false; etat = 'deconnecte'; setTimeout(verrouiller, 0); }
+      });
+      return sb;
     });
-    return chargement;
   }
 
   async function demarrer() {
@@ -96,15 +83,46 @@ window.YA_PLUGINS.push(function (Y) {
     else dessiner();
   }
 
+  /* Données d'étude enregistrées sur l'appareil : toutes les clés « ya-… » sauf les préférences d'affichage.
+     Effacées à la déconnexion, et si un autre compte se connecte sur le même appareil (rien ne passe d'un compte à l'autre). */
+  const GARDER = new Set(['ya-theme', 'ya-app']);
+  function viderLocal() {
+    try { Object.keys(localStorage).filter(k => k.startsWith('ya-') && !GARDER.has(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+  }
+
+  /* ---------- Contenus de l'Academy : lus dans la base après la connexion ---------- */
+  function appliquerContenu(d) {
+    if (!d) return;
+    const A = Y.A;
+    ['categories', 'playlists', 'videos', 'documents', 'reels', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; A[k].splice(0, A[k].length, ...(d[k] || [])); });
+    A.config = Object.assign(A.config || {}, d.config || {});
+  }
+  let liensFiches = 0;
+  async function chargerContenu() {
+    const d = await window.YASupa.lire(sb);
+    brut('ya-contenu', d);                  // copie sur l'appareil (effacée à la déconnexion)
+    appliquerContenu(d);
+    try { await window.YASupa.urlsFiches(sb, Y.A.documents); liensFiches = Date.now(); } catch (e) { console.warn('Fiches :', e.message); }
+  }
+  // liens des fiches privées : renouvelés avant expiration (6 h)
+  setInterval(() => { if (user && sb && Date.now() - liensFiches > 5 * 3600e3) chargerContenu().then(() => Y.render(true)).catch(() => {}); }, 600e3);
+  { const c = store.get('ya-contenu', null); if (c) appliquerContenu(c); }   // tout de suite, avant le premier affichage
+
   async function connecte() {
     etat = 'sync'; dessiner();
+    const proprio = store.get('ya-proprio', null);
+    if (proprio && proprio !== user.id) viderLocal();          // progression d'un autre compte : on ne la mélange pas
+    brut('ya-proprio', user.id);
     try {
       const r = await sb.rpc('est_admin'); admin = !!r.data;
+      await chargerContenu();
       await synchroniser();
       etat = 'ok'; derniereSync = Date.now();
     } catch (e) { console.error(e); etat = 'erreur'; }
     dessiner();
   }
+
+  Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin };
 
   /* ---------- Synchronisation complète : appareil ⇄ compte (on garde toujours le meilleur des deux) ---------- */
   const lire = async (table, cols) => { const { data, error } = await sb.from(table).select(cols); if (error) throw error; return data || []; };
@@ -240,6 +258,7 @@ window.YA_PLUGINS.push(function (Y) {
         ${formulaire(m)}
       </div>
       ${bas ? `<div class="porte-carte porte-bas">${bas}</div>` : ''}
+      <p class="porte-legal"><a href="confidentialite.html">${T('Confidentialité et données personnelles')}</a></p>
       <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
     </div>`;
   }
@@ -258,7 +277,12 @@ window.YA_PLUGINS.push(function (Y) {
     box.querySelectorAll('[data-langue]').forEach(b => b.addEventListener('click', () => { if (window.i18n) i18n.set(b.dataset.langue); }));
     const re = box.querySelector('[data-reessayer]'); if (re) re.addEventListener('click', () => { etat = 'deconnecte'; dessiner(); demarrer(); });
     const deco = box.querySelector('[data-deco]');
-    if (deco) deco.addEventListener('click', async () => { deco.disabled = true; try { await sb.auth.signOut(); } catch (e) {} user = null; admin = false; etat = 'deconnecte'; mode = 'connexion'; verrouiller(); });
+    if (deco) deco.addEventListener('click', async () => {
+      deco.disabled = true;
+      try { await sb.auth.signOut(); } catch (e) {}
+      viderLocal();                                  // la progression reste sur le compte, plus sur l'appareil
+      location.replace(location.pathname);           // page de connexion propre, sans données en mémoire
+    });
     const f = box.querySelector('form'); if (f) f.addEventListener('submit', e => { e.preventDefault(); soumettre(f); });
   }
   function dessiner() {

@@ -1365,3 +1365,12 @@ html.verrou body { padding-bottom: 0 !important; }
   .porte-carte { border: 0; padding: 12px 8px; }
   .porte-bas { border: 1px solid var(--line); }
 }
+
+/* Questions sous les vidéos (réponse du fondateur) */
+.q-reponse { margin: 8px 0 0; padding: 10px 12px; border-inline-start: 3px solid #E2AE4F; background: var(--card2); border-radius: 6px; }
+.q-reponse b { font-size: 13px; color: var(--ink); } .q-reponse p { margin: 4px 0 0; }
+.q-act { display: flex; gap: 14px; margin-top: 6px; } .q-act .linkbtn { font-size: 13px; }
+/* Ancien espace de commentaires locaux sous les notes de cours : retiré (les questions se posent sous les vidéos) */
+.note-com { display: none !important; }
+
+.porte-legal { text-align: center; margin: 4px 0 0; font-size: 13px; } .porte-legal a { color: var(--muted); }
