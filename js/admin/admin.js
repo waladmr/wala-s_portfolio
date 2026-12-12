@@ -132,12 +132,11 @@
    ===================================================================== */
 `;
   const COMMENTAIRES = {
-    config: 'Réglages : formateur, commentaires (Giscus), Professeur IA',
+    config: 'Réglages : fondateur, commentaires (Giscus), Professeur IA',
     categories: 'Thèmes',
     playlists: 'Formations (playlists). Une vidéo appartient à une formation par son champ « playlist ».',
     videos: 'Vidéos. youtube = identifiant YouTube, ou video = fichier .mp4 du site. Sans les deux : « Bientôt disponible ».',
     documents: 'Fiches PDF',
-    avis: 'Avis publiés (seulement des avis réels reçus)',
     notes: 'Notes de cours (HTML) et quiz'
   };
   const IDENT = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
@@ -165,7 +164,7 @@
     return '{\n' + p.map(s => pad + '  ' + s).join(',\n') + '\n' + pad + '}';
   }
   function genererDonnees(A) {
-    const ordre = ['config', 'categories', 'playlists', 'videos', 'documents', 'avis', 'notes'];
+    const ordre = ['config', 'categories', 'playlists', 'videos', 'documents', 'notes'];
     const cles = ordre.filter(k => k in A).concat(Object.keys(A).filter(k => !ordre.includes(k)));
     const corps = cles.map(k => (COMMENTAIRES[k] ? `  /* ---------- ${COMMENTAIRES[k]} ---------- */\n` : '') + `  ${k}: ${js(A[k], 2)}`).join(',\n\n');
     const src = ENTETE + 'window.ACADEMY = {\n\n' + corps + '\n};\n';
@@ -289,25 +288,11 @@
       ],
       nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', lecture: 5, resume: '', quiz: [], html: '\n<h3>1. Titre</h3>\n<p>Texte.</p>' }),
       references: n => etat.A.videos.filter(v => v.note === n.id).map(v => 'la vidéo « ' + v.titre + ' »')
-    },
-    avis: {
-      titre: 'Avis', icone: '★', cle: 'avis', singulier: 'un avis',
-      resume: a => '★'.repeat(a.note || 0) + ' · ' + (a.date || ''),
-      vignette: () => '<span class="vignette">★</span>',
-      titreElement: a => a.nom + ' — « ' + String(a.texte || '').slice(0, 60) + (String(a.texte || '').length > 60 ? '…' : '') + ' »',
-      sansId: true,
-      champs: [
-        { cle: 'nom', label: 'Prénom', type: 'text', requis: true, demi: true },
-        { cle: 'note', label: 'Note (1 à 5)', type: 'number', min: 1, max: 5, demi: true },
-        { cle: 'date', label: 'Date', type: 'date', demi: true },
-        { cle: 'texte', label: 'Avis', type: 'textarea', requis: true }
-      ],
-      nouveau: () => ({ nom: '', note: 5, date: new Date().toISOString().slice(0, 10), texte: '' })
     }
   };
 
   const REGLAGES = [
-    { groupe: 'Formateur (accueil et pages de formation)' },
+    { groupe: 'Fondateur (accueil et pages de formation)' },
     { cle: 'config.formateur.nom', label: 'Nom', type: 'text', demi: true },
     { cle: 'config.formateur.titre', label: 'Titre', type: 'text', demi: true },
     { cle: 'config.formateur.photo', label: 'Photo', type: 'image', chemin: (o, e) => 'assets/images/admin/formateur-' + Date.now().toString(36) + '.' + e },
@@ -545,7 +530,7 @@
   const MENU = [
     ['accueil', '⌂', 'Tableau de bord'],
     ['Contenu'],
-    ['videos'], ['playlists'], ['documents'], ['notes'], ['avis'],
+    ['videos'], ['playlists'], ['documents'], ['notes'],
     ['Organisation'],
     ['categories'],
     ['Paramètres'],
@@ -588,7 +573,7 @@
     const A = etat.A;
     const tuile = (s, n, t) => `<button type="button" class="tuile" data-section="${s}"><b>${n}</b><span>${t}</span></button>`;
     c.innerHTML = `<div class="entete"><h1>Bonjour ${echap(etat.login)} 👋</h1></div>
-      <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}${tuile('avis', A.avis.length, 'avis publiés')}</div>
+      <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}</div>
       <div class="carte"><h2>Dernières publications</h2><ul class="historique" id="historique"><li><small>Chargement…</small></li></ul>
       <div class="liens-rapides"><a class="btn" href="${SITE}academy.html" target="_blank" rel="noopener">Voir le site</a>
       <a class="btn" href="https://github.com/${DEPOT.proprietaire}/${DEPOT.nom}/actions" target="_blank" rel="noopener">État de la mise en ligne</a>
@@ -707,7 +692,7 @@
     const sha = await shaBranche();
     const [d, m, s] = await Promise.all([lireTexte(F_DONNEES, sha), lireTexte(F_MANIFESTE, sha), lireTexte(F_SW, sha)]);
     const A = evaluerDonnees(d);
-    ['categories', 'playlists', 'videos', 'documents', 'avis', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; });
+    ['categories', 'playlists', 'videos', 'documents', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; });
     if (!A.config) A.config = {};
     etat.base = { sha, A: copie(A), manifeste: JSON.parse(m), srcSW: s };
     etat.A = copie(A); etat.manifeste = JSON.parse(m); etat.filtre = '__tout__';

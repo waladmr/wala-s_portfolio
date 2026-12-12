@@ -551,13 +551,9 @@ li.cur .ol-st .ic-play { fill: currentColor; stroke: none; width: 14px; }
 .rate label { font-size: 24px; color: var(--line2); cursor: pointer; line-height: 1; }
 .rate input:checked ~ label, .rate label:hover, .rate label:hover ~ label { color: #B7791F; }
 .rate input:focus-visible + label { outline: 2px solid var(--primary); border-radius: 3px; }
-.avis { display: grid; gap: 14px; }
-.avis-sum { display: flex; align-items: center; gap: 12px; }
-.avis-sum > b { font: 700 34px/1 var(--fs); }
 .cmt.pending { opacity: .8; }
 .pend { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 4px; font: 600 11.5px var(--fb); color: var(--accent); background: var(--accent-soft); }
 .af-title { font: 700 18px var(--fs); }
-.avis-form { margin-top: 8px; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card2); }
 .astatus.ko, .pstatus.ko { color: var(--ko); } .pstatus.ok { color: var(--ok); }
 .propose { display: grid; gap: 16px; padding: clamp(18px, 3vw, 28px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
 .propose label { display: grid; gap: 6px; } .propose label > span { font-weight: 600; font-size: 14px; }
@@ -1255,3 +1251,19 @@ html[data-theme="dark"] .hub-soon { color: #E2AE4F; }
 
 /* Application Android : le pied de page n'apparaît que dans Profil (#tableau) */
 html.ya-apk body:not([data-view="tableau"]) .foot { display: none; }
+
+/* Accueil : le fondateur en haut de page (à la place de la playlist à la une) */
+.hero-founder { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: start; }
+.hero-founder img { width: 100%; height: 100%; min-height: 210px; object-fit: cover; }
+.hero-founder .eyebrow { color: var(--accent, #E2AE4F); }
+.hf-bio { margin: 8px 0 4px; color: var(--body); font-size: 14px; line-height: 1.55; }
+.hero-founder .ticks { display: grid; gap: 4px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 13.5px; color: var(--body); }
+.hero-founder .ticks li { display: flex; gap: 6px; align-items: flex-start; }
+.hero-founder .ticks .ic { width: 16px; height: 16px; flex: none; color: var(--ok, #1E7A46); margin-top: 2px; }
+.hf-cta:hover { text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 520px) { .hero-founder { grid-template-columns: 110px minmax(0, 1fr); } .hero-founder img { min-height: 150px; } .hero-founder .ticks { display: none; } }
+
+/* Accueil : bandeau « Proposer une vidéo » */
+.propose-band { display: flex; align-items: center; justify-content: space-between; gap: 18px 32px; flex-wrap: wrap; padding: clamp(20px, 3vw, 28px); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card2); margin-bottom: 24px; }
+.propose-band h2 { font: 700 24px var(--fs); margin: 0 0 4px; }
+.propose-band p { color: var(--body); max-width: 60ch; }

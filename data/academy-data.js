@@ -27,7 +27,7 @@ window.ACADEMY = {
     ia: {
       endpoint: ''
     },
-    /* Formateur présenté sur l'accueil et les pages de formation */
+    /* Fondateur présenté sur l'accueil et les pages de formation */
     formateur: {
       nom: 'Wala Yousfi',
       titre: 'Élève ingénieur en génie mécanique · ENSIT',
@@ -422,14 +422,6 @@ window.ACADEMY = {
     { id: 'fiche-solidworks', titre: 'Fiche : Bonnes pratiques SOLIDWORKS', categorie: 'cao',
       fichier: 'documents/fiches/fiche-solidworks.pdf', pages: 1,
       description: 'Esquisses robustes, arbre de création propre et mise en plan.' }
-  ],
-
-  /* ---------- Avis publiés (visibles par tous les visiteurs) ----------
-     Chaque avis laissé sur le site arrive par e-mail à walausfi@gmail.com.
-     Pour le publier, copier-coller ses informations ici, par exemple :
-       { nom: 'Asma', note: 5, date: '2026-12-07', texte: 'Les fiches PDF m\'ont beaucoup aidée.' },
-     Seuls les avis réels reçus doivent être ajoutés.                    */
-  avis: [
   ],
 
   /* ---------- Notes de cours (HTML) ---------- */

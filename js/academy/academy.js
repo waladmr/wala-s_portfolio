@@ -277,7 +277,7 @@
     { id: 'collection',   ico: 'binder',    titre: 'Classeur technique',       desc: 'Ouvrir 3 fiches PDF.',                                  p: () => [Math.min(store.get('ya-pdfs', []).length, 3), 3] },
     { id: 'tour-themes',  ico: 'wrench',    titre: "Polyvalent de l'atelier",  desc: 'Étudier tous les thèmes disponibles : vidéo, note ou quiz réussi.',    p: () => [themesTouched(), A.categories.filter(c => A.notes.some(n => n.categorie === c.id) || A.videos.some(v => v.categorie === c.id && ready(v))).length] },
     { id: 'diplome',      ico: 'certified', titre: 'Pièce certifiée',          desc: 'Obtenir un premier certificat de réussite.',            p: () => [Math.min(store.get('ya-certs', []).length, 1), 1] },
-    { id: 'communaute',   ico: 'gears',     titre: "Engrenage d'équipe",       desc: 'Publier un commentaire ou un avis.',                    p: () => [Math.min(store.get('ya-coms', 0), 1), 1] },
+    { id: 'communaute',   ico: 'gears',     titre: "Engrenage d'équipe",       desc: 'Publier un commentaire.',                    p: () => [Math.min(store.get('ya-coms', 0), 1), 1] },
     { id: 'proposition',  ico: 'compass',   titre: "Bureau d'études",          desc: 'Proposer un sujet de vidéo.',                           p: () => [Math.min(store.get('ya-props', 0), 1), 1] },
     { id: 'major',        ico: 'ibeam',     titre: 'Résistance maximale',      desc: 'Obtenir au moins 16/20 en mode examen.',                p: () => [store.get('ya-exam-best', 0) >= 16 ? 1 : 0, 1] },
     { id: 'concentre',    ico: 'piston',    titre: 'Moteur à plein régime',    desc: 'Terminer 4 sessions Pomodoro.',                         p: () => [Math.min(store.get('ya-pomos-total', 0), 4), 4] },
@@ -441,14 +441,7 @@
     const lp = last && plist(last.playlist), lk = lp && course(lp);
     const started = A.playlists.map(course).filter(k => k.done && k.done < k.vs.length);
     const pop = A.playlists.slice().sort((a, b) => course(b).avail - course(a).avail || inPl(b.id).length - inPl(a.id).length);
-    const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready), dernieres = vidsPretes.slice().reverse().slice(0, 8);
-    const recos = (() => {
-      const out = [];
-      started.forEach(k => { if (k.next && !isSeen(k.next.id)) out.push(k.next); });
-      solo().filter(v => !isSeen(v.id)).forEach(v => out.push(v));
-      A.playlists.forEach(p => { const k = course(p); if (!k.done && k.next) out.push(k.next); });
-      return [...new Set(out)].slice(0, 4);
-    })();
+    const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready);
     const fact = (n, l, h) => `<a href="${h}"><b>${n}</b><span>${T(l)}</span></a>`;
     return `
     <section class="hero">
@@ -469,13 +462,15 @@
             ${fact(A.playlists.length, 'playlists', '#playlists')}${fact(vidsPretes.length, 'vidéos', '#videos')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
           </div>
         </div>
-        <a class="hero-feature" href="#playlist-${esc(pop[0].id)}">
-          ${cover(pop[0].categorie)}
-          <span class="hf-body"><span class="eyebrow">${T('Playlist à la une')}</span>
-            <b>${T(pop[0].titre)}</b>
-            <span class="hf-meta">${esc(F.nom)} · ${dispoTxt(course(pop[0]))} · ${course(pop[0]).level}</span>
-            <span class="hf-cta">${T('Voir la playlist')}${ico('arrowR')}</span></span>
-        </a>
+        <div class="hero-feature hero-founder">
+          <img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="480" height="600">
+          <div class="hf-body"><span class="eyebrow">${T('Fondateur')}</span>
+            <b>${esc(F.nom)}</b>
+            <span class="hf-meta">${T(F.titre || '')}</span>
+            ${F.bio ? `<p class="hf-bio">${T(F.bio)}</p>` : ''}
+            ${(F.points || []).length ? `<ul class="ticks">${F.points.map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>` : ''}
+            <a class="hf-cta" href="${esc(F.lien || 'index.html')}">${T('Voir le portfolio')}${ico('arrowR')}</a></div>
+        </div>
       </div>
     </section>
 
@@ -502,30 +497,6 @@
           <span class="ex-n">${T('Bientôt disponible')}</span></span>${ico('arrowR', 'ex-go')}</a>
       </section>
 
-      ${plDispo.length ? `<section class="sec">
-        <div class="sec-head"><div><h2>${T('Playlists disponibles')}</h2><p>${T('Des parcours complets, de la première vidéo au certificat.')}</p></div><a class="more" href="#playlists">${T('Toutes les playlists')}${ico('arrowR')}</a></div>
-        <div class="cgrid">${plDispo.slice(0, 6).map(ccard).join('')}</div>
-      </section>` : ''}
-
-      ${dernieres.length ? `<section class="sec">
-        <div class="sec-head"><div><h2>${T('Dernières vidéos')}</h2><p>${T('Les leçons ajoutées le plus récemment.')}</p></div><a class="more" href="#videos">${T('Toutes les vidéos')}${ico('arrowR')}</a></div>
-        <div class="vgrid">${dernieres.map(vcard).join('')}</div>
-      </section>` : ''}
-
-      <section class="sec programme">
-        <div class="sec-head"><div><h2>${T('Le programme complet')}</h2><p>${T('Toutes les playlists prévues, organisées comme le cycle ingénieur en génie mécanique.')}</p></div></div>
-        <div class="prog-grid">${ANNEES.map(([a, ttl, sous]) => { const l = A.playlists.filter(p => p.annee === a); return l.length ? `<div class="prog-col">
-          <h3>${T(ttl)}</h3><p class="prog-sous">${T(sous)}</p>
-          <ul>${l.map(p => { const k = course(p); return `<li><a href="#playlist-${esc(p.id)}"><span class="prog-dot${k.avail ? ' on' : ''}" title="${T(k.avail ? 'Disponible' : 'Bientôt')}"></span><span><b>${T(p.titre)}</b><em>${dispoTxt(k)}${p.module ? ' · ' + esc(p.module) : ''}</em></span></a></li>`; }).join('')}</ul></div>` : ''; }).join('')}</div>
-        <p class="prog-legende"><span class="prog-dot on"></span>${T('Disponible')}<span class="prog-dot"></span>${T('En préparation')}</p>
-      </section>
-
-      <section class="sec">
-        <div class="sec-head"><h2>${T('Domaines')}</h2><a class="more" href="#videos">${T('Toutes les vidéos')}${ico('arrowR')}</a></div>
-        <div class="domains">${A.categories.map(c => { const n = A.videos.filter(v => v.categorie === c.id && ready(v)).length, pl = A.playlists.filter(p => p.categorie === c.id).length;
-          return `<a class="domain" href="#videos" data-cat-dom="${esc(c.id)}"><span class="dsym" style="--c:${esc(c.couleur)}">${esc(c.icone)}</span><b>${T(c.titre)}</b><span>${pl} ${T(pl === 1 ? 'playlist' : 'playlists')} · ${nv(n)}</span></a>`; }).join('')}</div>
-      </section>
-
       <section class="sec method">
         <h2 class="sr">${T("Comment fonctionne l'Académie")}</h2>
         <ol class="steps">
@@ -534,11 +505,6 @@
           <li><span class="stn">03</span><b>${T('Valider')}</b><p>${T('Terminez une formation et réussissez ses quiz pour obtenir votre certificat de réussite.')}</p></li>
         </ol>
       </section>
-
-      ${recos.length ? `<section class="sec">
-        <div class="sec-head"><div><h2>${T('Recommandé pour vous')}</h2><p>${T(started.length ? 'La suite de vos formations et des leçons à découvrir.' : 'Pour bien commencer : une première leçon dans chaque domaine.')}</p></div></div>
-        <div class="vgrid">${recos.map(vcard).join('')}</div>
-      </section>` : ''}
 
       ${HOME_SLOTS.length ? `<section class="sec practice">
         <div class="sec-head"><div><h2>${T('Pratiquer')}</h2><p>${T('Passer de la théorie à la maîtrise, un exercice à la fois.')}</p></div><a class="more" href="#pratique">${T('Espace pratique')}${ico('arrowR')}</a></div>
@@ -552,13 +518,6 @@
           </nav></div>
       </section>` : ''}
 
-      <section class="sec instructor">
-        <img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy">
-        <div><span class="eyebrow">${T('Votre formateur')}</span><h2>${esc(F.nom)}</h2><p class="ins-role">${T(F.titre || '')}</p>
-          <p>${T(F.bio || '')}</p>
-          <ul class="ticks">${(F.points || []).map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>
-          <a class="btn btn--ghost" href="${esc(F.lien || 'index.html')}">${T('Voir le portfolio')}${ico('arrowR')}</a></div>
-      </section>
     </div>
 
     <section class="quote"><div class="wrap">
@@ -568,9 +527,9 @@
     </div></section>
 
     <div class="wrap">
-      <section class="sec community">
-        <div><h2>${T('Avis des visiteurs')}</h2>${(A.avis || []).length ? avisHTML(3) : `<p>${T('Votre avis aide à améliorer chaque formation. Il est envoyé directement au fondateur, puis publié après relecture.')}</p><a class="btn btn--ghost" href="#avis">${T('Donner mon avis')}${ico('arrowR')}</a>`}</div>
-        <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : les demandes des visiteurs passent en priorité.')}</p><a class="btn btn--ghost" href="#proposer">${T('Proposer une vidéo')}${ico('arrowR')}</a></div>
+      <section class="sec propose-band">
+        <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : votre demande arrive directement par e-mail au fondateur et passe en priorité.')}</p></div>
+        <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
       </section>
     </div>`;
   };
@@ -697,7 +656,7 @@
           <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}${p.module ? ' · ' + esc(p.module) : ''}</span>
           <h1>${T(p.titre)}</h1>
           <p class="ch-lead">${T(p.description)}</p>
-          <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="" width="40" height="40"><span>${T('Formateur')} <b>${esc(F.nom)}</b></span></div>
+          <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="" width="40" height="40"><span>${T('Fondateur')} <b>${esc(F.nom)}</b></span></div>
           <ul class="ch-facts">
             <li>${ico('layers')}${nl(k.vs.length)}</li>
             ${k.level ? `<li>${ico('chart')}${k.level}</li>` : ''}
@@ -726,7 +685,7 @@
                 </ul></details>`; }).join('')}
           </section>
 
-          <section class="box trainer"><h2>${T('Formateur')}</h2>
+          <section class="box trainer"><h2>${T('Fondateur')}</h2>
             <div class="tr-in"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="96" height="120" loading="lazy">
               <div><b>${esc(F.nom)}</b><span class="vmeta">${T(F.titre || '')}</span><p>${T(F.bio || '')}</p></div></div></section>
 
@@ -788,7 +747,7 @@
               <div><dt>${T('Niveau')}</dt><dd>${T(v.niveau || '—')}</dd></div>
               <div><dt>${T('Durée')}</dt><dd>${v.duree ? esc(v.duree) : ready(v) ? '—' : T('À venir')}</dd></div>
               <div><dt>${T('Domaine')}</dt><dd>${T(c.titre)}</dd></div>
-              <div><dt>${T('Formateur')}</dt><dd>${esc(FMT().nom)}</dd></div>
+              <div><dt>${T('Fondateur')}</dt><dd>${esc(FMT().nom)}</dd></div>
             </dl>
             <button type="button" class="linkbtn" data-share>${ico('link')}${T('Copier le lien de la leçon')}</button>
           </section>
@@ -913,11 +872,9 @@
     </div>`;
   };
 
-  V.avis = () => `<div class="wrap page narrow">${head('Communauté', 'Avis des visiteurs', "Votre avis compte : il est envoyé directement au fondateur de l'Académie, puis publié ici après relecture.", `<a class="btn btn--ghost head-cta" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>`)}
-      ${avisHTML()}</div>`;
 
 
-  V.proposer = () => `<div class="wrap page narrow">${head('Communauté', 'Proposer une vidéo', "Quel sujet aimeriez-vous voir expliqué ? Les propositions guident les prochaines vidéos de l'Académie.")}
+  V.proposer = () => `<div class="wrap page narrow">${head('Communauté', 'Proposer une vidéo', "Quel sujet aimeriez-vous voir expliqué ? Votre proposition est envoyée directement par e-mail au fondateur.")}
       <form class="propose rv" id="proposeForm" novalidate>
         <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="pgrid">
@@ -1128,66 +1085,6 @@
 
 
 
-  /* ---------- Avis des visiteurs ----------
-     Publiés : liste « avis » de data/academy-data.js, visible par tous.
-     Nouveaux : envoyés par e-mail au fondateur (FormSubmit). */
-  const AVIS_EMAIL = 'walausfi@gmail.com';
-  const stars5 = n => '★★★★★'.slice(0, n) + '☆☆☆☆☆'.slice(0, 5 - n);
-  function avisHTML(max) {
-    const list = (A.avis || []).slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
-    const shown = max ? list.slice(0, max) : list;
-    const avg = list.length ? list.reduce((s2, a) => s2 + (+a.note || 0), 0) / list.length : 0;
-    const mine = store.get('ya-mes-avis', []);
-    const loc = ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
-    const card = (a, pending) => `<div class="cmt${pending ? ' pending' : ''}"><span class="av" style="--h:${(String(a.nom).charCodeAt(0) * 37) % 360}">${esc(String(a.nom).charAt(0).toUpperCase())}</span>
-      <div><b>${esc(a.nom)}</b> <span class="vmeta">${a.date ? esc(new Date(a.date).toLocaleDateString(loc)) : ''}</span>
-      ${a.note ? `<span class="stars" aria-label="${+a.note}/5">${stars5(+a.note)}</span>` : ''}
-      ${pending ? `<span class="pend">${T('En attente de publication')}</span>` : ''}
-      <p>${esc(a.texte)}</p></div></div>`;
-    return `<div class="avis rv">
-      ${list.length ? `<div class="avis-sum"><b>${avg.toFixed(1).replace('.', lang() === 'en' ? '.' : ',')}</b><span class="stars">${stars5(Math.round(avg))}</span><span class="vmeta">${list.length} ${T(list.length === 1 ? 'avis publié' : 'avis publiés')}</span></div>` : ''}
-      <div class="clist">${shown.map(a => card(a)).join('') || `<p class="empty">${T('Aucun avis publié pour le moment. Soyez le premier à donner le vôtre !')}</p>`}</div>
-      ${max && list.length > max ? `<a class="more" href="#avis">${T('Voir tous les avis')} →</a>` : ''}
-      ${mine.length ? `<div class="clist mine">${mine.slice(-2).reverse().map(a => card(a, true)).join('')}</div>` : ''}
-      <form class="cform avis-form" novalidate>
-        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <b class="af-title">${T('Laisser un avis')}</b>
-        <div class="crow"><input name="nom" maxlength="40" required placeholder="${T('Votre prénom')}" aria-label="${T('Votre prénom')}" value="${esc(store.get('ya-nom', ''))}">
-          <div class="rate" role="radiogroup" aria-label="${T('Votre note')}">${[5, 4, 3, 2, 1].map(i => `<input type="radio" name="note" id="av-r${i}-${max || 0}" value="${i}"${i === 5 ? ' checked' : ''}><label for="av-r${i}-${max || 0}" title="${i}/5">★</label>`).join('')}</div></div>
-        <textarea name="msg" maxlength="1000" rows="3" required placeholder="${T('Qu\'avez-vous pensé de l\'Académie ? Ce qui vous a aidé, ce qui manque…')}" aria-label="${T('Votre avis')}"></textarea>
-        <div class="crow"><span class="cnote astatus" role="status" aria-live="polite">${T("Votre avis est envoyé par e-mail au fondateur, puis publié ici après relecture.")}</span><button class="btn btn--primary" type="submit">${T('Envoyer mon avis')}</button></div>
-      </form></div>`;
-  }
-  function mountAvis(form) {
-    const st = form.querySelector('.astatus'), btn = form.querySelector('button[type=submit]');
-    form.addEventListener('submit', async e => {
-      e.preventDefault();
-      const v = k => (form.elements[k].value || '').trim();
-      if (v('_honey')) return;
-      const nom = v('nom'), msg = v('msg'), note = +((form.querySelector('input[name=note]:checked') || {}).value || 5);
-      if (!nom || !msg) { st.className = 'cnote astatus ko'; st.textContent = t('Merci d\'indiquer votre prénom et votre avis.'); return; }
-      store.set('ya-nom', nom);
-      btn.disabled = true; st.className = 'cnote astatus'; st.textContent = t('Envoi en cours…');
-      try {
-        const res = await fetch('https://formsubmit.co/ajax/' + AVIS_EMAIL, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ prenom: nom, note: note + '/5 ' + stars5(note), avis: msg, langue: lang(), date: new Date().toLocaleString('fr-FR'),
-            _subject: 'Yousfi Academy — Nouvel avis ' + stars5(note) + ' de ' + nom, _template: 'table', _captcha: 'false' })
-        });
-        const out = await res.json().catch(() => ({}));
-        if (!(res.ok && String(out.success) === 'true')) throw new Error('refus');
-        const l = store.get('ya-mes-avis', []); l.push({ nom, note, texte: msg, date: dayKey(new Date()) }); store.set('ya-mes-avis', l.slice(-10));
-        track('com');
-        toast(t('Merci ! Votre avis a été envoyé au fondateur.'));
-        render(true);
-      } catch (err) {
-        st.className = 'cnote astatus ko';
-        st.textContent = t("L'envoi a échoué. Vous pouvez m'écrire directement à") + ' ' + AVIS_EMAIL;
-        btn.disabled = false;
-      }
-    });
-  }
-
   /* ---------- Envoi des propositions (FormSubmit → e-mail) ---------- */
   const OWNER_EMAIL = 'walausfi@gmail.com';
   function mountPropose(f) {
@@ -1211,7 +1108,10 @@
         if (res.ok && String(out.success) === 'true') { say('ok', t('Merci ! Votre proposition a bien été envoyée.')); f.reset(); f.elements['nom'].value = store.get('ya-nom', ''); toast(t('Merci ! Votre proposition a bien été envoyée.')); track('prop'); }
         else throw new Error('refus');
       } catch (err) {
-        say('ko', t("L'envoi a échoué. Vous pouvez m'écrire directement à") + ' ' + OWNER_EMAIL);
+        const mail = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('Yousfi Academy — Proposition de vidéo : ' + v('sujet')) +
+          '&body=' + encodeURIComponent('Prénom : ' + v('nom') + '\nThème : ' + v('theme') + '\nSujet : ' + v('sujet') + '\n\n' + (v('details') || ''));
+        say('ko', t("L'envoi automatique a échoué.") + ' ');
+        const a = document.createElement('a'); a.href = mail; a.textContent = t('Envoyer par e-mail'); st.appendChild(a);
       } finally { btn.disabled = false; }
     });
   }
@@ -1424,7 +1324,7 @@
   /* ---------- Routeur ---------- */
   // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
   const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { accueil: '', hub: 'Mechanical Hub', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', avis: 'Avis des visiteurs', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const TITLES = { accueil: '', hub: 'Mechanical Hub', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
@@ -1501,7 +1401,6 @@
     const pf = document.getElementById('proposeForm'); if (pf) mountPropose(pf);
     if (parse().view === 'examen') mountExam(); else clearInterval(examTimer);
     main.querySelectorAll('.comments').forEach(mountComments);
-    main.querySelectorAll('.avis-form').forEach(mountAvis);
     (EXT_MOUNTS[r.view] || []).forEach(f => { try { f(main, r.id); } catch (e) { console.error(e); } });
   }
 

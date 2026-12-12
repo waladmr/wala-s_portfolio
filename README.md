@@ -61,9 +61,8 @@ Installable comme une application (Android : APK `YousfiAdmin.apk` ; iPhone : Sa
 | Formations | créer, modifier (titre, thème, description, objectifs), réordonner, supprimer |
 | Fiches PDF | envoyer un PDF, modifier, supprimer |
 | Notes et quiz | modifier le contenu HTML, le résumé et toutes les questions de quiz |
-| Avis | publier ou retirer les avis reçus |
 | Thèmes | nom, icône, couleur |
-| Réglages | formateur (nom, photo, présentation…), Giscus, Professeur IA, nom et couleurs de l'application |
+| Réglages | fondateur (nom, photo, présentation…), Giscus, Professeur IA, nom et couleurs de l'application |
 
 - **Accès** : jeton d'accès GitHub du compte `waladmr` (fine-grained token, dépôt `wala-s_portfolio` seulement, permission *Contents : Read and write*). Tout autre compte est refusé ; sans jeton, rien ne peut être modifié.
 - **Publication** : les changements s'accumulent (« N modifications non publiées »), puis **Publier** envoie tout en un seul commit : `data/academy-data.js` régénéré et vérifié, `manifest.webmanifest`, nouveaux fichiers, suppression des fichiers devenus inutiles, version de `sw.js`. Le site et l'application sont à jour 1 à 3 minutes après.
