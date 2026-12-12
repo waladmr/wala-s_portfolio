@@ -7,7 +7,8 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 |---|---|
 | `01-schema.sql` | Crée les tables, les rôles (`etudiant`, `admin`) et toutes les règles de sécurité (RLS). À exécuter **une seule fois**. |
 | `02-import-contenus.sql` | Importe les contenus actuels (thèmes, playlists, vidéos, fiches, notes, quiz, reels). Peut être relancé : il met à jour sans effacer la progression des étudiants. |
-| `../outils/supabase/generer-import.html` | Regénère `02-import-contenus.sql` à partir de `data/academy-data.js` (ouvrir la page, cliquer « Télécharger »). |
+| `../outils/supabase/generer-import.html` | Ne sert plus : les contenus se gèrent maintenant dans Yousfi Admin, directement dans la base. |
+| `03-phase1-suite.sql` | Questions sous les vidéos, contenus réservés aux comptes connectés, stockage (« fiches » privé, « medias » public). Exécuté le 12/12/2026. |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
@@ -73,3 +74,15 @@ Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code
   - *Reset password* : bouton vers `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=recovery`
   Le site vérifie lui-même ces liens (`js/academy/academy-compte.js`, `verifyOtp`) : ne pas remettre `{{ .ConfirmationURL }}`.
 - Pour passer plus tard à un vrai domaine (Resend, Brevo…) : seuls les réglages SMTP changent, rien dans le site.
+
+---
+
+## Depuis la fin de la Phase 1
+
+- **Contenus** : uniquement dans la base. `data/academy-data.js` ne contient plus que des réglages par défaut.
+  Ils se modifient dans **Yousfi Admin** (connexion avec le compte admin) ; le site les lit après la connexion.
+- **Fiches PDF** : stockage privé `fiches` ; le site crée des liens temporaires (6 h) pour les comptes connectés.
+- **Images ajoutées depuis l'admin** : stockage public `medias`.
+- **Vidéos** : par lien YouTube (le stockage gratuit n'est pas fait pour les vidéos).
+- **Sauvegarde** : Yousfi Admin → Tableau de bord → « Télécharger une sauvegarde » (chaque semaine).
+  L'offre gratuite de Supabase ne fait aucune sauvegarde automatique.
