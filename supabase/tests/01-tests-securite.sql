@@ -19,7 +19,7 @@ end $$;
 -- ---------- Visiteur non connecté ----------
 set role anon;
 do $$ begin
-  if (select count(*) from public.videos) <> 84 then raise exception 'ÉCHEC : le visiteur ne voit pas les vidéos'; end if;
+  if (select count(*) from public.videos) <> 11 then raise exception 'ÉCHEC : le visiteur ne voit pas les vidéos'; end if;
   if (select count(*) from public.profils) <> 0 then raise exception 'ÉCHEC : le visiteur voit des profils'; end if;
   raise notice 'OK  visiteur : voit les contenus publiés, aucun profil';
   begin insert into public.categories (id, titre) values ('pirate', 'x'); raise exception 'ÉCHEC : le visiteur peut écrire';
@@ -64,7 +64,7 @@ do $$ declare n int; begin
   if (select count(*) from public.progression_videos) <> 1 then raise exception 'ÉCHEC : l''admin ne voit pas la progression'; end if;
   if (select count(*) from public.profils) <> 2 then raise exception 'ÉCHEC : l''admin ne voit pas tous les profils'; end if;
   insert into public.reels (id, titre, youtube) values ('test-admin', 'Reel de test', 'abcdefghijk');
-  update public.playlists set publie = false where id = 'vibrations'; get diagnostics n = row_count;
+  update public.playlists set publie = false where id = 'initiation-rdm'; get diagnostics n = row_count;
   if n <> 1 then raise exception 'ÉCHEC : l''admin ne peut pas modifier une playlist'; end if;
   if (select count(*) from public.notes_personnelles) <> 0 then raise exception 'ÉCHEC : l''admin lit les notes personnelles'; end if;
   raise notice 'OK  admin : gère tous les contenus, lit les progressions, pas les notes personnelles';
@@ -74,7 +74,7 @@ reset role; reset request.jwt.claim.sub;
 -- Une playlist non publiée disparaît pour le public
 set role anon;
 do $$ begin
-  if exists (select 1 from public.playlists where id = 'vibrations') then raise exception 'ÉCHEC : playlist non publiée visible'; end if;
+  if exists (select 1 from public.playlists where id = 'initiation-rdm') then raise exception 'ÉCHEC : playlist non publiée visible'; end if;
   raise notice 'OK  visiteur : ne voit pas une playlist dépubliée';
 end $$;
 reset role;
