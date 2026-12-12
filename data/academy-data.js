@@ -428,7 +428,19 @@ window.ACADEMY = {
   reels: [
     { id: 'force-moment', titre: 'Force and moment: why is the door handle so far from the hinge?', categorie: 'dynamique', date: '2026-12-12', duree: '1:10',
       video: 'videos/reels/force-moment.mp4', miniature: 'videos/reels/force-moment.jpg', youtube: '',
-      description: 'Force and moment explained in about a minute with a door and a wrench. Your turn: with 40 N at 0.25 m from the hinge, what is the moment?' }
+      description: 'Force and moment explained in about a minute with a door and a wrench. Your turn: with 40 N at 0.25 m from the hinge, what is the moment?' },
+    { id: 'levers-scissors', titre: "Levers: why do scissors cut better near the pivot?", categorie: 'dynamique', date: '2026-12-12', duree: '1:04',
+      video: 'videos/reels/levers-scissors.mp4', miniature: 'videos/reels/levers-scissors.jpg', youtube: '',
+      description: "It's a lever: the shorter the distance, the bigger the force. Where do you cut thick cardboard: near the tip or near the screw?" },
+    { id: 'inertia-bus', titre: "Inertia: why do you fall forward when a bus brakes?", categorie: 'dynamique', date: '2026-12-12', duree: '1:04',
+      video: 'videos/reels/inertia-bus.mp4', miniature: 'videos/reels/inertia-bus.jpg', youtube: '',
+      description: "Nothing pushes you: your body simply keeps moving. Have you ever nearly fallen on a bus?" },
+    { id: 'pressure-knife', titre: "Pressure: why does a sharp knife cut better?", categorie: 'rdm', date: '2026-12-12', duree: '1:04',
+      video: 'videos/reels/pressure-knife.mp4', miniature: 'videos/reels/pressure-knife.jpg', youtube: '',
+      description: "Same force, smaller area, much higher pressure. Can you name another tool that uses this idea?" },
+    { id: 'friction-ice', titre: "Friction: why is it so hard to walk on ice?", categorie: 'dynamique', date: '2026-12-12', duree: '1:04',
+      video: 'videos/reels/friction-ice.mp4', miniature: 'videos/reels/friction-ice.jpg', youtube: '',
+      description: "Friction has a limit, and on ice that limit is very low. What is your trick to avoid slipping?" }
   ],
 
   /* ---------- Notes de cours (HTML) ---------- */

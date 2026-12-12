@@ -1053,7 +1053,7 @@
   /* ---------- Mechanical Hub ----------
      Reels : liste « reels » de data/academy-data.js (ajoutés depuis Yousfi Admin).
      Chaque reel : fichier MP4 vertical (videos/reels/…) ou identifiant YouTube Shorts. */
-  const REELS = () => (A.reels || []).filter(r => r && r.id && (r.video || r.youtube)).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+  const REELS = () => (A.reels || []).filter(r => r && r.id && (r.video || r.youtube));   // dans l'ordre de la liste (réordonnable dans Yousfi Admin)
   const reelImg = r => r.miniature ? esc(r.miniature) : r.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(r.youtube)}/hqdefault.jpg` : '';
   const reelLikes = () => store.get('ya-reels-aime', []);
   V.hub = () => {
