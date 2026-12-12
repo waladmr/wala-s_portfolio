@@ -139,14 +139,6 @@ html:not([lang="ar"]) .eyebrow, html:not([lang="ar"]) .kicker { text-transform: 
 @media (max-width: 380px) { .wordmark { display: none; } }
 
 /* bandeau d'annonce */
-.notice { background: var(--band); color: var(--on-band); font-size: 14px; }
-.notice[hidden] { display: none; }
-.nt-in { display: flex; align-items: center; gap: 10px; min-height: 42px; padding-block: 6px; }
-.nt-in > span { flex: 1; min-width: 0; color: var(--on-band-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.nt-in > .ic { color: #E3BE7E; }
-.nt-in a { font-weight: 600; color: var(--on-band); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.nt-x { display: grid; place-items: center; width: 30px; height: 30px; border: 0; background: none; color: var(--on-band-2); border-radius: 4px; }
-.nt-x:hover { color: #fff; background: rgba(255,255,255,.08); }
 
 /* ---------- Contenu & transitions ---------- */
 main { min-height: 70vh; }

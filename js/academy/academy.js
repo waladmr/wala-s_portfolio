@@ -378,7 +378,7 @@
   function checkBadges(silent) {
     const got = earned().map(b => b.id), known = store.get('ya-badges', null);
     const lv = levelInfo(xpTotal()).L, knownL = store.get('ya-level', null);
-    if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); renderTicker(); return; }
+    if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); return; }
     const fresh = got.filter(id => !known.includes(id));
     if (fresh.length) {
       store.set('ya-badges', got);
@@ -395,7 +395,7 @@
       }, fresh.length * 900 + 300);
     }
     store.set('ya-level', lv2);
-    updateChip(); renderTicker();
+    updateChip();
   }
   function updateChip() {
     const chip = document.getElementById('badgeChip'); if (!chip) return;
@@ -403,21 +403,6 @@
     chip.innerHTML = `${insignia(li.L, 'chip-ins')}<span class="me-txt"><b>${T('Mon apprentissage')}</b><em>${T('Niveau')} ${li.L}</em></span>`;
     chip.setAttribute('aria-label', t('Ma progression') + ' : ' + gradeName(li.L) + ', ' + t('niveau') + ' ' + li.L);
     chip.title = gradeName(li.L) + ' · ' + nf(li.x) + ' XP';
-  }
-
-  /* ---------- Bandeau d'annonces ---------- */
-  function renderTicker() {
-    const box = document.getElementById('ticker'); if (!box) return;
-    if (sessionStorage.getItem('ya-notice-off')) { box.hidden = true; return; }
-    const li = levelInfo(xpTotal()), st = streak(), due = srsDue().length, last = vid(store.get('ya-derniere', ''));
-    const m = due ? ['#revision', 'brain', `${due} ${t(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}`, t('Réviser')]
-      : last && !isSeen(last.id) ? ['#video-' + last.id, 'play', t('Reprenez votre dernière leçon') + ' : ' + t(last.titre), t('Continuer')]
-      : st > 1 ? ['#tableau', 'calendar', `${st} ${t("jours d'étude d'affilée")}`, t('Mon apprentissage')]
-      : ['#playlists', 'award', t('Terminez une playlist pour obtenir votre certificat de réussite.'), t('Voir les playlists')];
-    box.hidden = false;
-    box.innerHTML = `<div class="wrap-wide nt-in">${ico(m[1])}<span>${esc(m[2])}</span><a href="${esc(m[0])}">${esc(m[3])}</a>
-      <button type="button" class="nt-x" aria-label="${T('Fermer')}">${ico('x')}</button></div>`;
-    box.querySelector('.nt-x').addEventListener('click', () => { try { sessionStorage.setItem('ya-notice-off', '1'); } catch (e) {} box.hidden = true; });
   }
 
   function track(kind, val) {
