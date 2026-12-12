@@ -427,7 +427,7 @@ window.ACADEMY = {
   /* ---------- Reels du Mechanical Hub : vidéos verticales courtes (MP4 ou YouTube Shorts) ---------- */
   reels: [
     { id: 'force-moment', titre: 'Force and moment: why is the door handle so far from the hinge?', categorie: 'dynamique', date: '2026-12-12', duree: '1:10',
-      video: 'videos/reels/force-moment.mp4', miniature: 'videos/reels/force-moment.jpg', youtube: '',
+      video: '', miniature: 'videos/reels/force-moment.jpg', youtube: 'xotDg25fOHw',
       description: 'Force and moment explained in about a minute with a door and a wrench. Your turn: with 40 N at 0.25 m from the hinge, what is the moment?' },
     { id: 'levers-scissors', titre: "Levers: why do scissors cut better near the pivot?", categorie: 'dynamique', date: '2026-12-12', duree: '1:04',
       video: 'videos/reels/levers-scissors.mp4', miniature: 'videos/reels/levers-scissors.jpg', youtube: '',

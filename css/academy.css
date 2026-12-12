@@ -1298,3 +1298,6 @@ body.reels-open .tabbar { display: none !important; }
 .rv-txt p { font-size: 14px; color: #E4E9F0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 body.reels-open .navbar, body.reels-open .foot { visibility: hidden; }
 .rv-by { font-size: 13px; color: #C9D3E3; }
+/* Reel YouTube : laisser la place aux commandes du lecteur YouTube en bas */
+.rv-item[data-yt] .rv-txt { bottom: 104px; }
+.rv-item[data-yt] .rv-txt p { display: none; }
