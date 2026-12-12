@@ -26,8 +26,14 @@ window.YA_PLUGINS.push(function (Y) {
   /* ---------- Liens reçus par e-mail (confirmation, mot de passe oublié) ----------
      Supabase revient sur le site avec les jetons dans l'adresse (#access_token=…).
      On les lit avant que le site ne s'affiche, puis on ouvre l'onglet Profil. */
-  let jetons = null;
+  let jetons = null, lienOtp = null;
   {
+    // Nouveau format des e-mails : academy.html?token_hash=…&type=recovery|email (vérifié par le site lui-même)
+    const q = new URLSearchParams(location.search);
+    if (q.get('token_hash') && q.get('type')) {
+      lienOtp = { token_hash: q.get('token_hash'), type: q.get('type') };
+      history.replaceState(null, '', location.pathname + '#tableau');
+    }
     const h = location.hash.replace(/^#/, '');
     if (/(^|&)(access_token|error_description)=/.test(h)) {
       jetons = Object.fromEntries(new URLSearchParams(h));
@@ -67,6 +73,13 @@ window.YA_PLUGINS.push(function (Y) {
 
   async function demarrer() {
     try { await charger(); } catch (e) { etat = 'horsligne'; dessiner(); return; }   // hors ligne : une session déjà enregistrée garde l'accès
+    if (lienOtp) {
+      const o = lienOtp; lienOtp = null;
+      if (o.type === 'recovery') recuperation = true;
+      const { error } = await sb.auth.verifyOtp({ token_hash: o.token_hash, type: o.type === 'signup' ? 'email' : o.type });
+      if (error) { recuperation = false; console.warn('Lien e-mail :', error.message); Y.toast(t('Ce lien n’est plus valable. Demandez-en un nouveau.'), 7000); }
+      else if (o.type !== 'recovery') Y.toast(t('Adresse confirmée : votre compte est actif.'), 6000);
+    }
     if (jetons) {
       const j = jetons; jetons = null;
       if (j.error_description) { Y.toast(t('Ce lien n’est plus valable. Demandez-en un nouveau.'), 7000); }
@@ -326,6 +339,6 @@ window.YA_PLUGINS.push(function (Y) {
      Pas de session enregistrée sur l'appareil → page de connexion immédiatement (rien d'autre n'est visible).
      Session enregistrée → on entre tout de suite (même hors ligne) et on la vérifie en arrière-plan. */
   let deja = false; try { deja = !!localStorage.getItem(CLE_SESSION); } catch (e) {}
-  if (!deja || (jetons && jetons.type === 'recovery')) verrouiller();
+  if (!deja || (jetons && jetons.type === 'recovery') || (lienOtp && lienOtp.type === 'recovery')) verrouiller();
   demarrer();
 });
