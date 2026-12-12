@@ -6,7 +6,7 @@
    - Les vidéos ne sont pas stockées (trop lourdes).
    Après une modification du site, augmenter VERSION pour forcer la mise à jour.
    ===================================================================== */
-const VERSION = 'ya-v28';
+const VERSION = 'ya-v29';
 const CORE = [
   'academy.html', 'css/academy.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'js/academy/academy-compte.js', 'data/academy-data.js', 'js/academy/academy-dict.js',
   'js/i18n.js', 'js/i18n-dict.js', 'js/stats.js', 'manifest.webmanifest',
