@@ -14,7 +14,8 @@ window.YA_PLUGINS.push(function (Y) {
   const CFG = {
     url: 'https://wqgnwbhwopzlwxnydgti.supabase.co',
     cle: 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ',
-    lib: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'
+    // bibliothèque hébergée sur le site (js/vendor) ; copies externes seulement en secours
+    libs: ['js/vendor/supabase-2.120.0.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']
   };
   const { store, T, t, esc, ico } = Y;
   const CLE_SESSION = 'sb-wqgnwbhwopzlwxnydgti-auth-token';
@@ -39,9 +40,16 @@ window.YA_PLUGINS.push(function (Y) {
   function charger() {
     if (sb) return Promise.resolve(sb);
     if (!chargement) chargement = new Promise((ok, ko) => {
+      const essayer = n => {
+      if (window.supabase && window.supabase.createClient) return pret();
+      if (n >= CFG.libs.length) { chargement = null; return ko(new Error('hors ligne')); }
       const s = document.createElement('script');
-      s.src = CFG.lib; s.async = true;
-      s.onload = () => {
+      s.src = CFG.libs[n]; s.async = true;
+      s.onload = () => (window.supabase && window.supabase.createClient ? pret() : essayer(n + 1));
+      s.onerror = () => { s.remove(); essayer(n + 1); };
+      document.head.appendChild(s);
+      };
+      const pret = () => {
         sb = window.supabase.createClient(CFG.url, CFG.cle, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
         sb.auth.onAuthStateChange((ev, session) => {
           if (ev === 'PASSWORD_RECOVERY') recuperation = true;
@@ -52,8 +60,7 @@ window.YA_PLUGINS.push(function (Y) {
         });
         ok(sb);
       };
-      s.onerror = () => { chargement = null; ko(new Error('hors ligne')); };
-      document.head.appendChild(s);
+      essayer(0);
     });
     return chargement;
   }
@@ -217,7 +224,7 @@ window.YA_PLUGINS.push(function (Y) {
     return `<div class="porte-in">
       <div class="porte-carte">${LOGO}
         <p class="porte-slogan">${T('Le génie mécanique, expliqué simplement.')}</p>
-        ${etat === 'horsligne' && !sb ? `<p class="porte-info">${T('Connexion impossible : vérifiez votre accès à Internet, puis réessayez.')}</p><button type="button" class="btn btn--primary porte-btn" data-reessayer>${T('Réessayer')}</button>` : formulaire(m)}
+        ${formulaire(m)}
       </div>
       ${bas ? `<div class="porte-carte porte-bas">${bas}</div>` : ''}
       <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
@@ -243,7 +250,15 @@ window.YA_PLUGINS.push(function (Y) {
   }
   function dessiner() {
     const c = document.getElementById('compte'); if (c) { c.innerHTML = carteCompte(); c.hidden = !user; lier(c); }
-    const p = document.getElementById('porte'); if (p) { p.innerHTML = porteHTML(); lier(p); }
+    const p = document.getElementById('porte');
+    if (p) {
+      const actif = p.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
+      const saisie = actif ? [...p.querySelectorAll('input')].map(i => [i.name, i.value]) : null;
+      const m2 = p.querySelector('form') && p.querySelector('form').dataset.f;
+      p.innerHTML = porteHTML(); lier(p);
+      // si le formulaire est le même, on remet ce qui était tapé (rien n'est perdu)
+      if (saisie && p.querySelector('form') && p.querySelector('form').dataset.f === m2) saisie.forEach(([n, v]) => { const i = p.querySelector(`input[name="${n}"]`); if (i) i.value = v; });
+    }
   }
 
   /* ---------- Verrou : sans session, seule la page de connexion est visible ---------- */
