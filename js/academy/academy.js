@@ -1266,47 +1266,85 @@
     const qz = plProgress(p.id).items.filter(i => i.type === 'quiz' && i.total);
     const moy = qz.length ? qz.reduce((s, i) => s + Math.min(1, (i.best || 0) / i.total), 0) / qz.length : null;
     const pct = moy == null ? null : Math.round(moy * 100);
-    if (pct != null && pct >= 95) return { cle: 'expert', nom: 'EXPERT', couleur: '#E2AE4F', clair: '#F6DC9E', sombre: '#8A5A0B', pct };
-    if (pct != null && pct >= 85) return { cle: 'professional', nom: 'PROFESSIONAL', couleur: '#C3CCD8', clair: '#EEF2F7', sombre: '#5E6B7D', pct };
-    return { cle: 'associate', nom: 'ASSOCIATE', couleur: '#C98A55', clair: '#EDC8A6', sombre: '#7A4A22', pct };
+    // couleurs « métal » sobres (aplats), comme les badges de certification professionnels
+    if (pct != null && pct >= 95) return { cle: 'expert', nom: 'EXPERT', metal: '#C8A24E', metalClair: '#E7CD8E', pct };
+    if (pct != null && pct >= 85) return { cle: 'professional', nom: 'PROFESSIONAL', metal: '#A9B3BF', metalClair: '#D9DFE6', pct };
+    return { cle: 'associate', nom: 'ASSOCIATE', metal: '#B07A4F', metalClair: '#D9AE87', pct };
+  }
+  // police de la marque (Cinzel, kit de logos) : chargée à la demande, repli sur Source Serif
+  let cinzel = null;
+  function chargerCinzel() {
+    if (!cinzel) cinzel = new Promise(ok => {
+      if (![...document.querySelectorAll('link')].some(l => /Cinzel/.test(l.href))) {
+        const l = document.createElement('link'); l.rel = 'stylesheet';
+        l.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap'; document.head.appendChild(l);
+      }
+      const fin = setTimeout(() => ok(false), 4000);
+      setTimeout(() => document.fonts.load("700 40px 'Cinzel'").then(f => { clearTimeout(fin); ok(f.length > 0); }).catch(() => { clearTimeout(fin); ok(false); }), 50);
+    });
+    return cinzel;
   }
   async function drawBadge(p) {
+    const avecCinzel = await chargerCinzel();
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
-    const S = 1200, c = document.createElement('canvas'); c.width = S; c.height = S;
+    const S = 1200, C = S / 2, c = document.createElement('canvas'); c.width = S; c.height = S;
     const x = c.getContext('2d'), n = niveauBadge(p);
-    const serif = "'Source Serif 4', Georgia, serif", sans = "'Inter', 'Helvetica', sans-serif";
-    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, S, S);                     // fond blanc (JPG)
-    const hexa = (r, cx = S / 2, cy = S / 2) => { x.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 2; x.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); } x.closePath(); };
-    // ombre, bord métallique (couleur du niveau), puis cœur bleu marine
-    x.save(); x.shadowColor = 'rgba(3,29,58,.28)'; x.shadowBlur = 40; x.shadowOffsetY = 14; hexa(560); x.fillStyle = n.couleur; x.fill(); x.restore();
-    const g = x.createLinearGradient(0, 40, 0, S - 40); g.addColorStop(0, n.clair); g.addColorStop(.5, n.couleur); g.addColorStop(1, n.sombre);
-    hexa(560); x.fillStyle = g; x.fill();
-    hexa(512); const g2 = x.createLinearGradient(0, 100, 0, S - 100); g2.addColorStop(0, '#0A2647'); g2.addColorStop(1, '#031D3A'); x.fillStyle = g2; x.fill();
-    hexa(488); x.strokeStyle = n.couleur; x.lineWidth = 3; x.stroke();
-    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
-    const txt = (s, y, font, col, max) => { x.font = font; x.fillStyle = col; x.fillText(s, S / 2, y, max || 760); };
-    txt('YOUSFI ACADEMY', 250, `700 40px ${sans}`, n.couleur);
+    const NAVY = '#0A2647', NAVY2 = '#031D3A', IVORY = '#F5F0E6';
+    const titre = avecCinzel ? "'Cinzel', 'Source Serif 4', serif" : "'Source Serif 4', Georgia, serif";
+    const sans = "'Inter', 'Helvetica', sans-serif";
+    const rond = (r, fill, stroke, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = w; x.stroke(); } };
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, S, S);
+
+    // anneau métallique (aplat + léger reflet), puis anneau bleu marine portant le texte circulaire
+    x.save(); x.shadowColor = 'rgba(3,29,58,.22)'; x.shadowBlur = 30; x.shadowOffsetY = 10; rond(560, n.metal); x.restore();
+    const reflet = x.createLinearGradient(0, 40, 0, S - 40); reflet.addColorStop(0, n.metalClair); reflet.addColorStop(.55, n.metal); reflet.addColorStop(1, n.metal);
+    rond(560, reflet);
+    rond(528, NAVY2);
+    rond(522, null, n.metal, 2);
+    rond(418, null, n.metal, 2);
+    rond(410, NAVY);
+
+    // texte circulaire : en haut « YOUSFI ACADEMY », en bas « MECHANICAL ENGINEERING »
+    const arc = (texte, rayon, centreAngle, enBas, font, couleur, espace) => {
+      x.save(); x.font = font; x.fillStyle = couleur; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const lettres = Array.from(texte), largeurs = lettres.map(ch => x.measureText(ch).width + espace);
+      const total = largeurs.reduce((a, b) => a + b, 0) - espace;
+      let a = centreAngle + (enBas ? 1 : -1) * (total / 2) / rayon;
+      lettres.forEach((ch, k) => {
+        const w = largeurs[k] - (k === lettres.length - 1 ? 0 : espace);
+        a += (enBas ? -1 : 1) * (w / 2) / rayon;
+        x.save(); x.translate(C + rayon * Math.cos(a), C + rayon * Math.sin(a));
+        x.rotate(a + (enBas ? -Math.PI / 2 : Math.PI / 2)); x.fillText(ch, 0, 0); x.restore();
+        a += (enBas ? -1 : 1) * (w / 2 + espace) / rayon;
+      });
+      x.restore();
+    };
+    arc('YOUSFI ACADEMY', 473, -Math.PI / 2, false, `700 54px ${titre}`, IVORY, 10);
+    arc('MECHANICAL ENGINEERING', 473, Math.PI / 2, true, `600 40px ${titre}`, n.metalClair, 8);
+    // petites étoiles de séparation à gauche et à droite
+    [Math.PI, 0].forEach(a => { x.save(); x.translate(C + 473 * Math.cos(a), C + 473 * Math.sin(a)); x.fillStyle = n.metal; x.beginPath();
+      for (let k = 0; k < 10; k++) { const r = k % 2 ? 7 : 17, b = Math.PI / 5 * k - Math.PI / 2; x.lineTo(r * Math.cos(b), r * Math.sin(b)); } x.closePath(); x.fill(); x.restore(); });
+
+    // centre : emblème, discipline, formation
     const mark = await loadImg('assets/branding/mark-fond-sombre-1456.png');
-    if (mark) x.drawImage(mark, S / 2 - 120, 280, 240, 240);
-    txt('CERTIFIED', 585, `600 34px ${sans}`, '#C9D3E3');
-    // titre de la formation (2 lignes au plus)
-    x.font = `700 50px ${serif}`;
-    const mots = t(p.titre).split(/\s+/), lignes = []; let l = '';
-    mots.forEach(m => { const e = l ? l + ' ' + m : m; if (x.measureText(e).width > 700 && l) { lignes.push(l); l = m; } else l = e; });
+    if (mark) x.drawImage(mark, C - 115, 268, 230, 230);
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    const ligne = (s, y, font, col, max) => { x.font = font; x.fillStyle = col; x.fillText(s, C, y, max || 640); };
+    const disc = (cat(p.categorie).titre ? t(cat(p.categorie).titre) : t(p.titre)).toUpperCase();
+    x.font = `700 54px ${titre}`;
+    const mots = disc.split(/\s+/), lignes = []; let l = '';
+    mots.forEach(m => { const e = l ? l + ' ' + m : m; if (x.measureText(e).width > 640 && l) { lignes.push(l); l = m; } else l = e; });
     if (l) lignes.push(l);
-    if (lignes.length > 2) { lignes.length = 2; lignes[1] = lignes[1].replace(/\s+\S*$/, '') + '…'; }
-    lignes.forEach((s, i) => txt(s, 660 + i * 60, `700 50px ${serif}`, '#F5F0E6'));
-    // ruban du niveau
-    const ry = 790, rw = 640, rh = 96;
-    x.fillStyle = n.sombre; x.beginPath(); x.moveTo(S / 2 - rw / 2 - 40, ry + 18); x.lineTo(S / 2 - rw / 2, ry + 18); x.lineTo(S / 2 - rw / 2, ry + rh + 18); x.lineTo(S / 2 - rw / 2 - 40, ry + rh + 18); x.lineTo(S / 2 - rw / 2 - 18, ry + rh / 2 + 18); x.closePath(); x.fill();
-    x.beginPath(); x.moveTo(S / 2 + rw / 2 + 40, ry + 18); x.lineTo(S / 2 + rw / 2, ry + 18); x.lineTo(S / 2 + rw / 2, ry + rh + 18); x.lineTo(S / 2 + rw / 2 + 40, ry + rh + 18); x.lineTo(S / 2 + rw / 2 + 18, ry + rh / 2 + 18); x.closePath(); x.fill();
-    const g3 = x.createLinearGradient(0, ry, 0, ry + rh); g3.addColorStop(0, n.clair); g3.addColorStop(1, n.couleur);
-    x.fillStyle = g3; x.fillRect(S / 2 - rw / 2, ry, rw, rh);
-    txt(n.nom, ry + 66, `800 54px ${sans}`, '#031D3A', rw - 40);
-    // module, résultat et année
-    const d = new Date();
-    const pied = [p.module, n.pct != null ? t('Quiz') + ' ' + n.pct + ' %' : null, String(d.getFullYear())].filter(Boolean).join('  ·  ');
-    txt(pied, 960, `600 32px ${sans}`, '#C9D3E3');
+    const nl = Math.min(lignes.length, 2), yDisc = nl === 1 ? 600 : 572;
+    lignes.slice(0, 2).forEach((s, k) => ligne(s, yDisc + k * 64, `700 54px ${titre}`, IVORY, 660));
+    ligne((p.module ? p.module + '  ·  ' : '') + new Date().getFullYear(), yDisc + (nl - 1) * 64 + 58, `500 30px ${sans}`, '#AFC0D6');
+
+    // bandeau du niveau (aplat, sans fioritures)
+    const bw = 620, bh = 108, by = 790;
+    x.fillStyle = n.metal; x.fillRect(C - bw / 2, by, bw, bh);
+    x.strokeStyle = n.metalClair; x.lineWidth = 2; x.strokeRect(C - bw / 2 + 8, by + 8, bw - 16, bh - 16);
+    ligne('CERTIFIED', by - 24, `600 28px ${sans}`, n.metalClair);
+    ligne(n.nom, by + 73, `700 60px ${titre}`, NAVY2, bw - 60);
     return { canvas: c, niveau: n };
   }
 
