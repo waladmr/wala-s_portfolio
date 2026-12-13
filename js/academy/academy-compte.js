@@ -113,6 +113,10 @@ window.YA_PLUGINS.push(function (Y) {
     etat = 'sync'; dessiner();
     const proprio = store.get('ya-proprio', null);
     if (proprio && proprio !== user.id) viderLocal();          // progression d'un autre compte : on ne la mélange pas
+    // Une seule fois par appareil : l'ancienne synchronisation pouvait mélanger des données d'autres comptes (compte admin).
+    // On repart de la copie du compte, qui fait foi.
+    if (store.get('ya-sync-version', 0) < 2) viderLocal();
+    brut('ya-sync-version', 2);
     brut('ya-proprio', user.id);
     try {
       const r = await sb.rpc('est_admin'); admin = !!r.data;
@@ -126,12 +130,17 @@ window.YA_PLUGINS.push(function (Y) {
   Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte };
 
   /* ---------- Synchronisation complète : appareil ⇄ compte (on garde toujours le meilleur des deux) ---------- */
-  const lire = async (table, cols) => { const { data, error } = await sb.from(table).select(cols); if (error) throw error; return data || []; };
+  // Toujours filtrer sur le compte connecté : un compte admin a le droit de lire les données de TOUS les étudiants,
+  // sans ce filtre il recevrait leur progression et leur nom comme si c'étaient les siens.
+  const lire = async (table, cols, colonneCompte) => {
+    const { data, error } = await sb.from(table).select(cols).eq(colonneCompte || 'user_id', user.id);
+    if (error) throw error; return data || [];
+  };
   async function synchroniser() {
     const uid = user.id;
     const [vues, quiz, exos, notes, reels, profil] = await Promise.all([
       lire('progression_videos', 'video_id'), lire('tentatives_quiz', 'note_id,score'), lire('exercices_reussis', 'generateur'),
-      lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', 'nom')
+      lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', 'nom', 'id')
     ]);
     const ecrire = [];
     const existe = id => Y.vid(id);
