@@ -1339,12 +1339,14 @@
     lignes.slice(0, 2).forEach((s, k) => ligne(s, yDisc + k * 64, `700 54px ${titre}`, IVORY, 660));
     ligne((p.module ? p.module + '  ·  ' : '') + new Date().getFullYear(), yDisc + (nl - 1) * 64 + 58, `500 30px ${sans}`, '#AFC0D6');
 
-    // bandeau du niveau (aplat, sans fioritures)
-    const bw = 620, bh = 108, by = 790;
-    x.fillStyle = n.metal; x.fillRect(C - bw / 2, by, bw, bh);
-    x.strokeStyle = n.metalClair; x.lineWidth = 2; x.strokeRect(C - bw / 2 + 8, by + 8, bw - 16, bh - 16);
-    ligne('CERTIFIED', by - 24, `600 28px ${sans}`, n.metalClair);
-    ligne(n.nom, by + 73, `700 60px ${titre}`, NAVY2, bw - 60);
+    // étiquette du niveau : pastille arrondie entièrement inscrite dans le cercle intérieur (marge ≥ 50 px)
+    const bw = 470, bh = 88, by = 778, br = bh / 2;
+    const pastille = (dx, dy, w, h, r) => { x.beginPath(); x.moveTo(dx + r, dy); x.arcTo(dx + w, dy, dx + w, dy + h, r); x.arcTo(dx + w, dy + h, dx, dy + h, r); x.arcTo(dx, dy + h, dx, dy, r); x.arcTo(dx, dy, dx + w, dy, r); x.closePath(); };
+    const g4 = x.createLinearGradient(0, by, 0, by + bh); g4.addColorStop(0, n.metalClair); g4.addColorStop(1, n.metal);
+    pastille(C - bw / 2, by, bw, bh, br); x.fillStyle = g4; x.fill();
+    pastille(C - bw / 2 + 6, by + 6, bw - 12, bh - 12, br - 6); x.strokeStyle = 'rgba(3,29,58,.35)'; x.lineWidth = 1.5; x.stroke();
+    ligne('CERTIFIED', by - 22, `600 26px ${sans}`, n.metalClair);
+    ligne(n.nom, by + 60, `700 46px ${titre}`, NAVY2, bw - 70);
     return { canvas: c, niveau: n };
   }
 
