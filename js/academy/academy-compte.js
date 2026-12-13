@@ -123,7 +123,7 @@ window.YA_PLUGINS.push(function (Y) {
     dessiner();
   }
 
-  Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin };
+  Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte };
 
   /* ---------- Synchronisation complète : appareil ⇄ compte (on garde toujours le meilleur des deux) ---------- */
   const lire = async (table, cols) => { const { data, error } = await sb.from(table).select(cols); if (error) throw error; return data || []; };
@@ -240,7 +240,7 @@ window.YA_PLUGINS.push(function (Y) {
     return `<form class="cpt-form" data-f="${m}" novalidate>
         ${insc ? `<p class="porte-info">${T('Inscrivez-vous pour accéder aux cours, aux exercices et au Mechanical Hub.')}</p>` : ''}
         ${oubli ? `<p class="porte-info">${T('Entrez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.')}</p>` : ''}
-        ${insc ? `<label class="porte-champ"><span>${T('Prénom')}</span><input name="nom" maxlength="80" autocomplete="given-name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
+        ${insc ? `<label class="porte-champ"><span>${T('Nom et prénom')} <em>(${T('tels qu’ils apparaîtront sur vos certificats')})</em></span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
         ${champ('email', 'Adresse e-mail', 'email', 'email')}
         ${oubli ? '' : champ('mdp', insc ? 'Mot de passe (8 caractères minimum)' : 'Mot de passe', 'password', insc ? 'new-password' : 'current-password', 'minlength="8"')}
         <button class="btn btn--primary porte-btn" type="submit">${T(insc ? 'S’inscrire' : oubli ? 'Envoyer le lien' : 'Se connecter')}</button>
@@ -324,7 +324,7 @@ window.YA_PLUGINS.push(function (Y) {
     const dire = (cl, m) => { msg.className = 'cpt-msg ' + cl; msg.textContent = m; };
     const m = f.dataset.f;
     if (m !== 'nouveau' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return dire('ko', t('Adresse e-mail invalide.'));
-    if (m === 'inscription' && !v('nom')) return dire('ko', t('Indiquez votre prénom.'));
+    if (m === 'inscription' && v('nom').split(/\s+/).length < 2) return dire('ko', t('Indiquez votre nom et votre prénom.'));
     if ((m === 'inscription' || m === 'nouveau') && f.elements.mdp.value.length < 8) return dire('ko', t('Le mot de passe doit contenir au moins 8 caractères.'));
     if (m === 'connexion' && !f.elements.mdp.value) return dire('ko', t('Entrez votre mot de passe.'));
     btn.disabled = true; dire('', t('Un instant…'));

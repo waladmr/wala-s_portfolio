@@ -1213,7 +1213,7 @@
         <span>${T(i.type === 'video' ? 'Regarder' : 'Réussir le quiz')} : <b>${T(i.label)}</b>${i.type === 'quiz' && i.best != null ? ` <em>(${i.best}/${i.total})</em>` : ''}</span></a></li>`).join('')}</ul>
       ${!pr.hasVideo ? `<p class="vmeta">${T('Le certificat sera disponible dès la publication des vidéos de cette formation.')}</p>` : ''}
       ${pr.done ? `<form class="cert-form" data-pl="${esc(p.id)}">
-          <input name="nom" maxlength="50" required placeholder="${T('Votre nom complet (tel qu\'il apparaîtra)')}" aria-label="${T('Votre nom complet (tel qu\'il apparaîtra)')}" value="${esc(store.get('ya-nom-certificat', '') || store.get('ya-nom', ''))}">
+          <p class="cert-nom">${T('Certificat au nom de')} <b>${esc(nomCertificat() || '—')}</b><br><span class="vmeta">${T('Le nom de votre compte, choisi à l’inscription.')}</span></p>
           <button class="btn btn--primary" type="submit">${ico('download')}${T('Télécharger mon certificat (PDF)')}</button></form>
         <div class="cert-preview" hidden><img alt="${T('Certificat de réussite')}"></div>` : ''}
     </section>`;
@@ -1350,6 +1350,8 @@
     return { canvas: c, niveau: n };
   }
 
+  // Le nom imprimé sur les certificats est toujours celui du compte (choisi à l'inscription), jamais un nom saisi à la main
+  const nomCertificat = () => ((API.compte && API.compte.nom && API.compte.nom()) || store.get('ya-nom', '') || '').trim();
   /* Certificats : PDF (A4 paysage) rangés dans un fichier ZIP, enregistré là où l'utilisateur le choisit */
   const nomFichier = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'certificat';
   async function certPdf(p, nom) {
@@ -1380,8 +1382,8 @@
   function mountCert(form) {
     form.addEventListener('submit', async e => {
       e.preventDefault();
-      const nom = form.elements['nom'].value.trim(); if (!nom) return;
-      store.set('ya-nom-certificat', nom);
+      const nom = nomCertificat();
+      if (!nom) { toast(t('Nom du compte introuvable : reconnectez-vous puis réessayez.')); return; }
       const p = plist(form.dataset.pl), btn = form.querySelector('button');
       const apercu = await certPdf(p, nom);
       const box = form.nextElementSibling; box.hidden = false;
@@ -1394,8 +1396,8 @@
     btn.addEventListener('click', async () => {
       const liste = store.get('ya-certs', []).map(id => plist(id)).filter(Boolean);
       if (!liste.length) return;
-      let nom = store.get('ya-nom-certificat', '') || store.get('ya-nom', '');
-      if (!nom) { nom = (prompt(t('Nom à inscrire sur les certificats :')) || '').trim(); if (!nom) return; store.set('ya-nom-certificat', nom); }
+      const nom = nomCertificat();
+      if (!nom) { toast(t('Nom du compte introuvable : reconnectez-vous puis réessayez.')); return; }
       enregistrerCertificats(liste, nom, btn);
     });
   }

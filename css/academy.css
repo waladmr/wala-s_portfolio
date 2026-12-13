@@ -1378,3 +1378,5 @@ html.verrou body { padding-bottom: 0 !important; }
 @media (max-width: 600px) { .wt-in .crumbs { display: none; } .wt-in { justify-content: flex-end; } }
 
 .certs-zip { margin-top: 14px; }
+
+.cert-nom { margin: 0 0 12px; } .cert-nom b { color: var(--ink); }
