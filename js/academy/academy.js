@@ -1261,7 +1261,7 @@
     x.fillText(t('Attestation de suivi en ligne') + ' · N° ' + id, W / 2, 1265);
     return c;
   }
-  /* Badge de certification (JPG), à la manière des badges SOLIDWORKS : son niveau dépend des résultats aux quiz */
+  /* Badge de certification (PNG à fond transparent), à la manière des badges SOLIDWORKS : son niveau dépend des résultats aux quiz */
   function niveauBadge(p) {
     const qz = plProgress(p.id).items.filter(i => i.type === 'quiz' && i.total);
     const moy = qz.length ? qz.reduce((s, i) => s + Math.min(1, (i.best || 0) / i.total), 0) / qz.length : null;
@@ -1293,10 +1293,9 @@
     const titre = avecCinzel ? "'Cinzel', 'Source Serif 4', serif" : "'Source Serif 4', Georgia, serif";
     const sans = "'Inter', 'Helvetica', sans-serif";
     const rond = (r, fill, stroke, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = w; x.stroke(); } };
-    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, S, S);
+    // fond transparent (PNG) : rien n'est peint autour du sceau
 
     // anneau métallique (aplat + léger reflet), puis anneau bleu marine portant le texte circulaire
-    x.save(); x.shadowColor = 'rgba(3,29,58,.22)'; x.shadowBlur = 30; x.shadowOffsetY = 10; rond(560, n.metal); x.restore();
     const reflet = x.createLinearGradient(0, 40, 0, S - 40); reflet.addColorStop(0, n.metalClair); reflet.addColorStop(.55, n.metal); reflet.addColorStop(1, n.metal);
     rond(560, reflet);
     rond(528, NAVY2);
@@ -1368,13 +1367,13 @@
       for (const p of liste) {
         fichiers.push((await certPdf(p, nom)).fichier);
         const bd = await drawBadge(p);
-        const jpg = await new Promise(r => bd.canvas.toBlob(r, 'image/jpeg', 0.93));
-        fichiers.push({ nom: 'Badge-Yousfi-Academy-' + nomFichier(p.id) + '-' + bd.niveau.cle + '.jpg', octets: new Uint8Array(await jpg.arrayBuffer()) });
+        const png = await new Promise(r => bd.canvas.toBlob(r, 'image/png'));
+        fichiers.push({ nom: 'Badge-Yousfi-Academy-' + nomFichier(p.id) + '-' + bd.niveau.cle + '.png', octets: new Uint8Array(await png.arrayBuffer()) });
       }
       const zipNom = liste.length === 1 ? 'Certificat-Yousfi-Academy-' + nomFichier(liste[0].id) + '.zip' : 'Certificats-Yousfi-Academy-' + nomFichier(nom) + '.zip';
       const r = await window.YAFichiers.enregistrer(window.YAFichiers.zip(fichiers), zipNom);
       if (r === 'ok') toast(t(liste.length === 1 ? 'Certificat et badge enregistrés (fichier ZIP) ✓' : 'Certificats et badges enregistrés (fichier ZIP) ✓'));
-      else if (r === 'telecharge') toast(t('Fichier ZIP téléchargé : il contient votre certificat (PDF) et votre badge (JPG).'));
+      else if (r === 'telecharge') toast(t('Fichier ZIP téléchargé : il contient votre certificat (PDF) et votre badge (PNG).'));
       return r;
     } catch (e) { console.error(e); toast(t('Impossible de créer le fichier. Réessayez.')); return 'erreur'; }
     finally { if (btn) btn.disabled = false; }
