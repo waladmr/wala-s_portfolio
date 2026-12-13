@@ -10,7 +10,10 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
+import android.util.Base64;
 import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
+import java.io.OutputStream;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -31,6 +34,9 @@ public class MainActivity extends Activity {
     /** Page de départ : lue dans le manifeste (meta-data « page ») — academy.html ou admin.html. */
     String accueil = SITE + "academy.html";
     static final int CHOIX_FICHIER = 42;
+    static final int ENREGISTRER = 43;
+    /** Fichier préparé par le site (certificats en ZIP), en attente du choix de l'emplacement. */
+    byte[] aEnregistrer;
     ValueCallback<Uri[]> retourFichiers;
 
     /** Cache les liens vers le portfolio : l'application ne montre que l'Academy. */
@@ -116,6 +122,9 @@ public class MainActivity extends Activity {
             }
         });
 
+        // Pont pour le site : « enregistrer sous… » avec le sélecteur de fichiers du téléphone
+        web.addJavascriptInterface(new PontAndroid(), "YAAndroid");
+
         web.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String adresse, String agent, String disposition, String mime, long taille) {
@@ -178,8 +187,41 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adresse))); } catch (Exception ignore) { }
     }
 
+    /** Appelé par le site (window.YAAndroid.enregistrer) : l'utilisateur choisit où enregistrer le fichier. */
+    class PontAndroid {
+        @JavascriptInterface
+        public void enregistrer(final String nom, final String mime, final String base64) {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    aEnregistrer = Base64.decode(base64, Base64.DEFAULT);
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType(mime == null || mime.isEmpty() ? "application/zip" : mime);
+                    i.putExtra(Intent.EXTRA_TITLE, nom);
+                    startActivityForResult(i, ENREGISTRER);
+                } catch (Exception e) { aEnregistrer = null; resultatEnregistrement(false); }
+            }});
+        }
+    }
+
+    void resultatEnregistrement(boolean ok) {
+        web.evaluateJavascript("window.__yaEnregistrement && window.__yaEnregistrement(" + ok + ")", null);
+    }
+
     @Override
     protected void onActivityResult(int code, int resultat, Intent donnees) {
+        if (code == ENREGISTRER) {
+            boolean ok = false;
+            if (resultat == RESULT_OK && donnees != null && donnees.getData() != null && aEnregistrer != null) {
+                try {
+                    OutputStream sortie = getContentResolver().openOutputStream(donnees.getData());
+                    sortie.write(aEnregistrer); sortie.close(); ok = true;
+                } catch (Exception e) { ok = false; }
+            }
+            aEnregistrer = null;
+            resultatEnregistrement(ok);
+            return;
+        }
         if (code == CHOIX_FICHIER && retourFichiers != null) {
             retourFichiers.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultat, donnees));
             retourFichiers = null;

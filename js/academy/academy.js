@@ -848,7 +848,8 @@
       </section>
       <div class="dash-cols">
         <section class="box"><h2>${T('Historique')}</h2>${hist.length ? `<ul class="hist">${hist.map(hitem).join('')}</ul>` : `<p class="vmeta">${T('Vos dernières leçons, notes et fiches consultées apparaîtront ici.')}</p>`}</section>
-        <section class="box"><h2>${T('Certificats obtenus')}</h2>${certs.length ? `<ul class="certs">${certs.map(id => plist(id)).filter(Boolean).map(p => `<li>${ico('award')}<span><b>${T(p.titre)}</b><a href="#playlist-${esc(p.id)}">${T('Télécharger à nouveau')}</a></span></li>`).join('')}</ul>`
+        <section class="box"><h2>${T('Certificats obtenus')}</h2>${certs.length ? `<ul class="certs">${certs.map(id => plist(id)).filter(Boolean).map(p => `<li>${ico('award')}<span><b>${T(p.titre)}</b><a href="#playlist-${esc(p.id)}">${T('Télécharger à nouveau')}</a></span></li>`).join('')}</ul>
+          <button type="button" class="btn btn--primary certs-zip" data-certs-zip>${ico('download')}${T('Télécharger tous mes certificats (PDF, fichier ZIP)')}</button>`
           : `<p class="vmeta">${T('Terminez toutes les leçons d\'une formation et réussissez ses quiz (75 %) pour obtenir votre certificat.')}</p>`}</section>
       </div>
       ${recos.length ? `<section class="sec"><div class="sec-head"><h2>${T('Recommandations')}</h2></div><div class="rlist">${recos.map(rrow).join('')}</div></section>` : ''}
@@ -1213,7 +1214,7 @@
       ${!pr.hasVideo ? `<p class="vmeta">${T('Le certificat sera disponible dès la publication des vidéos de cette formation.')}</p>` : ''}
       ${pr.done ? `<form class="cert-form" data-pl="${esc(p.id)}">
           <input name="nom" maxlength="50" required placeholder="${T('Votre nom complet (tel qu\'il apparaîtra)')}" aria-label="${T('Votre nom complet (tel qu\'il apparaîtra)')}" value="${esc(store.get('ya-nom', ''))}">
-          <button class="btn btn--primary" type="submit">${ico('download')}${T('Télécharger mon certificat')}</button></form>
+          <button class="btn btn--primary" type="submit">${ico('download')}${T('Télécharger mon certificat (PDF)')}</button></form>
         <div class="cert-preview" hidden><img alt="${T('Certificat de réussite')}"></div>` : ''}
     </section>`;
   }
@@ -1260,28 +1261,48 @@
     x.fillText(t('Attestation de suivi en ligne') + ' · N° ' + id, W / 2, 1265);
     return c;
   }
+  /* Certificats : PDF (A4 paysage) rangés dans un fichier ZIP, enregistré là où l'utilisateur le choisit */
+  const nomFichier = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'certificat';
+  async function certPdf(p, nom) {
+    let c = await drawCert(p, nom), b;
+    try { b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); } catch (e) { b = null; }
+    if (!b) { c = await drawCert(p, nom, false); b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }   // logo bloqué (fichier local)
+    const pdf = window.YAFichiers.pdfDepuisJpeg(new Uint8Array(await b.arrayBuffer()), c.width, c.height, t('Certificat de réussite') + ' — ' + t(p.titre));
+    return { canvas: c, fichier: { nom: 'Certificat-Yousfi-Academy-' + nomFichier(p.id) + '.pdf', octets: pdf } };
+  }
+  async function enregistrerCertificats(liste, nom, btn) {
+    if (btn) btn.disabled = true;
+    try {
+      const fichiers = [];
+      for (const p of liste) fichiers.push((await certPdf(p, nom)).fichier);
+      const zipNom = liste.length === 1 ? 'Certificat-Yousfi-Academy-' + nomFichier(liste[0].id) + '.zip' : 'Certificats-Yousfi-Academy-' + nomFichier(nom) + '.zip';
+      const r = await window.YAFichiers.enregistrer(window.YAFichiers.zip(fichiers), zipNom);
+      if (r === 'ok') toast(t(liste.length === 1 ? 'Certificat enregistré (PDF dans un fichier ZIP) ✓' : 'Certificats enregistrés (PDF dans un fichier ZIP) ✓'));
+      else if (r === 'telecharge') toast(t('Fichier ZIP téléchargé : il contient votre certificat en PDF.'));
+      return r;
+    } catch (e) { console.error(e); toast(t('Impossible de créer le fichier. Réessayez.')); return 'erreur'; }
+    finally { if (btn) btn.disabled = false; }
+  }
   function mountCert(form) {
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const nom = form.elements['nom'].value.trim(); if (!nom) return;
       store.set('ya-nom', nom);
       const p = plist(form.dataset.pl), btn = form.querySelector('button');
-      btn.disabled = true;
-      let c = await drawCert(p, nom), url;
-      try { url = c.toDataURL('image/png'); }
-      catch (err) { c = await drawCert(p, nom, false); url = c.toDataURL('image/png'); }   // logo bloqué (fichier local)
+      const apercu = await certPdf(p, nom);
       const box = form.nextElementSibling; box.hidden = false;
-      box.querySelector('img').src = url;
-      c.toBlob(b => {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(b);
-        a.download = 'Certificat-Yousfi-Academy-' + p.id + '.png';
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-        btn.disabled = false;
-        toast(t('Votre certificat est prêt ✓'));
-        track('cert', p.id);
-      }, 'image/png');
+      try { box.querySelector('img').src = apercu.canvas.toDataURL('image/jpeg', 0.8); } catch (err) {}
+      const r = await enregistrerCertificats([p], nom, btn);
+      if (r === 'ok' || r === 'telecharge') track('cert', p.id);
+    });
+  }
+  function mountCertsZip(btn) {
+    btn.addEventListener('click', async () => {
+      const liste = store.get('ya-certs', []).map(id => plist(id)).filter(Boolean);
+      if (!liste.length) return;
+      let nom = store.get('ya-nom', '');
+      if (!nom) { nom = (prompt(t('Nom à inscrire sur les certificats :')) || '').trim(); if (!nom) return; store.set('ya-nom', nom); }
+      enregistrerCertificats(liste, nom, btn);
     });
   }
 
@@ -1469,6 +1490,7 @@
     }));
     main.querySelectorAll('.quiz[data-quiz]').forEach(mountQuiz);
     main.querySelectorAll('.cert-form').forEach(mountCert);
+    main.querySelectorAll('[data-certs-zip]').forEach(mountCertsZip);
     const pf = document.getElementById('proposeForm'); if (pf) mountPropose(pf);
     if (parse().view === 'examen') mountExam(); else clearInterval(examTimer);
     main.querySelectorAll('.comments').forEach(mountComments);
