@@ -45,7 +45,7 @@
 
   /* ---------- Lecture : base → format de l'Academy ---------- */
   async function lire(sb) {
-    const [conf, cats, pls, docs, notes, qs, vids, vers, reels] = await Promise.all([
+    const [conf, cats, pls, docs, notes, qs, vids, vers, reels, vqs] = await Promise.all([
       tout(sb, 'config_site', 'cle,valeur'),
       tout(sb, 'categories', '*', ['ordre']),
       tout(sb, 'playlists', '*', ['ordre']),
@@ -54,7 +54,9 @@
       tout(sb, 'quiz_questions', 'note_id,ordre,question,choix,bonne,explication', ['note_id', 'ordre']),
       tout(sb, 'videos', '*', ['ordre']),
       tout(sb, 'videos_versions', '*'),
-      tout(sb, 'reels', '*', ['ordre'])
+      tout(sb, 'reels', '*', ['ordre']),
+      // quiz des vidéos (table ajoutée par 04-quiz-videos-et-suivi.sql) : absente = pas de quiz, le reste fonctionne
+      tout(sb, 'video_questions', 'video_id,ordre,question,choix,bonne,explication', ['video_id', 'ordre']).catch(() => [])
     ]);
     const config = {}; conf.forEach(c => { config[c.cle] = c.valeur; });
     const fr = {}; vers.forEach(v => { if (v.langue === 'fr') fr[v.video_id] = v; });
@@ -71,6 +73,7 @@
           youtube: vide(x.youtube), video: vide(x.fichier), miniature: vide(x.miniature), description: vide(x.description) };
         if (v.note_id) o.note = v.note_id;
         if (v.document_id) o.document = v.document_id;
+        o.quiz = vqs.filter(q => q.video_id === v.id).map(q => ({ q: q.question, choix: q.choix, bonne: q.bonne, explication: vide(q.explication) }));
         return o;
       }),
       documents: docs.filter(d => d.publie).map(d => ({ id: d.id, titre: d.titre, categorie: vide(d.categorie_id), fichier: vide(d.fichier), pages: d.pages || 1, description: vide(d.description) })),
@@ -147,6 +150,16 @@
     });
     if (vMaj.length) { j('Enregistrement : vidéos (' + vMaj.length + ')'); ok(await sb.from('videos').upsert(vMaj)); }
     if (verMaj.length) ok(await sb.from('videos_versions').upsert(verMaj, { onConflict: 'video_id,langue' }));
+    // quiz des vidéos modifiées
+    for (const [id, [v]] of vB) {
+      const x = vA.get(id);
+      if (x ? !egal(x[0].quiz || [], v.quiz || []) : (v.quiz || []).length) {
+        j('Enregistrement : quiz de la vidéo « ' + (v.titre || id) + ' »');
+        ok(await sb.from('video_questions').delete().eq('video_id', id));
+        const qs = (v.quiz || []).map((q, i) => ({ video_id: id, ordre: i, question: q.q, choix: q.choix, bonne: q.bonne, explication: nul(q.explication) }));
+        if (qs.length) ok(await sb.from('video_questions').insert(qs));
+      }
+    }
     { const { maj } = changes('reels', LIGNES.reels); if (maj.length) { j('Enregistrement : reels (' + maj.length + ')'); ok(await sb.from('reels').upsert(maj)); } }
 
     // 2. suppressions (les dépendants d'abord)

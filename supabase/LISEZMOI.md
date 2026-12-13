@@ -9,6 +9,7 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `02-import-contenus.sql` | Importe les contenus actuels (thèmes, playlists, vidéos, fiches, notes, quiz, reels). Peut être relancé : il met à jour sans effacer la progression des étudiants. |
 | `../outils/supabase/generer-import.html` | Ne sert plus : les contenus se gèrent maintenant dans Yousfi Admin, directement dans la base. |
 | `03-phase1-suite.sql` | Questions sous les vidéos, contenus réservés aux comptes connectés, stockage (« fiches » privé, « medias » public). Exécuté le 12/12/2026. |
+| `04-quiz-videos-et-suivi.sql` | Quiz après chaque vidéo (`video_questions`, modifiable dans Yousfi Admin → Vidéos) et suivi personnel (`etat_etudiant` : part regardée de chaque vidéo, reels regardés, scores des quiz vidéo). Exécuté le 13/12/2026. |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
@@ -86,3 +87,10 @@ Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code
 - **Vidéos** : par lien YouTube (le stockage gratuit n'est pas fait pour les vidéos).
 - **Sauvegarde** : Yousfi Admin → Tableau de bord → « Télécharger une sauvegarde » (chaque semaine).
   L'offre gratuite de Supabase ne fait aucune sauvegarde automatique.
+
+## Visionnage, leçons verrouillées et reels (depuis le 13/12/2026)
+
+- Une leçon est **terminée** quand l'étudiant a réellement regardé **80 %** de la vidéo (avancer dans la barre de lecture ne compte pas) **et** répondu à son quiz. La leçon suivante de la playlist s'ouvre alors.
+- Le compte admin n'est jamais bloqué et garde le bouton « Marquer comme terminée ».
+- Un **reel** regardé jusqu'au bout (90 %) rapporte 10 XP ; trois badges y sont liés (1 reel, 5 reels, tous les reels), plus un badge « 5 quiz de vidéos ».
+- Les quiz se modifient dans **Yousfi Admin → Vidéos → (une vidéo) → Quiz après la vidéo**. Les réponses sont mélangées à l'affichage.

@@ -1380,3 +1380,35 @@ html.verrou body { padding-bottom: 0 !important; }
 .certs-zip { margin-top: 14px; }
 
 .cert-nom { margin: 0 0 12px; } .cert-nom b { color: var(--ink); }
+
+/* ---------- Visionnage réel, leçons verrouillées, quiz après la vidéo, reels regardés ---------- */
+.vstat { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.vstat .pbar { width: 70px; }
+.vstat svg { width: 18px; height: 18px; }
+.vstat.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); }
+.vstat.todo { color: var(--primary); border-color: var(--primary); background: var(--primary-soft); }
+.lb-act .btn[disabled] { opacity: .6; cursor: not-allowed; }
+.vquiz { margin: 18px 0 6px; scroll-margin-top: 90px; }
+.vquiz .quiz { margin: 0; }
+.vquiz-ferme { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1px dashed var(--line); border-radius: var(--r-lg); background: var(--bg2); color: var(--muted); }
+.vquiz-ferme > svg { width: 22px; height: 22px; flex: none; margin-top: 2px; }
+.vquiz-ferme > div { display: grid; gap: 6px; flex: 1; }
+.vquiz-ferme b { color: var(--ink, inherit); }
+.vquiz-ferme .pbar { max-width: 260px; }
+.outline li.locked a { opacity: .62; }
+.outline li.locked .ol-st svg { width: 15px; height: 15px; }
+.chs svg { width: 15px; height: 15px; vertical-align: -2px; margin-inline-end: 4px; }
+.lecon-verrou { text-align: center; padding: clamp(24px, 5vw, 48px) clamp(18px, 4vw, 40px); margin-top: 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); display: grid; justify-items: center; gap: 10px; }
+.lecon-verrou h1 { font: 700 clamp(22px, 3vw, 30px)/1.2 var(--fs); margin: 0; }
+.lecon-verrou p { color: var(--muted); max-width: 520px; margin: 0; }
+.lv-ico { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
+.lv-ico svg { width: 28px; height: 28px; }
+.lv-cond { list-style: none; padding: 0; margin: 8px 0 10px; display: grid; gap: 8px; text-align: start; width: min(420px, 100%); }
+.lv-cond li { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: var(--r); background: var(--bg2); color: var(--muted); }
+.lv-cond li span { flex: 1; display: flex; justify-content: space-between; gap: 10px; }
+.lv-cond li em { font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+.lv-cond li.ok { color: var(--ok); }
+.lv-cond svg { width: 18px; height: 18px; flex: none; }
+.reel-card .reel-vu { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(21, 128, 61, .92); padding: 3px 8px; border-radius: 999px; }
+.reel-card .reel-vu svg { width: 12px; height: 12px; }
+body.reels-open .toast, body.reels-open .pops { z-index: 260; }

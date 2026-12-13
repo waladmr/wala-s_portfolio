@@ -72,7 +72,7 @@
   const SECTIONS = {
     videos: {
       titre: 'Vidéos', icone: '▶', cle: 'videos', singulier: 'une vidéo',
-      resume: v => [v.niveau, v.duree, v.video ? 'MP4' : v.youtube ? 'YouTube' : 'bientôt disponible'].filter(Boolean).join(' · '),
+      resume: v => [v.niveau, v.duree, v.video ? 'MP4' : v.youtube ? 'YouTube' : 'bientôt disponible', (v.quiz || []).length ? (v.quiz || []).length + ' question(s)' : 'pas de quiz'].filter(Boolean).join(' · '),
       vignette: v => v.miniature ? `<img class="vignette" src="${echap(urlFichier(v.miniature))}" alt="" loading="lazy">` : (v.youtube ? `<img class="vignette" src="https://i.ytimg.com/vi/${echap(v.youtube)}/mqdefault.jpg" alt="" loading="lazy">` : '<span class="vignette">▶</span>'),
       groupe: v => v.playlist || '',
       nomGroupe: id => (etat.A.playlists.find(p => p.id === id) || { titre: 'Hors formation' }).titre,
@@ -88,9 +88,15 @@
         { cle: 'miniature', label: 'Miniature', type: 'image', aide: 'Facultatif : remplace l’image tirée de la vidéo.', chemin: (v, e) => dossierVideos(v.playlist) + v.id + '.' + e },
         { cle: 'description', label: 'Description', type: 'textarea' },
         { cle: 'note', label: 'Note de cours liée', type: 'select', options: optNotes, demi: true, facultatif: true },
-        { cle: 'document', label: 'Fiche PDF liée', type: 'select', options: optDocuments, demi: true, facultatif: true }
+        { cle: 'document', label: 'Fiche PDF liée', type: 'select', options: optDocuments, demi: true, facultatif: true },
+        { cle: 'quiz', label: 'Quiz après la vidéo', type: 'objets', nomElement: 'Question', aide: 'L’étudiant y répond après avoir regardé au moins 80 % de la vidéo ; la leçon suivante s’ouvre ensuite. Les réponses sont mélangées à l’affichage.', champs: [
+          { cle: 'q', label: 'Question', type: 'textarea' },
+          { cle: 'choix', label: 'Réponses proposées', type: 'liste' },
+          { cle: 'bonne', label: 'Numéro de la bonne réponse (1 = la première)', type: 'bonne' },
+          { cle: 'explication', label: 'Explication', type: 'textarea' }
+        ], nouveau: () => ({ q: '', choix: ['', ''], bonne: 0, explication: '' }) }
       ],
-      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', playlist: etat.filtre || '', niveau: 'Intermédiaire', duree: '', youtube: '', video: '', miniature: '', description: '' }),
+      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', playlist: etat.filtre || '', niveau: 'Intermédiaire', duree: '', youtube: '', video: '', miniature: '', description: '', quiz: [] }),
       avantEnregistrer: v => {
         const p = etat.A.playlists.find(x => x.id === v.playlist);
         if (p && !v._categorieTouchee) v.categorie = p.categorie;
@@ -482,7 +488,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions'];
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');

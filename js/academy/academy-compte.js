@@ -136,11 +136,27 @@ window.YA_PLUGINS.push(function (Y) {
     const { data, error } = await sb.from(table).select(cols).eq(colonneCompte || 'user_id', user.id);
     if (error) throw error; return data || [];
   };
+  /* Suivi personnel (table etat_etudiant, une ligne JSON par compte) : part regardée de chaque vidéo,
+     reels regardés jusqu'au bout, scores des quiz des vidéos. Fusion : on garde toujours le meilleur des deux. */
+  const CLES_SUIVI = ['ya-visionnage', 'ya-reels-vus', 'ya-quiz-videos'];
+  const vu = b => (b ? (String(b).match(/1/g) || []).length / b.length : 0);
+  const FUSION = {
+    'ya-visionnage': (a, b) => { const o = { ...(a || {}) }; Object.entries(b || {}).forEach(([id, x]) => {
+      const y = o[id]; if (typeof x !== 'string') return;
+      o[id] = typeof y !== 'string' ? x : y.length === x.length ? Array.from(y, (c, i) => (c === '1' || x[i] === '1' ? '1' : '0')).join('') : (vu(x) > vu(y) ? x : y);
+    }); return o; },
+    'ya-reels-vus': (a, b) => [...new Set([...(a || []), ...(b || [])])],
+    'ya-quiz-videos': (a, b) => { const o = { ...(a || {}) }; Object.entries(b || {}).forEach(([id, x]) => { if (typeof x === 'number') o[id] = Math.max(o[id] ?? 0, x); }); return o; }
+  };
+  const suiviLocal = () => { const d = {}; CLES_SUIVI.forEach(k => { const v = store.get(k, null); if (v != null) d[k] = v; }); return d; };
+  const envoyerSuivi = () => sb.from('etat_etudiant').upsert({ user_id: user.id, donnees: suiviLocal(), modifie_le: new Date().toISOString() });
+
   async function synchroniser() {
     const uid = user.id;
-    const [vues, quiz, exos, notes, reels, profil] = await Promise.all([
+    const [vues, quiz, exos, notes, reels, profil, suivi] = await Promise.all([
       lire('progression_videos', 'video_id'), lire('tentatives_quiz', 'note_id,score'), lire('exercices_reussis', 'generateur'),
-      lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', 'nom', 'id')
+      lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', 'nom', 'id'),
+      lire('etat_etudiant', 'donnees').catch(() => null)          // table absente (avant 04-…sql) : on ignore
     ]);
     const ecrire = [];
     const existe = id => Y.vid(id);
@@ -182,7 +198,13 @@ window.YA_PLUGINS.push(function (Y) {
     if (rEnv.length) ecrire.push(sb.from('reels_aimes').upsert(rEnv.map(reel_id => ({ user_id: uid, reel_id })), { onConflict: 'user_id,reel_id', ignoreDuplicates: true }));
     brut('ya-reels-aime', [...new Set([...rL, ...rS])]);
 
-    // prénom
+    // suivi personnel : fusion appareil ⇄ compte
+    if (suivi) {
+      const serveur = (suivi[0] && suivi[0].donnees) || {};
+      CLES_SUIVI.forEach(k => { const f = FUSION[k](store.get(k, null), serveur[k]); if (JSON.stringify(f) !== JSON.stringify(store.get(k, null))) brut(k, f); });
+      if (JSON.stringify(suiviLocal()) !== JSON.stringify(serveur)) ecrire.push(envoyerSuivi());
+    }
+
     // prénom : celui du compte fait foi ; « ya-nom » sur l'appareil n'en est qu'une copie (salutation du tableau de bord)
     const nomS = profil[0] && profil[0].nom;
     if (nomS) { nomCompte = nomS; brut('ya-nom', nomS); }
@@ -219,6 +241,9 @@ window.YA_PLUGINS.push(function (Y) {
     } else if (k.startsWith('ya-mynote-')) {
       const id = k.slice(10); clearTimeout(minuteurs[k]);
       minuteurs[k] = setTimeout(() => { if (v && v.txt && Y.vid(id)) signaler(sb.from('notes_personnelles').upsert({ user_id: uid, video_id: id, texte: String(v.txt).slice(0, 5000), modifie_le: new Date(v.ts || Date.now()).toISOString() })); }, 1500);
+    } else if (CLES_SUIVI.includes(k)) {
+      clearTimeout(minuteurs.suivi);
+      minuteurs.suivi = setTimeout(() => { if (user && sb && user.id === uid) signaler(envoyerSuivi()); }, k === 'ya-visionnage' ? 8000 : 1000);
     } else if (k === 'ya-reels-aime') {
       const a = new Set(avant || []), b = new Set(v || []);
       const plus = [...b].filter(x => !a.has(x)), moins = [...a].filter(x => !b.has(x));

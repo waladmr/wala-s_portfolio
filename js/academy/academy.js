@@ -128,7 +128,7 @@
     const done = vs.filter(v => isSeen(v.id)).length;
     const next = vs.find(v => ready(v) && !isSeen(v.id)) || vs.find(ready) || vs[0];
     const time = vs.reduce((s2, v) => s2 + (mins(v.duree) || 0), 0);
-    return { p, vs, lv, notes, docs, done, next, time, quizN: notes.filter(n => n.quiz && n.quiz.length).length,
+    return { p, vs, lv, notes, docs, done, next, time, quizN: notes.filter(n => n.quiz && n.quiz.length).length + vs.filter(v => v.quiz && v.quiz.length).length,
       avail: vs.filter(ready).length, pct: vs.length ? Math.round(done / vs.length * 100) : 0,
       level: lv.length ? (lv.length > 1 ? T(lv[0]) + ' – ' + T(lv[lv.length - 1]) : T(lv[0])) : '' };
   }
@@ -266,6 +266,7 @@
     piston: '<rect x="7" y="3" width="10" height="8" rx="1"/><path d="M7 6h10M7 8.5h10M12 11v4"/><circle cx="12" cy="17" r="2.5"/>',
     process: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/>',
     toolbox: '<rect x="3" y="8" width="18" height="12" rx="1.5"/><path d="M8 8V5h8v3M3 13h18M10 13v2.5h4V13"/>',
+    reel: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 9.2v5.6l4.6-2.8z"/>',
     iso: '<text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" stroke="none" font-family="Space Grotesk, sans-serif">ISO</text><circle cx="12" cy="12" r="9.5"/>'
   };
   const BADGES = [
@@ -283,6 +284,10 @@
     { id: 'concentre',    ico: 'piston',    titre: 'Moteur à plein régime',    desc: 'Terminer 4 sessions Pomodoro.',                         p: () => [Math.min(store.get('ya-pomos-total', 0), 4), 4] },
     { id: 'organise',     ico: 'process',   titre: "Gamme d'usinage",          desc: 'Cocher 5 tâches de votre liste.',                       p: () => [Math.min(store.get('ya-todo', []).filter(x => x.done).length, 5), 5] },
     { id: 'appli',        ico: 'toolbox',   titre: 'Boîte à outils',           desc: "Installer l'application Yousfi Academy.",               p: () => [store.get('ya-app', 0) ? 1 : 0, 1] },
+    { id: 'premier-reel', ico: 'reel',      titre: 'Pause mécanique',          desc: 'Regarder un reel jusqu’au bout.',                       p: () => [Math.min(reelsVus().length, 1), 1] },
+    { id: 'fan-reels',    ico: 'reel',      titre: 'Mécanique en accéléré',    desc: 'Regarder 5 reels jusqu’au bout.',                       p: () => [Math.min(reelsVus().length, 5), 5] },
+    { id: 'tous-reels',   ico: 'reel',      titre: 'Collection de reels',      desc: 'Regarder tous les reels publiés jusqu’au bout.',        p: () => { const r = REELS().map(x => x.id), v = reelsVus(); return [r.filter(id => v.includes(id)).length, r.length]; } },
+    { id: 'quiz-videos',  ico: 'gauge',     titre: 'Contrôle continu',         desc: 'Répondre au quiz de 5 vidéos.',                         p: () => [Math.min(Object.keys(vqScores()).length, 5), 5] },
     { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] }
   ];
   const earned = () => BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; });
@@ -312,7 +317,7 @@
   }
 
   // Points d'expérience
-  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15 };
+  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15, reel: 10 };
   function xpSources() {
     const q = quizBests();
     return [
@@ -320,6 +325,8 @@
       { k: 'Notes de cours lues', ico: 'plan', v: store.get('ya-notes-lues', []).length * XPV.note, rule: '+' + XPV.note + ' ' + t('par note') },
       { k: 'Fiches PDF ouvertes', ico: 'binder', v: store.get('ya-pdfs', []).length * XPV.pdf, rule: '+' + XPV.pdf + ' ' + t('par fiche') },
       { k: 'Quiz', ico: 'tensile', v: q.reduce((s, x) => s + (x.best || 0) * XPV.quizQ + (x.best === x.n.quiz.length ? XPV.quizPerfect : 0), 0), rule: '+' + XPV.quizQ + ' ' + t('par bonne réponse') + ', +' + XPV.quizPerfect + ' ' + t('si 100 %') },
+      { k: 'Quiz des vidéos', ico: 'tensile', v: A.videos.reduce((s, v) => { const b = vqScores()[v.id], N = (v.quiz || []).length; return s + (b != null && N ? b * XPV.quizQ + (b === N ? XPV.quizPerfect : 0) : 0); }, 0), rule: '+' + XPV.quizQ + ' ' + t('par bonne réponse') + ', +' + XPV.quizPerfect + ' ' + t('si sans faute') },
+      { k: 'Reels regardés jusqu’au bout', ico: 'reel', v: reelsVus().length * XPV.reel, rule: '+' + XPV.reel + ' ' + t('par reel') },
       { k: 'Mode examen', ico: 'ibeam', v: store.get('ya-exam-xp', 0), rule: '+3 ' + t('par point sur 20') },
       { k: 'Certificats', ico: 'certified', v: store.get('ya-certs', []).length * XPV.cert, rule: '+' + XPV.cert + ' ' + t('par certificat') },
       { k: 'Sessions Pomodoro', ico: 'piston', v: store.get('ya-pomos-total', 0) * XPV.pomo, rule: '+' + XPV.pomo + ' ' + t('par session') },
@@ -660,9 +667,10 @@
             ${k.vs.map((v, i) => { const n = v.note && note(v.note), d = v.document && doc(v.document), q = n && n.quiz && n.quiz.length ? n.quiz.length : 0, best = n ? store.get('ya-quiz-' + n.id, null) : null;
               return `<details class="chap"${i === 0 || (k.next && k.next.id === v.id) ? ' open' : ''}>
                 <summary><span class="chn">${String(i + 1).padStart(2, '0')}</span><span class="cht"><b>${T(v.titre)}</b><em>${T(v.niveau || '')}${v.duree ? ' · ' + esc(v.duree) : ''}</em></span>
-                  <span class="chs ${isSeen(v.id) ? 'ok' : ''}">${isSeen(v.id) ? ico('checkc') + T('Terminée') : ready(v) ? '' : T('À venir')}</span>${ico('chevD', 'chv')}</summary>
+                  <span class="chs ${isSeen(v.id) ? 'ok' : ''}">${isSeen(v.id) ? ico('checkc') + T('Terminée') : !ready(v) ? T('À venir') : verrou(v) ? ico('lock') + T('Verrouillée') : visPct(v.id) ? pctTxt(v.id) + ' %' : ''}</span>${ico('chevD', 'chv')}</summary>
                 <ul class="items">
                   <li>${ico('play')}<a href="#video-${esc(v.id)}">${T('Vidéo')} : ${T(v.titre)}</a><span>${v.duree ? esc(v.duree) : ready(v) ? '' : T('À venir')}</span></li>
+                  ${vquiz(v) ? `<li>${ico('quiz')}<a href="#video-${esc(v.id)}">${T('Quiz de la vidéo')} · ${v.quiz.length} ${T('questions')}</a><span>${vqScores()[v.id] != null ? vqScores()[v.id] + '/' + v.quiz.length : ''}</span></li>` : ''}
                   ${n ? `<li>${ico('note')}<a href="#note-${esc(n.id)}">${T('Note de cours')} : ${T(n.titre)}</a><span>${n.lecture || 3} min</span></li>` : ''}
                   ${d ? `<li>${ico('file')}<a href="${esc(d.fichier)}" target="_blank" rel="noopener">${T('Fiche PDF')} : ${T(d.titre)}</a><span>${d.pages || 1} p.</span></li>` : ''}
                   ${q ? `<li>${ico('quiz')}<a href="#note-${esc(n.id)}">${T('Quiz')} · ${q} ${T('questions')}</a><span>${best != null ? best + '/' + q : ''}</span></li>` : ''}
@@ -696,14 +704,129 @@
       </div></div>`;
   };
 
+  /* ---------- Suivi du visionnage réel ----------
+     La vidéo est découpée en tranches (2 s ; 1 s pour un reel). Une tranche compte seulement si elle est
+     réellement lue : avancer d'un coup dans la barre de lecture ne compte pas.
+     - leçon terminée = au moins 80 % regardés + quiz de la vidéo répondu → la leçon suivante s'ouvre
+     - reel regardé   = au moins 90 % regardés → XP et badges */
+  const VU_MIN = 0.8, REEL_MIN = 0.9;
+  const visAll = () => store.get('ya-visionnage', {});
+  const partVue = bits => { if (!bits || !bits.length) return 0; let n = 0; for (let i = 0; i < bits.length; i++) if (bits[i] === '1') n++; return n / bits.length; };
+  const visPct = id => partVue(visAll()[id]);
+  const assezVu = id => visPct(id) >= VU_MIN;
+  const pctTxt = id => Math.floor(visPct(id) * 100);          // arrondi vers le bas : « 80 % » affiché = condition remplie
+  const reelsVus = () => store.get('ya-reels-vus', []);
+  const vqScores = () => store.get('ya-quiz-videos', {});
+  const vquiz = v => (v && v.quiz && v.quiz.length ? { id: 'video-' + v.id, video: v.id, titre: v.titre, categorie: v.categorie, quiz: v.quiz } : null);
+  const vqFait = v => !vquiz(v) || vqScores()[v.id] != null;
+  const estAdmin = () => !!(API.compte && API.compte.estAdmin && API.compte.estAdmin());
+  // leçon précédente disponible de la même playlist (les leçons « à venir » ne bloquent pas)
+  const precedente = v => { if (!v || !plist(v.playlist)) return null; const l = inPl(v.playlist), i = l.indexOf(v); for (let j = i - 1; j >= 0; j--) if (ready(l[j])) return l[j]; return null; };
+  const verrou = v => { if (!v || isSeen(v.id) || estAdmin()) return null; const p = precedente(v); return p && !isSeen(p.id) ? p : null; };
+  // terminée automatiquement dès que les deux conditions sont remplies
+  function verifierFin(v) {
+    if (!v || isSeen(v.id) || visPct(v.id) < VU_MIN || !vqFait(v)) return false;
+    markSeen(v.id); toast(t('Leçon terminée') + ' · +' + XPV.video + ' XP'); checkBadges();
+    return true;
+  }
+  function suiveur(pas, depart, surMaj) {
+    let bits = null, dernier = null;
+    return (cur, dur, enLecture) => {
+      if (!dur || !isFinite(dur) || cur == null) return;
+      const N = Math.max(1, Math.ceil(dur / pas));
+      if (!bits || bits.length !== N) bits = (depart && depart.length === N ? depart : '0'.repeat(N)).split('');
+      if (enLecture && dernier != null && cur >= dernier && cur - dernier <= 3) {
+        let change = false;
+        for (let k = Math.floor(dernier / pas), f = Math.min(N - 1, Math.floor(cur / pas)); k <= f; k++) if (bits[k] !== '1') { bits[k] = '1'; change = true; }
+        if (change) surMaj(bits.join(''));
+      }
+      dernier = cur;
+    };
+  }
+  // YouTube : on écoute seulement les informations envoyées par le lecteur (aucune commande, rien ne change à l'écran)
+  const YT_SUIVIS = new Map();
+  window.addEventListener('message', e => {
+    if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
+    const h = YT_SUIVIS.get(e.source); if (!h) return;
+    let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
+    if (!d) return;
+    if (d.event === 'infoDelivery' || d.event === 'initialDelivery') h(d.info || {});
+    else if (d.event === 'onStateChange') h({ playerState: d.info });
+  });
+  function suivreYouTube(iframe, rappel) {
+    const st = { d: 0, s: -1 }; let recu = false, n = 0;
+    const ecouter = () => { try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) {} };
+    iframe.addEventListener('load', ecouter);
+    const tm = setInterval(() => { if (recu || ++n > 30 || !iframe.isConnected) { clearInterval(tm); return; } ecouter(); }, 1000);
+    const fen = iframe.contentWindow;
+    YT_SUIVIS.set(fen, info => {
+      recu = true;
+      if (info.duration) st.d = info.duration;
+      if (info.playerState != null) st.s = info.playerState;
+      if (info.currentTime != null) rappel(info.currentTime, st.d, st.s === 1);
+    });
+    return () => { clearInterval(tm); YT_SUIVIS.delete(fen); };
+  }
+  function suivreLecteur(root, pas, depart, surMaj) {
+    const t2 = suiveur(pas, depart, surMaj);
+    const v = root.querySelector('video');
+    if (v) { const f = () => t2(v.currentTime, v.duration, !v.paused && !v.seeking); v.addEventListener('timeupdate', f); return () => v.removeEventListener('timeupdate', f); }
+    const y = root.querySelector('iframe[data-suivi]');
+    return y ? suivreYouTube(y, t2) : () => {};
+  }
+  const ytSrc = (id, extra) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${extra ? extra + '&' : ''}rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+
+  // barre d'action de la leçon : état, leçon précédente / suivante (recalculée en direct)
+  function lbAct(v) {
+    const p = plist(v.playlist), list = p ? inPl(p.id) : [], idx = list.indexOf(v), prev = list[idx - 1], next = list[idx + 1];
+    const pct = pctTxt(v.id), vq = vquiz(v);
+    const etatTxt = isSeen(v.id) ? `<span class="vstat ok">${ico('checkc')}${T('Terminée')}</span>`
+      : !ready(v) ? '' : !assezVu(v.id) ? `<span class="vstat" title="${T('Regardez au moins 80 % de la vidéo pour terminer la leçon')}"><span class="pbar"><span style="width:${pct}%"></span></span> ${T('Vue à')} ${pct} %</span>`
+      : vq ? `<a class="vstat todo" href="#vquiz" data-vers-quiz>${ico('quiz')}${T('Quiz à faire')}</a>` : '';
+    const nextLock = next && verrou(next) === v;
+    return `${prev ? `<a class="btn btn--ghost btn--icon" href="#video-${esc(prev.id)}" aria-label="${T('Leçon précédente')}" title="${T('Leçon précédente')}">${ico('arrowL', 'flip')}</a>` : ''}
+      ${etatTxt}
+      ${estAdmin() ? `<button type="button" class="btn ${isSeen(v.id) ? 'btn--done' : 'btn--ghost'}" data-toggle-seen="${esc(v.id)}" aria-pressed="${isSeen(v.id)}" title="${T('Réservé à l’admin')}">${ico(isSeen(v.id) ? 'checkc' : 'circle')}${T(isSeen(v.id) ? 'Terminée' : 'Marquer comme terminée')}</button>` : ''}
+      ${next ? (nextLock ? `<button type="button" class="btn btn--ghost" disabled title="${T('Terminez cette leçon pour ouvrir la suivante')}">${ico('lock')}${T('Leçon suivante')}</button>`
+        : `<a class="btn btn--primary" href="#video-${esc(next.id)}">${T('Leçon suivante')}${ico('arrowR', 'flip')}</a>`) : ''}`;
+  }
+  // quiz après la vidéo : fermé tant que 80 % ne sont pas regardés
+  function vquizHTML(v) {
+    const vq = vquiz(v); if (!vq) return '';
+    const pct = pctTxt(v.id);
+    if (isSeen(v.id) || estAdmin() || assezVu(v.id)) return quizHTML(vq);
+    return `<div class="vquiz-ferme">${ico('lock')}<div><b>${T('Quiz de la vidéo')} · ${vq.quiz.length} ${T('questions')}</b>
+      <span>${T('Il s’ouvre quand vous avez regardé au moins 80 % de la vidéo.')} ${T('Vous en êtes à')} <b class="vq-pct">${pct} %</b>.</span>
+      <span class="pbar"><span style="width:${pct}%"></span></span></div></div>`;
+  }
+  // page affichée à la place d'une leçon verrouillée
+  function leconVerrouillee(v, p) {
+    const pl = plist(v.playlist), pct = pctTxt(p.id), ok = assezVu(p.id), vq = vquiz(p);
+    return `<div class="wrap page narrow">
+      ${crumbs([['#playlists', T('Playlists')], ['#playlist-' + pl.id, T(pl.titre)], ['', T(v.titre)]])}
+      <section class="lecon-verrou">
+        <span class="lv-ico">${ico('lock')}</span>
+        <span class="eyebrow">${T('Leçon verrouillée')}</span>
+        <h1>${T(v.titre)}</h1>
+        <p>${T('Pour ouvrir cette leçon, terminez d’abord la leçon précédente :')} <b>${T(p.titre)}</b>.</p>
+        <ul class="lv-cond">
+          <li class="${ok ? 'ok' : ''}">${ico(ok ? 'checkc' : 'circle')}<span>${T('Regarder au moins 80 % de la vidéo')} <em>${pct} %</em></span></li>
+          ${vq ? `<li class="${vqFait(p) ? 'ok' : ''}">${ico(vqFait(p) ? 'checkc' : 'circle')}<span>${T('Répondre au quiz de la vidéo')} <em>${vqFait(p) ? vqScores()[p.id] + ' / ' + vq.quiz.length : vq.quiz.length + ' ' + T('questions')}</em></span></li>` : ''}
+        </ul>
+        <a class="btn btn--primary" href="#video-${esc(p.id)}">${ico('play')}${T('Reprendre la leçon précédente')}</a>
+      </section></div>`;
+  }
+  let watchCleanup = null;   // appelé par render() avant chaque changement de page
+
   /* Lecteur */
   V.video = id => {
     const v = vid(id); if (!v) return V.notfound();
+    const bloque = verrou(v); if (bloque) return leconVerrouillee(v, bloque);
     const c = cat(v.categorie), p = plist(v.playlist), list = p ? inPl(p.id) : [];
     const n = v.note && note(v.note), d = v.document && doc(v.document);
-    const idx = list.indexOf(v), prev = list[idx - 1], next = list[idx + 1], k = p && course(p);
+    const idx = list.indexOf(v), k = p && course(p);
     let player;
-    if ((v.youtube || '').trim()) player = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.youtube.trim())}?rel=0&modestbranding=1" title="${T(v.titre)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    if ((v.youtube || '').trim()) player = `<iframe data-suivi src="${ytSrc(v.youtube.trim())}" title="${T(v.titre)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     else if ((v.video || '').trim()) player = `<video id="vplayer" src="${esc(v.video)}" ${v.miniature ? `poster="${esc(v.miniature)}"` : ''} controls playsinline preload="metadata"></video>`;
     else player = `<div class="nosrc">${cover(v.categorie)}<div><b>${T('Vidéo à venir')}</b><span>${T('Cette leçon est en préparation. Sa note de cours et sa fiche PDF sont déjà disponibles ci-dessous.')}</span></div></div>`;
     const myNote = store.get('ya-mynote-' + v.id, null);
@@ -718,12 +841,9 @@
           <div class="player">${player}</div>
           <div class="lesson-bar">
             <div><span class="eyebrow">${p ? T('Leçon') + ' ' + (idx + 1) + ' / ' + list.length : T('Vidéo indépendante')} · ${T(c.titre)}</span><h1>${T(v.titre)}</h1></div>
-            <div class="lb-act">
-              ${prev ? `<a class="btn btn--ghost btn--icon" href="#video-${esc(prev.id)}" aria-label="${T('Leçon précédente')}" title="${T('Leçon précédente')}">${ico('arrowL', 'flip')}</a>` : ''}
-              <button type="button" class="btn ${isSeen(v.id) ? 'btn--done' : 'btn--ghost'}" data-toggle-seen="${esc(v.id)}" aria-pressed="${isSeen(v.id)}">${ico(isSeen(v.id) ? 'checkc' : 'circle')}${T(isSeen(v.id) ? 'Terminée' : 'Marquer comme terminée')}</button>
-              ${next ? `<a class="btn btn--primary" href="#video-${esc(next.id)}">${T('Leçon suivante')}${ico('arrowR', 'flip')}</a>` : ''}
-            </div>
+            <div class="lb-act">${lbAct(v)}</div>
           </div>
+          ${vquiz(v) ? `<section class="vquiz" id="vquiz">${vquizHTML(v)}</section>` : ''}
           <section class="vexos" id="vexos" data-vid="${esc(v.id)}" hidden></section>
           <div class="tabs" role="tablist">${tabs.map(([k2, l], i) => `<button type="button" role="tab" id="tab-${k2}" aria-controls="pan-${k2}" aria-selected="${i === 0}" data-tab="${k2}">${T(l)}${k2 === 'ressources' ? ` <em>${(d ? 1 : 0) + (n ? 1 : 0)}</em>` : ''}${k2 === 'notes' && myNote && myNote.txt ? ' <em>•</em>' : ''}</button>`).join('')}</div>
           <section class="tpan" id="pan-apercu" role="tabpanel" aria-labelledby="tab-apercu">
@@ -749,8 +869,8 @@
         </div>
         <aside class="wside">
           ${p ? `<div class="outline"><div class="ol-head"><span class="eyebrow">${T('Contenu de la formation')}</span><b>${T(p.titre)}</b><span class="vmeta">${k.done} / ${list.length} ${T('leçons terminées')}</span></div>
-            <ol>${list.map((x, i) => `<li class="${x.id === v.id ? 'cur' : ''}${isSeen(x.id) ? ' done' : ''}"><a href="#video-${esc(x.id)}"${x.id === v.id ? ' aria-current="true"' : ''}>
-              <span class="ol-st">${isSeen(x.id) ? ico('checkc') : x.id === v.id ? ico('play', 'ic-play') : `<i>${i + 1}</i>`}</span>
+            <ol>${list.map((x, i) => `<li class="${x.id === v.id ? 'cur' : ''}${isSeen(x.id) ? ' done' : ''}${verrou(x) ? ' locked' : ''}"><a href="#video-${esc(x.id)}"${x.id === v.id ? ' aria-current="true"' : ''}>
+              <span class="ol-st">${isSeen(x.id) ? ico('checkc') : x.id === v.id ? ico('play', 'ic-play') : verrou(x) ? ico('lock') : `<i>${i + 1}</i>`}</span>
               <span class="ol-t"><b>${T(x.titre)}</b><em>${ready(x) ? (x.duree ? esc(x.duree) : T('Vidéo')) : T('À venir')}</em></span></a></li>`).join('')}</ol></div>`
           : `<div class="outline"><div class="ol-head"><span class="eyebrow">${T('Dans le même domaine')}</span><b>${T(c.titre)}</b></div>
             <div class="mini">${A.videos.filter(x => x.categorie === v.categorie && x.id !== v.id).slice(0, 4).map(vcard).join('') || `<p class="vmeta">${T('Plus de leçons bientôt.')}</p>`}</div></div>`}
@@ -759,6 +879,7 @@
   };
   const LOC = () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
   function mountWatch(root, id) {
+    if (!root.querySelector('.watch')) return;          // leçon verrouillée : pas de lecteur
     const tabs = root.querySelectorAll('[data-tab]');
     const show = k => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k)); root.querySelectorAll('.tpan').forEach(p => { p.hidden = p.id !== 'pan-' + k; }); };
     tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
@@ -773,8 +894,47 @@
       if (txt) store.set('ya-mynote-' + id, { txt: ta.value, ts: Date.now() }); else { try { localStorage.removeItem('ya-mynote-' + id); } catch (e) {} }
       st.textContent = t('Enregistré') + ' · ' + new Date().toLocaleString(LOC());
     }, 500); });
-    const tg = root.querySelector('[data-toggle-seen]');
-    if (tg) tg.addEventListener('click', () => { const vId = tg.dataset.toggleSeen; if (isSeen(vId)) unSeen(vId); else { markSeen(vId); toast(t('Leçon terminée') + ' · +' + XPV.video + ' XP'); } checkBadges(); render(true); });
+    const v = vid(id), act = root.querySelector('.lb-act'), vqBox = root.querySelector('#vquiz');
+    act.addEventListener('click', e => {
+      const tg = e.target.closest('[data-toggle-seen]');
+      if (tg) { const vId = tg.dataset.toggleSeen; if (isSeen(vId)) unSeen(vId); else { markSeen(vId); toast(t('Leçon terminée') + ' · +' + XPV.video + ' XP'); } checkBadges(); render(true); return; }
+      if (e.target.closest('[data-vers-quiz]')) { e.preventDefault(); if (vqBox) vqBox.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+    const majOutline = () => root.querySelectorAll('.outline li').forEach((li, i) => {
+      const x = inPl(v.playlist)[i]; if (!x || !isSeen(x.id) || li.classList.contains('done')) return;
+      li.classList.add('done'); li.classList.remove('locked'); li.querySelector('.ol-st').innerHTML = ico('checkc');
+    });
+    const majInterface = () => {
+      act.innerHTML = lbAct(v);
+      if (vqBox && !vqBox.querySelector('.quiz')) {             // quiz encore fermé : pourcentage, puis ouverture à 80 %
+        vqBox.innerHTML = vquizHTML(v);
+        const q = vqBox.querySelector('.quiz[data-quiz]');
+        if (q) { q.classList.add('vis'); mountQuiz(q); toast(t('Le quiz de la vidéo est ouvert')); }
+      }
+      // la suivante vient d'être débloquée : on la montre dans le sommaire
+      root.querySelectorAll('.outline li.locked').forEach((li, i) => { const x = inPl(v.playlist).find(y => li.querySelector('a').getAttribute('href') === '#video-' + y.id); if (x && !verrou(x)) { li.classList.remove('locked'); li.querySelector('.ol-st').innerHTML = `<i>${inPl(v.playlist).indexOf(x) + 1}</i>`; } });
+      majOutline();
+    };
+    if (vqBox) vqBox.addEventListener('quizfini', () => { if (verifierFin(v)) majInterface(); else act.innerHTML = lbAct(v); });
+    // suivi du visionnage
+    if (!ready(v) || isSeen(v.id) && visPct(v.id) >= 1) return;
+    let enAttente = null, minuteur = null, affiche = pctTxt(v.id), dejaAssez = assezVu(v.id);
+    const ecrire = () => { if (enAttente == null) return; const m = visAll(); m[v.id] = enAttente; enAttente = null; store.set('ya-visionnage', m); };
+    const arret = suivreLecteur(root.querySelector('.player'), 2, visAll()[v.id], bits => {
+      enAttente = bits;
+      const part = partVue(bits), pct = Math.floor(part * 100);
+      if (!minuteur) minuteur = setTimeout(() => { minuteur = null; ecrire(); }, 5000);
+      if (pct !== affiche || (!dejaAssez && part >= VU_MIN)) {
+        const passe = !dejaAssez && part >= VU_MIN; affiche = pct; if (passe) dejaAssez = true;
+        if (passe) { clearTimeout(minuteur); minuteur = null; ecrire(); if (verifierFin(v)) return majInterface(); majInterface(); return; }
+        const e1 = act.querySelector('.vstat .pbar span'), e2 = vqBox && vqBox.querySelector('.vquiz-ferme');
+        if (e1) { e1.style.width = pct + '%'; e1.parentNode.parentNode.lastChild.textContent = ' ' + t('Vue à') + ' ' + pct + ' %'; }
+        if (e2) { e2.querySelector('.vq-pct').textContent = pct + ' %'; e2.querySelector('.pbar span').style.width = pct + '%'; }
+      }
+    });
+    const fin = () => { clearTimeout(minuteur); minuteur = null; ecrire(); };
+    window.addEventListener('pagehide', fin);
+    watchCleanup = () => { fin(); arret(); window.removeEventListener('pagehide', fin); watchCleanup = null; };
   }
 
   /* Ressources : fiches PDF et notes de cours */
@@ -904,7 +1064,7 @@
   /* ---------- Mode examen ---------- */
   // Questions tirées de tous les quiz, mélangées, chronométrées, notées sur 20.
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const bank = () => A.notes.flatMap(n => (n.quiz || []).map((q, i) => ({ key: n.id + '-' + i, n, q })));
+  const bank = () => [...A.notes, ...A.videos.map(vquiz).filter(Boolean)].flatMap(n => (n.quiz || []).map((q, i) => ({ key: n.id + '-' + i, n, q })));
   const SEC_PER_Q = 60;
   let exam = { phase: 'setup', cats: A.categories.map(c => c.id), size: 10 };
   let examTimer = null;
@@ -1085,7 +1245,7 @@
           <div class="sec-head"><div><h1 class="reels-titre">${ico('play')} Reels</h1><p>${T('Une notion de mécanique en moins d’une minute.')}</p></div>${rs.length ? `<a class="btn btn--primary" href="#reel-${esc(rs[0].id)}">${ico('play')}${T('Regarder')}</a>` : ''}</div>
           ${rs.length ? `<div class="reel-grid">${rs.map(r => { const c = cat(r.categorie) || {}; const im = reelImg(r); return `<a class="reel-card" href="#reel-${esc(r.id)}">
               ${im ? `<img src="${im}" alt="" loading="lazy">` : r.video ? `<video src="${esc(r.video)}#t=0.5" muted playsinline preload="metadata"></video>` : ''}
-              ${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}${ico('play', 'reel-play')}
+              ${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}${reelsVus().includes(r.id) ? `<span class="reel-vu">${ico('checkc')}${T('Vu')}</span>` : ''}${ico('play', 'reel-play')}
               <span class="reel-info"><b>${T(r.titre)}</b>${r.duree ? `<em>${esc(r.duree)}</em>` : ''}</span></a>`; }).join('')}</div>`
           : `<div class="reels-vide">${ico('play')}<b>${T('Les premiers reels arrivent bientôt.')}</b><span>${T('Revenez vite : une notion de mécanique en moins d’une minute.')}</span></div>`}
         </section>
@@ -1116,12 +1276,24 @@
     document.body.classList.add('reels-open');
     const items = [...box.querySelectorAll('.rv-item')];
     let son = true;
-    const stop = it => { const v = it.querySelector('video'); if (v) v.pause(); const y = it.querySelector('.rv-yt'); if (y) y.innerHTML = ''; };
+    const stop = it => { if (it._arret) { it._arret(); it._arret = null; } const v = it.querySelector('video'); if (v) v.pause(); const y = it.querySelector('.rv-yt'); if (y) y.innerHTML = ''; };
+    // reel regardé jusqu'au bout (90 %) : XP et badges, une seule fois par reel
+    const suivreReel = it => {
+      if (it._arret) it._arret();
+      const id = it.dataset.reel; if (reelsVus().includes(id)) return;
+      it._arret = suivreLecteur(it.querySelector('.rv-media'), 1, null, bits => {
+        if (partVue(bits) < REEL_MIN || reelsVus().includes(id)) return;
+        if (it._arret) { const a = it._arret; it._arret = null; setTimeout(a, 0); }
+        store.set('ya-reels-vus', reelsVus().concat(id));
+        toast(t('Reel regardé jusqu’au bout') + ' · +' + XPV.reel + ' XP'); checkBadges();
+      });
+    };
     const jouer = it => {
       const v = it.querySelector('video');
       if (v) { v.muted = !son; v.play().catch(() => { v.muted = true; son = false; v.play().catch(() => {}); }); }
       const y = it.querySelector('.rv-yt');
-      if (y && !y.firstChild) y.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(it.dataset.yt)}?autoplay=1&loop=1&playlist=${encodeURIComponent(it.dataset.yt)}&rel=0&modestbranding=1&playsinline=1&cc_load_policy=0&iv_load_policy=3" title="Reel" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      if (y && !y.firstChild) y.innerHTML = `<iframe data-suivi src="${ytSrc(it.dataset.yt, 'autoplay=1&loop=1&playlist=' + encodeURIComponent(it.dataset.yt) + '&playsinline=1&cc_load_policy=0&iv_load_policy=3')}" title="Reel" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+      suivreReel(it);
       history.replaceState(null, '', '#reel-' + it.dataset.reel);
     };
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && e.intersectionRatio > 0.6) { items.forEach(x => x !== e.target && stop(x)); jouer(e.target); } }), { root: box, threshold: [0.6] });
@@ -1404,21 +1576,28 @@
   /* ---------- Quiz ---------- */
   function quizHTML(n) {
     if (!n || !n.quiz || !n.quiz.length) return '';
-    const best = store.get('ya-quiz-' + n.id, null), N = n.quiz.length;
+    const best = qBest(n), N = n.quiz.length;
+    const ordre = q => { const o = q.choix.map((_, j) => j); if (n.video) for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
     return `<section class="quiz rv" data-quiz="${esc(n.id)}">
       <div class="qhead"><span class="qbadge" aria-hidden="true">${ico('quiz')}</span><div>
-        <span class="kicker">${T('Quiz de la leçon')}</span><h2>${T('Testez vos connaissances')}</h2>
+        <span class="kicker">${T(n.video ? 'Quiz de la vidéo' : 'Quiz de la leçon')}</span><h2>${T(n.video ? 'Vérifiez ce que vous avez retenu' : 'Testez vos connaissances')}</h2>
         <span class="vmeta">${N} ${T('questions')}${best != null ? ` · ${T('Meilleur score')} : ${best}/${N}` : ''}${lang() !== 'fr' ? ` · <span class="fr-only">${T('Contenu en français')}</span>` : ''}</span></div></div>
       <div class="qbar"><span></span></div>
       <ol class="qlist" lang="fr" dir="ltr">${n.quiz.map((q, i) => `<li class="qitem">
         <p class="qq"><b>${i + 1}.</b> ${esc(q.q)}</p>
-        <div class="qopts">${q.choix.map((c, j) => `<button type="button" class="qopt" data-j="${j}"><i>${String.fromCharCode(65 + j)}</i><span>${esc(c)}</span></button>`).join('')}</div>
+        <div class="qopts">${ordre(q).map((j, k) => `<button type="button" class="qopt" data-j="${j}"><i>${String.fromCharCode(65 + k)}</i><span>${esc(q.choix[j])}</span></button>`).join('')}</div>
         <p class="qexp" hidden></p></li>`).join('')}</ol>
-      <div class="qfoot" hidden><div><b class="qscore"></b><span class="qmsg"></span></div><span class="qfoot-btns"><button type="button" class="btn btn--ghost qreset">${ico('rotate')}${T('Recommencer')}</button><a class="btn btn--primary" href="#examen">${ico('timer')}${T('Mode examen')}</a></span></div>
+      <div class="qfoot" hidden><div><b class="qscore"></b><span class="qmsg"></span></div><span class="qfoot-btns"><button type="button" class="btn btn--ghost qreset">${ico('rotate')}${T('Recommencer')}</button>${n.video ? '' : `<a class="btn btn--primary" href="#examen">${ico('timer')}${T('Mode examen')}</a>`}</span></div>
     </section>`;
   }
+  const qBest = n => (n.video ? (vqScores()[n.video] ?? null) : store.get('ya-quiz-' + n.id, null));
+  function qSave(n, score) {
+    if (!n.video) return store.set('ya-quiz-' + n.id, Math.max(score, store.get('ya-quiz-' + n.id, 0)));
+    const m = vqScores(); m[n.video] = Math.max(score, m[n.video] ?? 0); store.set('ya-quiz-videos', m);
+  }
+  const quizDe = id => (String(id).startsWith('video-') ? vquiz(vid(String(id).slice(6))) : note(id));
   function mountQuiz(el) {
-    const n = note(el.dataset.quiz); if (!n) return;
+    const n = quizDe(el.dataset.quiz); if (!n) return;
     const N = n.quiz.length, got = [];
     const bar = el.querySelector('.qbar span');
     el.querySelectorAll('.qitem').forEach((li, i) => {
@@ -1439,11 +1618,12 @@
         bar.style.width = (done / N * 100) + '%';
         if (done === N) {
           const score = got.filter(Boolean).length;
-          store.set('ya-quiz-' + n.id, Math.max(score, store.get('ya-quiz-' + n.id, 0))); logH('quiz', n.id);
+          qSave(n, score); if (!n.video) logH('quiz', n.id);
           checkBadges();
+          el.dispatchEvent(new CustomEvent('quizfini', { bubbles: true, detail: { score, total: N } }));
           const f = el.querySelector('.qfoot'); f.hidden = false;
           f.querySelector('.qscore').textContent = t('Votre score') + ' : ' + score + ' / ' + N;
-          f.querySelector('.qmsg').textContent = ' — ' + t(score === N ? 'Parfait, leçon maîtrisée !' : score >= N / 2 ? 'Bien joué ! Relisez les explications pour progresser.' : 'Relisez la note puis réessayez.');
+          f.querySelector('.qmsg').textContent = ' — ' + t(score === N ? 'Parfait, leçon maîtrisée !' : score >= N / 2 ? 'Bien joué ! Relisez les explications pour progresser.' : n.video ? 'Revoyez la vidéo puis réessayez.' : 'Relisez la note puis réessayez.');
           f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
       }));
@@ -1521,6 +1701,7 @@
   let lastKey = '';
   function render(keepScroll) {
     if (typeof reelsCleanup === 'function') reelsCleanup();
+    if (typeof watchCleanup === 'function') watchCleanup();
     const r = parse();
     main.classList.remove('in');
     main.innerHTML = V[r.view](r.id);
@@ -1569,9 +1750,7 @@
       const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
       row.scrollBy({ left: dir * +b.dataset.scroll * row.clientWidth * 0.8, behavior: 'smooth' });
     }));
-    // lecteur mp4 : marquer comme vu à la lecture
-    const vp = document.getElementById('vplayer');
-    if (vp) vp.addEventListener('play', () => { markSeen(parse().id); checkBadges(); }, { once: true });
+    // (une vidéo n'est plus « vue » dès la lecture : voir verifierFin, 80 % regardés + quiz)
     const r = parse();
     if (r.view === 'video' && vid(r.id)) store.set('ya-derniere', r.id);
     if (r.view === 'note' && note(r.id)) track('note', r.id);
@@ -1679,7 +1858,7 @@
   const API = {
     A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
     drawBadge, niveauBadge,
-    bank: () => bank(), srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
+    bank: () => bank(), visPct, reelsVus, vquiz, verrou, srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
     onMount(name, fn) { (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(fn); },
     xp(fn) { EXT_XP.push(fn); },
