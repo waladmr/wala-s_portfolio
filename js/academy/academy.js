@@ -1261,6 +1261,55 @@
     x.fillText(t('Attestation de suivi en ligne') + ' · N° ' + id, W / 2, 1265);
     return c;
   }
+  /* Badge de certification (JPG), à la manière des badges SOLIDWORKS : son niveau dépend des résultats aux quiz */
+  function niveauBadge(p) {
+    const qz = plProgress(p.id).items.filter(i => i.type === 'quiz' && i.total);
+    const moy = qz.length ? qz.reduce((s, i) => s + Math.min(1, (i.best || 0) / i.total), 0) / qz.length : null;
+    const pct = moy == null ? null : Math.round(moy * 100);
+    if (pct != null && pct >= 95) return { cle: 'expert', nom: 'EXPERT', couleur: '#E2AE4F', clair: '#F6DC9E', sombre: '#8A5A0B', pct };
+    if (pct != null && pct >= 85) return { cle: 'professional', nom: 'PROFESSIONAL', couleur: '#C3CCD8', clair: '#EEF2F7', sombre: '#5E6B7D', pct };
+    return { cle: 'associate', nom: 'ASSOCIATE', couleur: '#C98A55', clair: '#EDC8A6', sombre: '#7A4A22', pct };
+  }
+  async function drawBadge(p) {
+    if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+    const S = 1200, c = document.createElement('canvas'); c.width = S; c.height = S;
+    const x = c.getContext('2d'), n = niveauBadge(p);
+    const serif = "'Source Serif 4', Georgia, serif", sans = "'Inter', 'Helvetica', sans-serif";
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, S, S);                     // fond blanc (JPG)
+    const hexa = (r, cx = S / 2, cy = S / 2) => { x.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 3 * k - Math.PI / 2; x.lineTo(cx + r * Math.cos(a), cy + r * Math.sin(a)); } x.closePath(); };
+    // ombre, bord métallique (couleur du niveau), puis cœur bleu marine
+    x.save(); x.shadowColor = 'rgba(3,29,58,.28)'; x.shadowBlur = 40; x.shadowOffsetY = 14; hexa(560); x.fillStyle = n.couleur; x.fill(); x.restore();
+    const g = x.createLinearGradient(0, 40, 0, S - 40); g.addColorStop(0, n.clair); g.addColorStop(.5, n.couleur); g.addColorStop(1, n.sombre);
+    hexa(560); x.fillStyle = g; x.fill();
+    hexa(512); const g2 = x.createLinearGradient(0, 100, 0, S - 100); g2.addColorStop(0, '#0A2647'); g2.addColorStop(1, '#031D3A'); x.fillStyle = g2; x.fill();
+    hexa(488); x.strokeStyle = n.couleur; x.lineWidth = 3; x.stroke();
+    x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    const txt = (s, y, font, col, max) => { x.font = font; x.fillStyle = col; x.fillText(s, S / 2, y, max || 760); };
+    txt('YOUSFI ACADEMY', 250, `700 40px ${sans}`, n.couleur);
+    const mark = await loadImg('assets/branding/mark-fond-sombre-1456.png');
+    if (mark) x.drawImage(mark, S / 2 - 120, 280, 240, 240);
+    txt('CERTIFIED', 585, `600 34px ${sans}`, '#C9D3E3');
+    // titre de la formation (2 lignes au plus)
+    x.font = `700 50px ${serif}`;
+    const mots = t(p.titre).split(/\s+/), lignes = []; let l = '';
+    mots.forEach(m => { const e = l ? l + ' ' + m : m; if (x.measureText(e).width > 700 && l) { lignes.push(l); l = m; } else l = e; });
+    if (l) lignes.push(l);
+    if (lignes.length > 2) { lignes.length = 2; lignes[1] = lignes[1].replace(/\s+\S*$/, '') + '…'; }
+    lignes.forEach((s, i) => txt(s, 660 + i * 60, `700 50px ${serif}`, '#F5F0E6'));
+    // ruban du niveau
+    const ry = 790, rw = 640, rh = 96;
+    x.fillStyle = n.sombre; x.beginPath(); x.moveTo(S / 2 - rw / 2 - 40, ry + 18); x.lineTo(S / 2 - rw / 2, ry + 18); x.lineTo(S / 2 - rw / 2, ry + rh + 18); x.lineTo(S / 2 - rw / 2 - 40, ry + rh + 18); x.lineTo(S / 2 - rw / 2 - 18, ry + rh / 2 + 18); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(S / 2 + rw / 2 + 40, ry + 18); x.lineTo(S / 2 + rw / 2, ry + 18); x.lineTo(S / 2 + rw / 2, ry + rh + 18); x.lineTo(S / 2 + rw / 2 + 40, ry + rh + 18); x.lineTo(S / 2 + rw / 2 + 18, ry + rh / 2 + 18); x.closePath(); x.fill();
+    const g3 = x.createLinearGradient(0, ry, 0, ry + rh); g3.addColorStop(0, n.clair); g3.addColorStop(1, n.couleur);
+    x.fillStyle = g3; x.fillRect(S / 2 - rw / 2, ry, rw, rh);
+    txt(n.nom, ry + 66, `800 54px ${sans}`, '#031D3A', rw - 40);
+    // module, résultat et année
+    const d = new Date();
+    const pied = [p.module, n.pct != null ? t('Quiz') + ' ' + n.pct + ' %' : null, String(d.getFullYear())].filter(Boolean).join('  ·  ');
+    txt(pied, 960, `600 32px ${sans}`, '#C9D3E3');
+    return { canvas: c, niveau: n };
+  }
+
   /* Certificats : PDF (A4 paysage) rangés dans un fichier ZIP, enregistré là où l'utilisateur le choisit */
   const nomFichier = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'certificat';
   async function certPdf(p, nom) {
@@ -1274,11 +1323,16 @@
     if (btn) btn.disabled = true;
     try {
       const fichiers = [];
-      for (const p of liste) fichiers.push((await certPdf(p, nom)).fichier);
+      for (const p of liste) {
+        fichiers.push((await certPdf(p, nom)).fichier);
+        const bd = await drawBadge(p);
+        const jpg = await new Promise(r => bd.canvas.toBlob(r, 'image/jpeg', 0.93));
+        fichiers.push({ nom: 'Badge-Yousfi-Academy-' + nomFichier(p.id) + '-' + bd.niveau.cle + '.jpg', octets: new Uint8Array(await jpg.arrayBuffer()) });
+      }
       const zipNom = liste.length === 1 ? 'Certificat-Yousfi-Academy-' + nomFichier(liste[0].id) + '.zip' : 'Certificats-Yousfi-Academy-' + nomFichier(nom) + '.zip';
       const r = await window.YAFichiers.enregistrer(window.YAFichiers.zip(fichiers), zipNom);
-      if (r === 'ok') toast(t(liste.length === 1 ? 'Certificat enregistré (PDF dans un fichier ZIP) ✓' : 'Certificats enregistrés (PDF dans un fichier ZIP) ✓'));
-      else if (r === 'telecharge') toast(t('Fichier ZIP téléchargé : il contient votre certificat en PDF.'));
+      if (r === 'ok') toast(t(liste.length === 1 ? 'Certificat et badge enregistrés (fichier ZIP) ✓' : 'Certificats et badges enregistrés (fichier ZIP) ✓'));
+      else if (r === 'telecharge') toast(t('Fichier ZIP téléchargé : il contient votre certificat (PDF) et votre badge (JPG).'));
       return r;
     } catch (e) { console.error(e); toast(t('Impossible de créer le fichier. Réessayez.')); return 'erreur'; }
     finally { if (btn) btn.disabled = false; }
@@ -1583,6 +1637,7 @@
   /* ---------- Extensions ---------- */
   const API = {
     A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
+    drawBadge, niveauBadge,
     bank: () => bank(), srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
     onMount(name, fn) { (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(fn); },
