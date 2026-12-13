@@ -21,6 +21,7 @@ window.YA_PLUGINS.push(function (Y) {
   const CLE_SESSION = 'sb-wqgnwbhwopzlwxnydgti-auth-token';
   const PAGE = location.origin + location.pathname;     // …/academy.html (retour des e-mails)
 
+  let nomCompte = '';     // prénom enregistré sur le compte (table profils), seule source pour l'affichage
   let sb = null, user = null, admin = false, etat = 'deconnecte', derniereSync = 0, recuperation = false, envoye = '';
 
   /* ---------- Liens reçus par e-mail (confirmation, mot de passe oublié) ----------
@@ -173,8 +174,10 @@ window.YA_PLUGINS.push(function (Y) {
     brut('ya-reels-aime', [...new Set([...rL, ...rS])]);
 
     // prénom
-    const nomS = profil[0] && profil[0].nom, nomL = store.get('ya-nom', '');
-    if (nomS) brut('ya-nom', nomS); else if (nomL) ecrire.push(sb.from('profils').update({ nom: nomL.slice(0, 80) }).eq('id', uid));
+    // prénom : celui du compte fait foi ; « ya-nom » sur l'appareil n'en est qu'une copie (salutation du tableau de bord)
+    const nomS = profil[0] && profil[0].nom;
+    if (nomS) { nomCompte = nomS; brut('ya-nom', nomS); }
+    else { nomCompte = (user.user_metadata && user.user_metadata.nom) || ''; if (nomCompte) { brut('ya-nom', nomCompte); ecrire.push(sb.from('profils').update({ nom: nomCompte.slice(0, 80) }).eq('id', uid)); } }
 
     const res = await Promise.all(ecrire);
     const err = res.find(r => r && r.error); if (err) throw err.error;
@@ -212,8 +215,6 @@ window.YA_PLUGINS.push(function (Y) {
       const plus = [...b].filter(x => !a.has(x)), moins = [...a].filter(x => !b.has(x));
       if (plus.length) signaler(sb.from('reels_aimes').upsert(plus.map(reel_id => ({ user_id: uid, reel_id })), { onConflict: 'user_id,reel_id', ignoreDuplicates: true }));
       if (moins.length) signaler(sb.from('reels_aimes').delete().eq('user_id', uid).in('reel_id', moins));
-    } else if (k === 'ya-nom' && v) {
-      signaler(sb.from('profils').update({ nom: String(v).slice(0, 80) }).eq('id', uid));
     }
   }
 
@@ -266,8 +267,8 @@ window.YA_PLUGINS.push(function (Y) {
     if (!user) return '';
     const quand = derniereSync ? new Date(derniereSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const st = { sync: ['…', 'Synchronisation en cours…'], ok: ['✓', 'Progression enregistrée sur votre compte' + (quand ? ' · ' + quand : '')], erreur: ['!', 'Synchronisation impossible pour le moment : votre progression reste sur cet appareil et sera envoyée plus tard.'], horsligne: ['!', 'Hors ligne : votre progression sera envoyée au retour de la connexion.'] }[etat] || ['', ''];
-    return `<div class="cpt-ok"><span class="cpt-av">${esc((store.get('ya-nom', '') || user.email || '?').trim().charAt(0).toUpperCase())}</span>
-        <div><b>${esc(store.get('ya-nom', '') || t('Mon compte'))}</b>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
+    return `<div class="cpt-ok"><span class="cpt-av">${esc((nomCompte || user.email || '?').trim().charAt(0).toUpperCase())}</span>
+        <div><b>${esc(nomCompte || t('Mon compte'))}</b>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
         <button type="button" class="btn btn--ghost" data-deco>${T('Se déconnecter')}</button></div>
         <p class="cpt-etat cpt-etat--${etat}"><b>${st[0]}</b> ${T(st[1])}</p>
         ${admin ? `<p><a class="btn btn--primary" href="admin.html">${ico('gear')}${T('Ouvrir Yousfi Admin')}</a></p>` : ''}`;

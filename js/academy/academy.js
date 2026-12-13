@@ -864,7 +864,7 @@
       <form class="propose rv" id="proposeForm" novalidate>
         <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="pgrid">
-          <label><span>${T('Votre prénom')} *</span><input name="nom" maxlength="40" required value="${esc(store.get('ya-nom', ''))}"></label>
+          <label><span>${T('Votre prénom')} *</span><input name="nom" maxlength="40" required value="${esc(store.get('ya-nom-proposition', '') || store.get('ya-nom', ''))}"></label>
           <label><span>${T('Votre e-mail (facultatif, pour être prévenu de la sortie)')}</span><input name="email" type="email" maxlength="80"></label>
         </div>
         <label><span>${T('Thème')}</span><select name="theme">${A.categories.map(c => `<option value="${esc(c.titre)}">${T(c.titre)}</option>`).join('')}<option value="Autre">${T('Autre')}</option></select></label>
@@ -1165,7 +1165,7 @@
       const v = k => f.elements[k].value.trim();
       if (v('_honey')) return;
       if (!v('nom') || !v('sujet') || (v('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email')))) { say('ko', t('Merci d\'indiquer votre prénom, un sujet et, si vous le souhaitez, une adresse e-mail valide.')); return; }
-      store.set('ya-nom', v('nom'));
+      store.set('ya-nom-proposition', v('nom'));
       btn.disabled = true; say('', t('Envoi en cours…'));
       try {
         const res = await fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
@@ -1175,7 +1175,7 @@
             ...(v('email') ? { _replyto: v('email') } : {}) })
         });
         const out = await res.json().catch(() => ({}));
-        if (res.ok && String(out.success) === 'true') { say('ok', t('Merci ! Votre proposition a bien été envoyée.')); f.reset(); f.elements['nom'].value = store.get('ya-nom', ''); toast(t('Merci ! Votre proposition a bien été envoyée.')); track('prop'); }
+        if (res.ok && String(out.success) === 'true') { say('ok', t('Merci ! Votre proposition a bien été envoyée.')); f.reset(); f.elements['nom'].value = store.get('ya-nom-proposition', ''); toast(t('Merci ! Votre proposition a bien été envoyée.')); track('prop'); }
         else throw new Error('refus');
       } catch (err) {
         const mail = 'mailto:' + OWNER_EMAIL + '?subject=' + encodeURIComponent('Yousfi Academy — Proposition de vidéo : ' + v('sujet')) +
@@ -1213,7 +1213,7 @@
         <span>${T(i.type === 'video' ? 'Regarder' : 'Réussir le quiz')} : <b>${T(i.label)}</b>${i.type === 'quiz' && i.best != null ? ` <em>(${i.best}/${i.total})</em>` : ''}</span></a></li>`).join('')}</ul>
       ${!pr.hasVideo ? `<p class="vmeta">${T('Le certificat sera disponible dès la publication des vidéos de cette formation.')}</p>` : ''}
       ${pr.done ? `<form class="cert-form" data-pl="${esc(p.id)}">
-          <input name="nom" maxlength="50" required placeholder="${T('Votre nom complet (tel qu\'il apparaîtra)')}" aria-label="${T('Votre nom complet (tel qu\'il apparaîtra)')}" value="${esc(store.get('ya-nom', ''))}">
+          <input name="nom" maxlength="50" required placeholder="${T('Votre nom complet (tel qu\'il apparaîtra)')}" aria-label="${T('Votre nom complet (tel qu\'il apparaîtra)')}" value="${esc(store.get('ya-nom-certificat', '') || store.get('ya-nom', ''))}">
           <button class="btn btn--primary" type="submit">${ico('download')}${T('Télécharger mon certificat (PDF)')}</button></form>
         <div class="cert-preview" hidden><img alt="${T('Certificat de réussite')}"></div>` : ''}
     </section>`;
@@ -1381,7 +1381,7 @@
     form.addEventListener('submit', async e => {
       e.preventDefault();
       const nom = form.elements['nom'].value.trim(); if (!nom) return;
-      store.set('ya-nom', nom);
+      store.set('ya-nom-certificat', nom);
       const p = plist(form.dataset.pl), btn = form.querySelector('button');
       const apercu = await certPdf(p, nom);
       const box = form.nextElementSibling; box.hidden = false;
@@ -1394,8 +1394,8 @@
     btn.addEventListener('click', async () => {
       const liste = store.get('ya-certs', []).map(id => plist(id)).filter(Boolean);
       if (!liste.length) return;
-      let nom = store.get('ya-nom', '');
-      if (!nom) { nom = (prompt(t('Nom à inscrire sur les certificats :')) || '').trim(); if (!nom) return; store.set('ya-nom', nom); }
+      let nom = store.get('ya-nom-certificat', '') || store.get('ya-nom', '');
+      if (!nom) { nom = (prompt(t('Nom à inscrire sur les certificats :')) || '').trim(); if (!nom) return; store.set('ya-nom-certificat', nom); }
       enregistrerCertificats(liste, nom, btn);
     });
   }
