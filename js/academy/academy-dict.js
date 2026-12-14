@@ -4,6 +4,31 @@
    une ligne ici. Un texte absent reste affiché en français.
    ===================================================================== */
 Object.assign(window.I18N_DICT, {
+  /* Cours en direct */
+  "En direct": ["Live", "En directo", "مباشر"],
+  "Cours en direct": ["Live classes", "Clases en directo", "دروس مباشرة"],
+  "Classe": ["Class", "Clase", "القسم"],
+  "Commence bientôt": ["Starting soon", "Empieza pronto", "يبدأ قريبًا"],
+  "Terminé": ["Ended", "Terminado", "انتهى"],
+  "Rejoindre le cours": ["Join the class", "Unirse a la clase", "الانضمام إلى الدرس"],
+  "Vous étiez présent": ["You attended", "Asististe", "لقد حضرت"],
+  "Prochaines séances": ["Upcoming sessions", "Próximas sesiones", "الحصص القادمة"],
+  "Séances passées": ["Past sessions", "Sesiones pasadas", "الحصص السابقة"],
+  "Comment ça marche ?": ["How does it work?", "¿Cómo funciona?", "كيف يعمل؟"],
+  "Tous les cours en direct": ["All live classes", "Todas las clases en directo", "كل الدروس المباشرة"],
+  "Prochaine séance": ["Next session", "Próxima sesión", "الحصة القادمة"],
+  "Séances en visio avec le formateur": ["Video sessions with the instructor", "Sesiones por vídeo con el formador", "حصص فيديو مع المكوّن"],
+  "Bon cours !": ["Enjoy the class!", "¡Buena clase!", "درس موفق!"],
+  "par cours": ["per class", "por clase", "لكل درس"],
+  "Cours en direct suivis": ["Live classes attended", "Clases en directo seguidas", "دروس مباشرة حضرتها"],
+  "Amphi connecté": ["Connected lecture hall", "Aula conectada", "مدرّج متصل"],
+  "Rejoindre un cours en direct.": ["Join a live class.", "Unirse a una clase en directo.", "الانضمام إلى درس مباشر."],
+  "Aucun cours en direct n’est prévu pour le moment. Revenez bientôt !": ["No live class is scheduled yet. Check back soon!", "Todavía no hay clases en directo programadas. ¡Vuelve pronto!", "لا يوجد درس مباشر مبرمج حاليًا. عد قريبًا!"],
+  "Des séances en visio avec le formateur : explications, exercices et questions en direct. Le bouton « Rejoindre » s’active 15 minutes avant le début.": ["Video sessions with the instructor: explanations, exercises and live questions. The “Join” button turns on 15 minutes before the start.", "Sesiones por vídeo con el formador: explicaciones, ejercicios y preguntas en directo. El botón «Unirse» se activa 15 minutos antes del inicio.", "حصص فيديو مع المكوّن: شروح وتمارين وأسئلة مباشرة. يتفعّل زر «الانضمام» قبل 15 دقيقة من البداية."],
+  "Le cours s’ouvre dans un nouvel onglet avec Jitsi Meet, un service de visioconférence gratuit : aucun compte ni installation nécessaire.": ["The class opens in a new tab with Jitsi Meet, a free video-conferencing service: no account or installation needed.", "La clase se abre en una pestaña nueva con Jitsi Meet, un servicio de videoconferencia gratuito: no hace falta cuenta ni instalación.", "يُفتح الدرس في علامة تبويب جديدة عبر Jitsi Meet، وهي خدمة مجانية لمؤتمرات الفيديو: لا حاجة إلى حساب أو تثبيت."],
+  "Saisissez votre prénom, puis autorisez la caméra et le micro si vous voulez parler. Vous pouvez aussi suivre sans caméra.": ["Enter your first name, then allow the camera and microphone if you want to speak. You can also follow without a camera.", "Escribe tu nombre y permite la cámara y el micrófono si quieres hablar. También puedes seguir sin cámara.", "اكتب اسمك، ثم اسمح بالكاميرا والميكروفون إذا أردت التحدث. يمكنك أيضًا المتابعة دون كاميرا."],
+  "Sur téléphone, Jitsi propose son application gratuite ; vous pouvez aussi continuer dans le navigateur.": ["On a phone, Jitsi offers its free app; you can also stay in the browser.", "En el móvil, Jitsi ofrece su aplicación gratuita; también puedes seguir en el navegador.", "على الهاتف، يقترح Jitsi تطبيقه المجاني؛ ويمكنك أيضًا المتابعة في المتصفح."],
+  "Pendant le cours : levez la main pour poser une question, ou écrivez-la dans la discussion.": ["During the class: raise your hand to ask a question, or type it in the chat.", "Durante la clase: levanta la mano para preguntar o escríbelo en el chat.", "أثناء الدرس: ارفع يدك لطرح سؤال، أو اكتبه في المحادثة."],
   /* Interface */
   "Accueil": ["Home", "Inicio", "الرئيسية"],
   "Profil": ["Profile", "Perfil", "الملف الشخصي"],

@@ -10,6 +10,7 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `../outils/supabase/generer-import.html` | Ne sert plus : les contenus se gèrent maintenant dans Yousfi Admin, directement dans la base. |
 | `03-phase1-suite.sql` | Questions sous les vidéos, contenus réservés aux comptes connectés, stockage (« fiches » privé, « medias » public). Exécuté le 12/12/2026. |
 | `04-quiz-videos-et-suivi.sql` | Quiz après chaque vidéo (`video_questions`, modifiable dans Yousfi Admin → Vidéos) et suivi personnel (`etat_etudiant` : part regardée de chaque vidéo, reels regardés, scores des quiz vidéo). Exécuté le 13/12/2026. |
+| `05-cours-en-direct.sql` | Cours en direct (`cours_direct`) : séances en visio programmées dans Yousfi Admin → Cours en direct (lien Jitsi Meet créé automatiquement). Visibles uniquement par les comptes connectés ; modifiables uniquement par l'admin. Exécuté le 14/12/2026, après une sauvegarde de toutes les tables dans le schéma privé `sauvegardes` (suffixe `_20261214`). |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.

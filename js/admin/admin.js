@@ -46,6 +46,10 @@
   const obtenir = (o, chemin) => chemin.split('.').reduce((x, k) => (x == null ? undefined : x[k]), o);
   function definir(o, chemin, v) { const k = chemin.split('.'); const fin = k.pop(); let x = o; for (const c of k) { if (x[c] == null || typeof x[c] !== 'object') x[c] = {}; x = x[c]; } x[fin] = v; }
   function idYoutube(l) { const m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(l || '') || /^([A-Za-z0-9_-]{11})$/.exec((l || '').trim()); return m ? m[1] : ''; }
+  // nom de salle difficile à deviner (lettres et chiffres)
+  function aleatoire(n) { const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789', o = new Uint32Array(n); crypto.getRandomValues(o); return [...o].map(x => a[x % a.length]).join(''); }
+  function dateDirect(iso) { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function etatDirect(x) { const a = new Date(x.debut).getTime(), b = a + (x.duree || 60) * 60e3, n = Date.now(); return n > b ? 'terminé' : n >= a ? 'en cours' : 'à venir'; }
   function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, ms); }
   /** URL d'aperçu : fichier en attente (blob) ou fichier déjà publié sur le site. */
   function urlFichier(chemin) {
@@ -134,6 +138,27 @@
         { cle: 'description', label: 'Légende', type: 'textarea' }
       ],
       nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', date: new Date().toISOString().slice(0, 10), duree: '', youtube: '', video: '', miniature: '', description: '' })
+    },
+    directs: {
+      titre: 'Cours en direct', icone: '●', cle: 'directs', singulier: 'un cours en direct',
+      resume: d => [dateDirect(d.debut), (d.duree || 60) + ' min', etatDirect(d), (etat.A.categories.find(c => c.id === d.categorie) || {}).titre].filter(Boolean).join(' · '),
+      vignette: d => `<span class="vignette">${etatDirect(d) === 'terminé' ? '○' : '●'}</span>`,
+      champs: [
+        { cle: 'titre', label: 'Titre', type: 'text', requis: true },
+        { cle: 'categorie', label: 'Thème', type: 'select', options: () => [['', '— Aucun —']].concat(optCategories()) },
+        { cle: 'debut', label: 'Date et heure de début', type: 'datetime', requis: true, demi: true, aide: 'Heure de votre appareil.' },
+        { cle: 'duree', label: 'Durée (minutes)', type: 'number', min: 5, max: 600, demi: true },
+        { cle: 'lien', label: 'Lien de la réunion', type: 'text', requis: true, aide: 'Créé automatiquement (Jitsi Meet, gratuit, sans compte pour les étudiants). Vous pouvez le remplacer par un lien Google Meet, Zoom ou Teams.' },
+        { cle: 'description', label: 'Programme de la séance', type: 'textarea' }
+      ],
+      nouveau: () => {
+        const d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0);
+        return { id: 'direct-' + Date.now().toString(36) + '-' + aleatoire(4), titre: '', categorie: '', debut: d.toISOString(), duree: 60, lien: 'https://meet.jit.si/YousfiAcademy-' + aleatoire(16), description: '' };
+      },
+      avantEnregistrer: d => {
+        if (!/^https:\/\/[^\s]+$/.test(d.lien || '')) throw new Error('Le lien de la réunion doit commencer par https://');
+        if (!(d.duree >= 5 && d.duree <= 600)) throw new Error('Durée : entre 5 et 600 minutes');
+      }
     },
     categories: {
       titre: 'Thèmes', icone: '◆', cle: 'categories', singulier: 'un thème',
@@ -226,6 +251,13 @@
         if (t === 'id') return slug(v);
         return v;
       } };
+    }
+    if (t === 'datetime') {
+      // stocké en ISO (UTC), affiché et saisi à l'heure de l'appareil
+      box.innerHTML = lib + '<input type="datetime-local">';
+      const i = box.querySelector('input'), d = valeur ? new Date(valeur) : null;
+      if (d && !isNaN(d)) i.value = new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+      return { el: box, input: i, lire: () => { if (!i.value) return ''; const x = new Date(i.value); if (isNaN(x)) throw new Error('Date invalide'); return x.toISOString(); } };
     }
     if (t === 'textarea' || t === 'code') {
       box.innerHTML = lib + `<textarea rows="${t === 'code' ? 12 : 3}" class="${t === 'code' ? 'code' : ''}" spellcheck="${t !== 'code'}"></textarea>`;
@@ -395,6 +427,8 @@
     ['accueil', '⌂', 'Tableau de bord'],
     ['Contenu'],
     ['videos'], ['playlists'], ['documents'], ['notes'],
+    ['Classe'],
+    ['directs'],
     ['Mechanical Hub'],
     ['reels'],
     ['Organisation'],
@@ -488,7 +522,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant'];
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'cours_direct'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');
