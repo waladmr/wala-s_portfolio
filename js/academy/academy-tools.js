@@ -468,7 +468,8 @@
     ['Limite', '\\lim_{x \\to 0}'], ['Dérivée', '\\frac{dy}{dx}'], ['Dérivée partielle', '\\frac{\\partial f}{\\partial x}'], ['Vecteur', '\\vec{F}'], ['Parenthèses', '\\left( \\frac{a}{b} \\right)'], ['Texte', '\\text{avec } ']];
   const EXEMPLES = ['\\sigma = \\frac{F}{S} \\le \\sigma_{adm}', '\\tau_{max} = \\frac{M_t \\, R}{I_0}', 'p_1 + \\frac{1}{2}\\rho v_1^2 + \\rho g z_1 = p_2 + \\frac{1}{2}\\rho v_2^2 + \\rho g z_2',
     'Re = \\frac{\\rho v D}{\\mu}', 'F_{cr} = \\frac{\\pi^2 E I}{L^2}', '\\sum \\vec{F}_{ext} = m \\, \\vec{a}_G', 'x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}', '\\int_0^{\\pi} \\sin x \\, dx = 2'];
-  const maths = { onglet: 'sym', formule: '\\sigma = \\frac{F}{S}', fns: ['sin(x)', '', ''], xmin: '-10', xmax: '10', ymin: '', ymax: '', grille: true, calc: '', deg: false, hist: [] };
+  const EXEMPLE_POINTS = 'Allongement (mm) ; Force (kN)\n0 ; 0\n0,1 ; 21\n0,2 ; 42\n0,3 ; 62\n0,4 ; 78\n0,6 ; 88\n0,9 ; 94\n1,3 ; 97\n1,8 ; 95';
+  const maths = { points: '', pstyle: 'les2', ptend: 'aucune', valeurs: false, nomX: '', nomY: '', titre: '', onglet: 'sym', formule: '\\sigma = \\frac{F}{S}', fns: ['sin(x)', '', ''], xmin: '-10', xmax: '10', ymin: '', ymax: '', grille: true, calc: '', deg: false, hist: [] };
   let pdfEtat = null;
 
   /* --- interface --- */
@@ -561,7 +562,7 @@
     }
     if (p === 'maths') {
       const o = maths.onglet;
-      const onglets = [['sym', 'Symboles'], ['formule', 'Formule'], ['fonction', 'Courbe'], ['calc', 'Calculatrice']].map(([k, n]) => `<button type="button" class="wb-onglet${o === k ? ' on' : ''}" data-monglet="${k}">${T(n)}</button>`).join('');
+      const onglets = [['sym', 'Symboles'], ['formule', 'Formule'], ['fonction', 'Courbe'], ['points', 'Points'], ['calc', 'Calculatrice']].map(([k, n]) => `<button type="button" class="wb-onglet${o === k ? ' on' : ''}" data-monglet="${k}">${T(n)}</button>`).join('');
       let corps = '';
       if (o === 'sym') corps = SYMS.map(([n, s]) => `<p class="wb-lab2">${T(n)}</p><div class="wb-syms">${s.split(' ').map(x => `<button type="button" data-sym="${esc(x)}">${x === '⃗' ? 'v⃗' : esc(x)}</button>`).join('')}</div>`).join('') + `<p class="wb-note">${T('Le symbole s’ajoute au texte en cours. Dans l’outil Texte, écrivez aussi \\alpha, \\int, x^2 ou a_1.')}</p>`;
       if (o === 'formule') corps = `<div class="wb-modeles">${MODELES.map(([n, m]) => `<button type="button" class="tbtn" data-modele="${esc(m)}">${T(n)}</button>`).join('')}</div>
@@ -576,6 +577,14 @@
         <div class="wb-apercu" data-apercu="fonction"></div>
         <p class="wb-note">${T('Fonctions : sin cos tan exp ln log sqrt abs, constantes pi et e. Exemple : 2x^2 - 3x + 1, e^(-x)*cos(3x)')}</p>
         <div class="wb-choix"><button type="button" class="tbtn tbtn--gold" data-act="ins-courbe">${T('Insérer sur la page')}</button></div>`;
+      if (o === 'points') corps = `<textarea class="wb-champ" data-m="points" rows="6" spellcheck="false" placeholder="x ; y&#10;0 ; 0&#10;1 ; 2,5&#10;2 ; 4,1" aria-label="${T('Points')}">${esc(maths.points)}</textarea>
+        <p class="wb-note">${T('Une ligne par point : x ; y. Pour plusieurs séries : x ; y1 ; y2. Vous pouvez coller un tableau Excel et mettre une ligne de titres en premier.')} <button type="button" class="wb-lien" data-act="ex-points">${T('Exemple : essai de traction')}</button></p>
+        <div class="wb-pas wb-pas--txt"><input data-m="titre" value="${esc(maths.titre)}" placeholder="${T('Titre')}" aria-label="${T('Titre')}"><input data-m="nomX" value="${esc(maths.nomX)}" placeholder="${T('Axe horizontal')}" aria-label="${T('Axe horizontal')}"><input data-m="nomY" value="${esc(maths.nomY)}" placeholder="${T('Axe vertical')}" aria-label="${T('Axe vertical')}"></div>
+        <p class="wb-lab2">${T('Style')}</p><div class="wb-choix">${[['les2', 'Points et lignes'], ['points', 'Points seuls'], ['lignes', 'Lignes'], ['lisse', 'Courbe lissée'], ['barres', 'Barres']].map(([k, n]) => `<button type="button" class="wb-fond${maths.pstyle === k ? ' on' : ''}" data-pstyle="${k}">${T(n)}</button>`).join('')}</div>
+        <p class="wb-lab2">${T('Courbe de tendance')}</p><div class="wb-choix">${[['aucune', 'Aucune'], ['lineaire', 'Droite (y = ax + b)'], ['poly2', 'Parabole']].map(([k, n]) => `<button type="button" class="wb-fond${maths.ptend === k ? ' on' : ''}" data-ptend="${k}">${T(n)}</button>`).join('')}</div>
+        <div class="wb-choix"><label class="wb-check"><input type="checkbox" data-m="valeurs" ${maths.valeurs ? 'checked' : ''}> ${T('Afficher les valeurs')}</label><label class="wb-check"><input type="checkbox" data-m="grille" ${maths.grille ? 'checked' : ''}> ${T('Quadrillage')}</label></div>
+        <div class="wb-apercu" data-apercu="points"></div>
+        <div class="wb-choix"><button type="button" class="tbtn tbtn--gold" data-act="ins-points">${T('Insérer sur la page')}</button></div>`;
       if (o === 'calc') corps = `<input class="wb-champ wb-calc" data-m="calc" value="${esc(maths.calc)}" spellcheck="false" placeholder="(2+3)*sqrt(16) / pi" aria-label="${T('Calcul')}">
         <div class="wb-resultat" data-apercu="calc" aria-live="polite"></div>
         <div class="wb-choix"><label class="wb-check"><input type="checkbox" data-m="deg" ${maths.deg ? 'checked' : ''}> ${T('Angles en degrés')}</label>
@@ -1023,6 +1032,8 @@
     }));
     pe.querySelectorAll('[data-m]').forEach(inp => inp.addEventListener(inp.type === 'checkbox' ? 'change' : 'input', () => { maths[inp.dataset.m] = inp.type === 'checkbox' ? inp.checked : inp.value; apercuMaths(pe); }));
     pe.querySelectorAll('[data-fn]').forEach(inp => inp.addEventListener('input', () => { maths.fns[+inp.dataset.fn] = inp.value; apercuMaths(pe); }));
+    pe.querySelectorAll('[data-pstyle]').forEach(b => b.addEventListener('click', () => { maths.pstyle = b.dataset.pstyle; refresh(); }));
+    pe.querySelectorAll('[data-ptend]').forEach(b => b.addEventListener('click', () => { maths.ptend = b.dataset.ptend; refresh(); }));
     pe.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => { maths.calc = b.dataset.hist; refresh(); }));
     const calc = pe.querySelector('[data-m="calc"]'); if (calc) { calc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calculer(true); refresh(); } }); setTimeout(() => calc.focus({ preventScroll: true }), 0); }
     apercuMaths(pe);
@@ -1038,6 +1049,7 @@
       try {
         if (zone.dataset.apercu === 'formule') { zone.replaceChildren(YT.rendreFormule(maths.formule, { taille: 34, couleur: coul })); }
         if (zone.dataset.apercu === 'fonction') { const r = courbe(c, 480, 320); zone.replaceChildren(r ? r.canvas : document.createTextNode(t('Écrivez une fonction de x.'))); }
+        if (zone.dataset.apercu === 'points') { const r = graphePoints(c, 480, 340); zone.replaceChildren(r ? r.canvas : document.createTextNode(t('Écrivez au moins un point : x ; y'))); }
         if (zone.dataset.apercu === 'calc') { const r = calculer(false); zone.textContent = r == null ? '' : '= ' + r; }
       } catch (err) { zone.replaceChildren(Object.assign(document.createElement('span'), { className: 'wb-err', textContent: t('Erreur') + ' : ' + err.message })); }
     }, 120);
@@ -1050,6 +1062,14 @@
     if (!(xmax > xmin)) throw new Error(t('x max doit être plus grand que x min'));
     const ymin = maths.ymin === '' ? null : parseFloat(maths.ymin), ymax = maths.ymax === '' ? null : parseFloat(maths.ymax);
     return YT.tracer({ W, H, xmin, xmax, ymin: isFinite(ymin) ? ymin : null, ymax: isFinite(ymax) ? ymax : null, grille: maths.grille, sombre: estSombre(c), fonctions });
+  }
+  function graphePoints(c, W, H) {
+    const d = YT.lirePoints(maths.points);
+    if (!d.series.length) return null;
+    const coul = estSombre(c) ? ['#4D8EFF', '#F87171', '#4ADE80', '#FACC15', '#C4B5FD'] : ['#2D6BE4', '#DC2626', '#16A34A', '#CA8A04', '#7C3AED'];
+    const series = d.series.map((s, i) => ({ nom: s.nom.replace(/^Série /, t('Série') + ' '), pts: s.pts, couleur: coul[i % coul.length] }));
+    return YT.tracer({ W, H, series, style: maths.pstyle, tendance: maths.ptend, valeurs: maths.valeurs, grille: maths.grille, sombre: estSombre(c),
+      nomX: maths.nomX.trim() || d.nomX, nomY: maths.nomY.trim() || (series.length === 1 ? series[0].nom : ''), titre: maths.titre.trim() });
   }
   function calculer(garder) {
     const e = maths.calc.trim(); if (!e) return null;
@@ -1155,6 +1175,8 @@
     if (a === 'pdf-image') pdfEnImage();
     if (a === 'ins-formule') { try { placer(YT.rendreFormule(maths.formule, { taille: 26 + c.size * 4, couleur: c.color })); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
     if (a === 'ins-courbe') { try { const r = courbe(c, 960, 640); if (r) placer(r.canvas); else say(t('Écrivez une fonction de x.')); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
+    if (a === 'ins-points') { try { const r = graphePoints(c, 960, 640); if (r) placer(r.canvas); else say(t('Écrivez au moins un point : x ; y')); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
+    if (a === 'ex-points') { maths.points = EXEMPLE_POINTS; maths.titre = maths.titre || t('Essai de traction'); maths.ptend = 'aucune'; maths.pstyle = 'lisse'; refresh(); }
     if (a === 'ins-calc') { try { const r = calculer(true); if (r != null) placer(texteImage(maths.calc.trim() + ' = ' + r, c.color, 22 + c.size * 4)); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
     if (!pret) return;
     if (a === 'prev' || a === 'next') allerPage(cur + (a === 'next' ? 1 : -1)).then(refresh);
