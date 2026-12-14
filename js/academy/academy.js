@@ -267,7 +267,6 @@
     process: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="4.5" cy="18" r="1.6"/>',
     toolbox: '<rect x="3" y="8" width="18" height="12" rx="1.5"/><path d="M8 8V5h8v3M3 13h18M10 13v2.5h4V13"/>',
     reel: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 9.2v5.6l4.6-2.8z"/>',
-    live: '<rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/><circle cx="7" cy="10.5" r="1.4"/>',
     iso: '<text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" stroke="none" font-family="Space Grotesk, sans-serif">ISO</text><circle cx="12" cy="12" r="9.5"/>'
   };
   const BADGES = [
@@ -289,7 +288,6 @@
     { id: 'fan-reels',    ico: 'reel',      titre: 'Mécanique en accéléré',    desc: 'Regarder 5 reels jusqu’au bout.',                       p: () => [Math.min(reelsVus().length, 5), 5] },
     { id: 'tous-reels',   ico: 'reel',      titre: 'Collection de reels',      desc: 'Regarder tous les reels publiés jusqu’au bout.',        p: () => { const r = REELS().map(x => x.id), v = reelsVus(); return [r.filter(id => v.includes(id)).length, r.length]; } },
     { id: 'quiz-videos',  ico: 'gauge',     titre: 'Contrôle continu',         desc: 'Répondre au quiz de 5 vidéos.',                         p: () => [Math.min(Object.keys(vqScores()).length, 5), 5] },
-    { id: 'en-direct',    ico: 'live',      titre: 'Amphi connecté',           desc: 'Rejoindre un cours en direct.',                         p: () => [Math.min(directsVus().length, 1), 1] },
     { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] }
   ];
   const earned = () => BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; });
@@ -319,7 +317,7 @@
   }
 
   // Points d'expérience
-  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15, reel: 10, direct: 30 };
+  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15, reel: 10 };
   function xpSources() {
     const q = quizBests();
     return [
@@ -330,7 +328,6 @@
       { k: 'Quiz des vidéos', ico: 'tensile', v: A.videos.reduce((s, v) => { const b = vqScores()[v.id], N = (v.quiz || []).length; return s + (b != null && N ? b * XPV.quizQ + (b === N ? XPV.quizPerfect : 0) : 0); }, 0), rule: '+' + XPV.quizQ + ' ' + t('par bonne réponse') + ', +' + XPV.quizPerfect + ' ' + t('si sans faute') },
       { k: 'Reels regardés jusqu’au bout', ico: 'reel', v: reelsVus().length * XPV.reel, rule: '+' + XPV.reel + ' ' + t('par reel') },
       { k: 'Mode examen', ico: 'ibeam', v: store.get('ya-exam-xp', 0), rule: '+3 ' + t('par point sur 20') },
-      { k: 'Cours en direct suivis', ico: 'live', v: directsVus().length * XPV.direct, rule: '+' + XPV.direct + ' ' + t('par cours') },
       { k: 'Certificats', ico: 'certified', v: store.get('ya-certs', []).length * XPV.cert, rule: '+' + XPV.cert + ' ' + t('par certificat') },
       { k: 'Sessions Pomodoro', ico: 'piston', v: store.get('ya-pomos-total', 0) * XPV.pomo, rule: '+' + XPV.pomo + ' ' + t('par session') },
       { k: 'Tâches terminées', ico: 'process', v: Math.min(store.get('ya-todo', []).filter(x => x.done).length, 200) * XPV.task, rule: '+' + XPV.task + ' ' + t('par tâche') },
@@ -474,11 +471,6 @@
         <span class="rs-txt"><span class="eyebrow">${T('Reprendre')}${lp ? ' · ' + T(lp.titre) : ''}</span><b>${T(last.titre)}</b>
           ${lk ? `<span class="pbar"><span style="width:${lk.pct}%"></span></span><span class="vmeta">${lk.done} / ${lk.vs.length} ${T('leçons terminées')}</span>` : ''}</span>
         <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
-
-    ${(() => { const d = prochainDirect();
-      return `<section class="direct-band"><div class="wrap">${d && dDebut(d) - Date.now() < 7 * 864e5
-        ? `<div class="db-head"><span class="eyebrow">${ico('calendar')}${T('Cours en direct')}</span><a class="more" href="#direct">${T('Tous les cours en direct')}${ico('arrowR')}</a></div>${directCarte(d)}`
-        : `<a class="db-slim" href="#direct">${ico('calendar')}<span><b>${T('Cours en direct')}</b><em>${T(d ? 'Prochaine séance' : 'Séances en visio avec le formateur')}${d ? ' : ' + esc(dDate(d)) : ''}</em></span>${ico('arrowR')}</a>`}</div></section>`; })()}
 
     <div class="wrap">
       <section class="sec explore">
@@ -724,7 +716,6 @@
   const assezVu = id => visPct(id) >= VU_MIN;
   const pctTxt = id => Math.floor(visPct(id) * 100);          // arrondi vers le bas : « 80 % » affiché = condition remplie
   const reelsVus = () => store.get('ya-reels-vus', []);
-  const directsVus = () => store.get('ya-directs', []);       // cours en direct rejoints
   const vqScores = () => store.get('ya-quiz-videos', {});
   const vquiz = v => (v && v.quiz && v.quiz.length ? { id: 'video-' + v.id, video: v.id, titre: v.titre, categorie: v.categorie, quiz: v.quiz } : null);
   const vqFait = v => !vquiz(v) || vqScores()[v.id] != null;
@@ -1330,74 +1321,6 @@
     reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); box.remove(); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
   }
   (EXT_MOUNTS.reel = EXT_MOUNTS.reel || []).push(root => mountReels(root));
-  /* ---------- Cours en direct : séances en visio (Jitsi Meet) programmées dans Yousfi Admin ---------- */
-  const DIRECT_AVANT = 15 * 60e3;                       // « Rejoindre » s'active 15 min avant le début
-  const dDebut = d => new Date(d.debut).getTime();
-  const dFin = d => dDebut(d) + (d.duree || 60) * 60e3;
-  const directs = () => (A.directs || []).filter(d => d && d.id && !isNaN(dDebut(d)) && /^https:\/\/\S+$/.test(d.lien || '')).sort((a, b) => dDebut(a) - dDebut(b));
-  const dEtat = d => { const n = Date.now(); return n > dFin(d) ? 'fini' : n >= dDebut(d) ? 'live' : n >= dDebut(d) - DIRECT_AVANT ? 'bientot' : 'avenir'; };
-  const prochainDirect = () => directs().find(d => dEtat(d) !== 'fini');
-  const dDate = d => new Date(d.debut).toLocaleString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
-  const dDans = d => {
-    const s = Math.max(60, (dDebut(d) - Date.now()) / 1000);
-    try { const rtf = new Intl.RelativeTimeFormat(LOC(), { numeric: 'auto' });
-      return s < 3600 ? rtf.format(Math.round(s / 60), 'minute') : s < 86400 ? rtf.format(Math.round(s / 3600), 'hour') : rtf.format(Math.round(s / 86400), 'day');
-    } catch (e) { return dDate(d); }
-  };
-  /* Salle intégrée : les salles Daily (daily.co, gratuites jusqu'à 10 000 minutes-participant par mois) s'ouvrent
-     dans l'académie, en plein écran. Les autres liens (Jitsi, Meet, Zoom…) s'ouvrent dans un nouvel onglet. */
-  const SALLE_INTEGREE = /^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]+\/?$/i;
-  const integree = d => SALLE_INTEGREE.test(d.lien || '');
-  let salle = null;
-  function fermerSalle() { if (!salle) return; salle.remove(); salle = null; document.body.classList.remove('salle-ouverte'); }
-  function ouvrirSalle(d) {
-    fermerSalle();
-    salle = document.createElement('div'); salle.className = 'salle'; salle.setAttribute('role', 'dialog'); salle.setAttribute('aria-label', t('Cours en direct') + ' : ' + t(d.titre));
-    salle.innerHTML = `<div class="salle-bar"><span class="dc-live">${T('En direct')}</span><b>${T(d.titre)}</b>
-        <a class="tbtn salle-ext" href="${esc(d.lien)}" target="_blank" rel="noopener" title="${T('Ouvrir dans le navigateur')}">${ico('external')}<span>${T('Ouvrir dans le navigateur')}</span></a>
-        <button type="button" class="btn btn--primary salle-quit">${ico('x')}${T('Quitter le cours')}</button></div>
-      <iframe src="${esc(d.lien)}" allow="camera; microphone; fullscreen; display-capture; autoplay; speaker-selection; clipboard-write" allowfullscreen title="${T('Cours en direct')}"></iframe>`;
-    document.body.appendChild(salle); document.body.classList.add('salle-ouverte');
-    salle.querySelector('.salle-quit').addEventListener('click', () => { if (confirm(t('Quitter le cours en direct ?'))) fermerSalle(); });
-    salle.querySelector('.salle-ext').addEventListener('click', () => setTimeout(fermerSalle, 300));
-  }
-  function directCarte(d) {
-    const e = dEtat(d), present = directsVus().includes(d.id), c = cat(d.categorie);
-    const badge = { live: '<span class="dc-live">' + T('En direct') + '</span>', bientot: '<span class="dc-soon">' + T('Commence bientôt') + '</span>', avenir: '<span class="dc-next">' + T('À venir') + '</span>', fini: '<span class="dc-done">' + T('Terminé') + '</span>' }[e];
-    const action = e === 'live' || e === 'bientot'
-      ? `<a class="btn btn--primary" href="${esc(d.lien)}" target="_blank" rel="noopener" data-rejoindre="${esc(d.id)}">${ico(integree(d) ? 'play' : 'external')}${T('Rejoindre le cours')}</a>`
-      : e === 'avenir' ? `<span class="dc-cd">${ico('clock')}${esc(dDans(d))}</span>`
-      : present ? `<span class="dc-ok">${ico('checkc')}${T('Vous étiez présent')}</span>` : '';
-    return `<article class="lcard lcard--${e}">
-      <div class="dc-top">${badge}<span class="dc-when">${ico('calendar')}${esc(dDate(d))} · ${d.duree || 60} min</span></div>
-      <h3>${T(d.titre)}</h3>${d.categorie && c.titre ? `<span class="dc-cat">${T(c.titre)}</span>` : ''}
-      ${d.description ? `<p>${esc(t(d.description))}</p>` : ''}
-      <div class="dc-act">${action}</div></article>`;
-  }
-  V.direct = () => {
-    const l = directs(), avenir = l.filter(d => dEtat(d) !== 'fini'), passes = l.filter(d => dEtat(d) === 'fini').reverse().slice(0, 10);
-    return `<div class="wrap page">${head('Classe', 'Cours en direct', 'Des séances en visio avec le formateur : explications, exercices et questions en direct. Le bouton « Rejoindre » s’active 15 minutes avant le début.')}
-      <section class="sec"><div class="sec-head"><h2>${T('Prochaines séances')}</h2></div>
-        ${avenir.length ? `<div class="dlist">${avenir.map(directCarte).join('')}</div>` : empty('Aucun cours en direct n’est prévu pour le moment. Revenez bientôt !')}</section>
-      <section class="sec"><details class="dhelp"><summary><h2>${T('Comment ça marche ?')}</h2>${ico('chevD', 'chv')}</summary>
-        <ol>
-          <li>${T('Le cours s’ouvre directement dans l’académie (certains liens s’ouvrent dans un nouvel onglet) : aucun compte ni installation nécessaire.')}</li>
-          <li>${T('Saisissez votre prénom, puis autorisez la caméra et le micro si vous voulez parler. Vous pouvez aussi suivre sans caméra.')}</li>
-          <li>${T('Sur téléphone, acceptez l’accès à la caméra et au micro quand il est demandé. « Quitter le cours » vous ramène à l’académie.')}</li>
-          <li>${T('Pendant le cours : levez la main pour poser une question, ou écrivez-la dans la discussion.')}</li>
-        </ol></details></section>
-      ${passes.length ? `<section class="sec"><div class="sec-head"><h2>${T('Séances passées')}</h2></div><div class="dlist">${passes.map(directCarte).join('')}</div></section>` : ''}
-    </div>`;
-  };
-  // page affichée tenue à jour : « À venir » → « Commence bientôt » → « En direct » → « Terminé »
-  let directSig = '';
-  setInterval(() => {
-    const v = parse().view; if (v !== 'direct' && v !== 'accueil') return;
-    const sig = directs().map(d => d.id + dEtat(d)).join();
-    if (sig !== directSig) { const premier = !directSig; directSig = sig; if (!premier) render(true); return; }
-    main.querySelectorAll('.lcard--avenir .dc-cd').forEach((el, i) => { const d = directs().filter(x => dEtat(x) === 'avenir')[i]; if (d) el.lastChild.textContent = dDans(d); });
-  }, 30000);
-
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
 
 
@@ -1765,8 +1688,8 @@
 
   /* ---------- Routeur ---------- */
   // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
-  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique', direct: 'direct' };
-  const TITLES = { accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche', direct: 'Cours en direct' };
+  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
@@ -1811,12 +1734,6 @@
       const step = now => { const k = Math.min(1, (now - t0) / D); el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
       requestAnimationFrame(step);
     });
-    // cours en direct rejoint : compté une fois (+XP, badge)
-    main.querySelectorAll('[data-rejoindre]').forEach(a => a.addEventListener('click', e => {
-      const id = a.dataset.rejoindre, l = directsVus(), d = directs().find(x => x.id === id);
-      if (d && integree(d)) { e.preventDefault(); ouvrirSalle(d); }
-      if (!l.includes(id)) { store.set('ya-directs', l.concat(id)); toast(t('Bon cours !') + ' · +' + XPV.direct + ' XP'); checkBadges(); }
-    }));
     if (r0.view === 'catalogue') mountCatalogue();
     if (r0.view === 'videos') mountVideos();
     if (r0.view === 'video' && vid(r0.id)) mountWatch(main, r0.id);

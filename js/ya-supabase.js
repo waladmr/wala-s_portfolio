@@ -45,7 +45,7 @@
 
   /* ---------- Lecture : base → format de l'Academy ---------- */
   async function lire(sb) {
-    const [conf, cats, pls, docs, notes, qs, vids, vers, reels, vqs, directs] = await Promise.all([
+    const [conf, cats, pls, docs, notes, qs, vids, vers, reels, vqs] = await Promise.all([
       tout(sb, 'config_site', 'cle,valeur'),
       tout(sb, 'categories', '*', ['ordre']),
       tout(sb, 'playlists', '*', ['ordre']),
@@ -56,9 +56,7 @@
       tout(sb, 'videos_versions', '*'),
       tout(sb, 'reels', '*', ['ordre']),
       // quiz des vidéos (table ajoutée par 04-quiz-videos-et-suivi.sql) : absente = pas de quiz, le reste fonctionne
-      tout(sb, 'video_questions', 'video_id,ordre,question,choix,bonne,explication', ['video_id', 'ordre']).catch(() => []),
-      // cours en direct (05-cours-en-direct.sql) : réservés aux comptes connectés ; absents = aucun cours
-      tout(sb, 'cours_direct', 'id,titre,categorie_id,debut,duree_min,lien,description', ['ordre']).catch(() => [])
+      tout(sb, 'video_questions', 'video_id,ordre,question,choix,bonne,explication', ['video_id', 'ordre']).catch(() => [])
     ]);
     const config = {}; conf.forEach(c => { config[c.cle] = c.valeur; });
     const fr = {}; vers.forEach(v => { if (v.langue === 'fr') fr[v.video_id] = v; });
@@ -81,7 +79,6 @@
       documents: docs.filter(d => d.publie).map(d => ({ id: d.id, titre: d.titre, categorie: vide(d.categorie_id), fichier: vide(d.fichier), pages: d.pages || 1, description: vide(d.description) })),
       reels: reels.filter(r => r.publie).map(r => ({ id: r.id, titre: r.titre, categorie: vide(r.categorie_id), date: vide(r.date_publication), duree: vide(r.duree),
         video: vide(r.fichier), miniature: vide(r.miniature), youtube: vide(r.youtube), description: vide(r.description) })),
-      directs: directs.map(d => ({ id: d.id, titre: d.titre, categorie: vide(d.categorie_id), debut: new Date(d.debut).toISOString(), duree: d.duree_min, lien: d.lien, description: vide(d.description) })),
       notes: notes.filter(n => n.publie).map(n => ({ id: n.id, titre: n.titre, categorie: vide(n.categorie_id), lecture: n.lecture, resume: vide(n.resume),
         quiz: qs.filter(q => q.note_id === n.id).map(q => ({ q: q.question, choix: q.choix, bonne: q.bonne, explication: vide(q.explication) })), html: vide(n.html) }))
     };
@@ -104,7 +101,6 @@
     playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], ordre: i, publie: true }),
     documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), ordre: i, publie: true }),
     notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, publie: true }),
-    directs: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), debut: d.debut, duree_min: d.duree || 60, lien: d.lien, description: nul(d.description), ordre: i }),
     reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, publie: true })
   };
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -165,12 +161,10 @@
       }
     }
     { const { maj } = changes('reels', LIGNES.reels); if (maj.length) { j('Enregistrement : reels (' + maj.length + ')'); ok(await sb.from('reels').upsert(maj)); } }
-    { const { maj } = changes('directs', LIGNES.directs); if (maj.length) { j('Enregistrement : cours en direct (' + maj.length + ')'); ok(await sb.from('cours_direct').upsert(maj)); } }
 
     // 2. suppressions (les dépendants d'abord)
     const supprimer = async (cle, table) => { const { sup } = changes(cle, LIGNES[cle] || ligneVideo); if (sup.length) { j('Suppression : ' + cle + ' (' + sup.length + ')'); ok(await sb.from(table).delete().in('id', sup)); } };
     await supprimer('reels', 'reels');
-    await supprimer('directs', 'cours_direct');
     { const sup = [...vA.keys()].filter(id => !vB.has(id)); if (sup.length) { j('Suppression : vidéos (' + sup.length + ')'); ok(await sb.from('videos').delete().in('id', sup)); } }
     await supprimer('documents', 'documents');
     await supprimer('notes', 'notes');

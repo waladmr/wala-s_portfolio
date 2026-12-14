@@ -95,7 +95,7 @@ window.YA_PLUGINS.push(function (Y) {
   function appliquerContenu(d) {
     if (!d) return;
     const A = Y.A;
-    ['categories', 'playlists', 'videos', 'documents', 'reels', 'notes', 'directs'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; A[k].splice(0, A[k].length, ...(d[k] || [])); });
+    ['categories', 'playlists', 'videos', 'documents', 'reels', 'notes'].forEach(k => { if (!Array.isArray(A[k])) A[k] = []; A[k].splice(0, A[k].length, ...(d[k] || [])); });
     A.config = Object.assign(A.config || {}, d.config || {});
   }
   let liensFiches = 0;
@@ -138,7 +138,7 @@ window.YA_PLUGINS.push(function (Y) {
   };
   /* Suivi personnel (table etat_etudiant, une ligne JSON par compte) : part regardée de chaque vidéo,
      reels regardés jusqu'au bout, scores des quiz des vidéos. Fusion : on garde toujours le meilleur des deux. */
-  const CLES_SUIVI = ['ya-visionnage', 'ya-reels-vus', 'ya-quiz-videos', 'ya-directs'];
+  const CLES_SUIVI = ['ya-visionnage', 'ya-reels-vus', 'ya-quiz-videos'];
   const vu = b => (b ? (String(b).match(/1/g) || []).length / b.length : 0);
   const FUSION = {
     'ya-visionnage': (a, b) => { const o = { ...(a || {}) }; Object.entries(b || {}).forEach(([id, x]) => {
@@ -146,7 +146,6 @@ window.YA_PLUGINS.push(function (Y) {
       o[id] = typeof y !== 'string' ? x : y.length === x.length ? Array.from(y, (c, i) => (c === '1' || x[i] === '1' ? '1' : '0')).join('') : (vu(x) > vu(y) ? x : y);
     }); return o; },
     'ya-reels-vus': (a, b) => [...new Set([...(a || []), ...(b || [])])],
-    'ya-directs': (a, b) => [...new Set([...(a || []), ...(b || [])])],     // cours en direct rejoints
     'ya-quiz-videos': (a, b) => { const o = { ...(a || {}) }; Object.entries(b || {}).forEach(([id, x]) => { if (typeof x === 'number') o[id] = Math.max(o[id] ?? 0, x); }); return o; }
   };
   const suiviLocal = () => { const d = {}; CLES_SUIVI.forEach(k => { const v = store.get(k, null); if (v != null) d[k] = v; }); return d; };
