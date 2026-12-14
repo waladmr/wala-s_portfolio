@@ -1344,11 +1344,28 @@
       return s < 3600 ? rtf.format(Math.round(s / 60), 'minute') : s < 86400 ? rtf.format(Math.round(s / 3600), 'hour') : rtf.format(Math.round(s / 86400), 'day');
     } catch (e) { return dDate(d); }
   };
+  /* Salle intégrée : les salles Daily (daily.co, gratuites jusqu'à 10 000 minutes-participant par mois) s'ouvrent
+     dans l'académie, en plein écran. Les autres liens (Jitsi, Meet, Zoom…) s'ouvrent dans un nouvel onglet. */
+  const SALLE_INTEGREE = /^https:\/\/[a-z0-9-]+\.daily\.co\/[A-Za-z0-9_-]+\/?$/i;
+  const integree = d => SALLE_INTEGREE.test(d.lien || '');
+  let salle = null;
+  function fermerSalle() { if (!salle) return; salle.remove(); salle = null; document.body.classList.remove('salle-ouverte'); }
+  function ouvrirSalle(d) {
+    fermerSalle();
+    salle = document.createElement('div'); salle.className = 'salle'; salle.setAttribute('role', 'dialog'); salle.setAttribute('aria-label', t('Cours en direct') + ' : ' + t(d.titre));
+    salle.innerHTML = `<div class="salle-bar"><span class="dc-live">${T('En direct')}</span><b>${T(d.titre)}</b>
+        <a class="tbtn salle-ext" href="${esc(d.lien)}" target="_blank" rel="noopener" title="${T('Ouvrir dans le navigateur')}">${ico('external')}<span>${T('Ouvrir dans le navigateur')}</span></a>
+        <button type="button" class="btn btn--primary salle-quit">${ico('x')}${T('Quitter le cours')}</button></div>
+      <iframe src="${esc(d.lien)}" allow="camera; microphone; fullscreen; display-capture; autoplay; speaker-selection; clipboard-write" allowfullscreen title="${T('Cours en direct')}"></iframe>`;
+    document.body.appendChild(salle); document.body.classList.add('salle-ouverte');
+    salle.querySelector('.salle-quit').addEventListener('click', () => { if (confirm(t('Quitter le cours en direct ?'))) fermerSalle(); });
+    salle.querySelector('.salle-ext').addEventListener('click', () => setTimeout(fermerSalle, 300));
+  }
   function directCarte(d) {
     const e = dEtat(d), present = directsVus().includes(d.id), c = cat(d.categorie);
     const badge = { live: '<span class="dc-live">' + T('En direct') + '</span>', bientot: '<span class="dc-soon">' + T('Commence bientôt') + '</span>', avenir: '<span class="dc-next">' + T('À venir') + '</span>', fini: '<span class="dc-done">' + T('Terminé') + '</span>' }[e];
     const action = e === 'live' || e === 'bientot'
-      ? `<a class="btn btn--primary" href="${esc(d.lien)}" target="_blank" rel="noopener" data-rejoindre="${esc(d.id)}">${ico('external')}${T('Rejoindre le cours')}</a>`
+      ? `<a class="btn btn--primary" href="${esc(d.lien)}" target="_blank" rel="noopener" data-rejoindre="${esc(d.id)}">${ico(integree(d) ? 'play' : 'external')}${T('Rejoindre le cours')}</a>`
       : e === 'avenir' ? `<span class="dc-cd">${ico('clock')}${esc(dDans(d))}</span>`
       : present ? `<span class="dc-ok">${ico('checkc')}${T('Vous étiez présent')}</span>` : '';
     return `<article class="lcard lcard--${e}">
@@ -1364,9 +1381,9 @@
         ${avenir.length ? `<div class="dlist">${avenir.map(directCarte).join('')}</div>` : empty('Aucun cours en direct n’est prévu pour le moment. Revenez bientôt !')}</section>
       <section class="sec"><details class="dhelp"><summary><h2>${T('Comment ça marche ?')}</h2>${ico('chevD', 'chv')}</summary>
         <ol>
-          <li>${T('Le cours s’ouvre dans un nouvel onglet avec Jitsi Meet, un service de visioconférence gratuit : aucun compte ni installation nécessaire.')}</li>
+          <li>${T('Le cours s’ouvre directement dans l’académie (certains liens s’ouvrent dans un nouvel onglet) : aucun compte ni installation nécessaire.')}</li>
           <li>${T('Saisissez votre prénom, puis autorisez la caméra et le micro si vous voulez parler. Vous pouvez aussi suivre sans caméra.')}</li>
-          <li>${T('Sur téléphone, Jitsi propose son application gratuite ; vous pouvez aussi continuer dans le navigateur.')}</li>
+          <li>${T('Sur téléphone, acceptez l’accès à la caméra et au micro quand il est demandé. « Quitter le cours » vous ramène à l’académie.')}</li>
           <li>${T('Pendant le cours : levez la main pour poser une question, ou écrivez-la dans la discussion.')}</li>
         </ol></details></section>
       ${passes.length ? `<section class="sec"><div class="sec-head"><h2>${T('Séances passées')}</h2></div><div class="dlist">${passes.map(directCarte).join('')}</div></section>` : ''}
@@ -1795,8 +1812,9 @@
       requestAnimationFrame(step);
     });
     // cours en direct rejoint : compté une fois (+XP, badge)
-    main.querySelectorAll('[data-rejoindre]').forEach(a => a.addEventListener('click', () => {
-      const id = a.dataset.rejoindre, l = directsVus();
+    main.querySelectorAll('[data-rejoindre]').forEach(a => a.addEventListener('click', e => {
+      const id = a.dataset.rejoindre, l = directsVus(), d = directs().find(x => x.id === id);
+      if (d && integree(d)) { e.preventDefault(); ouvrirSalle(d); }
       if (!l.includes(id)) { store.set('ya-directs', l.concat(id)); toast(t('Bon cours !') + ' · +' + XPV.direct + ' XP'); checkBadges(); }
     }));
     if (r0.view === 'catalogue') mountCatalogue();

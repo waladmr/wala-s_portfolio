@@ -1462,3 +1462,16 @@ body.reels-open .toast, body.reels-open .pops { z-index: 260; }
 .dhelp summary h2 { margin: 0; font-size: 1.05rem; }
 .dhelp .chv { width: 18px; height: 18px; transition: transform .2s; } .dhelp[open] .chv { transform: rotate(180deg); }
 .dhelp ol { margin: 0 0 16px; padding-inline-start: 20px; display: grid; gap: 6px; color: var(--body); }
+
+/* Salle de cours en direct intégrée (plein écran, au-dessus de l'académie) */
+.salle { position: fixed; inset: 0; z-index: 2000; display: flex; flex-direction: column; background: #0B1424; }
+.salle-bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; padding-top: max(8px, env(safe-area-inset-top)); background: #0F1B2E; color: #F5F0E6; border-bottom: 1px solid rgba(255,255,255,.08); }
+.salle-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .95rem; }
+.salle-bar .tbtn, .salle-bar .btn { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.salle-bar svg { width: 16px; height: 16px; }
+.salle-bar .salle-ext { background: transparent; color: #F5F0E6; text-decoration: none; padding: 6px 10px; border: 1px solid rgba(255,255,255,.18); border-radius: var(--r); font-size: .85rem; }
+.salle iframe { flex: 1; width: 100%; border: 0; background: #0B1424; }
+body.salle-ouverte { overflow: hidden; }
+body.salle-ouverte .tabbar, body.salle-ouverte .tbubble { display: none; }
+@media (max-width: 600px) { .salle-ext span { display: none; } .salle-bar .dc-live { display: none; } }
+body.salle-ouverte .toast, body.salle-ouverte .pops { z-index: 2100; }

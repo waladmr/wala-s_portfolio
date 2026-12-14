@@ -16,6 +16,10 @@ import android.webkit.JavascriptInterface;
 import java.io.OutputStream;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.PermissionRequest;
+import android.webkit.WebResourceRequest;
+import android.Manifest;
+import java.util.ArrayList;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -94,7 +98,14 @@ public class MainActivity extends Activity {
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " YousfiAcademyApp/2.0");
 
+        s.setMediaPlaybackRequiresUserGesture(false);   // son du cours en direct sans toucher l'écran
         web.setWebViewClient(new WebViewClient() {
+            // Android 7+ : seule la page principale est filtrée ; les cadres intégrés (salle de cours en direct) restent dans l'appli
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                if (!r.isForMainFrame()) return false;
+                return shouldOverrideUrlLoading(v, r.getUrl().toString());
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String adresse) {
                 if (dansLApplication(adresse)) return false;
@@ -141,6 +152,29 @@ public class MainActivity extends Activity {
                 try { startActivityForResult(params.createIntent(), CHOIX_FICHIER); }
                 catch (Exception e) { retourFichiers = null; retour.onReceiveValue(null); return false; }
                 return true;
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest demande) {
+                // Caméra et micro : uniquement pour les salles de cours en direct (Daily), après accord de l'utilisateur
+                runOnUiThread(new Runnable() { public void run() {
+                    String hote = demande.getOrigin() == null ? null : demande.getOrigin().getHost();
+                    if (hote == null || !(hote.equals("daily.co") || hote.endsWith(".daily.co"))) { demande.deny(); return; }
+                    ArrayList<String> manque = new ArrayList<String>();
+                    for (String r : demande.getResources()) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && !autorise(Manifest.permission.CAMERA)) manque.add(Manifest.permission.CAMERA);
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && !autorise(Manifest.permission.RECORD_AUDIO)) manque.add(Manifest.permission.RECORD_AUDIO);
+                    }
+                    if (manque.isEmpty()) { accorder(demande); return; }
+                    if (demandeMedia != null) demandeMedia.deny();
+                    demandeMedia = demande;
+                    requestPermissions(manque.toArray(new String[0]), DROITS_MEDIA);
+                }});
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest demande) {
+                if (demande == demandeMedia) demandeMedia = null;
             }
 
             @Override
@@ -228,6 +262,27 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(code, resultat, donnees);
+    }
+
+    /* ---------- Caméra et micro (cours en direct) ---------- */
+    static final int DROITS_MEDIA = 44;
+    PermissionRequest demandeMedia;
+    boolean autorise(String droit) {
+        return android.os.Build.VERSION.SDK_INT < 23 || checkSelfPermission(droit) == PackageManager.PERMISSION_GRANTED;
+    }
+    /** Accorde à la salle ce que le téléphone autorise (le cours reste suivable sans caméra ni micro). */
+    void accorder(PermissionRequest demande) {
+        ArrayList<String> ok = new ArrayList<String>();
+        for (String r : demande.getResources()) {
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(r) && autorise(Manifest.permission.CAMERA)) ok.add(r);
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r) && autorise(Manifest.permission.RECORD_AUDIO)) ok.add(r);
+        }
+        if (ok.isEmpty()) demande.deny(); else demande.grant(ok.toArray(new String[0]));
+    }
+    @Override
+    public void onRequestPermissionsResult(int code, String[] droits, int[] resultats) {
+        if (code == DROITS_MEDIA && demandeMedia != null) { accorder(demandeMedia); demandeMedia = null; return; }
+        super.onRequestPermissionsResult(code, droits, resultats);
     }
 
     @Override

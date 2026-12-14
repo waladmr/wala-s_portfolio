@@ -148,12 +148,12 @@
         { cle: 'categorie', label: 'Thème', type: 'select', options: () => [['', '— Aucun —']].concat(optCategories()) },
         { cle: 'debut', label: 'Date et heure de début', type: 'datetime', requis: true, demi: true, aide: 'Heure de votre appareil.' },
         { cle: 'duree', label: 'Durée (minutes)', type: 'number', min: 5, max: 600, demi: true },
-        { cle: 'lien', label: 'Lien de la réunion', type: 'text', requis: true, aide: 'Créé automatiquement (Jitsi Meet, gratuit, sans compte pour les étudiants). Vous pouvez le remplacer par un lien Google Meet, Zoom ou Teams.' },
+        { cle: 'lien', label: 'Lien de la réunion', type: 'text', requis: true, aide: 'Un lien de salle Daily (https://…daily.co/…) s’ouvre DANS l’académie. Les autres liens (Jitsi créé automatiquement, Google Meet, Zoom, Teams) s’ouvrent dans un nouvel onglet. Salle par défaut : Réglages → Cours en direct.' },
         { cle: 'description', label: 'Programme de la séance', type: 'textarea' }
       ],
       nouveau: () => {
         const d = new Date(Date.now() + 864e5); d.setMinutes(0, 0, 0);
-        return { id: 'direct-' + Date.now().toString(36) + '-' + aleatoire(4), titre: '', categorie: '', debut: d.toISOString(), duree: 60, lien: 'https://meet.jit.si/YousfiAcademy-' + aleatoire(16), description: '' };
+        return { id: 'direct-' + Date.now().toString(36) + '-' + aleatoire(4), titre: '', categorie: '', debut: d.toISOString(), duree: 60, lien: ((etat.A.config || {}).direct || {}).salle || 'https://meet.jit.si/YousfiAcademy-' + aleatoire(16), description: '' };
       },
       avantEnregistrer: d => {
         if (!/^https:\/\/[^\s]+$/.test(d.lien || '')) throw new Error('Le lien de la réunion doit commencer par https://');
@@ -224,6 +224,8 @@
     { cle: 'config.formateur.bio', label: 'Présentation', type: 'textarea' },
     { cle: 'config.formateur.points', label: 'Points forts', type: 'liste' },
     { cle: 'config.formateur.lien', label: 'Lien « Voir le portfolio »', type: 'text' },
+    { groupe: 'Cours en direct' },
+    { cle: 'config.direct.salle', label: 'Salle par défaut (lien Daily)', type: 'text', aide: 'Créez une salle gratuite sur dashboard.daily.co (Rooms → Create room), puis collez son lien, par ex. https://yousfi-academy.daily.co/classe. Chaque nouveau cours l’utilisera et s’ouvrira dans l’académie. Vide = un lien Jitsi par cours (nouvel onglet).' },
     { groupe: 'Professeur IA' },
     { cle: 'config.ia.endpoint', label: 'Adresse du serveur IA', type: 'text', aide: 'Vide = recherche dans les cours sans serveur. Voir serveur/professeur-ia-worker.js.' }
   ];
