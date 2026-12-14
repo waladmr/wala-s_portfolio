@@ -278,7 +278,6 @@
   const ink = toile(), ictx = ink.getContext('2d');
   const fond = toile(), fctx = fond.getContext('2d');
   let fondVide = true, fondBlob = null, fondSale = false;
-  const PMAX = 60;
   const OUTILS_FLUO = ['highlighter', 'neon'];
   const NOMS_OUTILS = ['select', 'pen', 'highlighter', 'neon', 'laser', 'eraser', 'magic', 'shape', 'table', 'text', 'hand'];
   const ZOOMS = [1, 1.5, 2, 3];
@@ -546,19 +545,18 @@
       <label class="wb-check"><input type="checkbox" data-header ${c.header ? 'checked' : ''}> ${T('Ligne d’en-tête')}</label>
       <div class="wb-apercu-table" style="--l:${c.rows};--c:${c.cols}">${'<i></i>'.repeat(c.rows * c.cols)}</div>
       <p class="wb-note">${T('Tracez le tableau sur la page, puis écrivez dans les cases.')}</p>`;
-    if (p === 'pages') return `<div class="wb-vignettes">${(ordre || []).map((_, i) => `<button type="button" class="wb-vign${i === cur ? ' on' : ''}" data-goto="${i}" aria-label="${T('Page')} ${i + 1}"><canvas width="160" height="100" data-vign="${i}"></canvas><span>${i + 1}</span></button>`).join('')}</div>
+    if (p === 'pages') return `<div class="wb-pas wb-aller"><span>${T('Aller à la page')}</span><input type="number" min="1" max="${ordre ? ordre.length : 1}" value="${cur + 1}" data-aller aria-label="${T('Aller à la page')}"><button type="button" class="tbtn" data-act="aller">${T('OK')}</button><span class="wb-note">${ordre ? ordre.length : 1} ${T('pages')}</span></div>
+      <div class="wb-vignettes">${(ordre || []).map((_, i) => `<button type="button" class="wb-vign${i === cur ? ' on' : ''}" data-goto="${i}" aria-label="${T('Page')} ${i + 1}"><canvas width="160" height="100" data-vign="${i}"></canvas><span>${i + 1}</span></button>`).join('')}</div>
       <div class="wb-choix">
         <button type="button" class="tbtn" data-act="move-l" ${cur ? '' : 'disabled'}>◀ ${T('Déplacer')}</button>
         <button type="button" class="tbtn" data-act="move-r" ${ordre && cur < ordre.length - 1 ? '' : 'disabled'}>${T('Déplacer')} ▶</button>
-        <button type="button" class="tbtn" data-act="dup" ${ordre && ordre.length < PMAX ? '' : 'disabled'}>${T('Dupliquer la page')}</button>
+        <button type="button" class="tbtn" data-act="dup">${T('Dupliquer la page')}</button>
         <button type="button" class="tbtn" data-act="delpage" ${ordre && ordre.length > 1 ? '' : 'disabled'}>${T('Supprimer la page')}</button></div>`;
     if (p === 'pdf') {
       if (!pdfEtat) return '';
-      const reste = PMAX - ordre.length;
       return `<p><b>${esc(pdfEtat.nom)}</b> · ${pdfEtat.n} ${T('pages')}</p>
         <div class="wb-pas"><span>${T('De la page')}</span><input type="number" min="1" max="${pdfEtat.n}" value="${pdfEtat.de}" data-pdf="de"><span>${T('à')}</span><input type="number" min="1" max="${pdfEtat.n}" value="${pdfEtat.a}" data-pdf="a"></div>
-        <p class="wb-note">${T('Pages encore disponibles dans le tableau :')} ${reste}</p>
-        <div class="wb-choix"><button type="button" class="tbtn tbtn--gold" data-act="pdf-pages" ${reste > 0 ? '' : 'disabled'}>${T('Ajouter comme nouvelles pages')}</button>
+        <div class="wb-choix"><button type="button" class="tbtn tbtn--gold" data-act="pdf-pages">${T('Ajouter comme nouvelles pages')}</button>
         <button type="button" class="tbtn" data-act="pdf-image">${T('Insérer la première page comme image')}</button></div>
         <p class="wb-note wb-pdf-etat" aria-live="polite"></p>`;
     }
@@ -612,7 +610,7 @@
       ${btn(`data-act="prev" ${cur ? '' : 'disabled'}`, 'Page précédente', SVG('<path d="m15 18-6-6 6-6"/>'))}
       <nav class="wb-nums" aria-label="${T('Pages')}">${nums.join('')}</nav>
       ${btn(`data-act="next" ${cur < n - 1 ? '' : 'disabled'}`, 'Page suivante', SVG('<path d="m9 18 6-6-6-6"/>'))}
-      <button type="button" class="tbtn" data-act="add" ${n >= PMAX ? 'disabled' : ''}>＋ ${T('Nouvelle page')}</button>
+      <button type="button" class="tbtn" data-act="add">＋ ${T('Nouvelle page')}</button>
       ${btn('data-pop="pages"', 'Toutes les pages', SVG('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'), 'wb-t' + (pop === 'pages' ? ' on' : ''))}
       <span class="wb-zoom">${btn(`data-zoom="-1" ${c.zoom > 1 ? '' : 'disabled'}`, 'Dézoomer', SVG('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-5-5"/>'))}<b>${Math.round(c.zoom * 100)} %</b>${btn(`data-zoom="1" ${c.zoom < 3 ? '' : 'disabled'}`, 'Zoomer', SVG('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M21 21l-5-5"/>'))}</span>
       <button type="button" class="tbtn tbtn--gold wb-pdf" data-act="save">${T('Télécharger en PDF')}</button>`;
@@ -1022,6 +1020,7 @@
     const hd = pe.querySelector('[data-header]'); if (hd) hd.addEventListener('change', () => { const n = bcfg(); n.header = hd.checked; saveCfg(n); });
     pe.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => allerPage(+b.dataset.goto).then(refresh)));
     if (pe.querySelector('[data-vign]')) vignettes(pe);
+    const aller = pe.querySelector('[data-aller]'); if (aller) aller.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); act('aller'); } });
     pe.querySelectorAll('[data-pdf]').forEach(inp => inp.addEventListener('input', () => { if (pdfEtat) pdfEtat[inp.dataset.pdf] = Math.max(1, Math.min(pdfEtat.n, Math.round(+inp.value) || 1)); }));
     // maths
     pe.querySelectorAll('[data-monglet]').forEach(b => b.addEventListener('click', () => { maths.onglet = b.dataset.monglet; refresh(); }));
@@ -1087,13 +1086,22 @@
     const cv = toile(Math.ceil(m.measureText(txt).width + taille * .6), Math.ceil(taille * 1.6)), x = cv.getContext('2d');
     x.font = police; x.fillStyle = couleur; x.textBaseline = 'middle'; x.fillText(txt, taille * .3, cv.height / 2); return cv;
   }
+  // miniatures dessinées seulement quand elles deviennent visibles (des centaines de pages restent fluides)
   async function vignettes(pe) {
     await garderPage();
+    const cvs = [...pe.querySelectorAll('canvas[data-vign]')];
+    if (!window.IntersectionObserver) { for (const cv of cvs) await vignette(cv); return; }
+    const obs = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { obs.unobserve(e.target); vignette(e.target); } }), { root: pe, rootMargin: '200px' });
+    cvs.forEach(cv => obs.observe(cv));
+    const courante = pe.querySelector('.wb-vign.on'); if (courante) courante.scrollIntoView({ block: 'nearest' });
+  }
+  async function vignette(cv) {
     const c = bcfg();
-    for (const cv of pe.querySelectorAll('canvas[data-vign]')) {
+    {
       const i = +cv.dataset.vign, x = cv.getContext('2d');
+      if (!cv.isConnected || !ordre[i]) return;
       x.drawImage(papier(c), 0, 0, cv.width, cv.height);
-      if (i === cur) { if (!fondVide) x.drawImage(fond, 0, 0, cv.width, cv.height); x.drawImage(ink, 0, 0, cv.width, cv.height); continue; }
+      if (i === cur) { if (!fondVide) x.drawImage(fond, 0, 0, cv.width, cv.height); x.drawImage(ink, 0, 0, cv.width, cv.height); return; }
       const rec = (await YT.stockage.lire(ordre[i]).catch(() => null)) || {};
       const [a, b] = await Promise.all([imageBlob(rec.ink), imageBlob(rec.fond)]);
       if (b) x.drawImage(b, 0, 0, cv.width, cv.height); if (a) x.drawImage(a, 0, 0, cv.width, cv.height);
@@ -1130,14 +1138,13 @@
     try {
       if (pdfEtat) pdfEtat.doc.fermer();
       const doc = await YT.ouvrirPdf(f);
-      pdfEtat = { doc, nom: f.name || 'document.pdf', n: doc.n, de: 1, a: Math.min(doc.n, Math.max(1, PMAX - ordre.length)) };
+      pdfEtat = { doc, nom: f.name || 'document.pdf', n: doc.n, de: 1, a: doc.n };
       pop = 'pdf'; refresh();
     } catch (e) { console.error(e); say(t('Ce PDF n’a pas pu être ouvert.')); }
   }
   async function pdfEnPages() {
     const P = pdfEtat; if (!P || P.occupe) return;
-    const de = Math.max(1, Math.min(P.de, P.n)), a = Math.max(de, Math.min(P.a, P.n)), nb = Math.min(a - de + 1, PMAX - ordre.length);
-    if (nb <= 0) return say(t('Nombre maximal de pages atteint.'));
+    const de = Math.max(1, Math.min(P.de, P.n)), a = Math.max(de, Math.min(P.a, P.n)), nb = a - de + 1;
     P.occupe = true; commitText(); poserFlottant(); validerTableau(); clearTimeout(saveT); await garderPage();
     const etat = racine && racine.querySelector('.wb-pdf-etat'), ids = [];
     try {
@@ -1183,12 +1190,13 @@
     if (a === 'ins-calc') { try { const r = calculer(true); if (r != null) placer(texteImage(maths.calc.trim() + ' = ' + r, c.color, 22 + c.size * 4)); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
     if (!pret) return;
     if (a === 'prev' || a === 'next') allerPage(cur + (a === 'next' ? 1 : -1)).then(refresh);
-    if (a === 'add' && ordre.length < PMAX) { commitText(); poserFlottant(); validerTableau(); clearTimeout(saveT); garderPage(); ordre.splice(cur + 1, 0, nouvelId()); allerPage(cur + 1).then(refresh); }
-    if (a === 'dup' && ordre.length < PMAX) {
+    if (a === 'add') { commitText(); poserFlottant(); validerTableau(); clearTimeout(saveT); garderPage(); ordre.splice(cur + 1, 0, nouvelId()); allerPage(cur + 1).then(refresh); }
+    if (a === 'dup') {
       commitText(); poserFlottant(); validerTableau(); clearTimeout(saveT);
       garderPage().then(() => YT.stockage.lire(ordre[cur])).then(rec => { const id = nouvelId(); return YT.stockage.ecrire(id, rec || {}).then(() => { ordre.splice(cur + 1, 0, id); return allerPage(cur + 1); }); }).then(refresh);
     }
     if (a === 'move-l' || a === 'move-r') { const j = cur + (a === 'move-r' ? 1 : -1); if (j >= 0 && j < ordre.length) { [ordre[cur], ordre[j]] = [ordre[j], ordre[cur]]; cur = j; enregistrerOrdre(); refresh(); } }
+    if (a === 'aller') { const inp = racine && racine.querySelector('[data-aller]'); const n = inp ? Math.round(+inp.value) : 0; if (n >= 1 && n <= ordre.length) { pop = null; allerPage(n - 1).then(refresh); } }
     if (a === 'delpage') confirmer('.wb-confirm-p', true);
     if (a === 'delpage-no') confirmer('.wb-confirm-p', false);
     if (a === 'delpage-yes' && ordre.length > 1) {

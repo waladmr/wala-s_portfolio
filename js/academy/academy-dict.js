@@ -1227,4 +1227,6 @@ Object.assign(window.I18N_DICT, {
   "Fermer le tableau (Échap)": ["Close the board (Esc)", "Cerrar la pizarra (Esc)", "إغلاق السبورة (Esc)"],
   "Ouvrir le tableau en plein écran": ["Open the board in full screen", "Abrir la pizarra a pantalla completa", "فتح السبورة بملء الشاشة"],
   "↻ Tournez le téléphone pour un tableau plus grand.": ["↻ Turn your phone sideways for a bigger board.", "↻ Gira el teléfono para una pizarra más grande.", "↻ أدر الهاتف أفقيًا لسبورة أكبر."],
+  "Aller à la page": ["Go to page", "Ir a la página", "الانتقال إلى الصفحة"],
+  "OK": ["OK", "OK", "موافق"],
 });
