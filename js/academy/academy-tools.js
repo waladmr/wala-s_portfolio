@@ -413,14 +413,19 @@
     root._act = act;
     function refresh() { commitText(); if (isFull) { full.innerHTML = boardUI(true); mountBoardUI(full, true); } else render(); }
   }
-  // fond, quadrillage, dessin, filigrane et numéro de page → image JPEG
-  function composer(src, i, n, c) {
+  // logo de l'académie en filigrane au fond de chaque page (même image que sur le tableau affiché)
+  const LOGO = {}; const logoFond = bg => LOGO[bg] || (LOGO[bg] = chargerImage('assets/branding/logo-institutionnel-fond-' + (bg === 'dark' ? 'sombre' : 'clair') + '.svg'));
+  // fond, quadrillage, logo, dessin, filigrane et numéro de page → image JPEG
+  async function composer(src, i, n, c) {
     const out = document.createElement('canvas'); out.width = BW; out.height = BH;
     const x = out.getContext('2d');
     x.fillStyle = c.bg === 'dark' ? '#0B1628' : '#FFFFFF'; x.fillRect(0, 0, BW, BH);
     if (c.grid) { x.strokeStyle = c.bg === 'dark' ? 'rgba(143,180,255,.12)' : 'rgba(15,35,70,.1)'; x.lineWidth = 1;
       for (let k = 40; k < BW; k += 40) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, BH); x.stroke(); }
       for (let k = 40; k < BH; k += 40) { x.beginPath(); x.moveTo(0, k); x.lineTo(BW, k); x.stroke(); } }
+    const logo = await logoFond(c.bg);
+    if (logo) { const h = BH * .72, w = h * (logo.naturalWidth || 1220) / (logo.naturalHeight || 1300);
+      x.globalAlpha = c.bg === 'dark' ? .12 : .1; x.drawImage(logo, (BW - w) / 2, (BH - h) / 2, w, h); x.globalAlpha = 1; }
     if (src) x.drawImage(src, 0, 0);
     x.font = '600 20px Inter, sans-serif'; x.fillStyle = c.bg === 'dark' ? 'rgba(243,217,164,.6)' : 'rgba(138,106,44,.7)';
     x.textAlign = 'right'; x.fillText('Yousfi Academy', BW - 24, BH - 22);

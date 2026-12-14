@@ -863,6 +863,9 @@ html[dir="rtl"] .cal-head .tbtn { transform: scaleX(-1); }
 .wb-bg-dark { background-color: #0B1628; } .wb-bg-light { background-color: #FFFFFF; }
 .wb-bg-dark.wb-grid { background-image: linear-gradient(rgba(143,180,255,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(143,180,255,.12) 1px, transparent 1px); background-size: 2.5% 4%; }
 .wb-bg-light.wb-grid { background-image: linear-gradient(rgba(15,35,70,.1) 1px, transparent 1px), linear-gradient(90deg, rgba(15,35,70,.1) 1px, transparent 1px); background-size: 2.5% 4%; }
+/* logo de l'académie en filigrane, au fond du tableau (sous le dessin) */
+.wb-stage::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: url('../assets/branding/logo-institutionnel-fond-sombre.svg') center / auto 72% no-repeat; opacity: .12; }
+.wb-bg-light::before { background-image: url('../assets/branding/logo-institutionnel-fond-clair.svg'); opacity: .1; }
 .wb-view { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 .wb-text { position: absolute; z-index: 2; min-width: 140px; padding: 2px 4px; border: 1px dashed var(--gold); border-radius: 4px; background: rgba(0,0,0,.15); outline: 0; resize: none; font: 600 16px Inter, Cairo, sans-serif; line-height: 1.3; overflow: hidden; }
 .wb-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.4); font-size: 14px; }
