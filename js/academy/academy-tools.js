@@ -107,7 +107,7 @@
       <nav class="tp-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" role="tab" aria-selected="${tab === id}" class="tp-tab${tab === id ? ' on' : ''}" data-tab="${id}">${ICON[id]}<span>${T(name)}</span>${id === 'todo' && due ? `<i>${due}</i>` : ''}</button>`).join('')}</nav>
       <div class="tp-body">${({ clock: vClock, pomo: vPomo, todo: vTodo, cal: vCal, board: vBoard })[tab]()}</div>`;
     panel.querySelector('.tp-x').addEventListener('click', () => toggle(false));
-    panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; set('ya-tools-tab', tab); render(); }));
+    panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; set('ya-tools-tab', tab); if (tab === 'board') return openFull(); render(); }));
     ({ clock: mClock, pomo: mPomo, todo: mTodo, cal: mCal, board: mBoard })[tab]();
     panel.classList.toggle('wide', tab === 'board');
     tick();
@@ -484,6 +484,7 @@
     const recents = c.recents.filter(x => !(fluo ? FLUO : palette(c)).includes(x)).slice(0, 5).map(col => `<button type="button" class="wb-c${courante.toUpperCase() === col ? ' on' : ''}" data-color="${col}" style="--c:${col}" title="${col}" aria-label="${col}"></button>`).join('');
     const tailles = [1, 2, 4, 8, 14, 24].map(z => `<button type="button" class="wb-s${c.size === z ? ' on' : ''}" data-size="${z}" title="${z}" aria-label="${T('Taille')} ${z}"><i style="width:${Math.min(z, 18) + 3}px;height:${Math.min(z, 18) + 3}px"></i></button>`).join('');
     return `<div class="wb${isFull ? ' wb--full' : ''}">
+      <div class="wb-outils">
       <div class="wb-bar">
         <div class="wb-tools" role="toolbar" aria-label="${T('Outils')}">${outils}</div>
         <div class="wb-tools">
@@ -496,7 +497,7 @@
           ${btn('data-pop="fond"', 'Fond et quadrillage', SVG('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'), 'wb-t' + (pop === 'fond' ? ' on' : ''))}
           ${btn('data-pop="export"', 'Télécharger ou copier', SVG('<path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/>'), 'wb-t' + (pop === 'export' ? ' on' : ''))}
           ${btn('data-act="clear"', 'Effacer la page', ICON.del)}
-          ${btn('data-act="full"', isFull ? 'Réduire' : 'Plein écran', SVG(isFull ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'), 'wb-t wb-full')}
+          ${btn('data-act="full"', 'Fermer le tableau (Échap)', SVG('<path d="M6 6l12 12M18 6 6 18"/>'), 'wb-t wb-full')}
         </div>
       </div>
       <div class="wb-style">
@@ -507,12 +508,13 @@
       <div class="wb-pages"></div>
       <div class="wb-confirm wb-confirm-p" hidden><span>${T('Supprimer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="delpage-yes">${T('Oui, supprimer')}</button><button type="button" class="tbtn" data-act="delpage-no">${T('Annuler')}</button></div>
       <div class="wb-confirm wb-confirm-c" hidden><span>${T('Effacer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="clear-yes">${T('Oui, effacer')}</button><button type="button" class="tbtn" data-act="clear-no">${T('Annuler')}</button></div>
+      </div>
       <div class="wb-zone">
         <div class="wb-float" hidden></div>
         ${pop ? `<div class="wb-pop" role="dialog" aria-label="${T(TITRES_POP[pop] || '')}"><header><b>${T(TITRES_POP[pop] || '')}</b><button type="button" class="wb-x" data-act="pop-close" aria-label="${T('Fermer')}">×</button></header><div class="wb-pop-body">${vuePop(pop, c)}</div></div>` : ''}
+        ${isFull ? `<p class="wb-tourner">${T('↻ Tournez le téléphone pour un tableau plus grand.')}</p>` : ''}
         <div class="wb-stage wb-tool-${c.tool}${c.zoom > 1 ? ' wb-zoomed' : ''}"><div class="wb-paper" style="width:${c.zoom * 100}%"><canvas class="wb-view" width="${BW}" height="${BH}"></canvas></div></div>
       </div>
-      ${isFull ? `<p class="wb-hint">${T('Astuce : collez une capture avec Ctrl+V ou glissez une image / un PDF sur la page. Ctrl+Z annule, Suppr efface la sélection. Tout est enregistré sur cet appareil.')}</p>` : ''}
     </div>`;
   }
   const TITRES_POP = { inserer: 'Insérer', maths: 'Maths', fond: 'Fond et quadrillage', export: 'Télécharger ou copier', forme: 'Formes', table: 'Tableau', pages: 'Toutes les pages', pdf: 'Importer un PDF' };
@@ -595,8 +597,9 @@
     return '';
   }
   function vBoard() {
-    if (full) return `<p class="td-empty wb-open">${T('Le tableau est ouvert en plein écran.')}</p>`;
-    return boardUI(false);
+    return `<div class="wb-lanceur"><button type="button" class="wb-mini-btn" data-open-board aria-label="${T('Ouvrir le tableau en plein écran')}"><canvas class="wb-mini" width="480" height="300"></canvas></button>
+      <button type="button" class="tbtn tbtn--gold" data-open-board>${T('Ouvrir le tableau en plein écran')}</button>
+      <p class="wb-note">${T('Astuce : collez une capture avec Ctrl+V ou glissez une image / un PDF sur la page. Ctrl+Z annule, Suppr efface la sélection. Tout est enregistré sur cet appareil.')}</p></div>`;
   }
 
   /* barre des pages : numéros, ajout, vue d'ensemble, zoom */
@@ -1197,7 +1200,7 @@
   }
   function refresh() {
     commitText();
-    if (full) { full.innerHTML = boardUI(true); mountBoardUI(full, true); }
+    if (full) { full.innerHTML = boardUI(true); full.appendChild(toastBox); mountBoardUI(full, true); }
     else if (open && tab === 'board') render();
   }
 
@@ -1242,14 +1245,28 @@
   }
 
   function openFull() {
+    if (full) return;
     commitText();
     full = document.createElement('div'); full.className = 'wb-overlay'; full.setAttribute('data-no-i18n', ''); full.setAttribute('role', 'dialog'); full.setAttribute('aria-label', t('Tableau'));
     full.innerHTML = boardUI(true); document.body.appendChild(full); document.body.style.overflow = 'hidden';
+    full.appendChild(toastBox);                       // les messages restent visibles en plein écran
     mountBoardUI(full, true); toggle(false);
+    // plein écran du navigateur (masque les barres) — pas dans l'application Android, déjà en plein écran
+    if (!window.YAAndroid && full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   }
-  function closeFull() { if (!full) return; commitText(); poserFlottant(); validerTableau(); full.remove(); full = null; racine = null; vctx = null; document.body.style.overflow = ''; tab = 'board'; toggle(true); }
-  function mBoard() { const root = panel.querySelector('.wb'); if (root) mountBoardUI(panel, false); }
-  const tableauActif = () => full || (open && tab === 'board' && panel.querySelector('.wb') ? panel : null);
+  function closeFull() {
+    if (!full) return;
+    commitText(); poserFlottant(); validerTableau();
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    document.body.appendChild(toastBox);
+    full.remove(); full = null; racine = null; vctx = null; vue = null; scene = null; feuille = null; document.body.style.overflow = '';
+  }
+  function mBoard() {
+    const mini = panel.querySelector('.wb-mini');
+    if (mini) { const x = mini.getContext('2d'), c = bcfg(); x.drawImage(papier(c), 0, 0, mini.width, mini.height); if (!fondVide) x.drawImage(fond, 0, 0, mini.width, mini.height); x.drawImage(ink, 0, 0, mini.width, mini.height); }
+    panel.querySelectorAll('[data-open-board]').forEach(b => b.addEventListener('click', openFull));
+  }
+  const tableauActif = () => full;
   document.addEventListener('keydown', e => {
     const root = tableauActif(); if (!root || !root._act) return;
     if (e.target.closest && e.target.closest('textarea, input, select')) return;

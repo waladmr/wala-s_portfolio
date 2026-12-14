@@ -870,13 +870,20 @@ html[dir="rtl"] .cal-head .tbtn { transform: scaleX(-1); }
 .wb-text { position: absolute; z-index: 2; min-width: 140px; white-space: pre; padding: 2px 4px; border: 1px dashed var(--gold); border-radius: 4px; background: rgba(0,0,0,.15); outline: 0; resize: none; font: 600 16px Inter, Cairo, sans-serif; line-height: 1.3; overflow: hidden; }
 .wb-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--r); background: rgba(248,113,113,.1); border: 1px solid rgba(248,113,113,.4); font-size: 14px; }
 .wb-confirm[hidden] { display: none; } .wb-confirm span { flex: 1; min-width: 140px; }
-.wb-overlay { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 12px; background: rgba(4,9,18,.92); backdrop-filter: blur(8px); animation: pageIn .3s var(--ease); }
+.wb-overlay { position: fixed; inset: 0; z-index: 140; display: block; padding: 0; height: 100vh; height: 100dvh; background: rgba(4,9,18,.92); backdrop-filter: blur(8px); animation: pageIn .3s var(--ease); }
 html[data-theme="light"] .wb-overlay { background: rgba(230,236,245,.95); }
-.wb--full { width: min(100%, calc((100vh - 250px) * 1.6)); min-width: min(100%, 760px); max-height: calc(100vh - 24px); overflow: auto; max-width: 1500px; padding: 12px; border-radius: var(--r-lg); background: var(--card); border: 1px solid rgba(212,175,106,.4); box-shadow: var(--sh-pop); }
+.wb--full { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; background: var(--card); overflow: hidden; }
+.wb--full .wb-outils > * { flex: none; }
+.wb-pages .tbtn { white-space: nowrap; }
+.wb-tourner { display: none; }
+@media (orientation: portrait) and (max-width: 600px) { .wb--full .wb-zone { align-content: center; gap: 10px; } .wb-tourner { display: block; text-align: center; font-size: 13px; color: var(--muted); } }
+.wb--full .wb-zone { flex: 1 1 auto; min-height: 0; container-type: size; display: grid; place-items: center; }
+.wb--full .wb-stage { width: min(100cqw, 160cqh); }
+.wb--full .wb-pages { padding: 0; }
 .wb--full .wb-t { width: 38px; height: 38px; } .wb--full .wb-t svg { width: 20px; height: 20px; } .wb--full .wb-c { width: 26px; height: 26px; }
 .wb-hint { font-size: 12.5px; color: var(--muted); text-align: center; }
 .wb-open { padding: 24px; }
-@media (max-width: 600px) { .wb-acts { margin-inline-start: 0; } .wb--full { padding: 8px; } }
+@media (max-width: 600px) { .wb-acts { margin-inline-start: 0; } .wb--full { padding: 6px; gap: 4px; } }
 /* =====================================================================
    ESPACE PRATIQUE — exercices, défi, révision, carte, labo, 3D, prof
    ===================================================================== */
@@ -1077,7 +1084,7 @@ html[data-theme="light"] .lab-out > div b, html[data-theme="light"] .sl output, 
 .td-add input[type="date"] { color-scheme: light dark; }
 .wb-t.on { background: var(--primary); color: var(--on-primary); }
 .wb-c.on, .wb-s.on { border-color: var(--primary); }
-.wb--full { border: 1px solid var(--line); }
+.wb--full { border: 0; }
 .wb-overlay { background: rgba(15,20,26,.88); backdrop-filter: none; }
 html[data-theme="light"] .wb-overlay { background: rgba(245,246,248,.96); }
 .ptiles { gap: 12px; }
@@ -1514,3 +1521,21 @@ body.reels-open .toast, body.reels-open .pops { z-index: 260; }
 .wb-cases input.wb-entete { font-weight: 700; }
 .wb-overlay .wb-stage { background: #0B1628; }
 @media (max-width: 600px) { .wb-bar, .wb-style, .wb-pages { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; padding-bottom: 2px; } .wb-bar > *, .wb-style > *, .wb-pages > * { flex: none; } .wb-colors { flex-wrap: nowrap; } .wb-acts { margin-inline-start: 0; } .wb-range { width: 70px; } .wb-pop { inset-inline-start: 4px; width: calc(100% - 8px); } .wb-pages .wb-pdf { margin-inline-start: 0; } .wb-tools + .wb-tools { border: 0; padding: 0; } }
+.wb-overlay .ttoast { z-index: 10; }
+.wb-lanceur { display: grid; gap: 10px; justify-items: center; text-align: center; }
+.wb-mini-btn { padding: 0; border: 1px solid var(--line); border-radius: var(--r); overflow: hidden; background: none; cursor: pointer; width: 100%; }
+.wb-mini-btn:hover { border-color: var(--gold); }
+.wb-mini { display: block; width: 100%; height: auto; }
+.wb-outils { display: contents; }
+/* téléphone en paysage : les outils passent en colonne à gauche, le tableau prend toute la hauteur */
+@media (orientation: landscape) and (max-height: 560px) {
+  .wb--full { flex-direction: row; padding: 4px; gap: 6px; }
+  .wb--full .wb-outils { display: flex; flex-direction: column; gap: 6px; width: 132px; flex: none; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
+  .wb--full .wb-bar, .wb--full .wb-style, .wb--full .wb-pages, .wb--full .wb-tools, .wb--full .wb-acts, .wb--full .wb-colors, .wb--full .wb-sizes, .wb--full .wb-nums { flex-wrap: wrap; overflow: visible; }
+  .wb--full .wb-bar > *, .wb--full .wb-style > *, .wb--full .wb-pages > * { flex: initial; }
+  .wb--full .wb-tools + .wb-tools { border: 0; padding: 0; } .wb--full .wb-acts { margin: 0; }
+  .wb--full .wb-t { width: 32px; height: 32px; } .wb--full .wb-t svg { width: 18px; height: 18px; } .wb--full .wb-c { width: 21px; height: 21px; }
+  .wb--full .wb-range { width: 100%; margin: 0; }
+  .wb--full .wb-pages .tbtn { width: 100%; margin: 0; } .wb--full .wb-confirm { flex-direction: column; align-items: stretch; }
+}
+

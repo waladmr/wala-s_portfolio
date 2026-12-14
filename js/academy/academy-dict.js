@@ -1224,4 +1224,7 @@ Object.assign(window.I18N_DICT, {
   "Afficher les valeurs": ["Show values", "Mostrar valores", "إظهار القيم"],
   "Écrivez au moins un point : x ; y": ["Type at least one point: x ; y", "Escribe al menos un punto: x ; y", "اكتب نقطة واحدة على الأقل: x ; y"],
   "Série": ["Series", "Serie", "السلسلة"],
+  "Fermer le tableau (Échap)": ["Close the board (Esc)", "Cerrar la pizarra (Esc)", "إغلاق السبورة (Esc)"],
+  "Ouvrir le tableau en plein écran": ["Open the board in full screen", "Abrir la pizarra a pantalla completa", "فتح السبورة بملء الشاشة"],
+  "↻ Tournez le téléphone pour un tableau plus grand.": ["↻ Turn your phone sideways for a bigger board.", "↻ Gira el teléfono para una pizarra más grande.", "↻ أدر الهاتف أفقيًا لسبورة أكبر."],
 });
