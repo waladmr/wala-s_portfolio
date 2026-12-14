@@ -1412,3 +1412,11 @@ html.verrou body { padding-bottom: 0 !important; }
 .reel-card .reel-vu { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 1; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #fff; background: rgba(21, 128, 61, .92); padding: 3px 8px; border-radius: 999px; }
 .reel-card .reel-vu svg { width: 12px; height: 12px; }
 body.reels-open .toast, body.reels-open .pops { z-index: 260; }
+
+/* ---------- Tableau blanc : pages ---------- */
+.wb-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 0; }
+.wb-pages .wb-t[disabled], .wb-pages .tbtn[disabled] { opacity: .4; cursor: not-allowed; }
+.wb-pnum { min-width: 86px; text-align: center; font-size: 14px; color: var(--body); font-variant-numeric: tabular-nums; }
+.wb-pnum b { color: var(--ink); }
+.wb-pages .tbtn { min-height: 32px; padding: 0 12px; }
+.wb-pages .wb-pdf { margin-inline-start: auto; }

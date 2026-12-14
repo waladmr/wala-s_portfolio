@@ -275,10 +275,28 @@
   const ictx = ink.getContext('2d');
   const bcfg = () => Object.assign({ bg: 'dark', grid: true, tool: 'pen', color: '#FFFFFF', size: 4 }, get('ya-board-cfg', {}));
   const saveCfg = c => set('ya-board-cfg', c);
-  (function restore() { const d = get('ya-board', null); if (d) { const im = new Image(); im.onload = () => ictx.drawImage(im, 0, 0); im.src = d; } })();
+  /* Plusieurs pages, comme un cahier : chaque page est gardée sur l'appareil (image PNG) */
+  const PMAX = 20;
+  let pages = get('ya-board-pages', null);
+  if (!Array.isArray(pages) || !pages.length) pages = [get('ya-board', null)];        // ancien tableau d'une seule page
+  let cur = Math.max(0, Math.min(get('ya-board-page', 0), pages.length - 1));
+  const chargerImage = src => new Promise(res => { if (!src) return res(null); const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = src; });
+  let repeindre = () => {};                                  // redessine le tableau affiché (fixé par mountBoardUI)
+  const chargerPage = async i => { const im = await chargerImage(pages[i]); ictx.clearRect(0, 0, BW, BH); if (im) ictx.drawImage(im, 0, 0); repeindre(); };
+  chargerPage(cur);
   const undo = [], redo = [];
   const snap = () => { undo.push(ictx.getImageData(0, 0, BW, BH)); if (undo.length > 25) undo.shift(); redo.length = 0; };
-  let saveT; const persist = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('ya-board', JSON.stringify(ink.toDataURL('image/png'))); } catch (e) {} }, 400); };
+  const enregistrerPages = () => {
+    try { localStorage.setItem('ya-board-pages', JSON.stringify(pages)); localStorage.setItem('ya-board-page', JSON.stringify(cur)); localStorage.removeItem('ya-board'); return true; }
+    catch (e) { say(t('Mémoire de l’appareil pleine : téléchargez le PDF puis supprimez des pages.')); return false; }
+  };
+  const garderPage = () => { pages[cur] = ink.toDataURL('image/png'); return enregistrerPages(); };
+  let saveT; const persist = () => { clearTimeout(saveT); saveT = setTimeout(garderPage, 400); };
+  async function allerPage(i) {
+    clearTimeout(saveT); garderPage();
+    cur = Math.max(0, Math.min(i, pages.length - 1)); undo.length = 0; redo.length = 0;
+    enregistrerPages(); await chargerPage(cur);
+  }
   const TOOLS = [['pen', 'Stylo', '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>'], ['line', 'Ligne', '<path d="M5 19 19 5"/>'],
     ['arrow', 'Flèche', '<path d="M5 19 19 5M10 5h9v9"/>'], ['rect', 'Rectangle', '<rect x="4" y="6" width="16" height="12" rx="1"/>'],
     ['circle', 'Cercle', '<circle cx="12" cy="12" r="8"/>'], ['text', 'Texte', '<path d="M5 6h14M12 6v13M9 19h6"/>'], ['eraser', 'Gomme', '<path d="M8 20h12M5.5 14.5 14 6l5 5-8.5 8.5H8z"/>']];
@@ -297,12 +315,21 @@
           <button type="button" class="wb-t" data-act="redo" title="${T('Rétablir')}" aria-label="${T('Rétablir')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
           <button type="button" class="wb-t${c.grid ? ' on' : ''}" data-act="grid" title="${T('Quadrillage')}" aria-label="${T('Quadrillage')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg></button>
           <button type="button" class="wb-t" data-act="bg" title="${T('Fond noir / blanc')}" aria-label="${T('Fond noir / blanc')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
-          <button type="button" class="wb-t" data-act="save" title="${T('Enregistrer en image')}" aria-label="${T('Enregistrer en image')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button>
-          <button type="button" class="wb-t" data-act="clear" title="${T('Tout effacer')}" aria-label="${T('Tout effacer')}">${ICON.del}</button>
+          <button type="button" class="wb-t" data-act="save" title="${T('Télécharger en PDF')}" aria-label="${T('Télécharger en PDF')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg></button>
+          <button type="button" class="wb-t" data-act="clear" title="${T('Effacer la page')}" aria-label="${T('Effacer la page')}">${ICON.del}</button>
           <button type="button" class="wb-t wb-full" data-act="full" title="${T(isFull ? 'Réduire' : 'Plein écran')}" aria-label="${T(isFull ? 'Réduire' : 'Plein écran')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${isFull ? '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>' : '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'}</svg></button>
         </div>
       </div>
-      <div class="wb-confirm" hidden><span>${T('Effacer tout le tableau ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="clear-yes">${T('Oui, effacer')}</button><button type="button" class="tbtn" data-act="clear-no">${T('Annuler')}</button></div>
+      <div class="wb-pages">
+        <button type="button" class="wb-t" data-act="prev" ${cur ? '' : 'disabled'} title="${T('Page précédente')}" aria-label="${T('Page précédente')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 18-6-6 6-6"/></svg></button>
+        <span class="wb-pnum">${T('Page')} <b>${cur + 1}</b> / ${pages.length}</span>
+        <button type="button" class="wb-t" data-act="next" ${cur < pages.length - 1 ? '' : 'disabled'} title="${T('Page suivante')}" aria-label="${T('Page suivante')}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 18 6-6-6-6"/></svg></button>
+        <button type="button" class="tbtn" data-act="add" ${pages.length >= PMAX ? 'disabled' : ''}>＋ ${T('Nouvelle page')}</button>
+        <button type="button" class="tbtn" data-act="delpage" ${pages.length > 1 ? '' : 'disabled'}>${T('Supprimer la page')}</button>
+        <button type="button" class="tbtn tbtn--gold wb-pdf" data-act="save">${T('Télécharger en PDF')}</button>
+      </div>
+      <div class="wb-confirm wb-confirm-p" hidden><span>${T('Supprimer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="delpage-yes">${T('Oui, supprimer')}</button><button type="button" class="tbtn" data-act="delpage-no">${T('Annuler')}</button></div>
+      <div class="wb-confirm" hidden><span>${T('Effacer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="clear-yes">${T('Oui, effacer')}</button><button type="button" class="tbtn" data-act="clear-no">${T('Annuler')}</button></div>
       <div class="wb-stage wb-bg-${c.bg}${c.grid ? ' wb-grid' : ''}"><canvas class="wb-view" width="${BW}" height="${BH}"></canvas></div>
       ${isFull ? `<p class="wb-hint">${T('Astuce : Ctrl+Z pour annuler, Ctrl+Y pour rétablir. Le tableau est enregistré automatiquement sur cet appareil.')}</p>` : ''}
     </div>`;
@@ -314,7 +341,7 @@
   function mountBoardUI(root, isFull) {
     const view = root.querySelector('.wb-view'), vctx = view.getContext('2d'), stage = root.querySelector('.wb-stage');
     const paint = () => { vctx.clearRect(0, 0, BW, BH); vctx.drawImage(ink, 0, 0); };
-    paint();
+    paint(); repeindre = paint;
     let drawing = null, textBox = null;
     const pt = e => { const r = view.getBoundingClientRect(); return [(e.clientX - r.left) * BW / r.width, (e.clientY - r.top) * BH / r.height]; };
     const style = (ctx, c) => { ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = c.color; ctx.fillStyle = c.color; ctx.lineWidth = c.size * 2; ctx.globalCompositeOperation = 'source-over'; };
@@ -375,22 +402,45 @@
       if (a === 'clear-no') root.querySelector('.wb-confirm').hidden = true;
       if (a === 'clear-yes') { snap(); ictx.clearRect(0, 0, BW, BH); persist(); paint(); root.querySelector('.wb-confirm').hidden = true; }
       if (a === 'save') exportBoard();
+      if (a === 'prev' || a === 'next') { commitText(); allerPage(cur + (a === 'next' ? 1 : -1)).then(refresh); }
+      if (a === 'add' && pages.length < PMAX) { commitText(); clearTimeout(saveT); garderPage(); pages.splice(cur + 1, 0, null); allerPage(cur + 1).then(refresh); }
+      if (a === 'delpage') root.querySelector('.wb-confirm-p').hidden = false;
+      if (a === 'delpage-no') root.querySelector('.wb-confirm-p').hidden = true;
+      if (a === 'delpage-yes' && pages.length > 1) { clearTimeout(saveT); pages.splice(cur, 1); cur = Math.min(cur, pages.length - 1); undo.length = 0; redo.length = 0; enregistrerPages(); chargerPage(cur).then(refresh); }
       if (a === 'full') { if (isFull) closeFull(); else openFull(); }
     };
     root.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
     root._act = act;
     function refresh() { commitText(); if (isFull) { full.innerHTML = boardUI(true); mountBoardUI(full, true); } else render(); }
   }
-  function exportBoard() {
-    const c = bcfg(), out = document.createElement('canvas'); out.width = BW; out.height = BH;
+  // fond, quadrillage, dessin, filigrane et numéro de page → image JPEG
+  function composer(src, i, n, c) {
+    const out = document.createElement('canvas'); out.width = BW; out.height = BH;
     const x = out.getContext('2d');
     x.fillStyle = c.bg === 'dark' ? '#0B1628' : '#FFFFFF'; x.fillRect(0, 0, BW, BH);
     if (c.grid) { x.strokeStyle = c.bg === 'dark' ? 'rgba(143,180,255,.12)' : 'rgba(15,35,70,.1)'; x.lineWidth = 1;
-      for (let i = 40; i < BW; i += 40) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, BH); x.stroke(); }
-      for (let i = 40; i < BH; i += 40) { x.beginPath(); x.moveTo(0, i); x.lineTo(BW, i); x.stroke(); } }
-    x.drawImage(ink, 0, 0);
-    x.font = '600 20px Inter, sans-serif'; x.fillStyle = c.bg === 'dark' ? 'rgba(243,217,164,.6)' : 'rgba(138,106,44,.7)'; x.textAlign = 'right'; x.fillText('Yousfi Academy', BW - 24, BH - 22);
-    out.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'tableau-yousfi-academy.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); say(t('Tableau enregistré en image ✓')); }, 'image/png');
+      for (let k = 40; k < BW; k += 40) { x.beginPath(); x.moveTo(k, 0); x.lineTo(k, BH); x.stroke(); }
+      for (let k = 40; k < BH; k += 40) { x.beginPath(); x.moveTo(0, k); x.lineTo(BW, k); x.stroke(); } }
+    if (src) x.drawImage(src, 0, 0);
+    x.font = '600 20px Inter, sans-serif'; x.fillStyle = c.bg === 'dark' ? 'rgba(243,217,164,.6)' : 'rgba(138,106,44,.7)';
+    x.textAlign = 'right'; x.fillText('Yousfi Academy', BW - 24, BH - 22);
+    if (n > 1) { x.textAlign = 'left'; x.fillText(i + 1 + ' / ' + n, 24, BH - 22); }
+    return new Promise(res => out.toBlob(b => b.arrayBuffer().then(a => res(new Uint8Array(a))), 'image/jpeg', 0.92));
+  }
+  let exportEnCours = false;
+  async function exportBoard() {
+    if (exportEnCours || !window.YAFichiers) return;
+    exportEnCours = true;
+    try {
+      clearTimeout(saveT); garderPage();
+      const c = bcfg(), n = pages.length, liste = [];
+      say(t('Préparation du PDF…'));
+      for (let i = 0; i < n; i++) liste.push({ jpeg: await composer(i === cur ? ink : await chargerImage(pages[i]), i, n, c), largeur: BW, hauteur: BH });
+      const blob = new Blob([YAFichiers.pdfPages(liste, 'Tableau — Yousfi Academy')], { type: 'application/pdf' });
+      const r = await YAFichiers.enregistrer(blob, 'tableau-yousfi-academy-' + today() + '.pdf');
+      if (r !== 'annule') say(n > 1 ? t('PDF enregistré') + ' · ' + n + ' ' + t('pages') : t('PDF enregistré'));
+    } catch (e) { console.error(e); say(t('Le PDF n’a pas pu être créé.')); }
+    finally { exportEnCours = false; }
   }
   function openFull() {
     full = document.createElement('div'); full.className = 'wb-overlay'; full.setAttribute('data-no-i18n', ''); full.setAttribute('role', 'dialog'); full.setAttribute('aria-label', t('Tableau'));
