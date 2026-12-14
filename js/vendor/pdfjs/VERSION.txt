@@ -1,0 +1,2 @@
+pdf.js 6.2.108 (pdfjs-dist, version « legacy ») — Mozilla, licence Apache 2.0 (LICENSE.txt).
+Chargé seulement quand on importe un PDF dans le tableau blanc (js/academy/academy-tableau.js).
