@@ -23,6 +23,8 @@
     todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
     board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21l4-4 4 4M7 13l3-3 2 2 4-4"/></svg>',
     calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>',
+    ing: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V10l7-6 7 6v11"/><path d="M9 21v-6h6v6M9 11h6"/></svg>',
+    rev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 6V4h14v14h-4M7 12h6M7 16h4"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
@@ -99,17 +101,17 @@
   }
 
   /* ---------- Rendu du panneau ---------- */
-  const TABS = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['board', 'Tableau']];
+  const TABS = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['ing', 'Ingénieur'], ['rev', 'Révision'], ['board', 'Tableau']];
   function render() {
     bubble.setAttribute('aria-label', t('Outils d\'étude'));
     panel.setAttribute('aria-label', t('Outils d\'étude'));
     const due = todos().filter(x => !x.done).length;
     panel.innerHTML = `<header class="tp-head"><b>${T("Outils d'étude")}</b><button type="button" class="tp-x" aria-label="${T('Fermer')}">×</button></header>
-      <nav class="tp-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" role="tab" aria-selected="${tab === id}" class="tp-tab${tab === id ? ' on' : ''}" data-tab="${id}">${ICON[id]}<span>${T(name)}</span>${id === 'todo' && due ? `<i>${due}</i>` : ''}</button>`).join('')}</nav>
-      <div class="tp-body">${({ clock: vClock, pomo: vPomo, todo: vTodo, cal: vCal, calc: vCalcu, board: vBoard })[tab]()}</div>`;
+      <nav class="tp-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" role="tab" aria-selected="${tab === id}" class="tp-tab${tab === id ? ' on' : ''}" data-tab="${id}">${ICON[id]}<span>${T(name)}</span>${id === 'todo' && due ? `<i>${due}</i>` : ''}${id === 'rev' && badgeRev() ? `<i class="${badgeRev().urgent ? 'urgent' : ''}">${esc(badgeRev().txt)}</i>` : ''}</button>`).join('')}</nav>
+      <div class="tp-body">${({ clock: vClock, pomo: vPomo, todo: vTodo, cal: vCal, calc: vCalcu, ing: vIng, rev: vRev, board: vBoard }[tab] || vClock)()}</div>`;
     panel.querySelector('.tp-x').addEventListener('click', () => toggle(false));
     panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; set('ya-tools-tab', tab); if (tab === 'board') return openFull(); render(); }));
-    ({ clock: mClock, pomo: mPomo, todo: mTodo, cal: mCal, calc: mCalcu, board: mBoard })[tab]();
+    ({ clock: mClock, pomo: mPomo, todo: mTodo, cal: mCal, calc: mCalcu, ing: mIng, rev: mRev, board: mBoard }[tab] || mClock)();
     panel.classList.toggle('wide', tab === 'board');
     tick();
   }
@@ -145,6 +147,7 @@
       <div class="pm-cycle" title="${T('Une pause longue après 4 sessions')}">${[0, 1, 2, 3].map(i => `<span class="${i < p.cycle ? 'on' : ''}"></span>`).join('')}<em>${pomoToday()} ${T('aujourd\'hui')}</em></div>
       <details class="pm-set"><summary>${T('Réglages (minutes)')}</summary>
         <div>${Object.keys(MODES).map(m => `<label><span>${T(MODES[m])}</span><input type="number" min="1" max="90" value="${c[m]}" data-cfg="${m}"></label>`).join('')}</div></details>
+      ${vueAmbiance()}
     </div>`;
   }
   function mPomo() {
@@ -153,10 +156,13 @@
       const p = pomo();
       if (p.running) { p.left = Math.max(0, p.end - Date.now()); p.running = false; }
       else { p.end = Date.now() + (p.left > 0 ? p.left : modeLen(p.mode)); p.running = true; unlockAudio(); }
+      const sc = sonCfg();
+      if (sc.auto && p.mode === 'work') { if (p.running && !son) demarrerSon(sc.nom); if (!p.running && son) arreterSon(); }
       savePomo(p); render();
     });
     panel.querySelector('#pmreset').addEventListener('click', () => { const p = pomo(); Object.assign(p, { running: false, left: modeLen(p.mode) }); savePomo(p); render(); });
     panel.querySelector('#pmskip').addEventListener('click', () => { finishPomo(true); render(); });
+    lierAmbiance(panel);
     panel.querySelectorAll('[data-cfg]').forEach(i => i.addEventListener('change', () => {
       const c = cfg(); c[i.dataset.cfg] = Math.max(1, Math.min(90, Math.round(+i.value || c[i.dataset.cfg]))); set('ya-pomo-cfg', c);
       const p = pomo(); if (!p.running) { p.left = modeLen(p.mode); savePomo(p); } render();
@@ -164,6 +170,7 @@
   }
   function finishPomo(skipped) {
     const p = pomo(), was = p.mode;
+    if (was === 'work' && son && sonCfg().auto) arreterSon();
     if (was === 'work' && !skipped) {
       p.cycle = (p.cycle || 0) + 1;
       set('ya-pomo-today', { date: today(), n: pomoToday() + 1 });
@@ -236,12 +243,13 @@
     const first = new Date(y, m, 1), startOffset = (first.getDay() + 6) % 7;  // semaine commençant le lundi
     const days = new Date(y, m + 1, 0).getDate();
     const byDay = {}; todos().forEach(x => { if (x.date) (byDay[x.date] = byDay[x.date] || []).push(x); });
+    const exDay = {}; examens().forEach(x => (exDay[x.date] = exDay[x.date] || []).push(x));
     const wd = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(LOC(), { weekday: 'narrow' }));
     const cells = [];
     for (let i = 0; i < startOffset; i++) cells.push('<span class="cd blank" aria-hidden="true"></span>');
     for (let d = 1; d <= days; d++) {
       const k = dkey(new Date(y, m, d)), items = byDay[k] || [], open = items.filter(x => !x.done).length;
-      cells.push(`<button type="button" class="cd${k === today() ? ' today' : ''}${k === calDay ? ' sel' : ''}${items.length ? ' has' : ''}" data-day="${k}" aria-label="${esc(parseKey(k).toLocaleDateString(LOC(), { day: 'numeric', month: 'long' }))}${items.length ? ' · ' + items.length + ' ' + T('tâche(s)') : ''}">
+      cells.push(`<button type="button" class="cd${k === today() ? ' today' : ''}${k === calDay ? ' sel' : ''}${items.length ? ' has' : ''}${exDay[k] ? ' exam' : ''}" data-day="${k}" aria-label="${esc(parseKey(k).toLocaleDateString(LOC(), { day: 'numeric', month: 'long' }))}${items.length ? ' · ' + items.length + ' ' + T('tâche(s)') : ''}${exDay[k] ? ' · ' + T('examen') : ''}">
         ${d}${items.length ? `<i class="${open ? '' : 'ok'}"></i>` : ''}</button>`);
     }
     const sel = (byDay[calDay] || []);
@@ -252,7 +260,8 @@
       <div class="cal-grid">${wd.map(w => `<span class="cw">${esc(w)}</span>`).join('')}${cells.join('')}</div>
       <button type="button" class="cal-today" data-month="0">${T("Aujourd'hui")}</button>
       <div class="cal-day"><b>${esc(parseKey(calDay).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }))}</b>
-        <ul class="td-list">${sel.map(todoItem).join('') || `<li class="td-empty">${T('Rien de prévu ce jour-là.')}</li>`}</ul>
+        ${(exDay[calDay] || []).map(x => `<p class="cal-exam">★ ${T('Examen')} : <b>${esc(x.titre)}</b>${x.heure ? ' · ' + esc(x.heure) : ''}</p>`).join('')}
+        <ul class="td-list">${sel.map(todoItem).join('') || (exDay[calDay] ? '' : `<li class="td-empty">${T('Rien de prévu ce jour-là.')}</li>`)}</ul>
         <form class="td-add" id="caladd"><input name="txt" maxlength="120" required placeholder="${T('Ajouter une tâche ce jour-là…')}" aria-label="${T('Nouvelle tâche')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button></form></div>
     </div>`;
   }
@@ -269,6 +278,363 @@
     bindTodoList(panel.querySelector('.cal-day'));
   }
 
+
+  /* ---------- Outils de l'ingénieur : unités, sections, matériaux ---------- */
+  let ingOnglet = get('ya-ing-onglet', 'unites');
+  const fmt6 = v => { if (!isFinite(v)) return '—'; const a = Math.abs(v); if (a !== 0 && (a >= 1e9 || a < 1e-4)) return v.toExponential(4).replace(/\.?0+e/, 'e').replace('e+', 'e'); return parseFloat(v.toPrecision(6)).toLocaleString(LOC(), { maximumFractionDigits: 6 }); };
+  const lireNombre = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isFinite(v) ? v : NaN; };
+  // facteur vers l'unité de base de chaque grandeur (SI)
+  const UNITES = {
+    force: ['Force', [['N', 1], ['kN', 1e3], ['daN', 10], ['MN', 1e6], ['kgf', 9.80665], ['lbf', 4.4482216]]],
+    pression: ['Pression · contrainte', [['Pa', 1], ['kPa', 1e3], ['MPa', 1e6], ['GPa', 1e9], ['N/mm²', 1e6], ['bar', 1e5], ['atm', 101325], ['psi', 6894.757], ['mmHg', 133.322]]],
+    couple: ['Moment · couple', [['N·m', 1], ['N·mm', 1e-3], ['kN·m', 1e3], ['daN·m', 10], ['kgf·m', 9.80665], ['lbf·ft', 1.355818]]],
+    longueur: ['Longueur', [['µm', 1e-6], ['mm', 1e-3], ['cm', 1e-2], ['m', 1], ['km', 1e3], ['in', 0.0254], ['ft', 0.3048]]],
+    surface: ['Surface', [['mm²', 1e-6], ['cm²', 1e-4], ['m²', 1], ['in²', 6.4516e-4], ['ft²', 0.09290304]]],
+    inertie: ['Moment quadratique', [['mm⁴', 1e-12], ['cm⁴', 1e-8], ['m⁴', 1], ['in⁴', 4.162314e-7]]],
+    module: ['Module de flexion', [['mm³', 1e-9], ['cm³', 1e-6], ['m³', 1], ['in³', 1.6387064e-5]]],
+    volume: ['Volume', [['mm³', 1e-9], ['cm³', 1e-6], ['L', 1e-3], ['m³', 1], ['gal US', 3.785412e-3]]],
+    masse: ['Masse', [['g', 1e-3], ['kg', 1], ['t', 1e3], ['lb', 0.45359237]]],
+    rho: ['Masse volumique', [['kg/m³', 1], ['g/cm³', 1e3], ['t/m³', 1e3], ['lb/ft³', 16.018463]]],
+    vitesse: ['Vitesse', [['m/s', 1], ['km/h', 1 / 3.6], ['mm/s', 1e-3], ['mph', 0.44704], ['nœud', 0.514444]]],
+    rotation: ['Vitesse de rotation', [['rad/s', 1], ['tr/min', 2 * Math.PI / 60], ['tr/s', 2 * Math.PI], ['°/s', Math.PI / 180]]],
+    energie: ['Énergie · travail', [['J', 1], ['kJ', 1e3], ['MJ', 1e6], ['Wh', 3600], ['kWh', 3.6e6], ['cal', 4.184], ['kcal', 4184]]],
+    puissance: ['Puissance', [['W', 1], ['kW', 1e3], ['MW', 1e6], ['ch', 735.49875], ['hp', 745.699872]]],
+    debit: ['Débit', [['m³/s', 1], ['L/s', 1e-3], ['L/min', 1 / 60000], ['m³/h', 1 / 3600]]],
+    viscosite: ['Viscosité dynamique', [['Pa·s', 1], ['mPa·s', 1e-3], ['cP', 1e-3], ['P', 0.1]]],
+    angle: ['Angle', [['°', Math.PI / 180], ['rad', 1], ['grad', Math.PI / 200], ['tr', 2 * Math.PI]]],
+    temperature: ['Température', [['°C'], ['K'], ['°F']]]
+  };
+  const conv = Object.assign({ g: 'pression', v: '235', u: 'MPa' }, get('ya-conv', {}));
+  function versTemp(v, de, vers) { const c = de === '°C' ? v : de === 'K' ? v - 273.15 : (v - 32) * 5 / 9; return vers === '°C' ? c : vers === 'K' ? c + 273.15 : c * 9 / 5 + 32; }
+  function vueUnites() {
+    const [, liste] = UNITES[conv.g], v = lireNombre(conv.v), u = liste.find(x => x[0] === conv.u) ? conv.u : liste[0][0];
+    const lignes = liste.map(([n, f]) => { const r = conv.g === 'temperature' ? versTemp(v, u, n) : v * liste.find(x => x[0] === u)[1] / f; return `<li class="${n === u ? 'on' : ''}"><button type="button" data-copie="${isFinite(r) ? r : ''}"><b>${isFinite(v) ? esc(fmt6(r)) : '—'}</b><span>${esc(n)}</span></button></li>`; }).join('');
+    return `<div class="ing-conv">
+      <div class="ing-chips">${Object.entries(UNITES).map(([k, [n]]) => `<button type="button" class="ing-chip${conv.g === k ? ' on' : ''}" data-grandeur="${k}">${T(n)}</button>`).join('')}</div>
+      <div class="ing-saisie"><input type="text" inputmode="decimal" data-conv-v value="${esc(conv.v)}" aria-label="${T('Valeur')}"><select data-conv-u aria-label="${T('Unité')}">${liste.map(([n]) => `<option ${n === u ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+      <ul class="ing-res">${lignes}</ul><p class="wb-note">${T('Touchez un résultat pour le copier.')}</p></div>`;
+  }
+
+  // sections usuelles : dimensions en mm, axe z horizontal passant par le centre de gravité
+  const SECTIONS = {
+    rect: ['Rectangle', [['b', 'Largeur b', 100], ['h', 'Hauteur h', 200]], ({ b, h }) => ({ A: b * h, xG: b / 2, yG: h / 2, Iz: b * h ** 3 / 12, Iy: h * b ** 3 / 12, l: b, H: h, poly: [[[0, 0], [b, 0], [b, h], [0, h]]] })],
+    rectc: ['Rectangle creux', [['B', 'Largeur B', 100], ['H', 'Hauteur H', 150], ['t', 'Épaisseur t', 6]], ({ B, H, t }) => { const b = B - 2 * t, h = H - 2 * t; if (b <= 0 || h <= 0) throw 0; return { A: B * H - b * h, xG: B / 2, yG: H / 2, Iz: (B * H ** 3 - b * h ** 3) / 12, Iy: (H * B ** 3 - h * b ** 3) / 12, l: B, H, poly: [[[0, 0], [B, 0], [B, H], [0, H]], [[t, t], [t, H - t], [B - t, H - t], [B - t, t]]] }; }],
+    cercle: ['Cercle plein', [['d', 'Diamètre d', 50]], ({ d }) => ({ A: Math.PI * d * d / 4, xG: d / 2, yG: d / 2, Iz: Math.PI * d ** 4 / 64, Iy: Math.PI * d ** 4 / 64, J: Math.PI * d ** 4 / 32, l: d, H: d, cercles: [d / 2] })],
+    tube: ['Tube rond', [['D', 'Diamètre D', 60], ['t', 'Épaisseur t', 5]], ({ D, t }) => { const d = D - 2 * t; if (d < 0) throw 0; const I = Math.PI * (D ** 4 - d ** 4) / 64; return { A: Math.PI * (D * D - d * d) / 4, xG: D / 2, yG: D / 2, Iz: I, Iy: I, J: 2 * I, l: D, H: D, cercles: [D / 2, d / 2] }; }],
+    I: ['Profilé en I (IPE, HEA…)', [['b', 'Largeur des ailes b', 82], ['h', 'Hauteur h', 160], ['tf', 'Épaisseur des ailes tf', 7.4], ['tw', 'Épaisseur de l’âme tw', 5]], ({ b, h, tf, tw }) => { if (2 * tf >= h || tw >= b) throw 0; const hw = h - 2 * tf; return { A: 2 * b * tf + hw * tw, xG: b / 2, yG: h / 2, Iz: (b * h ** 3 - (b - tw) * hw ** 3) / 12, Iy: 2 * tf * b ** 3 / 12 + hw * tw ** 3 / 12, l: b, H: h, poly: [[[0, 0], [b, 0], [b, tf], [(b + tw) / 2, tf], [(b + tw) / 2, h - tf], [b, h - tf], [b, h], [0, h], [0, h - tf], [(b - tw) / 2, h - tf], [(b - tw) / 2, tf], [0, tf]]] }; }],
+    T: ['Profilé en T', [['b', 'Largeur de l’aile b', 100], ['h', 'Hauteur h', 100], ['tf', 'Épaisseur de l’aile tf', 10], ['tw', 'Épaisseur de l’âme tw', 8]], ({ b, h, tf, tw }) => {
+      if (tf >= h || tw >= b) throw 0; const A1 = b * tf, y1 = h - tf / 2, A2 = tw * (h - tf), y2 = (h - tf) / 2, A = A1 + A2, yG = (A1 * y1 + A2 * y2) / A;
+      return { A, xG: b / 2, yG, Iz: b * tf ** 3 / 12 + A1 * (y1 - yG) ** 2 + tw * (h - tf) ** 3 / 12 + A2 * (y2 - yG) ** 2, Iy: tf * b ** 3 / 12 + (h - tf) * tw ** 3 / 12, l: b, H: h,
+        poly: [[[(b - tw) / 2, 0], [(b + tw) / 2, 0], [(b + tw) / 2, h - tf], [b, h - tf], [b, h], [0, h], [0, h - tf], [(b - tw) / 2, h - tf]]] }; }],
+    U: ['Profilé en U', [['b', 'Largeur des ailes b', 50], ['h', 'Hauteur h', 100], ['tf', 'Épaisseur des ailes tf', 8.5], ['tw', 'Épaisseur de l’âme tw', 6]], ({ b, h, tf, tw }) => {
+      if (2 * tf >= h || tw >= b) throw 0; const hw = h - 2 * tf, Af = b * tf, Aw = tw * hw, A = 2 * Af + Aw, xG = (2 * Af * b / 2 + Aw * tw / 2) / A;
+      return { A, xG, yG: h / 2, Iz: (b * h ** 3 - (b - tw) * hw ** 3) / 12, Iy: 2 * (tf * b ** 3 / 12 + Af * (b / 2 - xG) ** 2) + hw * tw ** 3 / 12 + Aw * (tw / 2 - xG) ** 2, l: b, H: h,
+        poly: [[[0, 0], [b, 0], [b, tf], [tw, tf], [tw, h - tf], [b, h - tf], [b, h], [0, h]]] }; }],
+    tri: ['Triangle isocèle', [['b', 'Base b', 120], ['h', 'Hauteur h', 90]], ({ b, h }) => ({ A: b * h / 2, xG: b / 2, yG: h / 3, Iz: b * h ** 3 / 36, Iy: h * b ** 3 / 48, l: b, H: h, poly: [[[0, 0], [b, 0], [b / 2, h]]] })]
+  };
+  const sec = Object.assign({ f: 'I', v: {} }, get('ya-section', {}));
+  function calculSection() {
+    const [, champs, f] = SECTIONS[sec.f], d = {};
+    champs.forEach(([k, , def]) => { const v = lireNombre(sec.v[sec.f + k] ?? def); d[k] = v; });
+    if (Object.values(d).some(v => !(v > 0))) return null;
+    try { const r = f(d); r.vz = Math.max(r.yG, r.H - r.yG); r.vy = Math.max(r.xG, r.l - r.xG); return r; } catch (e) { return null; }
+  }
+  function dessinSection(r) {
+    const k = 130 / Math.max(r.l, r.H), ox = 80 - r.l * k / 2, oy = 80 + r.H * k / 2;
+    const P = ([x, y]) => `${(ox + x * k).toFixed(1)},${(oy - y * k).toFixed(1)}`;
+    const forme = r.poly ? `<path d="${r.poly.map(p => 'M' + p.map(P).join('L') + 'Z').join('')}" fill-rule="evenodd"/>`
+      : `<path d="${r.cercles.map(c => `M${80 + c * k},80a${c * k},${c * k} 0 1,0 ${-2 * c * k},0a${c * k},${c * k} 0 1,0 ${2 * c * k},0Z`).join('')}" fill-rule="evenodd"/>`;
+    const gx = ox + r.xG * k, gy = oy - r.yG * k;
+    return `<svg class="ing-dessin" viewBox="0 0 160 160" aria-hidden="true"><g class="ing-forme">${forme}</g>
+      <line x1="4" y1="${gy}" x2="156" y2="${gy}" class="ing-axe"/><line x1="${gx}" y1="4" x2="${gx}" y2="156" class="ing-axe"/>
+      <circle cx="${gx}" cy="${gy}" r="3.5" class="ing-g"/><text x="152" y="${gy - 4}" class="ing-t">z</text><text x="${gx + 5}" y="12" class="ing-t">y</text></svg>`;
+  }
+  function vueSections() {
+    const [, champs] = SECTIONS[sec.f], r = calculSection();
+    const ligne = (n, v, u, aide) => `<tr><th title="${T(aide)}">${n}</th><td><b>${fmt6(v)}</b> ${u}</td></tr>`;
+    return `<div class="ing-sec">
+      <select data-sec-f aria-label="${T('Section')}">${Object.entries(SECTIONS).map(([k, [n]]) => `<option value="${k}" ${sec.f === k ? 'selected' : ''}>${T(n)}</option>`).join('')}</select>
+      <div class="ing-sec-haut">${r ? dessinSection(r) : '<div class="ing-dessin"></div>'}
+        <div class="ing-champs">${champs.map(([k, n, def]) => `<label><span>${T(n)}</span><span class="ing-unit"><input type="text" inputmode="decimal" data-sec-v="${k}" value="${esc(sec.v[sec.f + k] ?? def)}"> mm</span></label>`).join('')}</div></div>
+      <div class="ing-sec-res" aria-live="polite">${r ? `<table>
+        ${ligne('A', r.A, 'mm²', 'Aire de la section')}
+        ${ligne('y<sub>G</sub>', r.yG, 'mm', 'Position du centre de gravité, depuis le bas')}${sec.f === 'U' ? ligne('x<sub>G</sub>', r.xG, 'mm', 'Position du centre de gravité, depuis le dos') : ''}
+        ${ligne('I<sub>Gz</sub>', r.Iz, 'mm⁴', 'Moment quadratique par rapport à l’axe horizontal (flexion « verticale »)')}
+        ${ligne('', r.Iz / 1e4, 'cm⁴', 'Le même en cm⁴, comme dans les catalogues')}
+        ${ligne('I<sub>Gy</sub>', r.Iy, 'mm⁴', 'Moment quadratique par rapport à l’axe vertical')}
+        ${ligne('W<sub>z</sub>', r.Iz / r.vz, 'mm³', 'Module de flexion élastique I/v (σ = M / W)')}
+        ${ligne('W<sub>y</sub>', r.Iy / r.vy, 'mm³', 'Module de flexion autour de l’axe vertical')}
+        ${ligne('i<sub>z</sub>', Math.sqrt(r.Iz / r.A), 'mm', 'Rayon de giration √(I/A), utile pour le flambement')}
+        ${r.J ? ligne('I<sub>0</sub>', r.J, 'mm⁴', 'Moment quadratique polaire (torsion)') : ''}
+      </table>` : `<p class="wb-err">${T('Dimensions impossibles : vérifiez les épaisseurs.')}</p>`}</div>
+      <p class="wb-note">${T('Formules de RDM classiques, sans les congés de raccordement des profilés du commerce.')}</p></div>`;
+  }
+
+  // propriétés indicatives à 20 °C : E (GPa), ν, ρ (kg/m³), Re et Rm (MPa), α (10⁻⁶/K), λ (W/m·K)
+  const MATERIAUX = [
+    ['Aciers', 'Acier S235 (construction)', 210, .3, 7850, 235, 360, 12, 50],
+    ['Aciers', 'Acier S355 (construction)', 210, .3, 7850, 355, 490, 12, 50],
+    ['Aciers', 'Acier C45 trempé-revenu', 210, .29, 7850, 490, 700, 11.5, 45],
+    ['Aciers', 'Acier 42CrMo4 trempé-revenu', 210, .29, 7850, 650, 900, 11.5, 42],
+    ['Aciers', 'Inox X5CrNi18-10 (304)', 193, .29, 7900, 215, 505, 17.3, 16],
+    ['Fontes', 'Fonte grise EN-GJL-250', 110, .26, 7200, null, 250, 10.5, 48],
+    ['Fontes', 'Fonte GS EN-GJS-400-15', 169, .275, 7100, 250, 400, 12.5, 36],
+    ['Alliages légers', 'Aluminium 6061-T6', 69, .33, 2700, 276, 310, 23.6, 167],
+    ['Alliages légers', 'Aluminium 2024-T3', 73, .33, 2780, 345, 483, 23.2, 121],
+    ['Alliages légers', 'Aluminium 7075-T6', 72, .33, 2810, 503, 572, 23.4, 130],
+    ['Alliages légers', 'Titane Ti-6Al-4V', 114, .34, 4430, 880, 950, 8.6, 6.7],
+    ['Alliages légers', 'Magnésium AZ31B', 45, .35, 1770, 200, 260, 26, 96],
+    ['Cuivreux', 'Cuivre recuit', 117, .34, 8940, 70, 220, 16.5, 390],
+    ['Cuivreux', 'Laiton CuZn37', 105, .35, 8440, 200, 350, 20.5, 120],
+    ['Cuivreux', 'Bronze CuSn8', 115, .34, 8800, 300, 450, 17, 60],
+    ['Polymères', 'PA6 (nylon)', 2.8, .39, 1140, null, 80, 85, .25],
+    ['Polymères', 'POM (polyacétal)', 3, .35, 1410, null, 65, 110, .31],
+    ['Polymères', 'PVC rigide', 3, .38, 1400, null, 50, 70, .19],
+    ['Polymères', 'ABS', 2.3, .35, 1050, null, 45, 90, .17],
+    ['Polymères', 'PE-HD', 1, .46, 955, null, 25, 150, .45],
+    ['Polymères', 'Caoutchouc naturel', .002, .49, 920, null, 20, 200, .13],
+    ['Composites', 'Carbone / époxy (UD, sens des fibres)', 135, .3, 1600, null, 1500, -.5, 5],
+    ['Composites', 'Verre / époxy (UD, sens des fibres)', 40, .28, 1900, null, 1000, 7, .3],
+    ['Autres', 'Béton C25/30 (compression)', 31, .2, 2400, null, 25, 10, 1.7],
+    ['Autres', 'Bois de chêne (sens des fibres)', 12, .35, 700, null, 90, 5, .17],
+    ['Autres', 'Verre sodocalcique', 70, .22, 2500, null, 45, 9, 1]
+  ];
+  let matRech = '', matFam = '', matOuvert = -1;
+  function vueMateriaux() {
+    const fams = [...new Set(MATERIAUX.map(m => m[0]))];
+    const q = matRech.trim().toLowerCase();
+    const liste = MATERIAUX.map((m, i) => [m, i]).filter(([m]) => (!matFam || m[0] === matFam) && (!q || (m[1] + ' ' + m[0]).toLowerCase().includes(q)));
+    const val = (v, u) => v == null ? '—' : `${fmt6(v)} ${u}`;
+    return `<div class="ing-mat">
+      <input type="search" data-mat-q value="${esc(matRech)}" placeholder="${T('Chercher : acier, alu, PA6…')}" aria-label="${T('Chercher un matériau')}">
+      <div class="ing-chips"><button type="button" class="ing-chip${matFam ? '' : ' on'}" data-mat-f="">${T('Tous')}</button>${fams.map(f => `<button type="button" class="ing-chip${matFam === f ? ' on' : ''}" data-mat-f="${esc(f)}">${T(f)}</button>`).join('')}</div>
+      <ul class="ing-mats">${liste.map(([m, i]) => `<li class="${matOuvert === i ? 'on' : ''}"><button type="button" data-mat="${i}"><b>${esc(m[1])}</b><span>E ${fmt6(m[2])} GPa · R<sub>e</sub> ${m[5] == null ? '—' : fmt6(m[5])} MPa · ρ ${fmt6(m[4])}</span></button>
+        ${matOuvert === i ? `<table>
+          <tr><th>${T('Module d’Young')} E</th><td>${val(m[2], 'GPa')}</td></tr><tr><th>${T('Coefficient de Poisson')} ν</th><td>${val(m[3], '')}</td></tr>
+          <tr><th>${T('Masse volumique')} ρ</th><td>${val(m[4], 'kg/m³')}</td></tr><tr><th>${T('Limite élastique')} R<sub>e</sub></th><td>${val(m[5], 'MPa')}</td></tr>
+          <tr><th>${T('Résistance à la rupture')} R<sub>m</sub></th><td>${val(m[6], 'MPa')}</td></tr><tr><th>${T('Dilatation thermique')} α</th><td>${val(m[7], '× 10⁻⁶ /K')}</td></tr>
+          <tr><th>${T('Conductivité thermique')} λ</th><td>${val(m[8], 'W/(m·K)')}</td></tr><tr><th>${T('Module de cisaillement')} G</th><td>${val(m[2] / (2 * (1 + m[3])), 'GPa')}</td></tr></table>` : ''}</li>`).join('') || `<li class="td-empty">${T('Aucun matériau trouvé.')}</li>`}</ul>
+      <p class="wb-note">${T('Valeurs indicatives à 20 °C : pour un calcul réel, prenez celles de la norme ou du fournisseur.')}</p></div>`;
+  }
+  const ING = [['unites', 'Unités', vueUnites], ['sections', 'Sections', vueSections], ['materiaux', 'Matériaux', vueMateriaux]];
+  function vIng() {
+    const o = ING.find(x => x[0] === ingOnglet) || ING[0];
+    return `<div class="sous-onglets" role="tablist">${ING.map(([k, n]) => `<button type="button" role="tab" aria-selected="${o[0] === k}" class="${o[0] === k ? 'on' : ''}" data-ing="${k}">${T(n)}</button>`).join('')}</div><div class="ing-corps">${o[2]()}</div>`;
+  }
+  function mIng() {
+    const majCorps = (focus) => { const c = panel.querySelector('.ing-corps'); if (!c) return; const o = ING.find(x => x[0] === ingOnglet) || ING[0]; c.innerHTML = o[2](); lierIng(); if (focus) { const f = c.querySelector(focus); if (f) { f.focus(); const n = f.value.length; try { f.setSelectionRange(n, n); } catch (e) {} } } };
+    function lierIng() {
+      const c = panel.querySelector('.ing-corps');
+      c.querySelectorAll('[data-grandeur]').forEach(b => b.addEventListener('click', () => { conv.g = b.dataset.grandeur; conv.u = UNITES[conv.g][1][0][0]; if (conv.g === 'temperature') conv.u = '°C'; set('ya-conv', conv); majCorps(); }));
+      const v = c.querySelector('[data-conv-v]'); if (v) v.addEventListener('input', () => { conv.v = v.value; set('ya-conv', conv); majCorps('[data-conv-v]'); });
+      const u = c.querySelector('[data-conv-u]'); if (u) u.addEventListener('change', () => { conv.u = u.value; set('ya-conv', conv); majCorps(); });
+      c.querySelectorAll('[data-copie]').forEach(b => b.addEventListener('click', () => { const x = b.dataset.copie; if (!x) return; const txt = b.querySelector('b').textContent + ' ' + b.querySelector('span').textContent; (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => say(t('Copié') + ' : ' + txt), () => say(txt)); }));
+      const f = c.querySelector('[data-sec-f]'); if (f) f.addEventListener('change', () => { sec.f = f.value; set('ya-section', sec); majCorps(); });
+      c.querySelectorAll('[data-sec-v]').forEach(i => i.addEventListener('input', () => { sec.v[sec.f + i.dataset.secV] = i.value; set('ya-section', sec); majCorps(`[data-sec-v="${i.dataset.secV}"]`); }));
+      const mq = c.querySelector('[data-mat-q]'); if (mq) mq.addEventListener('input', () => { matRech = mq.value; matOuvert = -1; majCorps('[data-mat-q]'); });
+      c.querySelectorAll('[data-mat-f]').forEach(b => b.addEventListener('click', () => { matFam = b.dataset.matF; matOuvert = -1; majCorps(); }));
+      c.querySelectorAll('[data-mat]').forEach(b => b.addEventListener('click', () => { matOuvert = matOuvert === +b.dataset.mat ? -1 : +b.dataset.mat; majCorps(); }));
+    }
+    panel.querySelectorAll('[data-ing]').forEach(b => b.addEventListener('click', () => { ingOnglet = b.dataset.ing; set('ya-ing-onglet', ingOnglet); render(); }));
+    lierIng();
+  }
+
+  /* ---------- Révision : cartes mémoire (répétition espacée) et examens ---------- */
+  let revOnglet = get('ya-rev-onglet', 'cartes');
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const plusJours = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
+  const joursAvant = k => Math.round((parseKey(k) - parseKey(today())) / 86400000);
+  const maths2 = s => window.YATableau ? window.YATableau.texteMaths(s) : s;
+  const INTERVALLES = [1, 2, 4, 8, 16];          // boîtes de Leitner : jours avant la prochaine révision
+  const PAQUETS_DEPART = [
+    ['RDM — l’essentiel', [
+      ['Contrainte normale en traction', 'σ = N / S (MPa = N/mm²)'], ['Loi de Hooke', 'σ = E · ε'], ['Condition de résistance', 'σmax ≤ σadm = Re / s'],
+      ['Allongement d’une barre', 'ΔL = N · L / (E · S)'], ['Contrainte de flexion', 'σ = M · v / I = M / W'], ['Contrainte de torsion (arbre plein)', 'τmax = Mt · R / I0'],
+      ['Moment quadratique d’un rectangle (axe horizontal)', 'I = b · h³ / 12'], ['Moment quadratique d’un cercle plein', 'I = π · d⁴ / 64'],
+      ['Charge critique d’Euler', 'Fcr = π² · E · I / Lf²'], ['Relation entre effort tranchant et moment', 'T = − dM / dx']]],
+    ['Mécanique des fluides', [
+      ['Pression hydrostatique', 'p = ρ · g · h'], ['Théorème de Bernoulli', 'p + ½ρv² + ρgz = constante'], ['Conservation du débit', 'Q = S₁ · v₁ = S₂ · v₂'],
+      ['Nombre de Reynolds', 'Re = ρ · v · D / μ'], ['Écoulement laminaire en conduite', 'Re < 2000 environ'], ['Perte de charge régulière (Darcy)', 'Δp = λ · (L/D) · ρv²/2']]],
+    ['Dynamique des solides', [
+      ['Principe fondamental (translation)', 'ΣF = m · a'], ['Principe fondamental (rotation)', 'ΣM = J · θ″'], ['Énergie cinétique (rotation)', 'Ec = ½ J ω²'],
+      ['Théorème de Huygens', 'J = JG + m · d²'], ['Puissance d’un couple', 'P = C · ω'], ['Moment d’inertie d’un disque plein', 'J = ½ m R²']]]
+  ];
+  function paquets() {
+    let p = get('ya-cartes', null);
+    if (!p) { p = PAQUETS_DEPART.map(([nom, cartes]) => ({ id: uid(), nom, cartes: cartes.map(([q, r]) => ({ id: uid(), q, r, boite: 0, due: today() })) })); set('ya-cartes', p); }
+    return p;
+  }
+  const garderPaquets = p => set('ya-cartes', p);
+  const aReviser = pq => pq.cartes.filter(c => !c.due || c.due <= today());
+  let paquetOuvert = null, session = null;     // session : { paquet, file, i, retourne, bons, total }
+  function vueCartes() {
+    const ps = paquets();
+    if (session) {
+      const pq = ps.find(x => x.id === session.paquet); const c = pq && pq.cartes.find(x => x.id === session.file[session.i]);
+      if (!c) {
+        const n = session.total, b = session.bons;
+        return `<div class="fc-fin"><b>${T('Révision terminée !')}</b><p>${b} / ${n} ${T('du premier coup')}</p><button type="button" class="tbtn tbtn--gold" data-fc="fin">${T('Retour aux paquets')}</button></div>`;
+      }
+      return `<div class="fc-session"><div class="fc-haut"><button type="button" class="tbtn" data-fc="fin">← ${T('Arrêter')}</button><span>${session.i + 1} / ${session.file.length}</span></div>
+        <button type="button" class="fc-carte${session.retourne ? ' retournee' : ''}" data-fc="retourner" aria-live="polite">
+          <span class="fc-face">${esc(maths2(c.q))}</span>${session.retourne ? `<span class="fc-dos">${esc(maths2(c.r))}</span>` : `<small>${T('Touchez pour voir la réponse')}</small>`}</button>
+        ${session.retourne ? `<div class="fc-reponses"><button type="button" class="tbtn fc-non" data-fc="non">✗ ${T('À revoir')}</button><button type="button" class="tbtn tbtn--gold" data-fc="oui">✓ ${T('Je savais')}</button></div>` : ''}</div>`;
+    }
+    if (paquetOuvert) {
+      const pq = ps.find(x => x.id === paquetOuvert); if (!pq) { paquetOuvert = null; return vueCartes(); }
+      return `<div class="fc-paquet"><div class="fc-haut"><button type="button" class="tbtn" data-fc="retour">← ${T('Paquets')}</button><b>${esc(pq.nom)}</b></div>
+        <form class="fc-ajout" data-fc-form><input name="q" required maxlength="300" placeholder="${T('Question (recto)')}" aria-label="${T('Question')}"><input name="r" required maxlength="300" placeholder="${T('Réponse (verso)')}" aria-label="${T('Réponse')}"><button class="tbtn tbtn--gold" type="submit">+ ${T('Ajouter')}</button></form>
+        <details class="fc-import"><summary>${T('Ajouter plusieurs cartes d’un coup')}</summary><textarea rows="4" data-fc-import placeholder="${T('Une carte par ligne : question ; réponse')}"></textarea><button type="button" class="tbtn" data-fc="importer">${T('Importer')}</button></details>
+        <ul class="fc-liste">${pq.cartes.map(c => `<li><span><b>${esc(maths2(c.q))}</b><small>${esc(maths2(c.r))}</small></span><em title="${T('Boîte')}">${'●'.repeat(c.boite)}${'○'.repeat(5 - c.boite)}</em><button type="button" class="td-del" data-fc-suppr="${c.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`).join('') || `<li class="td-empty">${T('Aucune carte : ajoutez-en une ci-dessus.')}</li>`}</ul>
+        <button type="button" class="td-clear" data-fc="suppr-paquet">${T('Supprimer ce paquet')}</button></div>`;
+    }
+    const total = ps.reduce((s, p) => s + aReviser(p).length, 0);
+    return `<p class="fc-resume">${total ? `<b>${total}</b> ${T(total > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui')}` : T('Tout est à jour pour aujourd’hui. Bravo !')}</p>
+      <ul class="fc-paquets">${ps.map(p => { const d = aReviser(p).length; return `<li><button type="button" class="fc-nom" data-fc-ouvrir="${p.id}"><b>${esc(p.nom)}</b><small>${p.cartes.length} ${T('cartes')}${d ? ` · <i>${d} ${T('à réviser')}</i>` : ''}</small></button>
+        <button type="button" class="tbtn${d ? ' tbtn--gold' : ''}" data-fc-reviser="${p.id}" ${p.cartes.length ? '' : 'disabled'}>${T(d ? 'Réviser' : 'Revoir tout')}</button></li>`; }).join('')}</ul>
+      <form class="td-add" data-fc-nouveau><input name="nom" required maxlength="60" placeholder="${T('Nouveau paquet (ex. Thermodynamique)')}" aria-label="${T('Nouveau paquet')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Créer')}">+</button></form>
+      <p class="wb-note">${T('Une carte bien sue revient de plus en plus tard (1, 2, 4, 8 puis 16 jours) ; une carte oubliée revient tout de suite.')}</p>`;
+  }
+  function lierCartes(box, maj) {
+    const ps = paquets();
+    box.querySelectorAll('[data-fc-ouvrir]').forEach(b => b.addEventListener('click', () => { paquetOuvert = b.dataset.fcOuvrir; maj(); }));
+    box.querySelectorAll('[data-fc-reviser]').forEach(b => b.addEventListener('click', () => {
+      const pq = ps.find(x => x.id === b.dataset.fcReviser); let file = aReviser(pq).map(c => c.id); if (!file.length) file = pq.cartes.map(c => c.id);
+      file.sort(() => Math.random() - .5); session = { paquet: pq.id, file, i: 0, retourne: false, bons: 0, total: file.length, rates: new Set() }; maj();
+    }));
+    const nv = box.querySelector('[data-fc-nouveau]'); if (nv) nv.addEventListener('submit', e => { e.preventDefault(); const nom = nv.elements.nom.value.trim(); if (!nom) return; const l = paquets(); const p = { id: uid(), nom, cartes: [] }; l.push(p); garderPaquets(l); paquetOuvert = p.id; maj(); });
+    const fo = box.querySelector('[data-fc-form]'); if (fo) fo.addEventListener('submit', e => { e.preventDefault(); const l = paquets(), pq = l.find(x => x.id === paquetOuvert); pq.cartes.push({ id: uid(), q: fo.elements.q.value.trim(), r: fo.elements.r.value.trim(), boite: 0, due: today() }); garderPaquets(l); maj(); const q = box.querySelector('[data-fc-form] [name="q"]'); if (q) q.focus(); });
+    box.querySelectorAll('[data-fc-suppr]').forEach(b => b.addEventListener('click', () => { const l = paquets(), pq = l.find(x => x.id === paquetOuvert); pq.cartes = pq.cartes.filter(c => c.id !== b.dataset.fcSuppr); garderPaquets(l); maj(); }));
+    box.querySelectorAll('[data-fc]').forEach(b => b.addEventListener('click', () => {
+      const a = b.dataset.fc, l = paquets();
+      if (a === 'retour') paquetOuvert = null;
+      if (a === 'fin') { session = null; document.dispatchEvent(new CustomEvent('ya-progress')); }
+      if (a === 'suppr-paquet') { if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = t('Toucher encore pour confirmer'); return; } garderPaquets(l.filter(x => x.id !== paquetOuvert)); paquetOuvert = null; }
+      if (a === 'importer') {
+        const ta = box.querySelector('[data-fc-import]'), pq = l.find(x => x.id === paquetOuvert); let n = 0;
+        ta.value.split(/\r?\n/).forEach(ligne => { const m = ligne.split(/\s*[;\t]\s*/); if (m.length >= 2 && m[0].trim() && m[1].trim()) { pq.cartes.push({ id: uid(), q: m[0].trim(), r: m.slice(1).join(' ; ').trim(), boite: 0, due: today() }); n++; } });
+        garderPaquets(l); say(n + ' ' + t('cartes ajoutées'));
+      }
+      if (a === 'retourner' && session) session.retourne = true;
+      if ((a === 'oui' || a === 'non') && session) {
+        const pq = l.find(x => x.id === session.paquet), c = pq.cartes.find(x => x.id === session.file[session.i]);
+        if (a === 'oui') { if (!session.rates.has(c.id)) { session.bons++; c.boite = Math.min(5, c.boite + 1); } c.due = plusJours(today(), INTERVALLES[Math.max(0, c.boite - 1)]); }
+        else { session.rates.add(c.id); c.boite = 0; c.due = today(); session.file.push(c.id); }    // revient en fin de séance
+        garderPaquets(l); session.i++; session.retourne = false;
+      }
+      maj();
+    }));
+  }
+
+  // examens à venir : compte à rebours, rappel la veille, affichés dans le calendrier
+  const examens = () => get('ya-examens', []);
+  const garderExamens = l => set('ya-examens', l);
+  const prochainsExamens = () => examens().filter(x => x.date >= today()).sort((a, b) => (a.date + (a.heure || '')).localeCompare(b.date + (b.heure || '')));
+  const libJours = n => n === 0 ? t("Aujourd'hui") : n === 1 ? t('Demain') : t('J-') + n;
+  function vueExamens() {
+    const l = prochainsExamens(), passes = examens().filter(x => x.date < today());
+    return `<form class="ex-ajout" data-ex-form><input name="titre" required maxlength="80" placeholder="${T('Examen (ex. DS de RDM)')}" aria-label="${T('Examen')}">
+        <input name="date" type="date" required min="${today()}" aria-label="${T('Date')}"><input name="heure" type="time" aria-label="${T('Heure')}"><button class="tbtn tbtn--gold" type="submit">+ ${T('Ajouter')}</button></form>
+      <ul class="ex-liste">${l.map(x => { const n = joursAvant(x.date); return `<li class="${n <= 2 ? 'urgent' : n <= 7 ? 'bientot' : ''}"><b class="ex-j">${esc(libJours(n))}</b>
+        <span><b>${esc(x.titre)}</b><small>${esc(parseKey(x.date).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }))}${x.heure ? ' · ' + esc(x.heure) : ''}</small></span>
+        <button type="button" class="td-del" data-ex-suppr="${x.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`; }).join('') || `<li class="td-empty">${T('Aucun examen prévu. Ajoutez vos DS et examens pour voir le compte à rebours.')}</li>`}</ul>
+      ${l.length ? `<button type="button" class="tbtn" data-ex-planning>${T('Créer des tâches de révision avant le prochain examen')}</button>` : ''}
+      ${passes.length ? `<button type="button" class="td-clear" data-ex-vider>${T('Effacer les examens passés')} (${passes.length})</button>` : ''}`;
+  }
+  function lierExamens(box, maj) {
+    const f = box.querySelector('[data-ex-form]');
+    if (f) f.addEventListener('submit', e => { e.preventDefault(); const l = examens(); l.push({ id: uid(), titre: f.elements.titre.value.trim(), date: f.elements.date.value, heure: f.elements.heure.value || '' }); garderExamens(l); maj(); updateBubble(); });
+    box.querySelectorAll('[data-ex-suppr]').forEach(b => b.addEventListener('click', () => { garderExamens(examens().filter(x => x.id !== b.dataset.exSuppr)); maj(); updateBubble(); }));
+    const v = box.querySelector('[data-ex-vider]'); if (v) v.addEventListener('click', () => { garderExamens(examens().filter(x => x.date >= today())); maj(); });
+    const pl = box.querySelector('[data-ex-planning]');
+    if (pl) pl.addEventListener('click', () => {
+      const x = prochainsExamens()[0], n = joursAvant(x.date); if (n < 1) return say(t('L’examen est aujourd’hui : bon courage !'));
+      const etapes = [[Math.min(n, 7), 'Relire le cours'], [Math.min(n, 4), 'Refaire les exercices types'], [Math.min(n, 2), 'Réviser les cartes et les formules'], [1, 'Dernière relecture']];
+      const vus = new Set(); etapes.forEach(([j, quoi]) => { const d = plusJours(x.date, -j); if (vus.has(d) || d < today()) return; vus.add(d); addTodo(t(quoi) + ' — ' + x.titre, d); });
+      say(t('Tâches de révision ajoutées à la liste À faire et au calendrier.')); updateBubble();
+    });
+  }
+  const REV = [['cartes', 'Cartes mémoire'], ['examens', 'Examens']];
+  function vRev() {
+    const o = REV.find(x => x[0] === revOnglet) ? revOnglet : 'cartes';
+    return `<div class="sous-onglets" role="tablist">${REV.map(([k, n]) => `<button type="button" role="tab" aria-selected="${o === k}" class="${o === k ? 'on' : ''}" data-rev="${k}">${T(n)}</button>`).join('')}</div><div class="rev-corps">${o === 'cartes' ? vueCartes() : vueExamens()}</div>`;
+  }
+  function mRev() {
+    panel.querySelectorAll('[data-rev]').forEach(b => b.addEventListener('click', () => { revOnglet = b.dataset.rev; set('ya-rev-onglet', revOnglet); render(); }));
+    const box = panel.querySelector('.rev-corps'); if (!box) return;
+    const maj = () => { box.innerHTML = revOnglet === 'examens' ? vueExamens() : vueCartes(); revOnglet === 'examens' ? lierExamens(box, maj) : lierCartes(box, maj); majBadgeRev(); };
+    revOnglet === 'examens' ? lierExamens(box, maj) : lierCartes(box, maj);
+  }
+  function badgeRev() {
+    const x = prochainsExamens()[0], n = x ? joursAvant(x.date) : 99;
+    if (n <= 7) return { txt: n === 0 ? '!' : 'J-' + n, urgent: n <= 2 };
+    const d = paquets().reduce((s, p) => s + aReviser(p).length, 0);
+    return d ? { txt: String(d) } : null;
+  }
+  function majBadgeRev() { const b = panel.querySelector('[data-tab="rev"] i'), r = badgeRev(); if (b && r) b.textContent = r.txt; }
+  // rappel une fois par jour : examen aujourd'hui ou demain
+  setTimeout(() => {
+    const x = prochainsExamens()[0]; if (!x || get('ya-examens-rappel', '') === today()) return;
+    const n = joursAvant(x.date); if (n > 1) return;
+    set('ya-examens-rappel', today()); say((n === 0 ? t('Examen aujourd’hui') : t('Examen demain')) + ' : ' + x.titre + (x.heure ? ' · ' + x.heure : '') + '. ' + t('Bon courage !'));
+  }, 2500);
+
+  /* ---------- Ambiance sonore pour se concentrer (sons générés, sans téléchargement) ---------- */
+  const SONS = [['pluie', 'Pluie'], ['vagues', 'Vagues'], ['vent', 'Vent'], ['blanc', 'Bruit blanc'], ['rose', 'Bruit rose'], ['brun', 'Bruit brun']];
+  const sonCfg = () => Object.assign({ vol: .5, auto: false, nom: 'pluie' }, get('ya-ambiance', {}));
+  let son = null;
+  function tamponBruit(ac, type, sec = 8) {
+    const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = b.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, dernier = 0;
+      for (let i = 0; i < n; i++) {
+        const w = Math.random() * 2 - 1;
+        if (type === 'blanc') d[i] = w * .5;
+        else if (type === 'rose') { b0 = .99886 * b0 + w * .0555179; b1 = .99332 * b1 + w * .0750759; b2 = .969 * b2 + w * .153852; b3 = .8665 * b3 + w * .3104856; b4 = .55 * b4 + w * .5329522; b5 = -.7616 * b5 - w * .016898; d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * .5362) * .11; b6 = w * .115926; }
+        else if (type === 'brun') { dernier = (dernier + .02 * w) / 1.02; d[i] = dernier * 3.5; }
+        else if (type === 'gouttes') d[i] = 0;
+      }
+      if (type === 'gouttes') for (let k = 0; k < sec * 45; k++) {        // petites gouttes : éclats courts à des instants au hasard
+        const s = Math.floor(Math.random() * (n - 2000)), L = 200 + Math.floor(Math.random() * 900), a = .15 + Math.random() * .5;
+        for (let i = 0; i < L; i++) d[s + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / (L / 5));
+      }
+    }
+    return b;
+  }
+  function demarrerSon(nom) {
+    arreterSon(true);
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return say(t('Le son n’est pas disponible sur cet appareil.'));
+    const ac = new Ctx(), sortie = ac.createGain(), cfgS = sonCfg();
+    sortie.gain.value = 0; sortie.connect(ac.destination); sortie.gain.linearRampToValueAtTime(cfgS.vol, ac.currentTime + 1.5);
+    const source = type => { const s = ac.createBufferSource(); s.buffer = tamponBruit(ac, type); s.loop = true; s.start(); return s; };
+    const filtre = (type, f, q) => { const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; if (q) x.Q.value = q; return x; };
+    const lfo = (freq, ampl, cible, base) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = freq; g.gain.value = ampl; o.connect(g).connect(cible); cible.value = base; o.start(); };
+    if (nom === 'blanc' || nom === 'rose' || nom === 'brun') source(nom).connect(sortie);
+    if (nom === 'pluie') {
+      const base = source('rose'), hp = filtre('highpass', 400), lp = filtre('lowpass', 7000), g1 = ac.createGain(); g1.gain.value = .9; base.connect(hp).connect(lp).connect(g1).connect(sortie);
+      const gouttes = source('gouttes'), bp = filtre('bandpass', 2600, .7), g2 = ac.createGain(); g2.gain.value = .5; gouttes.connect(bp).connect(g2).connect(sortie);
+    }
+    if (nom === 'vagues') { const s = source('brun'), lp = filtre('lowpass', 900), g = ac.createGain(); s.connect(lp).connect(g).connect(sortie); lfo(.09, .45, g.gain, .55); }
+    if (nom === 'vent') { const s = source('rose'), bp = filtre('bandpass', 500, 1.4), g = ac.createGain(); g.gain.value = 1.6; s.connect(bp).connect(g).connect(sortie); lfo(.06, 320, bp.frequency, 520); lfo(.11, .35, g.gain, 1.2); }
+    son = { nom, ac, sortie }; set('ya-ambiance', Object.assign(cfgS, { nom })); updateBubble();
+  }
+  function arreterSon(vite) {
+    if (!son) return; const s = son; son = null;
+    try { s.sortie.gain.cancelScheduledValues(s.ac.currentTime); s.sortie.gain.setValueAtTime(s.sortie.gain.value, s.ac.currentTime); s.sortie.gain.linearRampToValueAtTime(0, s.ac.currentTime + (vite ? .15 : .8)); } catch (e) {}
+    setTimeout(() => s.ac.close().catch(() => {}), vite ? 250 : 900); updateBubble();
+  }
+  function vueAmbiance() {
+    const c = sonCfg();
+    return `<div class="amb"><p class="wb-lab2">${T('Ambiance sonore')}</p>
+      <div class="amb-sons">${SONS.map(([k, n]) => `<button type="button" class="amb-son${son && son.nom === k ? ' on' : ''}" data-son="${k}" aria-pressed="${!!(son && son.nom === k)}">${T(n)}</button>`).join('')}</div>
+      <label class="amb-vol"><span>${T('Volume')}</span><input type="range" min="0" max="1" step="0.05" value="${c.vol}" data-son-vol aria-label="${T('Volume')}"></label>
+      <label class="wb-check"><input type="checkbox" data-son-auto ${c.auto ? 'checked' : ''}> ${T('Lancer le son avec chaque session de concentration')}</label></div>`;
+  }
+  function lierAmbiance(box) {
+    box.querySelectorAll('[data-son]').forEach(b => b.addEventListener('click', () => { if (son && son.nom === b.dataset.son) arreterSon(); else demarrerSon(b.dataset.son); render(); }));
+    const v = box.querySelector('[data-son-vol]'); if (v) v.addEventListener('input', () => { const c = sonCfg(); c.vol = +v.value; set('ya-ambiance', c); if (son) son.sortie.gain.setTargetAtTime(c.vol, son.ac.currentTime, .1); });
+    const a = box.querySelector('[data-son-auto]'); if (a) a.addEventListener('change', () => { const c = sonCfg(); c.auto = a.checked; set('ya-ambiance', c); });
+  }
 
   /* ---------- Calculatrice scientifique (onglet de la bulle et fenêtre du tableau) ---------- */
   const calc = Object.assign({ expr: '', deg: true, second: false, mem: 0, hist: [], ans: 0, fini: false }, get('ya-calc', {}));
@@ -1837,6 +2203,7 @@
     }
     const due = todos().filter(x => !x.done && x.date && x.date <= today()).length;
     cnt.hidden = !due; cnt.textContent = due;
+    bubble.classList.toggle('son', !!son);
   }
   function tick() {
     const p = pomo();
