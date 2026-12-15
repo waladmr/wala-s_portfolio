@@ -7,8 +7,8 @@ select v.id, v.titre, v.categorie_id, date '2026-12-15', null, null, v.youtube, 
 from (values
   ('mechanical-engineering', 'What Is Mechanical Engineering', null::text, 'pCdVF5ma3Xg', 'What does a mechanical engineer actually do? A quick tour of the field.', 1),
   ('mechanical-system',      'What Is a Mechanical System',    null, 'zHAdWJBeUvo', 'Parts, links and motion: what makes something a mechanical system?', 2),
-  ('what-is-force',          'What Is Force ?',                'dynamique',  '4ULHNpXAijg', 'Push, pull, newtons: the idea of force in under a minute.', 3),
-  ('what-is-motion',         'What Is Motion ?',               'dynamique',  'tHD2bFWhpEs', 'Position, speed and reference frame: what it really means for something to move.', 4)
+  ('what-is-force',          'What Is Force ?',                null, '4ULHNpXAijg', 'Push, pull, newtons: the idea of force in under a minute.', 3),
+  ('what-is-motion',         'What Is Motion ?',               null, 'tHD2bFWhpEs', 'Position, speed and reference frame: what it really means for something to move.', 4)
 ) as v (id, titre, categorie_id, youtube, description, rang)
 on conflict (id) do nothing;
 
