@@ -23,7 +23,9 @@
       sinh: Math.sinh, cosh: Math.cosh, tanh: Math.tanh, sh: Math.sinh, ch: Math.cosh, th: Math.tanh,
       sqrt: Math.sqrt, racine: Math.sqrt, cbrt: Math.cbrt, abs: Math.abs, ln: Math.log, log: Math.log10, log10: Math.log10, log2: Math.log2,
       exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round, sign: Math.sign, sgn: Math.sign, fact: FACT,
-      min: Math.min, max: Math.max, pow: Math.pow, mod: (a, b) => ((a % b) + b) % b, atan2: (y, x) => Math.atan2(y, x) / k
+      min: Math.min, max: Math.max, pow: Math.pow, mod: (a, b) => ((a % b) + b) % b, atan2: (y, x) => Math.atan2(y, x) / k,
+      asinh: Math.asinh, acosh: Math.acosh, atanh: Math.atanh,
+      nCr: (n, r) => FACT(n) / (FACT(r) * FACT(n - r)), nPr: (n, r) => FACT(n) / FACT(n - r)
     };
   }
   const CONST = { pi: Math.PI, 'π': Math.PI, e: Math.E, g: 9.81 };
@@ -44,7 +46,7 @@
         const m = /^[a-zA-Zπα-ωΑ-Ω_][a-zA-Z0-9_]*/.exec(s.slice(i));
         out.push({ t: 'id', v: m[0] }); i += m[0].length; continue;
       }
-      if ('+-*/^(),!|√'.includes(ch)) { out.push({ t: ch }); i++; continue; }
+      if ('+-*/^(),!|√%'.includes(ch)) { out.push({ t: ch }); i++; continue; }
       throw new Error('symbole « ' + ch + ' »');
     }
     return out;
@@ -102,7 +104,11 @@
     }
     function postfixe() {
       let g = primaire();
-      while (prendre('!')) { const a = g; g = e => FACT(a(e)); }
+      for (;;) {
+        if (prendre('!')) { const a = g; g = e => FACT(a(e)); }
+        else if (prendre('%')) { const a = g; g = e => a(e) / 100; }
+        else break;
+      }
       return g;
     }
     function primaire() {

@@ -22,6 +22,7 @@
     pomo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 7c-4.4 0-8 3-8 7s3.6 7 8 7 8-3 8-7-3.6-7-8-7z"/><path d="M12 7c0-2 1-3.5 3-4M9 4.5c1.2.4 2.2 1.3 3 2.5"/></svg>',
     todo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>',
     board: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="13" rx="1.5"/><path d="M8 21l4-4 4 4M7 13l3-3 2 2 4-4"/></svg>',
+    calc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M8 6.5h8M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h3.5"/></svg>',
     cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
@@ -98,17 +99,17 @@
   }
 
   /* ---------- Rendu du panneau ---------- */
-  const TABS = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['board', 'Tableau']];
+  const TABS = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['board', 'Tableau']];
   function render() {
     bubble.setAttribute('aria-label', t('Outils d\'étude'));
     panel.setAttribute('aria-label', t('Outils d\'étude'));
     const due = todos().filter(x => !x.done).length;
     panel.innerHTML = `<header class="tp-head"><b>${T("Outils d'étude")}</b><button type="button" class="tp-x" aria-label="${T('Fermer')}">×</button></header>
       <nav class="tp-tabs" role="tablist">${TABS.map(([id, name]) => `<button type="button" role="tab" aria-selected="${tab === id}" class="tp-tab${tab === id ? ' on' : ''}" data-tab="${id}">${ICON[id]}<span>${T(name)}</span>${id === 'todo' && due ? `<i>${due}</i>` : ''}</button>`).join('')}</nav>
-      <div class="tp-body">${({ clock: vClock, pomo: vPomo, todo: vTodo, cal: vCal, board: vBoard })[tab]()}</div>`;
+      <div class="tp-body">${({ clock: vClock, pomo: vPomo, todo: vTodo, cal: vCal, calc: vCalcu, board: vBoard })[tab]()}</div>`;
     panel.querySelector('.tp-x').addEventListener('click', () => toggle(false));
     panel.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; set('ya-tools-tab', tab); if (tab === 'board') return openFull(); render(); }));
-    ({ clock: mClock, pomo: mPomo, todo: mTodo, cal: mCal, board: mBoard })[tab]();
+    ({ clock: mClock, pomo: mPomo, todo: mTodo, cal: mCal, calc: mCalcu, board: mBoard })[tab]();
     panel.classList.toggle('wide', tab === 'board');
     tick();
   }
@@ -268,6 +269,98 @@
     bindTodoList(panel.querySelector('.cal-day'));
   }
 
+
+  /* ---------- Calculatrice scientifique (onglet de la bulle et fenêtre du tableau) ---------- */
+  const calc = Object.assign({ expr: '', deg: true, second: false, mem: 0, hist: [], ans: 0, fini: false }, get('ya-calc', {}));
+  calc.second = false; calc.fini = false; calc.expr = calc.expr || '';
+  const garderCalc = () => set('ya-calc', { expr: calc.expr, deg: calc.deg, mem: calc.mem, hist: calc.hist.slice(0, 12), ans: calc.ans });
+  // [libellé, saisie ou #action, classe, libellé 2nd, saisie 2nd]
+  const TOUCHES = [
+    ['2nd', '#second', 'mode'], ['DEG', '#mode', 'mode'], ['(', '(', 'fn'], [')', ')', 'fn'], ['⌫', '#retour', 'op'],
+    ['sin', 'sin(', 'fn', 'sin⁻¹', 'asin('], ['cos', 'cos(', 'fn', 'cos⁻¹', 'acos('], ['tan', 'tan(', 'fn', 'tan⁻¹', 'atan('], ['ln', 'ln(', 'fn', 'eˣ', 'e^('], ['log', 'log(', 'fn', '10ˣ', '10^('],
+    ['x²', '^2', 'fn', 'x³', '^3'], ['xʸ', '^', 'fn', 'ʸ√x', '^(1/'], ['√', '√(', 'fn', '∛', 'cbrt('], ['n!', '!', 'fn', 'nCr', 'nCr('], ['1/x', '^(-1)', 'fn', '|x|', 'abs('],
+    ['π', 'π', 'fn', 'sinh', 'sinh('], ['e', 'e', 'fn', 'cosh', 'cosh('], ['EXP', 'E', 'fn', 'tanh', 'tanh('], ['%', '%', 'fn', 'nPr', 'nPr('], ['Ans', 'ans', 'fn', 'g', 'g'],
+    ['7', '7', 'n'], ['8', '8', 'n'], ['9', '9', 'n'], ['÷', '/', 'op'], ['AC', '#ac', 'op ac'],
+    ['4', '4', 'n'], ['5', '5', 'n'], ['6', '6', 'n'], ['×', '*', 'op'], ['MR', '#mr', 'mem', 'MC', '#mc'],
+    ['1', '1', 'n'], ['2', '2', 'n'], ['3', '3', 'n'], ['−', '-', 'op'], ['M+', '#mplus', 'mem', 'M−', '#mmoins'],
+    ['0', '0', 'n'], ['.', '.', 'n', ',', ','], ['±', '#signe', 'n'], ['+', '+', 'op'], ['=', '#egal', 'egal']
+  ];
+  const evaluer = expr => {
+    const YT2 = window.YATableau; if (!expr.trim() || !YT2) return null;
+    const v = YT2.compiler(expr.replace(/(\d)E/gi, '$1e'), { vars: ['ans'], deg: calc.deg })({ ans: calc.ans });
+    return v;
+  };
+  const joli = v => window.YATableau ? window.YATableau.nombre(v) : String(v);
+  function vueCalc(avecInsertion) {
+    return `<div class="calc">
+      <div class="calc-ecran"><div class="calc-indic"><span>${calc.deg ? 'DEG' : 'RAD'}</span>${calc.second ? '<span class="on">2nd</span>' : ''}${calc.mem ? '<span>M</span>' : ''}</div>
+        <input class="calc-expr" value="${esc(calc.expr)}" spellcheck="false" autocomplete="off" inputmode="none" aria-label="${T('Calcul')}">
+        <output class="calc-res" aria-live="polite"></output></div>
+      <div class="calc-touches">${TOUCHES.map(([l, s, cl, l2, s2]) => {
+        const lib = calc.second && l2 ? l2 : l === 'DEG' ? (calc.deg ? 'DEG' : 'RAD') : l;
+        return `<button type="button" class="calc-t calc-t--${cl.replace(' ', ' calc-t--')}${l === '2nd' && calc.second ? ' on' : ''}" data-calc="${esc(calc.second && s2 ? s2 : s)}">${esc(lib)}</button>`;
+      }).join('')}</div>
+      <div class="calc-actions"><button type="button" class="tbtn" data-calc-copier>${T('Copier le résultat')}</button>${avecInsertion ? `<button type="button" class="tbtn tbtn--gold" data-calc-inserer>${T('Insérer sur la page')}</button>` : ''}</div>
+      ${calc.hist.length ? `<ul class="calc-hist">${calc.hist.slice(0, 6).map((h, i) => `<li><button type="button" data-calc-hist="${i}"><span>${esc(h.e)}</span><b>= ${esc(h.r)}</b></button></li>`).join('')}</ul>` : ''}
+    </div>`;
+  }
+  function monterCalc(box, inserer) {
+    box.innerHTML = vueCalc(!!inserer);
+    const champ = box.querySelector('.calc-expr'), res = box.querySelector('.calc-res');
+    champ.setSelectionRange(champ.value.length, champ.value.length);      // curseur à la fin, même sans clavier (téléphone)
+    const apercu = (definitif) => {
+      calc.expr = champ.value;
+      try { const v = evaluer(calc.expr); res.textContent = v == null ? '' : '= ' + joli(v); res.classList.remove('calc-err'); return v; }
+      catch (e) { res.textContent = definitif ? t('Erreur') + ' : ' + e.message : ''; res.classList.toggle('calc-err', definitif); return null; }
+    };
+    const inserer2 = txt => {
+      const a = champ.selectionStart ?? champ.value.length, b = champ.selectionEnd ?? a;
+      champ.value = champ.value.slice(0, a) + txt + champ.value.slice(b);
+      const k = a + txt.length; champ.setSelectionRange(k, k); apercu(false);
+    };
+    const egal = () => {
+      const v = apercu(true); if (v == null) return;
+      const r = joli(v); calc.ans = v; calc.hist = [{ e: champ.value, r }, ...calc.hist.filter(h => h.e !== champ.value)].slice(0, 12);
+      calc.fini = true; garderCalc(); monterCalc(box, inserer);
+      const ch = box.querySelector('.calc-expr'); ch.focus({ preventScroll: true }); ch.setSelectionRange(ch.value.length, ch.value.length);
+    };
+    const touche = s => {
+      if (s[0] === '#') {
+        if (s === '#second') { calc.second = !calc.second; return monterCalc(box, inserer); }
+        if (s === '#mode') { calc.deg = !calc.deg; garderCalc(); return monterCalc(box, inserer); }
+        if (s === '#ac') { champ.value = ''; calc.fini = false; apercu(false); garderCalc(); return; }
+        if (s === '#retour') { const a = champ.selectionStart ?? champ.value.length, b = champ.selectionEnd ?? a; if (a !== b) champ.value = champ.value.slice(0, a) + champ.value.slice(b); else if (a > 0) { champ.value = champ.value.slice(0, a - 1) + champ.value.slice(a); champ.setSelectionRange(a - 1, a - 1); } apercu(false); return; }
+        if (s === '#signe') { champ.value = champ.value.trim() ? (/^-\(.*\)$/.test(champ.value) ? champ.value.slice(2, -1) : '-(' + champ.value + ')') : '-'; apercu(false); return; }
+        if (s === '#egal') return egal();
+        const v = apercu(false);
+        if (s === '#mr') { calc.second = false; inserer2(joli(calc.mem).replace('−', '-')); }
+        if (s === '#mc') { calc.mem = 0; calc.second = false; garderCalc(); return monterCalc(box, inserer); }
+        if (s === '#mplus' || s === '#mmoins') { const x = v != null ? v : calc.ans; calc.mem += s === '#mplus' ? x : -x; calc.second = false; garderCalc(); return monterCalc(box, inserer); }
+        return;
+      }
+      // après « = » : un chiffre recommence, un opérateur continue avec le résultat
+      if (calc.fini) { calc.fini = false; champ.value = /^[+\-*/^%!]/.test(s) || s === '^2' || s === '^3' || s === '^(-1)' ? 'ans' : ''; champ.setSelectionRange(champ.value.length, champ.value.length); }
+      inserer2(s);
+      if (calc.second) { calc.second = false; const v = champ.value, k = champ.selectionStart; calc.expr = v; monterCalc(box, inserer); const ch = box.querySelector('.calc-expr'); ch.focus({ preventScroll: true }); ch.setSelectionRange(k, k); }
+    };
+    box.querySelectorAll('[data-calc]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => { touche(b.dataset.calc); }); });
+    champ.addEventListener('input', () => { calc.fini = false; apercu(false); });
+    champ.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); egal(); }
+      if (e.key === 'Escape' && champ.value) { e.preventDefault(); e.stopPropagation(); touche('#ac'); }
+      e.stopPropagation();
+    });
+    box.querySelectorAll('[data-calc-hist]').forEach(b => b.addEventListener('click', () => { const h = calc.hist[+b.dataset.calcHist]; if (h) { champ.value = h.e; calc.fini = false; apercu(false); champ.focus({ preventScroll: true }); } }));
+    const cop = box.querySelector('[data-calc-copier]');
+    if (cop) cop.addEventListener('click', () => { const v = apercu(false); if (v == null) return; const r = joli(v).replace('−', '-'); (navigator.clipboard ? navigator.clipboard.writeText(r) : Promise.reject()).then(() => say(t('Résultat copié') + ' : ' + r), () => say(r)); });
+    const ins = box.querySelector('[data-calc-inserer]');
+    if (ins) ins.addEventListener('click', () => { const v = apercu(true); if (v == null) return; inserer(champ.value.replace(/\*/g, '×').replace(/\//g, '÷') + ' = ' + joli(v)); });
+    apercu(false);
+    if (!tactile0()) setTimeout(() => { if (champ.isConnected) { champ.focus({ preventScroll: true }); champ.setSelectionRange(champ.value.length, champ.value.length); } }, 0);
+  }
+  const tactile0 = () => window.matchMedia && matchMedia('(pointer: coarse)').matches;
+  function vCalcu() { return `<div class="tcalc">${vueCalc(false)}</div>`; }
+  function mCalcu() { const b = panel.querySelector('.tcalc'); if (b) monterCalc(b, null); }
 
   /* ---------- Tableau blanc ----------
      Calques d'une page : papier (couleur + motif + logo) · fond (PDF, image ou modèle) · encre (dessin à main levée)
@@ -458,6 +551,7 @@
   let laser = [], dernierStylet = 0, zoomCentre = null;
   let regle = null, rapporteur = null, compas = null;      // instruments
   let presentation = false, micro = null, video = null;
+  let calcOuverte = false, calcPos = null;            // fenêtre de la calculatrice sur le tableau
   const pointeurs = new Map();
   let rafP = 0;
   const demander = () => { if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; repeindre(); }); };
@@ -559,6 +653,7 @@
           ${btn('data-pop="inserer"', 'Insérer : image, capture d’écran, photo, PDF', SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>') + '<i class="wb-car"></i>', 'wb-t' + (pop === 'inserer' ? ' on' : ''))}
           ${btn('data-pop="maths"', 'Maths : symboles, formules, courbes, calculatrice', SVG('<path d="M4 6h7M7.5 2.5v7M4 17.5h7M14 4l6 6M20 4l-6 6M14 15h6M14 19h6"/>') + '<i class="wb-car"></i>', 'wb-t' + (pop === 'maths' ? ' on' : ''))}
           ${btn('data-pop="instr"', 'Règle, rapporteur et aimant', SVG(IC.instr) + '<i class="wb-car"></i>', 'wb-t' + (pop === 'instr' || regle || rapporteur ? ' on' : ''))}
+          ${btn('data-act="calc"', 'Calculatrice scientifique', ICON.calc, 'wb-t' + (calcOuverte ? ' on' : ''))}
         </div>
         <div class="wb-acts">
           ${btn('data-act="undo"', 'Annuler (Ctrl+Z)', SVG('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'))}
@@ -588,6 +683,7 @@
         ${isFull && !presentation ? `<p class="wb-tourner">${T('↻ Tournez le téléphone pour un tableau plus grand.')}</p>` : ''}
         <div class="wb-stage wb-tool-${c.tool}${c.zoom > 1 ? ' wb-zoomed' : ''}"><div class="wb-paper" style="width:${c.zoom * 100}%"><canvas class="wb-view" width="${BW}" height="${BH}"></canvas></div></div>
         ${dock}
+        ${calcOuverte ? `<div class="wb-calcfen" role="dialog" aria-label="${T('Calculatrice scientifique')}" style="${calcPos ? `left:${calcPos[0]}px;top:${calcPos[1]}px` : ''}"><header class="wb-calcfen-tete"><b>${T('Calculatrice')}</b><button type="button" class="wb-x" data-act="calc" aria-label="${T('Fermer')}">×</button></header><div class="wb-calc-box"></div></div>` : ''}
       </div>
     </div>`;
   }
@@ -676,11 +772,7 @@
         <div class="wb-choix"><label class="wb-check"><input type="checkbox" data-m="valeurs" ${maths.valeurs ? 'checked' : ''}> ${T('Afficher les valeurs')}</label><label class="wb-check"><input type="checkbox" data-m="grille" ${maths.grille ? 'checked' : ''}> ${T('Quadrillage')}</label></div>
         <div class="wb-apercu" data-apercu="points"></div>
         <div class="wb-choix"><button type="button" class="tbtn tbtn--gold" data-act="ins-points">${T('Insérer sur la page')}</button></div>`;
-      if (o === 'calc') corps = `<input class="wb-champ wb-calc" data-m="calc" value="${esc(maths.calc)}" spellcheck="false" placeholder="(2+3)*sqrt(16) / pi" aria-label="${T('Calcul')}">
-        <div class="wb-resultat" data-apercu="calc" aria-live="polite"></div>
-        <div class="wb-choix"><label class="wb-check"><input type="checkbox" data-m="deg" ${maths.deg ? 'checked' : ''}> ${T('Angles en degrés')}</label>
-          <button type="button" class="tbtn tbtn--gold" data-act="ins-calc">${T('Insérer sur la page')}</button></div>
-        ${maths.hist.length ? `<p class="wb-lab2">${T('Historique')}</p><ul class="wb-hist">${maths.hist.map(h => `<li><button type="button" data-hist="${esc(h.e)}">${esc(h.e)} = <b>${esc(h.r)}</b></button></li>`).join('')}</ul>` : ''}`;
+      if (o === 'calc') corps = `<div class="wb-calc-box"></div>`;
       return `<div class="wb-onglets" role="tablist">${onglets}</div>${corps}`;
     }
     return '';
@@ -1237,8 +1329,29 @@
     root.querySelectorAll('.wb-bar [data-act], .wb-style [data-act], .wb-confirm [data-act], .wb-pop [data-act], .wb-dock [data-act], .wb-rec [data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
     root.querySelectorAll('.wb-bar [data-pop]').forEach(b => b.addEventListener('click', () => ouvrirPop(b.dataset.pop)));
     const pe = root.querySelector('.wb-pop'); if (pe) monterPop(pe);
+    const fen = root.querySelector('.wb-calcfen');
+    if (fen) {
+      monterCalc(fen.querySelector('.wb-calc-box'), insererCalc);
+      const tete = fen.querySelector('.wb-calcfen-tete'), zone = root.querySelector('.wb-zone');
+      tete.addEventListener('pointerdown', e => {
+        if (e.target.closest('button')) return;
+        const r0 = fen.getBoundingClientRect(), z = zone.getBoundingClientRect(), dx = e.clientX - r0.left, dy = e.clientY - r0.top;
+        tete.setPointerCapture(e.pointerId);
+        const bouger = ev => { calcPos = [Math.max(0, Math.min(z.width - 60, ev.clientX - z.left - dx)), Math.max(0, Math.min(z.height - 40, ev.clientY - z.top - dy))]; fen.style.left = calcPos[0] + 'px'; fen.style.top = calcPos[1] + 'px'; fen.style.right = 'auto'; };
+        const lacher = () => { tete.removeEventListener('pointermove', bouger); tete.removeEventListener('pointerup', lacher); };
+        tete.addEventListener('pointermove', bouger); tete.addEventListener('pointerup', lacher);
+      });
+      fen.addEventListener('pointerdown', e => e.stopPropagation());
+    }
     root._act = act;
     if (!monterPop.alerte) { monterPop.alerte = true; YT.stockage.durable().then(ok => { if (!ok) say(t('Ce navigateur ne garde pas le tableau : téléchargez le PDF avant de fermer.')); }); }
+  }
+  function insererCalc(txt) {
+    terminer(); const c = bcfg(), z = centreVisible();
+    snap();
+    const o = { type: 'texte', id: nouvelId(), x: Math.max(10, z[0] - 160), y: z[1] - 20, txt, couleur: c.color, taille: taillePolice(c) };
+    objets.push(o); sel = [o]; persist(); majFlottant(); demander();
+    say(t('Résultat posé sur la page : déplacez-le où vous voulez.'));
   }
   function apercuCompas(x, centre, r, arc, c) {
     const e = ech();
@@ -1328,7 +1441,7 @@
     pe.querySelectorAll('[data-pstyle]').forEach(b => b.addEventListener('click', () => { maths.pstyle = b.dataset.pstyle; refresh(); }));
     pe.querySelectorAll('[data-ptend]').forEach(b => b.addEventListener('click', () => { maths.ptend = b.dataset.ptend; refresh(); }));
     pe.querySelectorAll('[data-hist]').forEach(b => b.addEventListener('click', () => { maths.calc = b.dataset.hist; refresh(); }));
-    const calc = pe.querySelector('[data-m="calc"]'); if (calc) { calc.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); calculer(true); refresh(); } }); setTimeout(() => calc.focus({ preventScroll: true }), 0); }
+    const boiteCalc = pe.querySelector('.wb-calc-box'); if (boiteCalc) monterCalc(boiteCalc, insererCalc);
     apercuMaths(pe);
     pe.addEventListener('pointerdown', e => e.stopPropagation());
   }
@@ -1557,6 +1670,7 @@
     if (a === 'rapporteur') { rapporteur = rapporteur ? null : { x: centreVisible()[0], y: centreVisible()[1] + 150, a: 0 }; refresh(); }
     if (a === 'outil-compas') { pop = null; choisirOutil('compas'); }
     if (a === 'presenter') { terminer(); presentation = !presentation; pop = null; sel = []; if (presentation && !['pen', 'highlighter', 'laser', 'eraser'].includes(c.tool)) { c.tool = 'pen'; saveCfg(c); } refresh(); if (presentation) say(t('Mode présentation : flèches ← → pour changer de page, Échap pour quitter.')); }
+    if (a === 'calc') { calcOuverte = !calcOuverte; if (calcOuverte && pop === 'maths' && maths.onglet === 'calc') pop = null; refresh(); }
     if (a === 'micro') basculerMicro();
     if (a === 'video') basculerVideo();
     if (!pret) return;

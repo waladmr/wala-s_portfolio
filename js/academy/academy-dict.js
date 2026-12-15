@@ -1309,4 +1309,8 @@ Object.assign(window.I18N_DICT, {
   "rayon": ["radius", "radio", "نصف القطر"],
   "carreaux": ["squares", "cuadros", "مربعات"],
   "Échelle": ["Scale", "Escala", "المقياس"],
+  "Calculatrice scientifique": ["Scientific calculator", "Calculadora científica", "آلة حاسبة علمية"],
+  "Copier le résultat": ["Copy the result", "Copiar el resultado", "نسخ النتيجة"],
+  "Résultat copié": ["Result copied", "Resultado copiado", "تم نسخ النتيجة"],
+  "Résultat posé sur la page : déplacez-le où vous voulez.": ["Result placed on the page: move it wherever you like.", "Resultado colocado en la página: muévelo donde quieras.", "وُضعت النتيجة على الصفحة: انقلها حيث تشاء."],
 });
