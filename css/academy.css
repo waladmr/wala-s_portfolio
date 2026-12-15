@@ -1539,3 +1539,42 @@ body.reels-open .toast, body.reels-open .pops { z-index: 260; }
   .wb--full .wb-pages .tbtn { width: 100%; margin: 0; } .wb--full .wb-confirm { flex-direction: column; align-items: stretch; }
 }
 
+
+/* ---------- Tableau blanc : objets, notes, instruments, voix, présentation, vidéo ---------- */
+.wb-bascule { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--body); font: 600 13px Inter, sans-serif; cursor: pointer; }
+.wb-bascule svg { width: 17px; height: 17px; }
+.wb-bascule.on { border-color: var(--gold); color: var(--ink); background: rgba(212,175,106,.16); }
+.wb-c--note { border-radius: 6px; }
+.wb-voix { display: inline-flex; align-items: center; gap: 2px; }
+.wb-t .wb-badge { position: absolute; top: 1px; right: 1px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--gold); color: #0B1628; font: 700 10px/16px Inter, sans-serif; }
+.wb-t--rec { color: #fff !important; background: #DC2626 !important; animation: wbClignote 1.4s infinite; }
+.wb-t--large { width: auto !important; padding: 0 10px; gap: 6px; display: inline-flex !important; }
+.wb-chrono { font: 700 13px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+@keyframes wbClignote { 50% { box-shadow: 0 0 0 4px rgba(220,38,38,.3); } }
+.wb-rec { position: absolute; z-index: 6; top: 8px; inset-inline-end: 8px; display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-radius: 999px; background: rgba(15,20,30,.85); color: #fff; font: 700 14px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.wb-rec[hidden] { display: none; }
+.wb-rec i { width: 11px; height: 11px; border-radius: 50%; background: #EF4444; animation: wbClignote 1.4s infinite; }
+.wb-rec .tbtn { min-height: 28px; padding: 0 10px; }
+.wb-text--note { padding: 0; border: 2px solid var(--gold); border-radius: 6px; color: #1F2937 !important; font-weight: 500; line-height: 1.3; resize: none; white-space: pre-wrap; overflow: auto; box-shadow: 0 10px 24px rgba(0,0,0,.3); }
+.wb-text--cote { transform: translate(-50%, -50%); width: 9em; min-width: 0; text-align: center; background: var(--card); color: var(--ink) !important; }
+.wb-modeles-page { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.wb-modele { display: grid; gap: 4px; padding: 6px; border-radius: 10px; border: 1px solid var(--line); background: none; color: var(--body); font: 500 12.5px/1.25 Inter, sans-serif; cursor: pointer; text-align: center; }
+.wb-modele:hover { border-color: var(--gold); color: var(--ink); }
+.wb-modele canvas { width: 100%; height: auto; border-radius: 6px; }
+.wb-audios { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wb-audios li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 8px; border-radius: 10px; border: 1px solid var(--line); }
+.wb-audios li .wb-note { margin: 0; } .wb-audios audio { grid-column: 1 / -1; width: 100%; height: 36px; }
+.wb-audios li .tbtn { grid-row: 1; grid-column: 2; min-height: 30px; }
+/* mode présentation : seulement la page et une petite barre d'outils */
+.wb--present .wb-outils, .wb--present .wb-tourner { display: none !important; }
+.wb--full.wb--present { padding: 0; background: #05080F; }
+.wb--present .wb-stage { border-radius: 0; border: 0; }
+.wb-dock { position: absolute; z-index: 7; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; align-items: center; gap: 2px; max-width: calc(100% - 16px); padding: 5px 8px; border-radius: 16px; background: rgba(15,20,30,.88); backdrop-filter: blur(6px); box-shadow: 0 10px 30px rgba(0,0,0,.35); opacity: .75; transition: opacity .2s; }
+.wb-dock > * { flex: none; }
+.wb-dock:hover, .wb-dock:focus-within { opacity: 1; }
+.wb-dock .wb-t { color: #E5E7EB; } .wb-dock .wb-t:hover { background: rgba(255,255,255,.12); color: #fff; } .wb-dock .wb-t.on { background: var(--gold); color: #0B1628; }
+.wb-dock .wb-t[disabled] { opacity: .35; }
+.wb-dock .wb-c { width: 20px; height: 20px; }
+.wb-dock-sep { width: 1px; height: 22px; margin: 0 4px; background: rgba(255,255,255,.2); }
+.wb-dock-num { min-width: 52px; text-align: center; color: #fff; font: 700 13px Inter, sans-serif; font-variant-numeric: tabular-nums; }
+.wb-tool-note .wb-view, .wb-tool-cote .wb-view, .wb-tool-compas .wb-view { cursor: crosshair; }

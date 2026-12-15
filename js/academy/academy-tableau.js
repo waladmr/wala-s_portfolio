@@ -760,5 +760,278 @@
     };
   }
 
-  window.YATableau = { compiler, nombre, texteMaths, SYMBOLES, rendreFormule, tracer, lirePoints, regression, FORMES, dessinerForme, dessinerTableau, FONDS, dessinerMotif, effacerObjet, stockage, ouvrirPdf };
+  /* ---------------- Objets modifiables (texte, formes, images, tableaux, notes, cotes, arcs) ---------------- */
+  const POLICE_TEXTE = taille => `600 ${taille}px Inter, Cairo, "Cambria Math", sans-serif`;
+  const NOTE_COULEURS = ['#FEF08A', '#FBCFE8', '#BBF7D0', '#BFDBFE', '#FED7AA', '#E9D5FF'];
+  const mesure = document.createElement('canvas').getContext('2d');
+  function couperLignes(c, txt, largeurMax) {
+    const lignes = [];
+    String(txt || '').split('\n').forEach(par => {
+      const mots = par.split(/(\s+)/); let ligne = '';
+      mots.forEach(m => {
+        const essai = ligne + m;
+        if (ligne && c.measureText(essai).width > largeurMax && m.trim()) { lignes.push(ligne.trimEnd()); ligne = m.trimStart(); }
+        else ligne = essai;
+      });
+      lignes.push(ligne);
+    });
+    return lignes;
+  }
+  function bboxObjet(o) {
+    switch (o.type) {
+      case 'texte': {
+        mesure.font = POLICE_TEXTE(o.taille); const lignes = String(o.txt || ' ').split('\n');
+        const w = Math.max(10, ...lignes.map(l => mesure.measureText(l).width));
+        return { x: o.x, y: o.y, w, h: lignes.length * o.taille * 1.28 };
+      }
+      case 'forme': case 'cote': {
+        const m = o.type === 'cote' ? 18 + o.lw * 3 : o.lw / 2;
+        return { x: Math.min(o.p0[0], o.p1[0]) - m, y: Math.min(o.p0[1], o.p1[1]) - m, w: Math.abs(o.p1[0] - o.p0[0]) + 2 * m, h: Math.abs(o.p1[1] - o.p0[1]) + 2 * m };
+      }
+      case 'arc': return { x: o.c[0] - o.r, y: o.c[1] - o.r, w: 2 * o.r, h: 2 * o.r };
+      case 'poly': { const xs = o.pts.map(p => p[0]), ys = o.pts.map(p => p[1]); return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) }; }
+      default: return { x: o.x, y: o.y, w: o.w, h: o.h };
+    }
+  }
+  function deplacerObjet(o, dx, dy) {
+    const t = p => [p[0] + dx, p[1] + dy];
+    if (o.p0) { o.p0 = t(o.p0); o.p1 = t(o.p1); }
+    else if (o.c) o.c = t(o.c);
+    else if (o.pts) o.pts = o.pts.map(t);
+    else { o.x += dx; o.y += dy; }
+  }
+  // redimensionne un objet (copie d'origine « a ») du cadre B vers le cadre N
+  function redimObjet(o, a, B, N) {
+    const sx = B.w > 1 ? N.w / B.w : 1, sy = B.h > 1 ? N.h / B.h : 1;
+    const f = p => [N.x + (p[0] - B.x) * sx, N.y + (p[1] - B.y) * sy];
+    if (a.p0) { o.p0 = f(a.p0); o.p1 = f(a.p1); }
+    else if (a.c) { o.c = f(a.c); o.r = a.r * (sx + sy) / 2; }
+    else if (a.pts) o.pts = a.pts.map(f);
+    else { [o.x, o.y] = f([a.x, a.y]); if (a.type === 'texte') o.taille = Math.max(8, a.taille * sy); else { o.w = Math.max(8, a.w * sx); o.h = Math.max(8, a.h * sy); } }
+  }
+  function dessinerCote(c, o) {
+    const [x0, y0] = o.p0, [x1, y1] = o.p1, L = Math.hypot(x1 - x0, y1 - y0); if (L < 2) return;
+    const ux = (x1 - x0) / L, uy = (y1 - y0) / L, nx = -uy, ny = ux, lw = o.lw, h = 10 + lw * 3;
+    c.save(); c.strokeStyle = o.couleur; c.fillStyle = o.couleur; c.lineWidth = lw; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x0 + nx * h, y0 + ny * h); c.lineTo(x0 - nx * h, y0 - ny * h); c.moveTo(x1 + nx * h, y1 + ny * h); c.lineTo(x1 - nx * h, y1 - ny * h);
+    c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+    pointe(c, x1, y1, x0, y0, lw); pointe(c, x0, y0, x1, y1, lw);
+    const txt = o.txt || '';
+    if (txt) {
+      let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2) ang -= Math.PI; if (ang <= -Math.PI / 2) ang += Math.PI;
+      const t = 18 + lw * 3; c.font = `600 ${t}px Inter, Cairo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+      const sens = Math.cos(ang) * nx + Math.sin(ang) * ny > 0 ? -1 : 1;   // texte toujours au-dessus de la ligne
+      c.translate((x0 + x1) / 2 + nx * 6 * sens, (y0 + y1) / 2 + ny * 6 * sens); c.rotate(ang); c.fillText(txt, 0, -4);
+    }
+    c.restore();
+  }
+  function dessinerNote(c, o) {
+    c.save();
+    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
+    c.fillStyle = o.couleur; c.beginPath(); if (c.roundRect) c.roundRect(o.x, o.y, o.w, o.h, 6); else c.rect(o.x, o.y, o.w, o.h); c.fill();
+    c.shadowColor = 'transparent';
+    c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(o.x, o.y, o.w, Math.min(22, o.h * .12));
+    const t = o.taille || 24; c.font = `500 ${t}px Inter, Cairo, sans-serif`; c.fillStyle = '#1F2937'; c.textBaseline = 'top';
+    const lignes = couperLignes(c, texteMaths(o.txt || ''), o.w - 32);
+    c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip();
+    lignes.forEach((l, i) => c.fillText(l, o.x + 16, o.y + 30 + i * t * 1.3));
+    c.restore();
+  }
+  function dessinerObjet(c, o, opts) {
+    if (o._edit && o.type !== 'tableau') return;
+    c.save();
+    switch (o.type) {
+      case 'texte': c.fillStyle = o.couleur; c.font = POLICE_TEXTE(o.taille); c.textBaseline = 'top'; String(o.txt || '').split('\n').forEach((l, i) => c.fillText(l, o.x, o.y + i * o.taille * 1.28)); break;
+      case 'forme': dessinerForme(c, o.forme, o.p0, o.p1, { lw: o.lw, couleur: o.couleur, remplissage: o.remplissage, trait: o.trait, fond: (opts && opts.fond) || o.fond }); break;
+      case 'image': if (o._img) { c.imageSmoothingQuality = 'high'; c.drawImage(o._img, o.x, o.y, o.w, o.h); } break;
+      case 'tableau': {
+        dessinerTableau(c, o.x, o.y, o.w, o.h, { lignes: o.lignes, colonnes: o.colonnes, entete: o.entete, couleur: o.couleur, lw: o.lw });
+        if (o._edit) break;
+        const ch = o.h / o.lignes, cw = o.w / o.colonnes;
+        c.fillStyle = o.couleur; c.textAlign = 'center'; c.textBaseline = 'middle';
+        for (let r = 0; r < o.lignes; r++) for (let k = 0; k < o.colonnes; k++) {
+          const v = texteMaths(((o.valeurs[r] && o.valeurs[r][k]) || '').trim()); if (!v) continue;
+          let taille = Math.min(ch * .46, o.taille || 30); const gras = o.entete && r === 0 ? '700' : '500';
+          c.font = `${gras} ${taille}px Inter, Cairo, sans-serif`;
+          const w = c.measureText(v).width; if (w > cw * .9) { taille *= cw * .9 / w; c.font = `${gras} ${taille}px Inter, Cairo, sans-serif`; }
+          c.fillText(v, o.x + cw * (k + .5), o.y + ch * (r + .5));
+        }
+        break;
+      }
+      case 'note': dessinerNote(c, o); break;
+      case 'cote': dessinerCote(c, o); break;
+      case 'arc': c.strokeStyle = o.couleur; c.lineWidth = o.lw; c.lineCap = 'round'; c.beginPath(); c.arc(o.c[0], o.c[1], o.r, Math.min(o.a0, o.a1), Math.max(o.a0, o.a1)); c.stroke(); break;
+      case 'poly': c.strokeStyle = o.couleur; c.fillStyle = o.couleur; c.lineWidth = o.lw; c.lineJoin = 'round'; c.lineCap = 'round'; polygone(c, o.pts);
+        if (o.remplissage === 'plein') c.fill(); else if (o.remplissage === 'semi') { c.save(); c.globalAlpha *= .25; c.fill(); c.restore(); } c.stroke(); break;
+    }
+    c.restore();
+  }
+
+  /* ---------------- Reconnaissance de formes dessinées à main levée ---------------- */
+  function rdp(pts, tol) {
+    if (pts.length < 3) return pts.slice();
+    const [a, b] = [pts[0], pts[pts.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    let dmax = 0, imax = 0;
+    for (let i = 1; i < pts.length - 1; i++) { const d = Math.abs((b[0] - a[0]) * (a[1] - pts[i][1]) - (a[0] - pts[i][0]) * (b[1] - a[1])) / L; if (d > dmax) { dmax = d; imax = i; } }
+    if (dmax <= tol) return [a, b];
+    return rdp(pts.slice(0, imax + 1), tol).slice(0, -1).concat(rdp(pts.slice(imax), tol));
+  }
+  function reconnaitre(pts) {
+    if (pts.length < 6) return null;
+    let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    if (L < 50) return null;
+    const a = pts[0], b = pts[pts.length - 1], corde = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const B = { x: Math.min(...xs), y: Math.min(...ys) }; B.w = Math.max(...xs) - B.x; B.h = Math.max(...ys) - B.y;
+    // ligne droite (redressée à l'horizontale / verticale si presque)
+    if (corde / L > .9) {
+      let dmax = 0; for (const p of pts) dmax = Math.max(dmax, Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / (corde || 1));
+      if (dmax < Math.max(8, corde * .06)) {
+        let p1 = b.slice(); const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI;
+        if (Math.abs(((ang % 90) + 90) % 90) < 6 || Math.abs(((ang % 90) + 90) % 90) > 84) { if (Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1])) p1 = [b[0], a[1]]; else p1 = [a[0], b[1]]; }
+        return { type: 'line', p0: a.slice(), p1 };
+      }
+      return null;
+    }
+    const ferme = corde < Math.max(36, L * .2);
+    if (!ferme || B.w < 20 || B.h < 20) return null;
+    // ellipse : les points restent près de l'ellipse inscrite dans le cadre
+    const cx = B.x + B.w / 2, cy = B.y + B.h / 2;
+    let ecart = 0; for (const p of pts) ecart += Math.abs(Math.hypot((p[0] - cx) / (B.w / 2), (p[1] - cy) / (B.h / 2)) - 1);
+    ecart /= pts.length;
+    const anneau = pts.concat([pts[0]]);
+    let som = rdp(anneau, Math.max(10, Math.hypot(B.w, B.h) * .06));
+    if (som.length > 2 && Math.hypot(som[0][0] - som[som.length - 1][0], som[0][1] - som[som.length - 1][1]) < Math.max(30, L * .12)) som = som.slice(0, -1);
+    // fusionne les sommets presque alignés
+    let change = true;
+    while (change && som.length > 3) {
+      change = false;
+      for (let i = 0; i < som.length; i++) {
+        const p = som[(i - 1 + som.length) % som.length], q = som[i], r = som[(i + 1) % som.length];
+        const a1 = Math.atan2(q[1] - p[1], q[0] - p[0]), a2 = Math.atan2(r[1] - q[1], r[0] - q[0]);
+        let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d;
+        if (d < .45) { som.splice(i, 1); change = true; break; }
+      }
+    }
+    const n = som.length;
+    if (ecart < .14 && (n > 5 || ecart < .08)) return { type: 'ellipse', p0: [B.x, B.y], p1: [B.x + B.w, B.y + B.h] };
+    if (n === 3) return { type: 'poly', pts: som };
+    if (n === 4) {
+      const angles = som.map((q, i) => { const p = som[(i + 3) % 4], r = som[(i + 1) % 4]; const v1 = [p[0] - q[0], p[1] - q[1]], v2 = [r[0] - q[0], r[1] - q[1]]; return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / (Math.hypot(...v1) * Math.hypot(...v2) || 1)))) * 180 / Math.PI; });
+      const droit = angles.every(x => Math.abs(x - 90) < 22);
+      const pente = Math.abs((((Math.atan2(som[1][1] - som[0][1], som[1][0] - som[0][0]) * 180 / Math.PI) % 90) + 90) % 90);
+      if (droit && (pente < 14 || pente > 76)) return { type: 'rect', p0: [B.x, B.y], p1: [B.x + B.w, B.y + B.h] };
+      return { type: 'poly', pts: som };
+    }
+    if (n >= 5 && n <= 8) return { type: 'poly', pts: som };
+    if (ecart < .2) return { type: 'ellipse', p0: [B.x, B.y], p1: [B.x + B.w, B.y + B.h] };
+    return null;
+  }
+
+  /* ---------------- Modèles de page (dessinés dans le fond) ---------------- */
+  const MODELES_PAGE = ['vierge', 'exercice', 'tp', 'repere', 'cartouche', 'cornell', 'colonnes'];
+  function dessinerModele(c, nom, W, H, libelles) {
+    const L = k => (libelles && libelles[k]) || k;
+    const coul = 'rgba(130,152,186,.9)', titre = '600 24px Inter, sans-serif', petit = '500 18px Inter, sans-serif';
+    c.save(); c.strokeStyle = coul; c.fillStyle = coul; c.lineWidth = 2.5; c.textBaseline = 'top'; c.font = titre;
+    const cadre = (x, y, w, h, t) => { c.strokeRect(x, y, w, h); if (t) { c.font = titre; c.fillText(t, x + 14, y + 12); } };
+    const ligneTexte = (x, y, w, t) => { c.font = petit; c.fillText(t, x, y); const tw = c.measureText(t).width; c.beginPath(); c.setLineDash([4, 6]); c.moveTo(x + tw + 8, y + 20); c.lineTo(x + w, y + 20); c.stroke(); c.setLineDash([]); };
+    if (nom === 'exercice') {
+      ligneTexte(40, 30, 700, L('Exercice n°')); ligneTexte(800, 30, 360, L('Date')); ligneTexte(1200, 30, 360, L('Chapitre'));
+      cadre(40, 80, 740, 330, L('Données')); cadre(820, 80, 740, 330, L('Inconnues'));
+      cadre(40, 440, 1520, 520, L('Solution'));
+    }
+    if (nom === 'tp') {
+      ligneTexte(40, 30, 1000, L('TP :')); ligneTexte(1080, 30, 480, L('Date'));
+      cadre(40, 80, 740, 260, L('Objectif')); cadre(820, 80, 740, 260, L('Matériel'));
+      cadre(40, 370, 1520, 360, L('Mesures et calculs')); cadre(40, 760, 1520, 200, L('Conclusion'));
+    }
+    if (nom === 'repere') {
+      const cx = W / 2, cy = H / 2, pas = 40;
+      c.lineWidth = 1; c.strokeStyle = 'rgba(130,152,186,.35)'; c.beginPath();
+      for (let x = cx % pas; x < W; x += pas) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = cy % pas; y < H; y += pas) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
+      c.strokeStyle = coul; c.lineWidth = 3; c.beginPath(); c.moveTo(30, cy); c.lineTo(W - 30, cy); c.moveTo(cx, H - 20); c.lineTo(cx, 20); c.stroke();
+      pointe(c, 30, cy, W - 30, cy, 3); pointe(c, cx, H - 20, cx, 20, 3);
+      c.lineWidth = 2; c.font = '500 15px Inter, sans-serif'; c.textAlign = 'center'; c.beginPath();
+      for (let k = -18; k <= 18; k++) { if (!k) continue; const x = cx + k * pas; if (x < 50 || x > W - 50) continue; c.moveTo(x, cy - 6); c.lineTo(x, cy + 6); if (k % 2 === 0) c.fillText(String(k).replace('-', '−'), x, cy + 10); }
+      for (let k = -11; k <= 11; k++) { if (!k) continue; const y = cy - k * pas; if (y < 40 || y > H - 40) continue; c.moveTo(cx - 6, y); c.lineTo(cx + 6, y); if (k % 2 === 0) { c.textAlign = 'right'; c.fillText(String(k).replace('-', '−'), cx - 10, y - 8); c.textAlign = 'center'; } }
+      c.stroke(); c.font = 'italic 24px "Cambria Math", serif'; c.textAlign = 'left'; c.fillText('x', W - 40, cy + 12); c.fillText('y', cx + 12, 20); c.fillText('O', cx - 26, cy + 8);
+    }
+    if (nom === 'cartouche') {
+      c.lineWidth = 3; c.strokeRect(24, 24, W - 48, H - 48); c.lineWidth = 1.5; c.strokeRect(34, 34, W - 68, H - 68);
+      const w = 620, h = 170, x = W - 34 - w, y = H - 34 - h;
+      c.lineWidth = 2.5; c.strokeRect(x, y, w, h); c.beginPath(); c.moveTo(x, y + 60); c.lineTo(x + w, y + 60); c.moveTo(x, y + 115); c.lineTo(x + w, y + 115); c.moveTo(x + 310, y + 60); c.lineTo(x + 310, y + h); c.stroke();
+      c.font = '700 22px Inter, sans-serif'; c.fillText(L('Titre'), x + 12, y + 10); c.font = petit;
+      c.fillText(L('Nom'), x + 12, y + 70); c.fillText(L('Échelle'), x + 322, y + 70); c.fillText(L('Date'), x + 12, y + 125); c.fillText('Yousfi Academy', x + 322, y + 125);
+    }
+    if (nom === 'cornell') {
+      c.beginPath(); c.moveTo(420, 30); c.lineTo(420, 760); c.moveTo(30, 760); c.lineTo(W - 30, 760); c.stroke();
+      c.fillText(L('Questions / mots-clés'), 40, 30); c.fillText(L('Notes'), 440, 30); c.fillText(L('Résumé'), 40, 775);
+    }
+    if (nom === 'colonnes') {
+      c.beginPath(); c.moveTo(W / 2, 30); c.lineTo(W / 2, H - 30); c.moveTo(30, 80); c.lineTo(W - 30, 80); c.stroke();
+      c.fillText(L('Colonne 1'), 40, 30); c.fillText(L('Colonne 2'), W / 2 + 20, 30);
+    }
+    c.restore();
+  }
+
+  /* ---------------- Instruments : règle et rapporteur ---------------- */
+  const REGLE = { L: 1000, H: 84 };           // 25 cm : 40 px = 1 cm
+  function versLocal(inst, p) { const dx = p[0] - inst.x, dy = p[1] - inst.y, c = Math.cos(-inst.a), s = Math.sin(-inst.a); return [dx * c - dy * s, dx * s + dy * c]; }
+  function versPage(inst, q) { const c = Math.cos(inst.a), s = Math.sin(inst.a); return [inst.x + q[0] * c - q[1] * s, inst.y + q[0] * s + q[1] * c]; }
+  function dessinerRegle(c, r, sombre) {
+    c.save(); c.translate(r.x, r.y); c.rotate(r.a);
+    const L = REGLE.L, H = REGLE.H;
+    c.fillStyle = sombre ? 'rgba(212,175,106,.28)' : 'rgba(212,175,106,.35)'; c.strokeStyle = 'rgba(212,175,106,.95)'; c.lineWidth = 2;
+    c.beginPath(); if (c.roundRect) c.roundRect(-L / 2, -H / 2, L, H, 8); else c.rect(-L / 2, -H / 2, L, H); c.fill(); c.stroke();
+    c.strokeStyle = sombre ? 'rgba(255,255,255,.85)' : 'rgba(15,27,46,.85)'; c.fillStyle = c.strokeStyle; c.lineWidth = 1.2;
+    c.font = '600 14px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.beginPath();
+    for (let k = 0; k <= 250; k++) { const x = -L / 2 + k * 4, h = k % 10 === 0 ? 22 : k % 5 === 0 ? 15 : 8; c.moveTo(x, -H / 2); c.lineTo(x, -H / 2 + h); if (k % 10 === 0) c.fillText(String(k / 10), x, -H / 2 + 24); }
+    c.stroke();
+    const deg = ((Math.round(r.a * 180 / Math.PI) % 360) + 360) % 360;
+    c.font = '700 16px Inter, sans-serif'; c.fillText(deg + '°', 0, H / 2 - 24);
+    c.beginPath(); c.arc(L / 2 - 36, 10, 16, 0, Math.PI * 2); c.fillStyle = 'rgba(212,175,106,.9)'; c.fill();
+    c.strokeStyle = '#0B1628'; c.lineWidth = 2; c.beginPath(); c.arc(L / 2 - 36, 10, 8, -2.4, 1.4); c.stroke();
+    c.restore();
+  }
+  function zoneRegle(r, p, tol) {
+    const [u, v] = versLocal(r, p), L = REGLE.L, H = REGLE.H;
+    if (Math.hypot(u - (L / 2 - 36), v - 10) < 24 * tol) return 'rot';
+    if (Math.abs(u) <= L / 2 && v >= -H / 2 && v <= H / 2) return 'corps';
+    if (Math.abs(u) <= L / 2 && v < -H / 2 && v > -H / 2 - 34 * tol) return 'bord';
+    return null;
+  }
+  // point projeté sur le bord gradué de la règle (pour tracer droit)
+  function surRegle(r, p, lw) { const [u] = versLocal(r, p); return versPage(r, [Math.max(-REGLE.L / 2, Math.min(REGLE.L / 2, u)), -REGLE.H / 2 - lw / 2]); }
+  const RAPP = { R: 300 };
+  function dessinerRapporteur(c, r, sombre) {
+    c.save(); c.translate(r.x, r.y); c.rotate(r.a);
+    const R = RAPP.R;
+    c.fillStyle = sombre ? 'rgba(77,142,255,.2)' : 'rgba(45,107,228,.16)'; c.strokeStyle = 'rgba(77,142,255,.95)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-R, 0); c.arc(0, 0, R, Math.PI, 2 * Math.PI); c.closePath(); c.fill(); c.stroke();
+    c.strokeStyle = sombre ? 'rgba(255,255,255,.85)' : 'rgba(15,27,46,.85)'; c.fillStyle = c.strokeStyle; c.lineWidth = 1.2;
+    c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.beginPath();
+    for (let d = 0; d <= 180; d++) {
+      const a = Math.PI + d * Math.PI / 180, h = d % 10 === 0 ? 24 : d % 5 === 0 ? 16 : 9;
+      c.moveTo(Math.cos(a) * R, Math.sin(a) * R); c.lineTo(Math.cos(a) * (R - h), Math.sin(a) * (R - h));
+      if (d % 10 === 0) { c.fillText(String(d), Math.cos(a) * (R - 38), Math.sin(a) * (R - 38)); c.save(); c.globalAlpha = .6; c.fillText(String(180 - d), Math.cos(a) * (R - 60), Math.sin(a) * (R - 60)); c.restore(); }
+    }
+    c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, 0); c.lineTo(0, -16); c.stroke();
+    c.beginPath(); c.arc(0, 0, 5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(R - 40, -22, 16, 0, Math.PI * 2); c.fillStyle = 'rgba(77,142,255,.9)'; c.fill();
+    c.strokeStyle = '#0B1628'; c.lineWidth = 2; c.beginPath(); c.arc(R - 40, -22, 8, -2.4, 1.4); c.stroke();
+    c.restore();
+  }
+  function zoneRapporteur(r, p, tol) {
+    const [u, v] = versLocal(r, p);
+    if (Math.hypot(u - (RAPP.R - 40), v + 22) < 24 * tol) return 'rot';
+    if (v <= 4 && Math.hypot(u, v) <= RAPP.R) return 'corps';
+    return null;
+  }
+
+  window.YATableau = { compiler, nombre, texteMaths, SYMBOLES, rendreFormule, tracer, lirePoints, regression, FORMES, dessinerForme, dessinerTableau, FONDS, dessinerMotif, effacerObjet, stockage, ouvrirPdf,
+    NOTE_COULEURS, bboxObjet, deplacerObjet, redimObjet, dessinerObjet, reconnaitre, MODELES_PAGE, dessinerModele,
+    REGLE, RAPP, dessinerRegle, zoneRegle, surRegle, dessinerRapporteur, zoneRapporteur, versLocal, versPage };
 })();
