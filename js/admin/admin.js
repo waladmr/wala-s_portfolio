@@ -125,7 +125,7 @@
       champs: [
         { cle: 'titre', label: 'Titre', type: 'text', requis: true },
         { cle: 'id', label: 'Identifiant', type: 'id', aide: 'Sert dans l’adresse du reel. Créé à partir du titre.' },
-        { cle: 'categorie', label: 'Thème', type: 'select', options: optCategories, demi: true },
+        { cle: 'categorie', label: 'Thème', type: 'select', options: () => [['', '— Aucun thème —']].concat(optCategories()), demi: true },
         { cle: 'date', label: 'Date de publication', type: 'date', demi: true },
         { cle: 'video', label: 'Fichier vidéo verticale (MP4, format 9:16)', type: 'video', portrait: true, dossier: 'videos/reels/', aide: '95 Mo maximum. Idéalement moins d’une minute.' },
         { cle: 'youtube', label: 'Ou lien YouTube Shorts', type: 'youtube', aide: 'Laisser vide si le reel est un fichier MP4.' },
@@ -133,7 +133,7 @@
         { cle: 'miniature', label: 'Miniature', type: 'image', aide: 'Facultatif : remplace l’image tirée de la vidéo.', chemin: (r, e) => 'videos/reels/' + r.id + '.' + e },
         { cle: 'description', label: 'Légende', type: 'textarea' }
       ],
-      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', date: new Date().toISOString().slice(0, 10), duree: '', youtube: '', video: '', miniature: '', description: '' })
+      nouveau: () => ({ id: '', titre: '', categorie: '', date: new Date().toISOString().slice(0, 10), duree: '', youtube: '', video: '', miniature: '', description: '' })
     },
     categories: {
       titre: 'Thèmes', icone: '◆', cle: 'categories', singulier: 'un thème',

@@ -13,3 +13,6 @@ from (values
 on conflict (id) do nothing;
 
 select id, titre, youtube, ordre from public.reels order by ordre;
+
+-- 15/12/2026 : aucun reel n'a de thème (demande de l'admin).
+update public.reels set categorie_id = null where categorie_id is not null;
