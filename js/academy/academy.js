@@ -455,7 +455,7 @@
           </div>
         </div>
         <div class="hero-feature hero-founder">
-          <img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="480" height="600">
+          <img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy" decoding="async">
           <div class="hf-body"><span class="eyebrow">${T('Fondateur')}</span>
             <b>${esc(F.nom)}</b>
             <span class="hf-meta">${T(F.titre || '')}</span>
@@ -648,7 +648,7 @@
           <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}${p.module ? ' · ' + esc(p.module) : ''}</span>
           <h1>${T(p.titre)}</h1>
           <p class="ch-lead">${T(p.description)}</p>
-          <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="" width="40" height="40"><span>${T('Fondateur')} <b>${esc(F.nom)}</b></span></div>
+          <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="" width="40" height="40" loading="lazy" decoding="async"><span>${T('Fondateur')} <b>${esc(F.nom)}</b></span></div>
           <ul class="ch-facts">
             <li>${ico('layers')}${nl(k.vs.length)}</li>
             ${k.level ? `<li>${ico('chart')}${k.level}</li>` : ''}
@@ -679,7 +679,7 @@
           </section>
 
           <section class="box trainer"><h2>${T('Fondateur')}</h2>
-            <div class="tr-in"><img src="${esc(F.photo || 'assets/images/formateur.jpg')}" alt="${esc(F.nom)}" width="96" height="120" loading="lazy">
+            <div class="tr-in"><img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="${esc(F.nom)}" width="96" height="120" loading="lazy">
               <div><b>${esc(F.nom)}</b><span class="vmeta">${T(F.titre || '')}</span><p>${T(F.bio || '')}</p></div></div></section>
 
           ${certHTML(p)}

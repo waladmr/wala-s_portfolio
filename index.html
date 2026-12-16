@@ -92,7 +92,7 @@
     </div>
     <div class="hero-content">
       <div class="hero-photo-wrap">
-        <img src="assets/images/photo.png" alt="Wala Yousfi" class="hero-photo" onerror="this.style.display='none'; document.querySelector('.photo-placeholder').style.display='flex';" />
+        <img src="assets/images/photo.webp" alt="Wala Yousfi" class="hero-photo" fetchpriority="high" onerror="this.style.display='none'; document.querySelector('.photo-placeholder').style.display='flex';" />
         <div class="photo-placeholder">
           <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="40" cy="30" r="16" stroke="#2D6BE4" stroke-width="2"/>
@@ -1046,8 +1046,7 @@
     </div>
   </footer>
 
-  <script src="js/i18n-dict.js"></script>
-  <script src="js/i18n.js"></script>
+  <script src="js/i18n.js" data-dicts="js/i18n-dict.js"></script>
   <script src="js/script.js"></script>
   <script src="js/stl-viewer.js"></script>
   <script src="js/stats.js"></script>

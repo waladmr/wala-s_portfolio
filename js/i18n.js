@@ -6,7 +6,18 @@
 (function () {
   const LANGS = ['fr', 'en', 'es', 'ar'];
   const IDX   = { en: 0, es: 1, ar: 2 };
-  const DICT  = window.I18N_DICT || {};
+  let DICT    = window.I18N_DICT || {};
+  // Dictionnaires chargés seulement si la page n'est pas affichée en français (data-dicts="…" sur la balise de ce script)
+  const SOURCES = ((document.currentScript && document.currentScript.dataset.dicts) || '').split(/\s+/).filter(Boolean);
+  let dictPret = SOURCES.length ? null : Promise.resolve();
+  function chargerDicts() {
+    if (dictPret) return dictPret;
+    dictPret = SOURCES.reduce((p, src) => p.then(() => new Promise(res => {
+      const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s);
+    })), Promise.resolve()).then(() => { DICT = window.I18N_DICT || {}; dictCharge = true; });
+    return dictPret;
+  }
+  let dictCharge = !SOURCES.length;
   const ATTRS = ['alt', 'aria-label', 'placeholder', 'title', 'data-title'];
 
   // Motifs répétés (badges, certificats…) : [regex, en, es, ar]
@@ -64,6 +75,7 @@
 
   function apply(lang) {
     if (!LANGS.includes(lang)) lang = 'fr';
+    if (lang !== 'fr' && !dictCharge) { chargerDicts().then(() => apply(lang)); return; }
     current = lang;
     const html = document.documentElement;
     html.lang = lang;
@@ -144,7 +156,14 @@
       if (saved && LANGS.includes(saved)) start = saved;
     } catch (e) {}
   }
-  apply(start);
+  if (start !== 'fr' && !dictCharge) {
+    // première visite dans une autre langue : on masque la page le temps de charger les traductions (2 s au plus)
+    const html = document.documentElement; html.style.visibility = 'hidden';
+    html.lang = start; html.dir = start === 'ar' ? 'rtl' : 'ltr';
+    const montrer = () => { html.style.visibility = ''; };
+    setTimeout(montrer, 2000);
+    chargerDicts().then(() => { apply(start); montrer(); });
+  } else apply(start);
 
   window.i18n = { t: fr => t(fr), set: apply, get lang() { return current; } };
 })();
