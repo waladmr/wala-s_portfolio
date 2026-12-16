@@ -30,5 +30,41 @@
       "type": "image/png",
       "purpose": "maskable"
     }
+  ],
+  "id": "academy.html",
+  "shortcuts": [
+    {
+      "name": "Mes formations",
+      "short_name": "Formations",
+      "url": "academy.html#playlists",
+      "icons": [
+        {
+          "src": "assets/icons/academy-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Mon apprentissage",
+      "short_name": "Progression",
+      "url": "academy.html#tableau",
+      "icons": [
+        {
+          "src": "assets/icons/academy-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Reels",
+      "short_name": "Reels",
+      "url": "academy.html#reels",
+      "icons": [
+        {
+          "src": "assets/icons/academy-icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

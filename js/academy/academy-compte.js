@@ -86,7 +86,7 @@ window.YA_PLUGINS.push(function (Y) {
 
   /* Données d'étude enregistrées sur l'appareil : toutes les clés « ya-… » sauf les préférences d'affichage.
      Effacées à la déconnexion, et si un autre compte se connecte sur le même appareil (rien ne passe d'un compte à l'autre). */
-  const GARDER = new Set(['ya-theme', 'ya-app']);
+  const GARDER = new Set(['ya-theme', 'ya-app', 'ya-texte', 'ya-rappels']);
   function viderLocal() {
     try { Object.keys(localStorage).filter(k => k.startsWith('ya-') && !GARDER.has(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   }
@@ -316,6 +316,7 @@ window.YA_PLUGINS.push(function (Y) {
       deco.disabled = true;
       try { await sb.auth.signOut(); } catch (e) {}
       viderLocal();                                  // la progression reste sur le compte, plus sur l'appareil
+      try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}   // fiches privées copiées pour le hors ligne
       location.replace(location.pathname);           // page de connexion propre, sans données en mémoire
     });
     const f = box.querySelector('form'); if (f) f.addEventListener('submit', e => { e.preventDefault(); soumettre(f); });

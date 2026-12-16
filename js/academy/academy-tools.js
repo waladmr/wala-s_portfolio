@@ -546,12 +546,20 @@
         <span><b>${esc(x.titre)}</b><small>${esc(parseKey(x.date).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }))}${x.heure ? ' · ' + esc(x.heure) : ''}</small></span>
         <button type="button" class="td-del" data-ex-suppr="${x.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`; }).join('') || `<li class="td-empty">${T('Aucun examen prévu. Ajoutez vos DS et examens pour voir le compte à rebours.')}</li>`}</ul>
       ${l.length ? `<button type="button" class="tbtn" data-ex-planning>${T('Créer des tâches de révision avant le prochain examen')}</button>` : ''}
-      ${passes.length ? `<button type="button" class="td-clear" data-ex-vider>${T('Effacer les examens passés')} (${passes.length})</button>` : ''}`;
+      ${passes.length ? `<button type="button" class="td-clear" data-ex-vider>${T('Effacer les examens passés')} (${passes.length})</button>` : ''}
+      ${'Notification' in window ? `<label class="wb-check rappel"><input type="checkbox" data-rappels ${get('ya-rappels', false) && Notification.permission === 'granted' ? 'checked' : ''}> ${T('Me rappeler chaque jour les examens, cartes et tâches (notification de l’appareil)')}</label>` : ''}`;
   }
   function lierExamens(box, maj) {
     const f = box.querySelector('[data-ex-form]');
     if (f) f.addEventListener('submit', e => { e.preventDefault(); const l = examens(); l.push({ id: uid(), titre: f.elements.titre.value.trim(), date: f.elements.date.value, heure: f.elements.heure.value || '' }); garderExamens(l); maj(); updateBubble(); });
     box.querySelectorAll('[data-ex-suppr]').forEach(b => b.addEventListener('click', () => { garderExamens(examens().filter(x => x.id !== b.dataset.exSuppr)); maj(); updateBubble(); }));
+    const rp = box.querySelector('[data-rappels]');
+    if (rp) rp.addEventListener('change', async () => {
+      if (!rp.checked) { set('ya-rappels', false); return; }
+      const ok = Notification.permission === 'granted' || (await Notification.requestPermission()) === 'granted';
+      set('ya-rappels', ok); rp.checked = ok;
+      if (ok) { set('ya-rappel-jour', ''); rappelDuJour(true); } else say(t('Les notifications sont bloquées : autorisez-les pour ce site dans le navigateur.'));
+    });
     const v = box.querySelector('[data-ex-vider]'); if (v) v.addEventListener('click', () => { garderExamens(examens().filter(x => x.date >= today())); maj(); });
     const pl = box.querySelector('[data-ex-planning]');
     if (pl) pl.addEventListener('click', () => {
@@ -580,6 +588,21 @@
     return d ? { txt: String(d) } : null;
   }
   function majBadgeRev() { const b = panel.querySelector('[data-tab="rev"] i'), r = badgeRev(); if (b && r) b.textContent = r.txt; }
+  // notification de l'appareil, une fois par jour (quand l'académie est ouverte, même en arrière-plan)
+  function rappelDuJour(force) {
+    if (!get('ya-rappels', false) || !('Notification' in window) || Notification.permission !== 'granted') return;
+    if (!force && get('ya-rappel-jour', '') === today()) return;
+    const lignes = [], x = prochainsExamens()[0], n = x ? joursAvant(x.date) : 99;
+    if (n <= 3) lignes.push((n === 0 ? t('Examen aujourd’hui') : n === 1 ? t('Examen demain') : t('Examen dans') + ' ' + n + ' ' + t('jours')) + ' : ' + x.titre);
+    const cartesDues = paquets().reduce((s2, p) => s2 + aReviser(p).length, 0); if (cartesDues) lignes.push(cartesDues + ' ' + t(cartesDues > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui'));
+    const tachesJ = todos().filter(y => !y.done && y.date && y.date <= today()).length; if (tachesJ) lignes.push(tachesJ + ' ' + t(tachesJ > 1 ? 'tâches pour aujourd\'hui' : 'tâche pour aujourd\'hui'));
+    set('ya-rappel-jour', today());
+    if (!lignes.length) return;
+    const opts = { body: lignes.join('\n'), icon: 'assets/icons/academy-icon-192.png', badge: 'assets/icons/academy-favicon.png', tag: 'ya-jour' };
+    (navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(r => r.showNotification('Yousfi Academy', opts)) : Promise.reject())
+      .catch(() => { try { new Notification('Yousfi Academy', opts); } catch (e) {} });
+  }
+  setTimeout(rappelDuJour, 4000); setInterval(rappelDuJour, 30 * 60000);
   // rappel une fois par jour : examen aujourd'hui ou demain
   setTimeout(() => {
     const x = prochainsExamens()[0]; if (!x || get('ya-examens-rappel', '') === today()) return;
@@ -813,5 +836,30 @@
   setInterval(tick, 1000);
   document.addEventListener('visibilitychange', tick);
   document.addEventListener('langchange', () => { place(); if (open) render(); updateBubble(); });
+  // depuis la page : ouvrir un outil (accueil « Aujourd'hui », recherche), chercher dans les outils
+  window.YAOutils = {
+    ouvrir(o, sous, extra) {
+      if (o === 'rev' && sous) { revOnglet = sous; set('ya-rev-onglet', sous); paquetOuvert = null; session = null; }
+      if (o === 'ing' && sous) { ingOnglet = sous; set('ya-ing-onglet', sous); }
+      if (extra && extra.mat != null) { matRech = extra.mat; matFam = ''; matOuvert = extra.i ?? -1; }
+      if (extra && extra.section) { sec.f = extra.section; set('ya-section', sec); }
+      if (extra && extra.grandeur) { conv.g = extra.grandeur; conv.u = UNITES[conv.g][1][0][0]; set('ya-conv', conv); }
+      if (extra && extra.paquet) { revOnglet = 'cartes'; paquetOuvert = extra.paquet; }
+      tab = o; set('ya-tools-tab', o);
+      if (o === 'board') return openFull();
+      toggle(true);
+    },
+    chercher(q) {
+      const n = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const mots = n(q).trim().split(/\s+/).filter(Boolean); if (!mots.length) return [];
+      const ok = (...xs) => mots.every(w => xs.some(x => x && (n(x).includes(w) || n(t(x)).includes(w))));
+      const r = [];
+      MATERIAUX.forEach((m, i) => { if (ok(m[1], m[0])) r.push({ genre: t('Matériau'), titre: t(m[1]), sous: `E ${fmt6(m[2])} GPa · Re ${m[5] == null ? '—' : fmt6(m[5])} MPa`, ouvrir: ['ing', 'materiaux', { mat: m[1], i }] }); });
+      Object.entries(SECTIONS).forEach(([k, [nom]]) => { if (ok(nom, 'section moment quadratique inertie')) r.push({ genre: t('Section'), titre: t(nom), sous: t('Aire, I, W, rayon de giration'), ouvrir: ['ing', 'sections', { section: k }] }); });
+      Object.entries(UNITES).forEach(([k, [nom, us]]) => { if (ok(nom, ...us.map(u => u[0]), 'conversion convertir unité')) r.push({ genre: t('Conversion'), titre: t(nom), sous: us.map(u => u[0]).slice(0, 5).join(' · '), ouvrir: ['ing', 'unites', { grandeur: k }] }); });
+      paquets().forEach(p => p.cartes.forEach(c => { if (ok(c.q, c.r)) r.push({ genre: t('Carte mémoire') + ' · ' + p.nom, titre: c.q, sous: c.r, ouvrir: ['rev', 'cartes', { paquet: p.id }] }); }));
+      return r.slice(0, 12);
+    }
+  };
   updateBubble();
 }

@@ -1671,3 +1671,63 @@ body.reels-open .toast, body.reels-open .pops { z-index: 260; }
 .amb-son.on { border-color: var(--gold); background: rgba(212,175,106,.18); color: var(--ink); }
 .amb-vol { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 13px; color: var(--body); } .amb-vol input { flex: 1; accent-color: var(--gold); }
 .tbubble.son::after { content: '♪'; position: absolute; left: -4px; top: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--gold); color: #0B1628; font: 700 12px/20px sans-serif; text-align: center; }
+
+/* ---------- Mobile, accueil personnalisé, recherche unique, accessibilité ---------- */
+/* barre du bas : bouton central « Reprendre » */
+@media (max-width: 900px) {
+  .tabbar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .tabbar .tb-reprendre { color: var(--ink); border-top-color: transparent !important; }
+  .tb-rond { display: grid; place-items: center; width: 50px; height: 50px; margin-top: -22px; border-radius: 50%; background: linear-gradient(145deg, #E2AE4F, #B98530); color: #14181F; box-shadow: 0 6px 16px rgba(185,133,48,.45); border: 3px solid var(--bg); }
+  .tabbar .tb-rond svg { width: 22px; height: 22px; fill: currentColor; stroke: none; margin-inline-start: 2px; }
+  body[data-view="hub"] .tb-rond { border-color: #031D3A; }
+}
+/* bandeau « Aujourd'hui » */
+.jour-band { padding: 16px 0 6px; } .jour-band + .hero { padding-top: 18px; }
+.jour { display: grid; gap: 12px; }
+.jour-tete { display: grid; gap: 2px; } .jour-tete b { font: 700 20px var(--fb); color: var(--ink); }
+.jour-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.jour-t { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--body); text-align: start; cursor: pointer; font: 500 13px var(--fb); transition: border-color .15s, transform .15s; }
+.jour-t:hover { border-color: var(--accent); transform: translateY(-1px); }
+.jour-i { grid-row: 1 / 3; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: var(--bg2); color: var(--muted); }
+.jour-i .ic { width: 20px; height: 20px; }
+.jour-t b { font: 800 20px var(--fb); color: var(--ink); line-height: 1.1; }
+.jour-t > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jour-t.on .jour-i { background: var(--accent-soft); color: var(--accent); }
+.jour-t.urgent .jour-i { background: var(--ko-soft); color: var(--ko); } .jour-t.urgent b { color: var(--ko); }
+@media (max-width: 720px) { .jour-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* recherche unique */
+.res-autres { margin-top: 22px; display: grid; gap: 10px; }
+.res-reels, .res-outils { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.res-reel { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink); font-weight: 600; }
+.res-reel .ic { width: 18px; height: 18px; color: var(--accent); flex: none; }
+.res-outil { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--body); text-align: start; cursor: pointer; font: 13px var(--fb); }
+.res-outil b { color: var(--ink); font-size: 14px; } .res-outil small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.res-outil:hover, .res-reel:hover { border-color: var(--accent); }
+/* boutons plus grands au doigt (44 px, recommandation d'accessibilité) */
+@media (pointer: coarse) {
+  .tbtn { min-height: 44px; }
+  .tp-tab { min-height: 52px; }
+  .wb-t { width: 42px; height: 42px; }
+  .calc-t { min-height: 46px; }
+  .td-del, .wb-x, .tp-x { min-width: 44px; min-height: 44px; }
+  .ing-chip, .amb-son, .sous-onglets button { min-height: 40px; }
+  .fopt { min-height: 40px; }
+}
+/* bulle discrète pendant les reels, cachée en mode examen */
+body[data-view="reel"] .tbubble, body[data-view="reels"] .tbubble { opacity: .4; transform: scale(.82); transition: opacity .2s, transform .2s; }
+body[data-view="reel"] .tbubble:hover, body[data-view="reels"] .tbubble:hover { opacity: 1; transform: none; }
+body[data-view="examen"] .tbubble { display: none; }
+/* taille du texte */
+.texte-btn span { font: 700 15px/1 var(--fb); letter-spacing: -.5px; } .texte-btn small { font-size: 11px; }
+.texte-btn.on { color: var(--accent); }
+html[data-texte="grand"] #view, html[data-texte="grand"] .tp-body { zoom: 1.12; }
+html[data-texte="tres-grand"] #view, html[data-texte="tres-grand"] .tp-body { zoom: 1.25; }
+/* focus clavier bien visible partout, y compris dans la bulle et le tableau */
+.tpanel :focus-visible, .wb-overlay :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hl-note { margin: 2px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.hl-ok { color: var(--ok) !important; border-color: var(--ok) !important; }
+.wb-check.rappel { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); align-items: flex-start; font-size: 13px; line-height: 1.4; }
+/* mode sombre : écrans de la bulle et du tableau alignés sur le thème */
+html[data-theme="dark"] .calc-t--n { background: rgba(255,255,255,.07); }
+html[data-theme="dark"] .ing-dessin, html[data-theme="dark"] .calc-ecran { box-shadow: inset 0 0 0 1px rgba(212,175,106,.25); }
+html[data-theme="light"] .fc-carte { background: linear-gradient(160deg, #FBF6EA, #EEF3FB); }

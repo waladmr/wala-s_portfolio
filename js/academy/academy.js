@@ -427,6 +427,29 @@
   /* ---------- Pages ---------- */
   const V = {};
 
+  /* bandeau « Aujourd'hui » de l'accueil : ce qui attend l'étudiant dans les outils d'étude */
+  function bandeauJour() {
+    const lire = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+    const auj = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    const cartes = (lire('ya-cartes', []) || []).reduce((n, p) => n + (p.cartes || []).filter(c => !c.due || c.due <= auj).length, 0);
+    const ex = (lire('ya-examens', []) || []).filter(x => x.date >= auj).sort((a, b) => a.date.localeCompare(b.date))[0];
+    const jours = ex ? Math.round((new Date(ex.date + 'T00:00') - new Date(auj + 'T00:00')) / 86400000) : null;
+    const taches = (lire('ya-todo', []) || []).filter(x => !x.done && x.date && x.date <= auj).length;
+    const pomo = (x => x && x.date === auj ? x.n : 0)(lire('ya-pomo-today', null));
+    const nom = (store.get('ya-nom', '') || '').split(' ')[0];
+    const h = new Date().getHours(), salut = h < 5 || h >= 18 ? 'Bonsoir' : 'Bonjour';
+    const tuile = (ico2, n, libelle, outil, cls = '') => `<button type="button" class="jour-t${cls}" data-outil="${outil}"><span class="jour-i">${ico(ico2)}</span><b>${n}</b><span>${libelle}</span></button>`;
+    return `<section class="jour-band rv"><div class="wrap jour">
+      <div class="jour-tete"><span class="eyebrow">${T(salut)}${nom ? ' ' + esc(nom) : ''}</span><b>${T('Votre journée d’étude')}</b></div>
+      <div class="jour-tuiles">
+        ${tuile('layers', cartes, T(cartes > 1 ? 'cartes à réviser' : 'carte à réviser'), 'rev:cartes', cartes ? ' on' : '')}
+        ${ex ? tuile('calendar', jours === 0 ? T("Aujourd'hui") : jours === 1 ? T('Demain') : 'J-' + jours, esc(ex.titre), 'rev:examens', jours <= 3 ? ' urgent' : ' on')
+          : tuile('calendar', '—', T('Aucun examen prévu'), 'rev:examens')}
+        ${tuile('check', taches, T(taches > 1 ? 'tâches pour aujourd’hui' : 'tâche pour aujourd’hui'), 'todo', taches ? ' on' : '')}
+        ${tuile('timer', pomo, T('pomodoros aujourd\'hui'), 'pomo')}
+      </div></div></section>`;
+  }
+
   /* Accueil */
   V.accueil = () => {
     const F = FMT(), last = vid(store.get('ya-derniere', ''));
@@ -436,6 +459,7 @@
     const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready);
     const fact = (n, l, h) => `<a href="${h}"><b>${n}</b><span>${T(l)}</span></a>`;
     return `
+    ${bandeauJour()}
     <section class="hero">
       <div class="wrap hero-in">
         <div class="hero-txt">
@@ -553,7 +577,23 @@
     return `<div class="res-bar"><span class="res-n"><b>${list.length}</b> ${T(list.length === 1 ? 'résultat' : 'résultats')}</span>
         ${active.map(([k, v, l]) => `<button type="button" class="fchip" data-rm="${k}|${esc(v)}">${T(l)}${ico('x')}</button>`).join('')}
         ${active.length ? `<button type="button" class="linkbtn" data-clear>${T('Effacer les filtres')}</button>` : ''}</div>
-      <div class="rlist">${list.map(rrow).join('') || `<div class="empty"><b>${T('Aucun résultat')}</b><p>${T('Essayez un autre mot ou retirez un filtre.')}</p></div>`}</div>`;
+      <div class="rlist">${list.map(rrow).join('') || `<div class="empty"><b>${T('Aucun résultat')}</b><p>${T('Essayez un autre mot ou retirez un filtre.')}</p></div>`}</div>
+      ${autresResultats(cf.q)}`;
+  }
+  function autresResultats(qq) {
+    const q = norm(qq).trim(); if (!q) return '';
+    const mots = q.split(/\s+/);
+    const hit = (...xs) => mots.every(w => xs.some(x => x && (norm(x).includes(w) || norm(t(x)).includes(w))));
+    const ns = A.notes.filter(n => hit(n.titre, n.resume)), ds = A.documents.filter(d => hit(d.titre, d.description));
+    const rs = (A.reels || []).filter(r => r && r.id && (r.video || r.youtube) && hit(r.titre, r.description));
+    const os = window.YAOutils ? YAOutils.chercher(qq) : [];
+    if (!ns.length && !ds.length && !rs.length && !os.length) return '';
+    return `<div class="res-autres">
+      ${ns.length ? `<h2 class="sh">${T('Notes de cours')}</h2><div class="dgrid">${ns.map(ncard).join('')}</div>` : ''}
+      ${ds.length ? `<h2 class="sh">${T('Fiches PDF')}</h2><div class="dgrid">${ds.map(dcard).join('')}</div>` : ''}
+      ${rs.length ? `<h2 class="sh">${T('Reels')}</h2><div class="res-reels">${rs.map(r => `<a class="res-reel" href="#reel-${esc(r.id)}">${ico('play')}<span>${esc(t(r.titre))}</span></a>`).join('')}</div>` : ''}
+      ${os.length ? `<h2 class="sh">${T('Dans les outils d’étude')}</h2><div class="res-outils">${os.map(o => `<button type="button" class="res-outil" data-outil-json="${esc(JSON.stringify(o.ouvrir))}"><span class="eyebrow">${esc(o.genre)}</span><b>${esc(o.titre)}</b>${o.sous ? `<small>${esc(o.sous)}</small>` : ''}</button>`).join('')}</div>` : ''}
+    </div>`;
   }
   function catSide() {
     return FILTERS.map(([k, label, opts, get]) => {
@@ -584,6 +624,7 @@
       }));
       res.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { const [k, v] = b.dataset.rm.split('|'); cf[k] = cf[k].filter(x => x !== v); refresh(); }));
       const cl = res.querySelector('[data-clear]'); if (cl) cl.addEventListener('click', () => { FILTERS.forEach(([k]) => { cf[k] = []; }); refresh(); });
+      res.querySelectorAll('[data-outil-json]').forEach(b => b.addEventListener('click', () => { if (window.YAOutils) YAOutils.ouvrir(...JSON.parse(b.dataset.outilJson)); }));
     };
     wire();
     let tm; document.getElementById('catQ').addEventListener('input', e => { clearTimeout(tm); tm = setTimeout(() => { cf.q = e.target.value; refresh(); }, 160); });
@@ -699,7 +740,10 @@
               <li>${ico('award')}${T('Certificat de réussite')}${pr.done ? ' · ' + T('obtenu') : ''}</li>
               <li>${ico('phone')}${T('Accès sur ordinateur et mobile')}</li>
             </ul>
+            ${'caches' in window && (k.docs.length || k.vs.length) ? (horsLigne()[p.id] ? `<button type="button" class="btn btn--ghost btn--block hl-ok" data-hors-ligne="${esc(p.id)}" data-retirer>${ico('checkc')}${T('Disponible hors ligne')} · ${T('retirer')}</button>`
+              : `<button type="button" class="btn btn--ghost btn--block" data-hors-ligne="${esc(p.id)}">${ico('download')}${T('Rendre disponible hors ligne')}</button>`) : ''}
             <button type="button" class="btn btn--ghost btn--block" data-share>${ico('link')}${T('Copier le lien')}</button>
+            ${'caches' in window && (k.docs.length || k.vs.length) ? `<p class="hl-note">${T('Hors ligne : les fiches PDF, les notes et les miniatures. Les vidéos YouTube demandent Internet.')}</p>` : ''}
           </div></div></aside>
       </div></div>`;
   };
@@ -1698,6 +1742,24 @@
     return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
   }
 
+  // téléphone : glisser vers la gauche / la droite sur une leçon = leçon suivante / précédente
+  (() => {
+    let x0 = null, y0 = 0, t0 = 0;
+    main.addEventListener('touchstart', e => {
+      if (document.body.dataset.view !== 'video' || e.touches.length !== 1 || e.target.closest('iframe, video, input, textarea, select, .row, .vq, .lb-player, [data-no-swipe]')) { x0 = null; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now();
+    }, { passive: true });
+    main.addEventListener('touchend', e => {
+      if (x0 == null) return;
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Date.now() - t0 > 700 || Math.abs(dx) < 90 || Math.abs(dy) > Math.abs(dx) * .6) return;
+      const suivant = (dx < 0) !== (document.documentElement.dir === 'rtl');
+      const lien = main.querySelector(suivant ? '.lb-act a.btn--primary[href^="#video-"]' : '.lb-act a.btn--icon[href^="#video-"]');
+      if (lien) location.hash = lien.getAttribute('href').slice(1);
+      else if (suivant && main.querySelector('.lb-act button[disabled]')) toast(t('Terminez cette leçon pour ouvrir la suivante'));
+    }, { passive: true });
+  })();
+
   let lastKey = '';
   function render(keepScroll) {
     if (typeof reelsCleanup === 'function') reelsCleanup();
@@ -1710,6 +1772,8 @@
     const sec = NAV[r.view] || '';
     document.querySelectorAll('.nav-links a, .me-link, .tabbar a').forEach(a => { const on = a.getAttribute('href') === '#' + sec; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.dataset.view = r.view;
+    const tbR = document.getElementById('tbReprendre');
+    if (tbR) { const dv = vid(store.get('ya-derniere', '')); tbR.setAttribute('href', dv ? '#video-' + dv.id : '#playlists'); tbR.setAttribute('aria-label', dv ? T('Reprendre') + ' : ' + t(dv.titre) : T('Commencer une formation')); }
     let ttl = TITLES[r.view];
     if (r.view === 'video') ttl = (vid(r.id) || {}).titre;
     if (r.view === 'playlist') ttl = (plist(r.id) || {}).titre;
@@ -1723,8 +1787,28 @@
     mount();
   }
 
+  const horsLigne = () => store.get('ya-hors-ligne', {});
+  const cleHL = u => { try { const x = new URL(u, location.href); if (/\.supabase\.co$/.test(x.hostname)) x.search = ''; return x.href; } catch (e) { return u; } };
+  async function rendreHorsLigne(id, retirer) {
+    const p = plist(id); if (!p) return;
+    const k = course(p), c = await caches.open('ya-hors-ligne');
+    const urls = [...k.docs.map(d => d.fichier), ...k.vs.map(v => v.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(v.youtube)}/hqdefault.jpg` : v.miniature)].filter(u => u && /^https?:|^[\w./-]+$/.test(u));
+    const hl = horsLigne();
+    if (retirer) { await Promise.all(urls.map(u => c.delete(cleHL(u)))); delete hl[id]; store.set('ya-hors-ligne', hl); toast(t('Formation retirée du mode hors ligne')); return render(true); }
+    toast(t('Téléchargement pour le hors ligne…'));
+    let n = 0;
+    await Promise.all(urls.map(async u => {                 // en parallèle, 15 s au plus par fichier
+      const ctl = new AbortController(), minuteur = setTimeout(() => ctl.abort(), 15000);
+      try { const r = await fetch(u, Object.assign({ signal: ctl.signal }, /ytimg/.test(u) ? { mode: 'no-cors' } : {})); if (r.ok || r.type === 'opaque') { await c.put(cleHL(u), r); n++; } } catch (e) {}
+      clearTimeout(minuteur);
+    }));
+    hl[id] = { n, date: Date.now() }; store.set('ya-hors-ligne', hl);
+    toast(n + ' ' + t('fichiers disponibles hors ligne')); render(true);
+  }
   function mount() {
     const r0 = parse();
+    main.querySelectorAll('[data-hors-ligne]').forEach(b => b.addEventListener('click', () => { b.disabled = true; rendreHorsLigne(b.dataset.horsLigne, b.hasAttribute('data-retirer')); }));
+    main.querySelectorAll('[data-outil]').forEach(b => b.addEventListener('click', () => { const [o, so] = b.dataset.outil.split(':'); if (window.YAOutils) YAOutils.ouvrir(o, so); }));
     // apparition au défilement
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: 0.08 });
     main.querySelectorAll('.rv').forEach(el => io.observe(el));
@@ -1807,6 +1891,22 @@
   });
   document.addEventListener('langchange', paintTheme);
   paintTheme();
+  // taille du texte : normale → grande → très grande (le contenu de la page et la bulle)
+  const texteBtn = document.getElementById('texteBtn'), TAILLES = ['', 'grand', 'tres-grand'];
+  const paintTexte = () => {
+    if (!texteBtn) return;
+    const i = TAILLES.indexOf(document.documentElement.dataset.texte || '');
+    const label = t('Taille du texte') + ' : ' + t(['normale', 'grande', 'très grande'][Math.max(0, i)]);
+    texteBtn.setAttribute('aria-label', label); texteBtn.title = label; texteBtn.classList.toggle('on', i > 0);
+  };
+  if (texteBtn) texteBtn.addEventListener('click', () => {
+    const i = (TAILLES.indexOf(document.documentElement.dataset.texte || '') + 1) % TAILLES.length;
+    if (TAILLES[i]) document.documentElement.dataset.texte = TAILLES[i]; else delete document.documentElement.dataset.texte;
+    try { if (TAILLES[i]) localStorage.setItem('ya-texte', TAILLES[i]); else localStorage.removeItem('ya-texte'); } catch (e) {}
+    paintTexte(); toast(texteBtn.title);
+  });
+  document.addEventListener('langchange', paintTexte);
+  paintTexte();
 
   /* ---------- Application installable ---------- */
   const toastEl = document.getElementById('toast');
