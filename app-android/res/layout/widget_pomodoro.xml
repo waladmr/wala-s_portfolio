@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pomodoro : temps restant (compte à rebours en direct), mode du moment, sessions du jour -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_racine"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center_horizontal"
+    android:padding="10dp" android:background="@drawable/w_fond">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/w_logo" android:contentDescription="Yousfi Academy" />
+        <TextView
+            android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+            android:paddingLeft="6dp" android:paddingStart="6dp" android:text="POMODORO"
+            android:textColor="#E2AE4F" android:textSize="12sp" android:textStyle="bold" android:letterSpacing="0.12" />
+        <TextView
+            android:id="@+id/w_pomo_jour"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#C9D3E3" android:textSize="12sp" />
+    </LinearLayout>
+    <FrameLayout
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginTop="4dp">
+        <ImageView
+            android:id="@+id/w_pomo_anneau"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:scaleType="fitCenter" android:contentDescription="Progression" />
+        <LinearLayout
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:orientation="vertical" android:gravity="center_horizontal">
+            <Chronometer
+                android:id="@+id/w_pomo_chrono"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#F5F0E6" android:textSize="34sp" android:fontFamily="sans-serif-medium" android:visibility="gone" />
+            <TextView
+                android:id="@+id/w_pomo_temps"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#F5F0E6" android:textSize="34sp" android:fontFamily="sans-serif-medium" />
+            <TextView
+                android:id="@+id/w_pomo_mode"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:textColor="#C9D3E3" android:textSize="12sp" />
+        </LinearLayout>
+    </FrameLayout>
+    <TextView
+        android:id="@+id/w_pomo_bouton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_marginTop="6dp" android:background="@drawable/w_bouton"
+        android:paddingLeft="16dp" android:paddingRight="16dp" android:paddingTop="6dp" android:paddingBottom="6dp"
+        android:textColor="#031D3A" android:textSize="13sp" android:textStyle="bold" />
+</LinearLayout>

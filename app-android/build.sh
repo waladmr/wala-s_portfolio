@@ -48,7 +48,8 @@ if [ "$VARIANTE" = admin ]; then
   # Application séparée : autre identifiant, autre nom, ouvre admin.html
   sed -e 's/package="tn.yousfi.academy"/package="tn.yousfi.academy.admin"/' \
       -e 's/android:label="Yousfi Academy"/android:label="Yousfi Admin"/' \
-      -e 's/android:value="academy.html"/android:value="admin.html"/' "$ICI/AndroidManifest.xml" > "$MANIFESTE"
+      -e 's/android:value="academy.html"/android:value="admin.html"/' \
+      -e '/<!-- WIDGETS/,/<!-- \/WIDGETS -->/d' "$ICI/AndroidManifest.xml" > "$MANIFESTE"
 else
   cp "$ICI/AndroidManifest.xml" "$MANIFESTE"
 fi
@@ -72,6 +73,7 @@ d = os.path.join(res, 'drawable-xxxhdpi'); os.makedirs(d, exist_ok=True)
 fond.resize((432, 432), Image.LANCZOS).save(os.path.join(d, 'ic_fond.png'), optimize=True)
 avant.resize((432, 432), Image.LANCZOS).save(os.path.join(d, 'ic_avant_plan.png'), optimize=True)
 PY
+python3 "$DEPOT/outils/logo/faire_widgets.py" "$DEPOT/assets/branding" "$B/res" >/dev/null   # images des widgets
 
 echo "2/6 Ressources…"
 aapt package -f -m -J "$B/gen" -M "$MANIFESTE" -S "$B/res" -I "$ANDROID_JAR"

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="tn.yousfi.academy"
-    android:versionCode="7"
-    android:versionName="2.4">
+    android:versionCode="8"
+    android:versionName="2.5">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -25,5 +25,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- WIDGETS : horloge, calendrier et pomodoro sur l'écran d'accueil -->
+        <receiver android:name="tn.yousfi.academy.WidgetHorloge" android:label="Horloge Yousfi" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_horloge" />
+        </receiver>
+        <receiver android:name="tn.yousfi.academy.WidgetCalendrier" android:label="Calendrier Yousfi" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_calendrier" />
+        </receiver>
+        <receiver android:name="tn.yousfi.academy.WidgetPomodoro" android:label="Pomodoro Yousfi" android:exported="true">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_pomodoro" />
+        </receiver>
+        <!-- /WIDGETS -->
     </application>
 </manifest>

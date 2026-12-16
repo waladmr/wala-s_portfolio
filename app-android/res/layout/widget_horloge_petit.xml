@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Horloge spéciale, format carré (2 × 2) : le cadran seul -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_racine"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:padding="4dp">
+    <AnalogClock
+        android:id="@+id/w_analog"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:dial="@drawable/w_cadran" android:hand_hour="@drawable/w_aiguille_h" android:hand_minute="@drawable/w_aiguille_m" />
+</FrameLayout>

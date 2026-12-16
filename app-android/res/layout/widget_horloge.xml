@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Horloge spéciale Yousfi Academy : cadran aux couleurs de l'académie + heure, date et prochain examen -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_racine"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:padding="10dp" android:background="@drawable/w_fond">
+    <AnalogClock
+        android:id="@+id/w_analog"
+        android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
+        android:dial="@drawable/w_cadran" android:hand_hour="@drawable/w_aiguille_h" android:hand_minute="@drawable/w_aiguille_m" />
+    <LinearLayout
+        android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.25"
+        android:orientation="vertical" android:paddingLeft="10dp" android:paddingStart="10dp">
+        <TextClock
+            android:id="@+id/w_heure"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:format24Hour="HH:mm" android:format12Hour="h:mm"
+            android:textColor="#F5F0E6" android:textSize="46sp" android:fontFamily="sans-serif-medium"
+            android:includeFontPadding="false" android:singleLine="true" />
+        <TextClock
+            android:id="@+id/w_date"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:format24Hour="EEEE d MMMM" android:format12Hour="EEEE d MMMM"
+            android:textColor="#E2AE4F" android:textSize="14sp" android:singleLine="true" />
+        <TextView
+            android:id="@+id/w_info"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:textColor="#C9D3E3" android:textSize="12sp" android:maxLines="2" />
+    </LinearLayout>
+</LinearLayout>

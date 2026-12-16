@@ -38,6 +38,8 @@ public class MainActivity extends Activity {
     /** Fichier préparé par le site (certificats en ZIP), en attente du choix de l'emplacement. */
     byte[] aEnregistrer;
     ValueCallback<Uri[]> retourFichiers;
+    /** Outil demandé par un widget de l'écran d'accueil (horloge, calendrier, pomodoro), ouvert une fois la page prête. */
+    String outilEnAttente;
 
     /** Cache les liens vers le portfolio : l'application ne montre que l'Academy. */
     static final String SANS_PORTFOLIO =
@@ -72,6 +74,7 @@ public class MainActivity extends Activity {
             ActivityInfo ai = getPackageManager().getActivityInfo(getComponentName(), PackageManager.GET_META_DATA);
             if (ai.metaData != null && ai.metaData.getString("page") != null) accueil = SITE + ai.metaData.getString("page");
         } catch (PackageManager.NameNotFoundException ignore) { }
+        outilEnAttente = getIntent() != null ? getIntent().getStringExtra("outil") : null;
         getWindow().setStatusBarColor(Color.parseColor("#060D1A"));
         getWindow().setNavigationBarColor(Color.parseColor("#060D1A"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -110,6 +113,7 @@ public class MainActivity extends Activity {
             @Override
             public void onPageFinished(WebView v, String adresse) {
                 v.evaluateJavascript(SANS_PORTFOLIO, null);
+                if (outilEnAttente != null) { lancerOutil(outilEnAttente); outilEnAttente = null; }
             }
 
             @Override
@@ -183,6 +187,21 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Ouvre un outil de l'académie (le site attend que ses scripts soient chargés). */
+    void lancerOutil(String outil) {
+        String o = outil.replaceAll("[^a-z-]", "");
+        web.evaluateJavascript("(function(n){(function t(){if(window.YAOutils&&YAOutils.depuisWidget)YAOutils.depuisWidget('" + o
+                + "');else if(n-->0)setTimeout(t,250);})();})(40);", null);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        String o = i != null ? i.getStringExtra("outil") : null;
+        if (o != null && web != null) lancerOutil(o);
+    }
+
     void ouvrirAilleurs(String adresse) {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adresse))); } catch (Exception ignore) { }
     }
@@ -201,6 +220,12 @@ public class MainActivity extends Activity {
                     startActivityForResult(i, ENREGISTRER);
                 } catch (Exception e) { aEnregistrer = null; resultatEnregistrement(false); }
             }});
+        }
+
+        /** Données des widgets (examens, calendrier, pomodoro…) envoyées par le site à chaque changement. */
+        @JavascriptInterface
+        public void majWidgets(String json) {
+            if (json != null && json.length() < 200000) WidgetDonnees.ecrire(getApplicationContext(), json);
         }
     }
 

@@ -10,7 +10,7 @@
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const T = s => esc(t(s));
   const get = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
-  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const set = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (/^ya-(todo|examens|evenements|pomo|cartes)/.test(k) && window.__yaWidgets) window.__yaWidgets(); };
   const pad = n => String(n).padStart(2, '0');
   const dkey = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
   const today = () => dkey(new Date());
@@ -1024,8 +1024,47 @@
   setInterval(tick, 1000);
   document.addEventListener('visibilitychange', tick);
   document.addEventListener('langchange', () => { place(); if (open) render(); updateBubble(); });
+  /* ---------- Widgets de l'écran d'accueil (application Android) ----------
+     Les données restent sur l'appareil : on les recopie dans l'application pour que l'horloge,
+     le calendrier et le Pomodoro posés sur l'écran d'accueil s'affichent même application fermée. */
+  let widgetsMinuteur = 0;
+  function pousserWidgets() {
+    if (!window.YAAndroid || !YAAndroid.majWidgets) return;
+    clearTimeout(widgetsMinuteur);
+    widgetsMinuteur = setTimeout(() => {
+      try {
+        const auj = today(), p = pomo();
+        const d = {
+          lang: lang(),
+          examens: prochainsExamens().slice(0, 40).map(x => ({ date: x.date, titre: x.titre, heure: x.heure || '' })),
+          evenements: evenements().filter(x => x.date >= auj.slice(0, 8) + '01').slice(0, 200).map(x => ({ date: x.date, titre: x.titre, h: x.h || '', c: x.c || '' })),
+          taches: todos().filter(x => !x.done && x.date).slice(0, 200).map(x => ({ date: x.date, txt: x.txt })),
+          cartes: paquets().reduce((n, q) => n + aReviser(q).length, 0),
+          pomo: { mode: p.mode, running: !!p.running, end: p.end || 0, left: p.left, total: modeLen(p.mode), today: pomoToday(), cycle: p.cycle || 0 },
+          libelles: { work: t('Concentration'), short: t('Pause courte'), long: t('Pause longue'), demarrer: t('Démarrer'), ouvrir: t('Ouvrir'),
+            termine: t('Terminé'), demain: t('Demain'), aujourdhuiEx: t("Aujourd'hui"), taches: t("tâches pour aujourd'hui"), cartes: t('cartes') + ' ' + t('à réviser') }
+        };
+        YAAndroid.majWidgets(JSON.stringify(d));
+      } catch (e) {}
+    }, 400);
+  }
+  window.__yaWidgets = pousserWidgets;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pousserWidgets(); });
+  document.addEventListener('langchange', pousserWidgets);
+
   // depuis la page : ouvrir un outil (accueil « Aujourd'hui », recherche), chercher dans les outils
   window.YAOutils = {
+    // toucher un widget de l'écran d'accueil ouvre l'outil correspondant
+    depuisWidget(o) {
+      if (o === 'cal') { calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(); calDay = today(); return this.ouvrir('cal'); }
+      if (o === 'pomo' || o === 'pomo-go') {
+        if (open) toggle(false);
+        ouvrirPomoPlein();
+        if (o === 'pomo-go' && !pomo().running) actionPomoPlein('go');
+        return;
+      }
+      this.ouvrir('clock');
+    },
     ouvrir(o, sous, extra) {
       if (o === 'rev' && sous) { revOnglet = sous; set('ya-rev-onglet', sous); paquetOuvert = null; session = null; }
       if (o === 'ing' && sous) { ingOnglet = sous; set('ya-ing-onglet', sous); }
@@ -1050,4 +1089,5 @@
     }
   };
   updateBubble();
+  pousserWidgets();
 }
