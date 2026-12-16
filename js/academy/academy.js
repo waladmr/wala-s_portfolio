@@ -461,7 +461,7 @@
     return `
     ${bandeauJour()}
     <section class="hero">
-      <div class="wrap hero-in">
+      <div class="wrap hero-in hero-in--seul">
         <div class="hero-txt">
           <span class="eyebrow">${T('Génie mécanique · Cours gratuits')}</span>
           <h1>${T('Apprenez la mécanique comme un ingénieur.')}</h1>
@@ -470,22 +470,9 @@
             ${ico('search')}<input name="q" type="search" placeholder="${T('Que voulez-vous apprendre ? Ex. : flexion, Reynolds…')}" aria-label="${T('Rechercher une formation ou une leçon')}">
             <button class="btn btn--primary" type="submit">${T('Rechercher')}</button>
           </form>
-          <div class="hero-cta">
-            <a class="btn btn--primary" href="#playlists">${ico('layers')}${T('Parcourir les playlists')}</a>
-            <a class="btn btn--ghost" href="#videos">${ico('play')}${T('Voir les vidéos')}</a>
-          </div>
           <div class="hero-facts">
             ${fact(A.playlists.length, 'playlists', '#playlists')}${fact(vidsPretes.length, 'vidéos', '#videos')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
           </div>
-        </div>
-        <div class="hero-feature hero-founder">
-          <img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy" decoding="async">
-          <div class="hf-body"><span class="eyebrow">${T('Fondateur')}</span>
-            <b>${esc(F.nom)}</b>
-            <span class="hf-meta">${T(F.titre || '')}</span>
-            ${F.bio ? `<p class="hf-bio">${T(F.bio)}</p>` : ''}
-            ${(F.points || []).length ? `<ul class="ticks">${F.points.map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>` : ''}
-            <a class="hf-cta" href="${esc(F.lien || 'index.html')}">${T('Voir le portfolio')}${ico('arrowR')}</a></div>
         </div>
       </div>
     </section>
@@ -497,42 +484,8 @@
         <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
 
     <div class="wrap">
-      <section class="sec explore">
-        <h2 class="sr">${T('Deux façons d’apprendre')}</h2>
-        <a class="ex-card" href="#playlists"><span class="ex-ico">${ico('layers')}</span>
-          <span><span class="eyebrow">${T('Catégorie')} 1</span><b>${T('Playlists')}</b>
-          <span class="ex-txt">${T('Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur : de la 1re à la 3e année.')}</span>
-          <span class="ex-n">${A.playlists.length} ${T('playlists')} · ${plDispo.length} ${T(plDispo.length === 1 ? 'disponible' : 'disponibles')}</span></span>${ico('arrowR', 'ex-go')}</a>
-        <a class="ex-card" href="#videos"><span class="ex-ico">${ico('play')}</span>
-          <span><span class="eyebrow">${T('Catégorie')} 2</span><b>${T('Vidéos')}</b>
-          <span class="ex-txt">${T('Toutes les vidéos, une notion à la fois : cherchez un sujet précis et regardez directement la bonne leçon.')}</span>
-          <span class="ex-n">${vidsPretes.length} ${T('vidéos disponibles')} · ${A.videos.length - vidsPretes.length} ${T('à venir')}</span></span>${ico('arrowR', 'ex-go')}</a>
-        <a class="ex-card ex-card--hub" href="#hub"><span class="ex-ico">${ico('spark')}</span>
-          <span><span class="eyebrow">Mechanical Hub</span><b>${T('Reels, podcasts et conférences')}</b>
-          <span class="ex-txt">${T('Le génie mécanique en format court et en discussion : notions en moins d’une minute, épisodes audio, interviews.')}</span>
-          <span class="ex-n">${REELS().length ? REELS().length + ' reels' : T('Bientôt disponible')}</span></span>${ico('arrowR', 'ex-go')}</a>
-      </section>
 
-      <section class="sec method">
-        <h2 class="sr">${T("Comment fonctionne l'Académie")}</h2>
-        <ol class="steps">
-          <li><span class="stn">01</span><b>${T('Comprendre')}</b><p>${T('Une vidéo courte par notion, puis la note de cours et la fiche PDF pour retenir l\'essentiel.')}</p></li>
-          <li><span class="stn">02</span><b>${T("S'entraîner")}</b><p>${T('Des quiz après chaque leçon, des exercices générés avec correction pas à pas et un laboratoire virtuel.')}</p></li>
-          <li><span class="stn">03</span><b>${T('Valider')}</b><p>${T('Terminez une formation et réussissez ses quiz pour obtenir votre certificat de réussite.')}</p></li>
-        </ol>
-      </section>
 
-      ${HOME_SLOTS.length ? `<section class="sec practice">
-        <div class="sec-head"><div><h2>${T('Pratiquer')}</h2><p>${T('Passer de la théorie à la maîtrise, un exercice à la fois.')}</p></div><a class="more" href="#pratique">${T('Espace pratique')}${ico('arrowR')}</a></div>
-        <div class="practice-grid">${HOME_SLOTS.map(f => f()).join('')}
-          <nav class="plinks" aria-label="${T('Espace pratique')}">
-            <a href="#exercices">${ico('edit')}<span><b>${T('Exercices générés')}</b><em>${T('Correction pas à pas')}</em></span></a>
-            <a href="#labo">${ico('flask')}<span><b>${T('Laboratoire virtuel')}</b><em>${T('Poutre, écoulement, engrenages')}</em></span></a>
-            <a href="#revision">${ico('brain')}<span><b>${T('Révision intelligente')}</b><em>${T('Répétition espacée des questions')}</em></span></a>
-            <a href="#examen">${ico('timer')}<span><b>${T('Mode examen')}</b><em>${T('Épreuve chronométrée notée sur 20')}</em></span></a>
-            <a href="#prof">${ico('chat')}<span><b>${T('Professeur IA')}</b><em>${T('Posez vos questions de mécanique')}</em></span></a>
-          </nav></div>
-      </section>` : ''}
 
     </div>
 
@@ -546,6 +499,17 @@
       <section class="sec propose-band">
         <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : votre demande arrive directement par e-mail au fondateur et passe en priorité.')}</p></div>
         <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
+      </section>
+      <section class="sec fondateur-bas">
+        <div class="hero-feature hero-founder founder-band">
+          <img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy" decoding="async">
+          <div class="hf-body"><span class="eyebrow">${T('Fondateur')}</span>
+            <b>${esc(F.nom)}</b>
+            <span class="hf-meta">${T(F.titre || '')}</span>
+            ${F.bio ? `<p class="hf-bio">${T(F.bio)}</p>` : ''}
+            ${(F.points || []).length ? `<ul class="ticks">${F.points.map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>` : ''}
+            <a class="hf-cta" href="${esc(F.lien || 'index.html')}">${T('Voir le portfolio')}${ico('arrowR')}</a></div>
+        </div>
       </section>
     </div>`;
   };
@@ -1017,6 +981,34 @@
   };
 
   /* Espace étudiant */
+  // préférences d'affichage, regroupées dans le profil (la barre du haut reste légère)
+  const LANGUES = [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['ar', 'العربية']];
+  const TAILLES_TEXTE = [['', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']];
+  function preferences() {
+    const th = document.documentElement.dataset.theme, tx = document.documentElement.dataset.texte || '';
+    const choix = (attr, val, on, lib, extra = '') => `<button type="button" class="pref-c${on ? ' on' : ''}" ${attr}="${val}" aria-pressed="${on}"${extra}>${lib}</button>`;
+    return `<section class="sec prefs" id="preferences"><div class="sec-head"><h2>${T('Préférences')}</h2></div>
+      <div class="pref-grille">
+        <div class="pref"><b>${ico('chat')}${T('Langue')}</b><div class="pref-choix">${LANGUES.map(([k, n]) => choix('data-pref-langue', k, lang() === k, n, k === 'ar' ? ' lang="ar"' : '')).join('')}</div></div>
+        <div class="pref"><b>${ico('edit')}${T('Taille du texte')}</b><div class="pref-choix">${TAILLES_TEXTE.map(([k, n], i) => choix('data-pref-texte', k, tx === k, `<span style="font-size:${13 + i * 3}px">A</span> ${T(n)}`)).join('')}</div></div>
+        <div class="pref"><b>${ico('spark')}${T('Thème')}</b><div class="pref-choix">${choix('data-pref-theme', 'light', th !== 'dark', T('Clair'))}${choix('data-pref-theme', 'dark', th === 'dark', T('Sombre'))}</div></div>
+      </div></section>`;
+  }
+  function lierPreferences() {
+    main.querySelectorAll('[data-pref-langue]').forEach(b => b.addEventListener('click', () => { if (window.i18n) i18n.set(b.dataset.prefLangue); }));
+    main.querySelectorAll('[data-pref-texte]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.prefTexte;
+      if (v) document.documentElement.dataset.texte = v; else delete document.documentElement.dataset.texte;
+      try { if (v) localStorage.setItem('ya-texte', v); else localStorage.removeItem('ya-texte'); } catch (e) {}
+      render(true);
+    }));
+    main.querySelectorAll('[data-pref-theme]').forEach(b => b.addEventListener('click', () => {
+      document.documentElement.dataset.theme = b.dataset.prefTheme;
+      try { localStorage.setItem('ya-theme', b.dataset.prefTheme); } catch (e) {}
+      paintTheme(); render(true);
+    }));
+  }
+
   V.tableau = () => {
     const li = levelInfo(xpTotal()), st = streak(), nom = store.get('ya-nom', '');
     const ks = A.playlists.map(course), going = ks.filter(k => k.done), certs = store.get('ya-certs', []);
@@ -1043,7 +1035,9 @@
         ${kpi(certs.length, certs.length === 1 ? 'certificat' : 'certificats', 'award')}
         ${kpi(st, st === 1 ? "jour d'étude d'affilée" : "jours d'étude d'affilée", 'calendar')}
       </div>
-      ${due ? `<a class="alert" href="#revision">${ico('brain')}<span><b>${due} ${T(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}</b> ${T('La révision espacée vous fait retenir durablement.')}</span><span class="btn btn--sm btn--primary">${T('Réviser')}</span></a>` : ''}
+      <section class="sec"><div class="sec-head"><h2>${T('Badges')} <small>${earned().length} / ${BADGES.length}</small></h2><a class="more" href="#badges">${T('Grades et badges')}${ico('arrowR')}</a></div>
+        <div class="bstrip-medals">${BADGES.map(b => medal(b, true)).join('')}</div></section>
+      ${due && PRATIQUE ? `<a class="alert" href="#revision">${ico('brain')}<span><b>${due} ${T(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}</b> ${T('La révision espacée vous fait retenir durablement.')}</span><span class="btn btn--sm btn--primary">${T('Réviser')}</span></a>` : ''}
       <section class="sec"><div class="sec-head"><h2>${T('Playlists en cours')}</h2><a class="more" href="#playlists">${T('Toutes les playlists')}${ico('arrowR')}</a></div>
         ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${cover(k.p.categorie)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
             <span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.pct} % · ${k.done} / ${k.vs.length} ${T('leçons terminées')}${k.next && !isSeen(k.next.id) ? ' · ' + T('Suivante') + ' : ' + T(k.next.titre) : ''}</span></div>
@@ -1057,8 +1051,7 @@
           : `<p class="vmeta">${T('Terminez toutes les leçons d\'une formation et réussissez ses quiz (75 %) pour obtenir votre certificat.')}</p>`}</section>
       </div>
       ${recos.length ? `<section class="sec"><div class="sec-head"><h2>${T('Recommandations')}</h2></div><div class="rlist">${recos.map(rrow).join('')}</div></section>` : ''}
-      <section class="sec"><div class="sec-head"><h2>${T('Badges')} <small>${earned().length} / ${BADGES.length}</small></h2><a class="more" href="#badges">${T('Grades et badges')}${ico('arrowR')}</a></div>
-        <div class="bstrip-medals">${BADGES.map(b => medal(b, true)).join('')}</div></section>
+      ${preferences()}
     </div>`;
   };
 
@@ -1735,8 +1728,10 @@
   const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
   const TITLES = { accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
+  const PRATIQUE = false;                 // espace Pratique (exercices, labo, révision, examen, professeur) masqué pour le moment
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
+    if (!PRATIQUE && NAV[h] === 'pratique') return { view: 'accueil' };
     const m = h.match(/^(video|playlist|formation|note|reel)-(.+)$/);
     if (m) return { view: m[1] === 'formation' ? 'playlist' : m[1], id: m[2] };
     return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
@@ -1808,6 +1803,7 @@
   function mount() {
     const r0 = parse();
     main.querySelectorAll('[data-hors-ligne]').forEach(b => b.addEventListener('click', () => { b.disabled = true; rendreHorsLigne(b.dataset.horsLigne, b.hasAttribute('data-retirer')); }));
+    if (main.querySelector('.prefs')) lierPreferences();
     main.querySelectorAll('[data-outil]').forEach(b => b.addEventListener('click', () => { const [o, so] = b.dataset.outil.split(':'); if (window.YAOutils) YAOutils.ouvrir(o, so); }));
     // apparition au défilement
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: 0.08 });

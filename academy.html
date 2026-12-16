@@ -66,12 +66,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input name="q" type="search" placeholder="Rechercher…" aria-label="Rechercher une formation, une leçon ou une fiche" />
       </form>
-      <a href="#tableau" class="me-link" id="badgeChip" data-no-i18n><b>…</b></a>
       <button class="install-btn" id="installBtn" type="button" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
         <span>Installer l'app</span>
       </button>
-      <button class="theme-btn texte-btn" id="texteBtn" type="button" data-no-i18n><span aria-hidden="true">A<small>A</small></span></button>
       <button class="theme-btn" id="themeBtn" type="button" data-no-i18n></button>
       <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
     </div>
@@ -94,13 +92,6 @@
         <a href="#videos">Vidéos</a>
         <a href="#documents">Fiches PDF</a>
         <a href="#notes">Notes de cours</a>
-      </div>
-      <div class="foot-col">
-        <b>Pratiquer</b>
-        <a href="#exercices">Exercices générés</a>
-        <a href="#labo">Laboratoire virtuel</a>
-        <a href="#examen">Mode examen</a>
-        <a href="#prof">Professeur IA</a>
       </div>
       <div class="foot-col">
         <b>Communauté</b>
@@ -128,7 +119,7 @@
   </nav>
 
   <script src="data/academy-data.js"></script>
-  <script src="js/i18n.js" data-dicts="js/i18n-dict.js js/academy/academy-dict.js"></script>
+  <script src="js/i18n.js" data-dicts="js/i18n-dict.js js/academy/academy-dict.js" data-selecteur="non"></script>
   <script src="js/academy/academy-lab.js"></script>
   <script src="js/academy/academy-sim.js"></script>
   <script src="js/academy/academy-ai.js"></script>

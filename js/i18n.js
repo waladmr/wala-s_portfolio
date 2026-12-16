@@ -9,6 +9,7 @@
   let DICT    = window.I18N_DICT || {};
   // Dictionnaires chargés seulement si la page n'est pas affichée en français (data-dicts="…" sur la balise de ce script)
   const SOURCES = ((document.currentScript && document.currentScript.dataset.dicts) || '').split(/\s+/).filter(Boolean);
+  const AVEC_SELECTEUR = !(document.currentScript && document.currentScript.dataset.selecteur === 'non');
   let dictPret = SOURCES.length ? null : Promise.resolve();
   function chargerDicts() {
     if (dictPret) return dictPret;
@@ -145,7 +146,7 @@
 
   // --- Démarrage ---
   collect(document.body);
-  buildSwitcher();
+  if (AVEC_SELECTEUR) buildSwitcher();
 
   let start = 'fr';
   const q = new URLSearchParams(location.search).get('lang');

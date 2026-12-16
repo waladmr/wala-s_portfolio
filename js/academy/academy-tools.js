@@ -123,11 +123,33 @@
     tick();
   }
 
-  /* --- Horloge --- */
+  /* --- Horloge : horloge, chronomètre, minuteur, alarmes --- */
+  let clockOnglet = get('ya-clock-onglet', 'horloge');
+  const chrono = { debut: 0, cumul: 0, marche: false, tours: [] };
+  const minut = () => Object.assign({ fin: 0, restant: 5 * 60000, total: 5 * 60000, marche: false }, get('ya-minuteur', {}));
+  const alarmes = () => get('ya-alarmes', []);
+  const chronoMs = () => chrono.cumul + (chrono.marche ? Date.now() - chrono.debut : 0);
+  const fmtChrono = ms => { const cs = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000); return (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60) + '.' + pad(cs); };
   function vClock() {
+    const ongl = [['horloge', 'Horloge'], ['chrono', 'Chronomètre'], ['minuteur', 'Minuteur'], ['alarmes', 'Alarmes']];
+    const tete = `<div class="sous-onglets" role="tablist">${ongl.map(([k, n]) => `<button type="button" role="tab" aria-selected="${clockOnglet === k}" class="${clockOnglet === k ? 'on' : ''}" data-clk="${k}">${T(n)}</button>`).join('')}</div>`;
+    if (clockOnglet === 'chrono') return tete + `<div class="chrono"><div class="chrono-t" id="chronoT">${fmtChrono(chronoMs())}</div>
+      <div class="pm-btns"><button type="button" class="tbtn tbtn--gold" data-chrono="go">${chrono.marche ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button>
+        <button type="button" class="tbtn" data-chrono="tour" ${chrono.marche ? '' : 'disabled'}>⚑ ${T('Tour')}</button><button type="button" class="tbtn" data-chrono="raz">↺ ${T('Réinitialiser')}</button></div>
+      ${chrono.tours.length ? `<ol class="chrono-tours">${chrono.tours.map((x, i) => `<li><span>${T('Tour')} ${chrono.tours.length - i}</span><b>${fmtChrono(x.d)}</b><em>${fmtChrono(x.t)}</em></li>`).join('')}</ol>` : ''}</div>`;
+    if (clockOnglet === 'minuteur') { const m = minut(), rest = m.marche ? m.fin - Date.now() : m.restant;
+      return tete + `<div class="chrono"><div class="chrono-t" id="minT">${mmss(rest)}</div>
+        <div class="min-presets">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map(n => `<button type="button" class="ing-chip" data-min="${n}">${n} min</button>`).join('')}</div>
+        <div class="min-perso"><input type="number" min="0" max="600" value="${Math.floor(m.total / 60000)}" data-min-m aria-label="${T('Minutes')}"> min <input type="number" min="0" max="59" value="${Math.floor(m.total / 1000) % 60}" data-min-s aria-label="${T('Secondes')}"> s</div>
+        <div class="pm-btns"><button type="button" class="tbtn tbtn--gold" data-minut="go">${m.marche ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button><button type="button" class="tbtn" data-minut="raz">↺ ${T('Réinitialiser')}</button></div>
+        <p class="wb-note">${T('Une sonnerie retentit à la fin, même si la bulle est fermée.')}</p></div>`; }
+    if (clockOnglet === 'alarmes') return tete + `<form class="td-add" id="alAdd"><input name="h" type="time" required aria-label="${T('Heure')}"><input name="l" maxlength="40" placeholder="${T('Libellé (ex. réviser la RDM)')}" aria-label="${T('Libellé')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button></form>
+      <ul class="td-list">${alarmes().sort((a, b) => a.h.localeCompare(b.h)).map(a => `<li class="${a.on ? '' : 'done'}"><label class="td-check"><input type="checkbox" ${a.on ? 'checked' : ''} data-al-on="${a.id}"><span></span></label><span class="td-txt"><b class="al-h">${esc(a.h)}</b> ${esc(a.l || '')}</span><button type="button" class="td-del" data-al-del="${a.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`).join('') || `<li class="td-empty">${T('Aucune alarme. Ajoutez une heure de révision ou de pause.')}</li>`}</ul>
+      <p class="wb-note">${T('Les alarmes sonnent tant que l’académie est ouverte (même dans un autre onglet).')}</p>`;
     const ticks = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 88 : 80; return `<line x1="${100 + Math.sin(a) * r1}" y1="${100 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * 94}" y2="${100 - Math.cos(a) * 94}" class="${i % 5 ? 'tk' : 'tk5'}"/>`; }).join('');
     const nextTodo = todos().filter(x => !x.done && x.date).sort((a, b) => a.date.localeCompare(b.date))[0];
-    return `<div class="clock">
+    const villes = [['Tunis', 'Africa/Tunis'], ['Paris', 'Europe/Paris'], ['New York', 'America/New_York'], ['Tokyo', 'Asia/Tokyo']];
+    return tete + `<div class="clock">
       <svg viewBox="0 0 200 200" class="aclock" aria-hidden="true"><circle cx="100" cy="100" r="97" class="face"/>${ticks}
         <line x1="100" y1="100" x2="100" y2="52" class="hh" id="hh"/><line x1="100" y1="100" x2="100" y2="30" class="mh" id="mh"/>
         <line x1="100" y1="112" x2="100" y2="22" class="sh" id="sh"/><circle cx="100" cy="100" r="5" class="pin"/></svg>
@@ -135,9 +157,54 @@
       <div class="cl-stats"><div><b>${pomoToday()}</b><span>${T('pomodoros aujourd\'hui')}</span></div>
         <div><b>${todos().filter(x => !x.done && x.date === today()).length}</b><span>${T('tâches pour aujourd\'hui')}</span></div></div>
       ${nextTodo ? `<p class="cl-next">${T('Prochaine échéance')} : <b>${esc(nextTodo.txt)}</b> · ${esc(dueLabel(nextTodo.date))}</p>` : ''}
+      <ul class="cl-villes">${villes.map(([n, z]) => `<li><span>${esc(n)}</span><b data-tz="${z}">--:--</b></li>`).join('')}</ul>
     </div>`;
   }
-  function mClock() {}
+  function mClock() {
+    panel.querySelectorAll('[data-clk]').forEach(b => b.addEventListener('click', () => { clockOnglet = b.dataset.clk; set('ya-clock-onglet', clockOnglet); render(); }));
+    panel.querySelectorAll('[data-chrono]').forEach(b => b.addEventListener('click', () => {
+      const a = b.dataset.chrono;
+      if (a === 'go') { if (chrono.marche) { chrono.cumul = chronoMs(); chrono.marche = false; } else { chrono.debut = Date.now(); chrono.marche = true; animerChrono(); } }
+      if (a === 'tour') { const tt = chronoMs(), prec = chrono.tours[0] ? chrono.tours[0].t : 0; chrono.tours.unshift({ t: tt, d: tt - prec }); }
+      if (a === 'raz') Object.assign(chrono, { debut: 0, cumul: 0, marche: false, tours: [] });
+      render();
+    }));
+    const regler = ms => { const m = minut(); set('ya-minuteur', { fin: 0, restant: ms, total: ms, marche: false }); render(); };
+    panel.querySelectorAll('[data-min]').forEach(b => b.addEventListener('click', () => regler(+b.dataset.min * 60000)));
+    const mm = panel.querySelector('[data-min-m]'), ss = panel.querySelector('[data-min-s]');
+    [mm, ss].forEach(i => i && i.addEventListener('change', () => regler(Math.max(1, (+mm.value || 0) * 60 + (+ss.value || 0)) * 1000)));
+    panel.querySelectorAll('[data-minut]').forEach(b => b.addEventListener('click', () => {
+      const m = minut();
+      if (b.dataset.minut === 'go') { if (m.marche) { m.restant = Math.max(0, m.fin - Date.now()); m.marche = false; } else { m.fin = Date.now() + (m.restant > 0 ? m.restant : m.total); m.marche = true; unlockAudio(); } }
+      else Object.assign(m, { marche: false, restant: m.total, fin: 0 });
+      set('ya-minuteur', m); render();
+    }));
+    const af = panel.querySelector('#alAdd');
+    if (af) af.addEventListener('submit', e => { e.preventDefault(); const l = alarmes(); l.push({ id: Date.now().toString(36), h: af.elements.h.value, l: af.elements.l.value.trim(), on: true, faite: '' }); set('ya-alarmes', l); unlockAudio(); render(); });
+    panel.querySelectorAll('[data-al-on]').forEach(c => c.addEventListener('change', () => { const l = alarmes(), a = l.find(x => x.id === c.dataset.alOn); if (a) { a.on = c.checked; a.faite = ''; } set('ya-alarmes', l); render(); }));
+    panel.querySelectorAll('[data-al-del]').forEach(b => b.addEventListener('click', () => { set('ya-alarmes', alarmes().filter(x => x.id !== b.dataset.alDel)); render(); }));
+    if (chrono.marche) animerChrono();
+  }
+  function animerChrono() {
+    if (animerChrono.raf) return;
+    const boucle = () => { const el = panel.querySelector('#chronoT'); if (el && !panel.hidden) el.textContent = fmtChrono(chronoMs()); animerChrono.raf = chrono.marche && el ? requestAnimationFrame(boucle) : 0; };
+    animerChrono.raf = requestAnimationFrame(boucle);
+  }
+  function sonnerie(titre, texte) {
+    beep(); setTimeout(beep, 1100); setTimeout(beep, 2200);
+    if (navigator.vibrate) try { navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
+    say(titre + (texte ? ' : ' + texte : ''));
+    if ('Notification' in window && Notification.permission === 'granted' && document.hidden) { try { new Notification('Yousfi Academy', { body: titre + (texte ? ' — ' + texte : ''), icon: 'assets/icons/academy-icon-192.png' }); } catch (e) {} }
+  }
+  // vérifiées chaque seconde par tick()
+  function verifierMinuteurEtAlarmes() {
+    const m = minut();
+    if (m.marche && Date.now() >= m.fin) { set('ya-minuteur', Object.assign(m, { marche: false, restant: m.total })); sonnerie(t('Minuteur terminé')); if (open && tab === 'clock') render(); }
+    const now = new Date(), hm = pad(now.getHours()) + ':' + pad(now.getMinutes()), l = alarmes();
+    let change = false;
+    l.forEach(a => { if (a.on && a.h === hm && a.faite !== today()) { a.faite = today(); change = true; sonnerie(t('Alarme') + ' ' + a.h, a.l); } });
+    if (change) set('ya-alarmes', l);
+  }
 
   /* --- Pomodoro --- */
   function vPomo() {
@@ -150,7 +217,8 @@
       <div class="pm-btns">
         <button type="button" class="tbtn tbtn--gold" id="pmgo">${p.running ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button>
         <button type="button" class="tbtn" id="pmreset">↺ ${T('Réinitialiser')}</button>
-        <button type="button" class="tbtn" id="pmskip">⏭ ${T('Passer')}</button></div>
+        <button type="button" class="tbtn" id="pmskip">⏭ ${T('Passer')}</button>
+        <button type="button" class="tbtn" id="pmplein" title="${T('Plein écran')}">⛶ ${T('Plein écran')}</button></div>
       <div class="pm-cycle" title="${T('Une pause longue après 4 sessions')}">${[0, 1, 2, 3].map(i => `<span class="${i < p.cycle ? 'on' : ''}"></span>`).join('')}<em>${pomoToday()} ${T('aujourd\'hui')}</em></div>
       <details class="pm-set"><summary>${T('Réglages (minutes)')}</summary>
         <div>${Object.keys(MODES).map(m => `<label><span>${T(MODES[m])}</span><input type="number" min="1" max="90" value="${c[m]}" data-cfg="${m}"></label>`).join('')}</div></details>
@@ -170,6 +238,7 @@
     panel.querySelector('#pmreset').addEventListener('click', () => { const p = pomo(); Object.assign(p, { running: false, left: modeLen(p.mode) }); savePomo(p); render(); });
     panel.querySelector('#pmskip').addEventListener('click', () => { finishPomo(true); render(); });
     lierAmbiance(panel);
+    panel.querySelector('#pmplein').addEventListener('click', ouvrirPomoPlein);
     panel.querySelectorAll('[data-cfg]').forEach(i => i.addEventListener('change', () => {
       const c = cfg(); c[i.dataset.cfg] = Math.max(1, Math.min(90, Math.round(+i.value || c[i.dataset.cfg]))); set('ya-pomo-cfg', c);
       const p = pomo(); if (!p.running) { p.left = modeLen(p.mode); savePomo(p); } render();
@@ -196,7 +265,10 @@
     }
   }
 
-  /* --- Liste à faire --- */
+  /* --- Liste à faire : priorités, matières, modification, filtres --- */
+  const PRIOS = [['', 'Normale'], ['1', 'Importante'], ['2', 'Urgente']];
+  const matieres = () => ((window.ACADEMY && window.ACADEMY.categories) || []).map(c => c.titre).filter(Boolean);
+  let todoPrio = '', todoEdit = null;
   function dueLabel(k) {
     if (!k) return '';
     const diff = Math.round((parseKey(k) - parseKey(today())) / 86400000);
@@ -207,20 +279,25 @@
   }
   function todoItem(x) {
     const late = x.date && !x.done && x.date < today();
-    return `<li class="${x.done ? 'done' : ''}" data-id="${esc(x.id)}">
+    if (todoEdit === x.id) return `<li class="td-edit" data-id="${esc(x.id)}"><form data-td-edit="${esc(x.id)}"><input name="txt" maxlength="120" value="${esc(x.txt)}" required aria-label="${T('Tâche')}"><input name="date" type="date" value="${esc(x.date || '')}" aria-label="${T('Échéance')}"><button class="tbtn tbtn--gold" type="submit">✓</button></form></li>`;
+    return `<li class="${x.done ? 'done' : ''}${x.prio ? ' prio' + x.prio : ''}" data-id="${esc(x.id)}">
       <label class="td-check"><input type="checkbox" ${x.done ? 'checked' : ''} data-done="${esc(x.id)}"><span></span></label>
-      <span class="td-txt">${esc(x.txt)}</span>
+      <span class="td-txt" data-td-modif="${esc(x.id)}" title="${T('Toucher pour modifier')}">${x.prio ? `<i class="td-prio" aria-label="${T(PRIOS[+x.prio][1])}">${'!'.repeat(+x.prio)}</i>` : ''}${esc(x.txt)}${x.mat ? `<em class="td-mat">${esc(t(x.mat))}</em>` : ''}</span>
       ${x.date ? `<span class="td-date${late ? ' late' : ''}${x.date === today() ? ' now' : ''}">${esc(dueLabel(x.date))}</span>` : ''}
       <button type="button" class="td-del" data-del="${esc(x.id)}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`;
   }
   function vTodo() {
-    const all = todos();
-    const list = all.filter(x => todoFilter === 'all' || (todoFilter === 'todo' ? !x.done : x.done))
-      .sort((a, b) => (a.done - b.done) || ((a.date || '9999').localeCompare(b.date || '9999')) || (a.created - b.created));
-    const left = all.filter(x => !x.done).length;
-    return `<form class="td-add" id="tdadd"><input name="txt" maxlength="120" required placeholder="${T('Nouvelle tâche… (ex. réviser la flexion)')}" aria-label="${T('Nouvelle tâche')}">
-        <input name="date" type="date" aria-label="${T('Échéance')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button></form>
-      <div class="td-filters">${[['all', 'Toutes'], ['todo', 'À faire'], ['done', 'Faites']].map(([f, n]) => `<button type="button" class="${todoFilter === f ? 'on' : ''}" data-filter="${f}">${T(n)}</button>`).join('')}
+    const all = todos(), auj = today();
+    const filtres = { all: () => true, todo: x => !x.done, today: x => !x.done && x.date && x.date <= auj, late: x => !x.done && x.date && x.date < auj, done: x => x.done };
+    const list = all.filter(filtres[todoFilter] || filtres.all)
+      .sort((a, b) => (a.done - b.done) || ((+b.prio || 0) - (+a.prio || 0)) || ((a.date || '9999').localeCompare(b.date || '9999')) || (a.created - b.created));
+    const left = all.filter(x => !x.done).length, faites = all.length - left, pct = all.length ? Math.round(faites / all.length * 100) : 0;
+    return `<form class="td-add td-add--plus" id="tdadd"><input name="txt" maxlength="120" required placeholder="${T('Nouvelle tâche… (ex. réviser la flexion)')}" aria-label="${T('Nouvelle tâche')}">
+        <input name="date" type="date" aria-label="${T('Échéance')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button>
+        <div class="td-options"><button type="button" class="td-prio-btn${todoPrio ? ' on' : ''}" data-prio title="${T('Priorité')}">${todoPrio ? '!'.repeat(+todoPrio) + ' ' : ''}${T(PRIOS[+todoPrio || 0][1])}</button>
+        <select name="mat" aria-label="${T('Matière')}"><option value="">${T('Matière…')}</option>${matieres().map(m => `<option value="${esc(m)}">${esc(t(m))}</option>`).join('')}</select></div></form>
+      ${all.length ? `<div class="td-prog"><span class="pbar"><span style="width:${pct}%"></span></span><span>${faites} / ${all.length} · ${pct} %</span></div>` : ''}
+      <div class="td-filters">${[['all', 'Toutes'], ['today', "Aujourd'hui"], ['late', 'En retard'], ['todo', 'À faire'], ['done', 'Faites']].map(([f, n]) => `<button type="button" class="${todoFilter === f ? 'on' : ''}" data-filter="${f}">${T(n)}</button>`).join('')}
         <span>${left} ${T(left === 1 ? 'restante' : 'restantes')}</span></div>
       <ul class="td-list">${list.map(todoItem).join('') || `<li class="td-empty">${T('Aucune tâche. Ajoutez votre premier objectif de révision !')}</li>`}</ul>
       ${all.some(x => x.done) ? `<button type="button" class="td-clear" id="tdclear">${T('Effacer les tâches faites')}</button>` : ''}`;
@@ -230,61 +307,166 @@
       const l = todos(); const x = l.find(i => i.id === c.dataset.done); if (x) { x.done = c.checked; saveTodos(l); if (c.checked) document.dispatchEvent(new CustomEvent('ya-progress')); } render(); updateBubble();
     }));
     root.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => { saveTodos(todos().filter(i => i.id !== b.dataset.del)); render(); updateBubble(); }));
+    root.querySelectorAll('[data-td-modif]').forEach(s2 => s2.addEventListener('click', () => { todoEdit = s2.dataset.tdModif; render(); const i = panel.querySelector('[data-td-edit] input'); if (i) { i.focus(); i.select(); } }));
+    root.querySelectorAll('[data-td-edit]').forEach(f => {
+      f.addEventListener('submit', e => { e.preventDefault(); const l = todos(), x = l.find(i => i.id === f.dataset.tdEdit); if (x) { x.txt = f.elements.txt.value.trim() || x.txt; x.date = f.elements.date.value || ''; saveTodos(l); } todoEdit = null; render(); updateBubble(); });
+      f.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); todoEdit = null; render(); } });
+    });
   }
-  function addTodo(txt, date) {
+  function addTodo(txt, date, opts) {
     txt = txt.trim(); if (!txt) return;
-    const l = todos(); l.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), txt, date: date || '', done: false, created: Date.now() });
+    const l = todos(); l.push(Object.assign({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), txt, date: date || '', done: false, created: Date.now() }, opts || {}));
     saveTodos(l); updateBubble();
   }
   function mTodo() {
     const f = panel.querySelector('#tdadd');
-    f.addEventListener('submit', e => { e.preventDefault(); addTodo(f.elements['txt'].value, f.elements['date'].value); render(); panel.querySelector('#tdadd input').focus(); });
+    f.addEventListener('submit', e => { e.preventDefault(); addTodo(f.elements['txt'].value, f.elements['date'].value, { prio: todoPrio, mat: f.elements['mat'].value }); render(); panel.querySelector('#tdadd input').focus(); });
+    const pb = panel.querySelector('[data-prio]'); if (pb) pb.addEventListener('click', () => { todoPrio = String(((+todoPrio || 0) + 1) % 3 || ''); const txt = panel.querySelector('#tdadd [name="txt"]').value; render(); panel.querySelector('#tdadd [name="txt"]').value = txt; });
     panel.querySelectorAll('[data-filter]').forEach(b => b.addEventListener('click', () => { todoFilter = b.dataset.filter; render(); }));
     const c = panel.querySelector('#tdclear'); if (c) c.addEventListener('click', () => { saveTodos(todos().filter(x => !x.done)); render(); updateBubble(); });
     bindTodoList(panel);
   }
 
-  /* --- Calendrier --- */
+  /* --- Calendrier : mois ou semaine, événements à heure fixe, examens, tâches, export vers l'agenda du téléphone --- */
+  let calVue = get('ya-cal-vue', 'mois');
+  const evenements = () => get('ya-evenements', []);
+  const EV_COULEURS = ['#2D6BE4', '#16A34A', '#DC2626', '#9333EA', '#EA580C'];
+  function itemsDuJour(byDay, exDay, evDay, k) { return { taches: byDay[k] || [], examens: exDay[k] || [], evs: (evDay[k] || []).sort((a, b) => (a.h || '').localeCompare(b.h || '')) }; }
   function vCal() {
     const y = calMonth.getFullYear(), m = calMonth.getMonth();
-    const first = new Date(y, m, 1), startOffset = (first.getDay() + 6) % 7;  // semaine commençant le lundi
-    const days = new Date(y, m + 1, 0).getDate();
     const byDay = {}; todos().forEach(x => { if (x.date) (byDay[x.date] = byDay[x.date] || []).push(x); });
     const exDay = {}; examens().forEach(x => (exDay[x.date] = exDay[x.date] || []).push(x));
+    const evDay = {}; evenements().forEach(x => (evDay[x.date] = evDay[x.date] || []).push(x));
     const wd = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(LOC(), { weekday: 'narrow' }));
-    const cells = [];
-    for (let i = 0; i < startOffset; i++) cells.push('<span class="cd blank" aria-hidden="true"></span>');
-    for (let d = 1; d <= days; d++) {
-      const k = dkey(new Date(y, m, d)), items = byDay[k] || [], open = items.filter(x => !x.done).length;
-      cells.push(`<button type="button" class="cd${k === today() ? ' today' : ''}${k === calDay ? ' sel' : ''}${items.length ? ' has' : ''}${exDay[k] ? ' exam' : ''}" data-day="${k}" aria-label="${esc(parseKey(k).toLocaleDateString(LOC(), { day: 'numeric', month: 'long' }))}${items.length ? ' · ' + items.length + ' ' + T('tâche(s)') : ''}${exDay[k] ? ' · ' + T('examen') : ''}">
-        ${d}${items.length ? `<i class="${open ? '' : 'ok'}"></i>` : ''}</button>`);
+    const points = k => { const it = itemsDuJour(byDay, exDay, evDay, k); return (it.taches.length ? `<i class="${it.taches.some(x => !x.done) ? '' : 'ok'}"></i>` : '') + (it.evs.length ? `<i class="ev" style="background:${it.evs[0].c || EV_COULEURS[0]}"></i>` : ''); };
+    const cellule = (k, d, autre) => { const it = itemsDuJour(byDay, exDay, evDay, k), n = it.taches.length + it.evs.length + it.examens.length;
+      return `<button type="button" class="cd${autre ? ' autre' : ''}${k === today() ? ' today' : ''}${k === calDay ? ' sel' : ''}${n ? ' has' : ''}${it.examens.length ? ' exam' : ''}" data-day="${k}" aria-label="${esc(parseKey(k).toLocaleDateString(LOC(), { day: 'numeric', month: 'long' }))}${n ? ' · ' + n : ''}">${d}<span class="cd-pts">${points(k)}</span></button>`; };
+    let grille = '', titre = '';
+    if (calVue === 'semaine') {
+      const d0 = parseKey(calDay), lun = new Date(d0); lun.setDate(d0.getDate() - ((d0.getDay() + 6) % 7));
+      const jours = Array.from({ length: 7 }, (_, i) => { const d = new Date(lun); d.setDate(lun.getDate() + i); return d; });
+      titre = jours[0].toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }) + ' – ' + jours[6].toLocaleDateString(LOC(), { day: 'numeric', month: 'short', year: 'numeric' });
+      grille = `<div class="cal-semaine">${jours.map(d => { const k = dkey(d), it = itemsDuJour(byDay, exDay, evDay, k);
+        return `<button type="button" class="cs-jour${k === today() ? ' today' : ''}${k === calDay ? ' sel' : ''}" data-day="${k}"><b>${esc(d.toLocaleDateString(LOC(), { weekday: 'short', day: 'numeric' }))}</b>
+          ${it.examens.map(x => `<span class="cs-it ex">★ ${esc(x.titre)}</span>`).join('')}${it.evs.map(x => `<span class="cs-it" style="--c:${x.c || EV_COULEURS[0]}">${esc(x.h || '')} ${esc(x.titre)}</span>`).join('')}${it.taches.map(x => `<span class="cs-it td${x.done ? ' ok' : ''}">☐ ${esc(x.txt)}</span>`).join('')}</button>`; }).join('')}</div>`;
+    } else {
+      const first = new Date(y, m, 1), startOffset = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
+      const cells = [];
+      for (let i = startOffset; i > 0; i--) { const d = new Date(y, m, 1 - i); cells.push(cellule(dkey(d), d.getDate(), true)); }
+      for (let d = 1; d <= days; d++) cells.push(cellule(dkey(new Date(y, m, d)), d));
+      for (let i = 1; cells.length % 7; i++) cells.push(cellule(dkey(new Date(y, m + 1, i)), i, true));
+      titre = calMonth.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' });
+      grille = `<div class="cal-grid">${wd.map(w => `<span class="cw">${esc(w)}</span>`).join('')}${cells.join('')}</div>`;
     }
-    const sel = (byDay[calDay] || []);
+    const it = itemsDuJour(byDay, exDay, evDay, calDay);
     return `<div class="cal">
-      <div class="cal-head"><button type="button" class="tbtn" data-month="-1" aria-label="${T('Mois précédent')}">‹</button>
-        <b>${esc(calMonth.toLocaleDateString(LOC(), { month: 'long', year: 'numeric' }))}</b>
-        <button type="button" class="tbtn" data-month="1" aria-label="${T('Mois suivant')}">›</button></div>
-      <div class="cal-grid">${wd.map(w => `<span class="cw">${esc(w)}</span>`).join('')}${cells.join('')}</div>
-      <button type="button" class="cal-today" data-month="0">${T("Aujourd'hui")}</button>
+      <div class="cal-head"><button type="button" class="tbtn" data-month="-1" aria-label="${T('Précédent')}">‹</button>
+        <b>${esc(titre)}</b>
+        <button type="button" class="tbtn" data-month="1" aria-label="${T('Suivant')}">›</button></div>
+      <div class="cal-outils"><div class="sous-onglets">${[['mois', 'Mois'], ['semaine', 'Semaine']].map(([k, n]) => `<button type="button" class="${calVue === k ? 'on' : ''}" data-cal-vue="${k}">${T(n)}</button>`).join('')}</div>
+        <button type="button" class="cal-today" data-month="0">${T("Aujourd'hui")}</button></div>
+      ${grille}
       <div class="cal-day"><b>${esc(parseKey(calDay).toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long' }))}</b>
-        ${(exDay[calDay] || []).map(x => `<p class="cal-exam">★ ${T('Examen')} : <b>${esc(x.titre)}</b>${x.heure ? ' · ' + esc(x.heure) : ''}</p>`).join('')}
-        <ul class="td-list">${sel.map(todoItem).join('') || (exDay[calDay] ? '' : `<li class="td-empty">${T('Rien de prévu ce jour-là.')}</li>`)}</ul>
-        <form class="td-add" id="caladd"><input name="txt" maxlength="120" required placeholder="${T('Ajouter une tâche ce jour-là…')}" aria-label="${T('Nouvelle tâche')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button></form></div>
+        ${it.examens.map(x => `<p class="cal-exam">★ ${T('Examen')} : <b>${esc(x.titre)}</b>${x.heure ? ' · ' + esc(x.heure) : ''}</p>`).join('')}
+        ${it.evs.length ? `<ul class="cal-evs">${it.evs.map(x => `<li style="--c:${x.c || EV_COULEURS[0]}"><b>${esc(x.h || T('Toute la journée'))}</b><span>${esc(x.titre)}</span><button type="button" class="td-del" data-ev-del="${x.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`).join('')}</ul>` : ''}
+        <ul class="td-list">${it.taches.map(todoItem).join('') || (it.examens.length || it.evs.length ? '' : `<li class="td-empty">${T('Rien de prévu ce jour-là.')}</li>`)}</ul>
+        <form class="td-add" id="caladd"><input name="txt" maxlength="120" required placeholder="${T('Ajouter une tâche ce jour-là…')}" aria-label="${T('Nouvelle tâche')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button></form>
+        <form class="cal-ev-form" id="calev"><input name="titre" maxlength="80" required placeholder="${T('Événement (cours, TP, rendez-vous…)')}" aria-label="${T('Événement')}"><input name="h" type="time" aria-label="${T('Heure')}">
+          <span class="cal-ev-c">${EV_COULEURS.map((c, i) => `<label style="--c:${c}"><input type="radio" name="c" value="${c}" ${i ? '' : 'checked'} aria-label="${c}"><i></i></label>`).join('')}</span><button class="tbtn" type="submit">+ ${T('Événement')}</button></form></div>
+      <button type="button" class="tbtn cal-ics" data-ics>${ICON.cal} ${T('Ajouter à l’agenda du téléphone (.ics)')}</button>
     </div>`;
   }
   function mCal() {
     panel.querySelectorAll('[data-month]').forEach(b => b.addEventListener('click', () => {
       const d = +b.dataset.month;
       if (d === 0) { const n = new Date(); calMonth = new Date(n.getFullYear(), n.getMonth(), 1); calDay = today(); }
+      else if (calVue === 'semaine') { calDay = (x => { x.setDate(x.getDate() + d * 7); return dkey(x); })(parseKey(calDay)); const x = parseKey(calDay); calMonth = new Date(x.getFullYear(), x.getMonth(), 1); }
       else calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + d, 1);
       render();
     }));
-    panel.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { calDay = b.dataset.day; render(); }));
+    panel.querySelectorAll('[data-cal-vue]').forEach(b => b.addEventListener('click', () => { calVue = b.dataset.calVue; set('ya-cal-vue', calVue); render(); }));
+    panel.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => { calDay = b.dataset.day; const x = parseKey(calDay); if (x.getMonth() !== calMonth.getMonth() && calVue === 'mois') calMonth = new Date(x.getFullYear(), x.getMonth(), 1); render(); }));
     const f = panel.querySelector('#caladd');
     f.addEventListener('submit', e => { e.preventDefault(); addTodo(f.elements['txt'].value, calDay); render(); });
+    const fe = panel.querySelector('#calev');
+    if (fe) fe.addEventListener('submit', e => { e.preventDefault(); const l = evenements(); l.push({ id: Date.now().toString(36), date: calDay, h: fe.elements.h.value || '', titre: fe.elements.titre.value.trim(), c: (fe.querySelector('[name="c"]:checked') || {}).value || EV_COULEURS[0] }); set('ya-evenements', l); render(); });
+    panel.querySelectorAll('[data-ev-del]').forEach(b => b.addEventListener('click', () => { set('ya-evenements', evenements().filter(x => x.id !== b.dataset.evDel)); render(); }));
+    const ics = panel.querySelector('[data-ics]'); if (ics) ics.addEventListener('click', exporterIcs);
     bindTodoList(panel.querySelector('.cal-day'));
   }
+  // fichier .ics : examens, événements et tâches datées, à ouvrir dans Google Agenda, Calendrier, Outlook…
+  function exporterIcs() {
+    const echap = s => String(s || '').replace(/[\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
+    const jour = k => k.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+    const plus1 = k => jour(dkey((d => { d.setDate(d.getDate() + 1); return d; })(parseKey(k))));
+    const ev = (uid, k, h, titre, desc) => ['BEGIN:VEVENT', 'UID:' + uid + '@yousfi-academy', 'DTSTAMP:' + stamp,
+      h ? 'DTSTART:' + jour(k) + 'T' + h.replace(':', '') + '00' : 'DTSTART;VALUE=DATE:' + jour(k), h ? 'DURATION:PT1H' : 'DTEND;VALUE=DATE:' + plus1(k),
+      'SUMMARY:' + echap(titre), desc ? 'DESCRIPTION:' + echap(desc) : '', 'END:VEVENT'].filter(Boolean).join('\r\n');
+    const items = [...examens().map(x => ev('ex-' + x.id, x.date, x.heure, '★ ' + x.titre, t('Examen'))), ...evenements().map(x => ev('ev-' + x.id, x.date, x.h, x.titre)),
+      ...todos().filter(x => x.date && !x.done).map(x => ev('td-' + x.id, x.date, '', '☐ ' + x.txt, t('Tâche')))];
+    if (!items.length) return say(t('Rien à exporter : ajoutez des examens, événements ou tâches datées.'));
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Yousfi Academy//Calendrier//FR', 'CALSCALE:GREGORIAN', ...items, 'END:VCALENDAR'].join('\r\n');
+    const blob = new Blob([ics], { type: 'text/calendar' });
+    if (window.YAFichiers) YAFichiers.enregistrer(blob, 'yousfi-academy-agenda.ics').then(r => { if (r !== 'annule') say(t('Agenda exporté : ouvrez le fichier pour l’ajouter à votre calendrier.')); });
+  }
 
+  /* --- Pomodoro en plein écran : fond noir, logo de l'académie, grand minuteur --- */
+  let pomoPlein = null;
+  function ouvrirPomoPlein() {
+    if (pomoPlein) return;
+    pomoPlein = document.createElement('div');
+    pomoPlein.className = 'pomo-plein'; pomoPlein.setAttribute('role', 'dialog'); pomoPlein.setAttribute('aria-label', t('Pomodoro en plein écran')); pomoPlein.setAttribute('data-no-i18n', '');
+    document.body.appendChild(pomoPlein); document.body.style.overflow = 'hidden';
+    pomoPlein.appendChild(toastBox);
+    dessinerPomoPlein(); toggle(false);
+    if (pomoPlein.requestFullscreen && !document.fullscreenElement) pomoPlein.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(v => { if (pomoPlein) pomoPlein._verrou = v; else v.release(); }).catch(() => {}); } catch (e) {}
+  }
+  function fermerPomoPlein() {
+    if (!pomoPlein) return;
+    if (pomoPlein._verrou) pomoPlein._verrou.release().catch(() => {});
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    document.body.appendChild(toastBox); pomoPlein.remove(); pomoPlein = null; document.body.style.overflow = '';
+  }
+  function dessinerPomoPlein() {
+    if (!pomoPlein) return;
+    const p = pomo(), total = modeLen(p.mode), left = p.running ? p.end - Date.now() : p.left, sc = sonCfg();
+    pomoPlein.className = 'pomo-plein pomo-plein--' + p.mode;
+    pomoPlein.innerHTML = `<img class="pp-filigrane" src="assets/branding/logo-institutionnel-fond-sombre.svg" alt="" aria-hidden="true">
+      <img class="pp-logo" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy">
+      <button type="button" class="pp-x" data-pp="fermer" aria-label="${T('Quitter le plein écran')}">×</button>
+      <div class="pp-centre">
+        <div class="pp-modes">${Object.keys(MODES).map(m => `<button type="button" class="${p.mode === m ? 'on' : ''}" data-pp-mode="${m}">${T(MODES[m])}</button>`).join('')}</div>
+        <div class="pp-anneau"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="pp-fond"/><circle cx="60" cy="60" r="54" class="pp-av" id="ppAv" style="stroke-dasharray:339.3;stroke-dashoffset:${339.3 * (1 - Math.max(0, left) / total)}"/></svg>
+          <div class="pp-temps"><b id="ppT">${mmss(left)}</b><span>${T(MODES[p.mode])}</span></div></div>
+        <div class="pp-cycle">${[0, 1, 2, 3].map(i => `<span class="${i < p.cycle ? 'on' : ''}"></span>`).join('')}<em>${pomoToday()} ${T('aujourd\'hui')}</em></div>
+        <div class="pp-btns"><button type="button" class="pp-go" data-pp="go">${p.running ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button>
+          <button type="button" data-pp="raz">↺ ${T('Réinitialiser')}</button><button type="button" data-pp="passer">⏭ ${T('Passer')}</button>
+          <button type="button" class="${son ? 'on' : ''}" data-pp="son">♪ ${T(son ? 'Couper le son' : 'Ambiance sonore')}</button></div>
+        <p class="pp-astuce">${T('Espace : démarrer / pause · Échap : quitter')}</p>
+      </div>`;
+    pomoPlein.querySelectorAll('[data-pp-mode]').forEach(b => b.addEventListener('click', () => { const q = pomo(); Object.assign(q, { mode: b.dataset.ppMode, running: false, left: modeLen(b.dataset.ppMode) }); savePomo(q); dessinerPomoPlein(); updateBubble(); }));
+    pomoPlein.querySelectorAll('[data-pp]').forEach(b => b.addEventListener('click', () => actionPomoPlein(b.dataset.pp)));
+  }
+  function actionPomoPlein(a) {
+    const p = pomo();
+    if (a === 'fermer') return fermerPomoPlein();
+    if (a === 'go') {
+      if (p.running) { p.left = Math.max(0, p.end - Date.now()); p.running = false; } else { p.end = Date.now() + (p.left > 0 ? p.left : modeLen(p.mode)); p.running = true; unlockAudio(); }
+      const sc = sonCfg(); if (sc.auto && p.mode === 'work') { if (p.running && !son) demarrerSon(sc.nom); if (!p.running && son) arreterSon(); }
+      savePomo(p);
+    }
+    if (a === 'raz') { Object.assign(p, { running: false, left: modeLen(p.mode) }); savePomo(p); }
+    if (a === 'passer') finishPomo(true);
+    if (a === 'son') { if (son) arreterSon(); else demarrerSon(sonCfg().nom); }
+    dessinerPomoPlein(); updateBubble();
+  }
+  document.addEventListener('keydown', e => {
+    if (!pomoPlein) return;
+    if (e.key === 'Escape') { e.preventDefault(); fermerPomoPlein(); }
+    if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); actionPomoPlein('go'); }
+  });
+  document.addEventListener('fullscreenchange', () => { if (pomoPlein && !document.fullscreenElement && fermerPomoPlein.parEchap) fermerPomoPlein(); });
 
   /* ---------- Outils de l'ingénieur : unités, sections, matériaux ---------- */
   let ingOnglet = get('ya-ing-onglet', 'unites');
@@ -817,7 +999,10 @@
   }
   function tick() {
     const p = pomo();
-    if (p.running && Date.now() >= p.end) { finishPomo(false); if (open) render(); }
+    if (p.running && Date.now() >= p.end) { finishPomo(false); if (open) render(); if (pomoPlein) dessinerPomoPlein(); }
+    verifierMinuteurEtAlarmes();
+    if (pomoPlein) { const q = pomo(), l = q.running ? q.end - Date.now() : q.left, el = pomoPlein.querySelector('#ppT'), av = pomoPlein.querySelector('#ppAv');
+      if (el) el.textContent = mmss(l); if (av) av.style.strokeDashoffset = 339.3 * (1 - Math.max(0, l) / modeLen(q.mode)); }
     updateBubble();
     if (!open) return;
     if (tab === 'clock') {
@@ -826,6 +1011,9 @@
       rot('hh', h * 30); rot('mh', mi * 6); rot('sh', s * 6);
       const dc = panel.querySelector('#dclock'); if (dc) dc.textContent = n.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       const dd = panel.querySelector('#ddate'); if (dd) dd.textContent = n.toLocaleDateString(LOC(), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      panel.querySelectorAll('[data-tz]').forEach(el => { try { el.textContent = n.toLocaleTimeString(LOC(), { hour: '2-digit', minute: '2-digit', timeZone: el.dataset.tz }); } catch (e) {} });
+    }
+    if (tab === 'clock' && clockOnglet === 'minuteur') { const m = minut(), el = panel.querySelector('#minT'); if (el) el.textContent = mmss(m.marche ? m.fin - Date.now() : m.restant);
     }
     if (tab === 'pomo' && p.running) {
       const left = p.end - Date.now(), el = panel.querySelector('#pmtime'), fg = panel.querySelector('#pmfg');
