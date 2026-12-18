@@ -1032,7 +1032,7 @@
   function preferences() {
     const th = themeActuel(), tx = document.documentElement.dataset.texte || '';
     const choix = (attr, val, on, lib, extra = '') => `<button type="button" class="pref-c${on ? ' on' : ''}" ${attr}="${val}" aria-pressed="${on}"${extra}>${lib}</button>`;
-    return `<section class="sec prefs" id="preferences"><div class="sec-head"><h2>${T('Préférences')}</h2></div>
+    return `<section class="sec prefs" id="preferences">
       <div class="pref-grille">
         <div class="pref"><b>${ico('chat')}${T('Langue')}</b><div class="pref-choix">${LANGUES.map(([k, n]) => choix('data-pref-langue', k, lang() === k, n, k === 'ar' ? ' lang="ar"' : '')).join('')}</div></div>
         <div class="pref"><b>${ico('edit')}${T('Taille du texte')}</b><div class="pref-choix">${TAILLES_TEXTE.map(([k, n], i) => choix('data-pref-texte', k, tx === k, `<span style="font-size:${13 + i * 3}px">A</span> ${T(n)}`)).join('')}</div></div>

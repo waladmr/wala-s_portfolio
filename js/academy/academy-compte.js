@@ -429,7 +429,7 @@ window.YA_PLUGINS.push(function (Y) {
         ${codeAdmin ? `<form class="cpt-code" data-code><p class="vmeta">${T('Compte administrateur : entrez le code à 6 chiffres de votre application d’authentification pour retrouver vos droits.')}</p>
           <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-label="${T('Code de vérification')}">
           <button class="btn btn--primary" type="submit">${T('Valider')}</button><p class="cpt-msg" role="status"></p></form>` : ''}
-        ${!admin && !codeAdmin ? `<details class="cpt-suppr"><summary>${T('Supprimer mon compte')}</summary>
+        ${!admin && !codeAdmin && etat !== 'sync' ? `<details class="cpt-suppr"><summary>${T('Supprimer mon compte')}</summary>
           <p>${T('Votre compte et toutes vos données (progression, XP, badges, certificats, notes, questions, tâches…) seront définitivement effacés. Cette action est irréversible.')}</p>
           <label class="porte-champ"><span>${T('Pour confirmer, tapez votre adresse e-mail')}</span><input data-suppr-mail type="email" autocomplete="off"></label>
           <button type="button" class="btn btn--danger" data-suppr-compte>${T('Supprimer définitivement mon compte')}</button><p class="cpt-msg" role="status"></p></details>` : ''}`;
