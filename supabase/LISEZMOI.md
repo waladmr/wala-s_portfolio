@@ -18,7 +18,8 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `12-certificats-verifiables.sql` | Certificats vérifiables : registre `certificats` (numéro unique YA-XXXX-XXXX-XXXX délivré après contrôle de la formation terminée, nom et formation figés), vérification publique `verifier.html` (QR code sur le PDF), révocation par l'admin. Exécuté le 18/12/2026. |
 | `13-fondateur-niveau-max.sql` | Compte fondateur (admin) toujours au niveau 100, avec au moins l'XP du niveau 100 et tous les badges (demande du fondateur). Exécuté le 18/12/2026. |
 | `14-fondateur-classement-optionnel.sql` | Présence du fondateur dans le classement au choix (case dans la page Classement) ; les étudiants restent obligatoirement classés. Un compte masqué est exclu partout (général, semaine, mois, champions, rangs). Exécuté le 18/12/2026. |
-| `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
+| `15-securite-et-erreurs.sql` | Suite de l'audit Supabase (Security Advisor) : fonctions internes non appelables de l'extérieur, `est_admin` réservée aux comptes, photos listables seulement par leur propriétaire ; registre des erreurs du site (`erreurs_client`, fonction `signaler_erreur`). Exécuté le 18/12/2026. |
+| `tests/` | Tests des règles de sécurité sur un PostgreSQL vierge (ne pas exécuter dans Supabase). Tout rejouer : `tests/lancer.sh` ; GitHub le fait automatiquement à chaque modification de `supabase/` (tâche « Tests de la base »). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
 
@@ -111,3 +112,27 @@ Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code
 - **Questions** : bouton « Signaler », limite de 5 questions par 10 minutes et 30 par jour (sauf admin), messages signalés dans Yousfi Admin.
 - **Réveil et alerte** : `.github/workflows/reveil-supabase.yml` appelle chaque jour la fonction `reveil` (clé publique, renvoie deux nombres). La base reste active ; s'il y a des questions sans réponse ou des signalements, un ticket GitHub « Yousfi Academy : à traiter » est ouvert et GitHub l'envoie par e-mail. GitHub suspend les tâches planifiées d'un dépôt sans aucun commit pendant 60 jours : il suffit alors de la réactiver dans l'onglet Actions.
 - **Anti-robots (Cloudflare Turnstile)** : prêt dans le site et dans Yousfi Admin. Pour l'activer, dans cet ordre : 1) créer un widget Turnstile sur cloudflare.com (domaine `waladmr.github.io`), 2) mettre la clé de SITE dans `js/ya-supabase.js` (`turnstile: '…'`) et publier, 3) seulement ensuite, Supabase → Authentication → Attack Protection → Enable Captcha protection → Turnstile → coller la clé SECRÈTE (jamais dans le dépôt).
+
+## Sauvegardes automatiques (chaque dimanche)
+
+La tâche GitHub « Sauvegarde de la base » exporte la base chaque dimanche, la **chiffre** (AES-256) et la garde 90 jours
+(GitHub → onglet Actions → « Sauvegarde de la base » → une exécution → *Artifacts*). Le dépôt étant public, le fichier
+n'est lisible qu'avec la phrase secrète.
+
+**À faire une seule fois (le fondateur, sans jamais transmettre ces valeurs à personne) :**
+1. Supabase → bouton **Connect** (en haut) → onglet *Connection string* → **Session pooler** → copier l'adresse
+   (`postgresql://postgres.wqgnwbhwopzlwxnydgti:[YOUR-PASSWORD]@aws-…pooler.supabase.com:5432/postgres`)
+   et remplacer `[YOUR-PASSWORD]` par le mot de passe de la base (Project Settings → Database → *Reset database password* si oublié).
+2. GitHub → dépôt → **Settings → Secrets and variables → Actions → New repository secret** :
+   - `SUPABASE_DB_URL` = l'adresse ci-dessus
+   - `BACKUP_PASSPHRASE` = une longue phrase secrète, à garder dans votre gestionnaire de mots de passe
+3. Onglet **Actions** → « Sauvegarde de la base » → **Run workflow** pour un premier essai.
+
+**Ouvrir une sauvegarde :** télécharger l'artifact, le décompresser (zip), puis
+`gpg -d yousfi-academy-AAAA-MM-JJ.tar.gz.gpg > sauvegarde.tar.gz && tar -xzf sauvegarde.tar.gz`
+(la phrase secrète est demandée). On obtient `public.sql` (toute la plateforme), `comptes.sql` et `fichiers.sql`.
+
+## Nettoyage prévu
+
+Le schéma `sauvegarde_20261218` (copies faites avant les scripts 07 à 11) pourra être supprimé à partir du **15/01/2027**,
+une fois que tout aura fonctionné un mois sans souci : `drop schema sauvegarde_20261218 cascade;` (et `sauvegardes` du 14/12).

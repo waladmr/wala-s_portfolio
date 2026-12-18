@@ -466,6 +466,10 @@
       <div class="carte"><h2>Certificats délivrés</h2>
         <p>Chaque certificat a un numéro unique et un QR code. N’importe qui peut le vérifier sur <a href="${SITE}verifier.html" target="_blank" rel="noopener">la page de vérification</a>. En cas de fraude, révoquez-le : la page l’indiquera.</p>
         <ul class="historique" id="listeCertificats"><li><small>Chargement…</small></li></ul></div>
+      <div class="carte"><h2>Erreurs récentes <span class="pastille" id="nbErreurs" hidden></span></h2>
+        <p>Les erreurs rencontrées par les étudiants sur le site ou dans l’application (60 derniers jours), regroupées par message.</p>
+        <ul class="historique" id="listeErreurs"><li><small>Chargement…</small></li></ul>
+        <button type="button" class="btn" id="viderErreurs" hidden>Tout effacer (corrigé)</button></div>
       <div class="carte" id="carteStats"><h2>Statistiques</h2><div id="zoneStats"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Questions des étudiants <span class="pastille" id="nbSansReponse" hidden></span></h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
       <div class="carte" id="carteSignalements" hidden><h2>Messages signalés</h2><ul class="historique" id="signalements"></ul></div>
@@ -491,9 +495,29 @@
     lierAnnonces();
     afficherStats();
     afficherCertificats();
+    afficherErreurs();
     const mig = $('migrerFiches');
     if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
     $('sauvegarde').onclick = sauvegarder;
+  }
+
+  /** Erreurs du site : regroupées par message, avec le nombre, la dernière date, la page et l'appareil. */
+  async function afficherErreurs() {
+    const sb = etat.sb, ul = $('listeErreurs'); if (!ul) return;
+    const { data, error } = await sb.from('erreurs_client').select('*').order('cree_le', { ascending: false }).limit(500);
+    if (error) { ul.innerHTML = '<li><small>Indisponible.</small></li>'; return; }
+    const groupes = {};
+    (data || []).forEach(e => { const g = groupes[e.message] = groupes[e.message] || { n: 0, comptes: new Set(), dernier: e }; g.n++; if (e.user_id) g.comptes.add(e.user_id); });
+    const liste = Object.entries(groupes).sort((a, b) => b[1].n - a[1].n);
+    const app = ua => /YousfiAcademyApp/.test(ua) ? 'application Android' : /Android/.test(ua) ? 'Android (navigateur)' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'autre';
+    if (liste.length) { $('nbErreurs').textContent = data.length; $('nbErreurs').hidden = false; $('viderErreurs').hidden = false; }
+    ul.innerHTML = liste.map(([m, g]) => `<li><b>${echap(m)}</b> <small>× ${g.n}${g.comptes.size ? ' · ' + g.comptes.size + ' compte(s)' : ''}</small>
+      <br><small>${echap(g.dernier.source || '')} · page ${echap(g.dernier.page || '')} · ${app(g.dernier.appareil || '')} · version ${echap(g.dernier.version || '?')} · ${new Date(g.dernier.cree_le).toLocaleString('fr-FR')}</small></li>`).join('')
+      || '<li><small>Aucune erreur signalée. ✓</small></li>';
+    $('viderErreurs').onclick = async () => {
+      if (!confirm('Effacer toutes les erreurs enregistrées ? (à faire une fois le problème corrigé)')) return;
+      const r = await sb.from('erreurs_client').delete().gte('id', 0); if (r.error) alert(messageErreur(r.error)); afficherErreurs();
+    };
   }
 
   /** Registre des certificats : vérifier, révoquer ou rétablir. */
@@ -657,7 +681,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement'];
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');

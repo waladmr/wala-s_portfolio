@@ -206,5 +206,24 @@
     };
   }
 
-  window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, PREFIXE_PRIVE };
+  /* ---------- Erreurs du site : envoyées au fondateur (Yousfi Admin → Erreurs récentes) ----------
+     Au plus 5 par chargement de page, sans doublon ; les erreurs sans détail (scripts d'autres sites) sont ignorées. */
+  const deja = new Set(); let envoyees = 0;
+  function signalerErreur(message, source) {
+    message = String(message || '').slice(0, 500);
+    if (!message || /^Script error\.?$|ResizeObserver loop|Non-Error promise rejection|AbortError|NetworkError|Failed to fetch|Load failed/i.test(message)) return;
+    if (deja.has(message) || envoyees >= 5) return;
+    deja.add(message); envoyees++;
+    const v = (document.querySelector('script[src*="academy.js?v="], script[src*="admin.js?v="]') || { src: '' }).src.split('v=')[1] || '';
+    setTimeout(() => {
+      (client ? Promise.resolve(client) : charger()).then(sb => sb.rpc('signaler_erreur', {
+        message, source: String(source || '').slice(0, 300), page: (location.pathname.split('/').pop() + location.hash).slice(0, 200),
+        appareil: navigator.userAgent.slice(0, 300), version: v.slice(0, 40)
+      })).catch(() => {});
+    }, 1500);
+  }
+  window.addEventListener('error', e => { if (e.message) signalerErreur(e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ':' + (e.colno || '')); });
+  window.addEventListener('unhandledrejection', e => { const r = e.reason; signalerErreur(r && (r.message || String(r)), r && r.stack ? String(r.stack).split('\n')[1] : 'promesse'); });
+
+  window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, signalerErreur, PREFIXE_PRIVE };
 })();
