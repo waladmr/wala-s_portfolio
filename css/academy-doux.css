@@ -1,0 +1,126 @@
+/* =====================================================================
+   YOUSFI ACADEMY — interface « douce » (chargée après academy.css)
+   1. barres de défilement discrètes   2. transitions entre les pages
+   3. apparition au défilement, ombre de la barre du haut, chargements
+   4. coins arrondis, ombres légères, survol et appui
+   Tout est désactivé si l'appareil demande de réduire les animations.
+   ===================================================================== */
+
+/* ---------- Jetons : coins et ombres ---------- */
+:root, html[data-theme="light"] {
+  --r: 12px; --r-lg: 16px; --r-xl: 20px;
+  --sh: 0 1px 2px rgba(16,24,40,.04), 0 2px 8px rgba(16,24,40,.05);
+  --sh-haut: 0 2px 4px rgba(16,24,40,.05), 0 12px 28px rgba(16,24,40,.10);
+  --sh-pop: 0 4px 12px rgba(16,24,40,.08), 0 24px 56px rgba(16,24,40,.16);
+  --doux: cubic-bezier(.22,.8,.24,1);
+}
+html[data-theme="dark"] {
+  --r: 12px; --r-lg: 16px; --r-xl: 20px;
+  --sh: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.22);
+  --sh-haut: 0 4px 10px rgba(0,0,0,.4), 0 16px 36px rgba(0,0,0,.38);
+  --sh-pop: 0 8px 20px rgba(0,0,0,.5), 0 30px 70px rgba(0,0,0,.55);
+  --doux: cubic-bezier(.22,.8,.24,1);
+}
+html[data-theme="dark"][data-noir] { --sh: 0 0 0 1px rgba(255,255,255,.05), 0 6px 18px rgba(0,0,0,.6); }
+
+/* ---------- 1. Barres de défilement ---------- */
+/* listes, onglets, barres d'outils, panneaux : barre cachée (le défilement fonctionne toujours) */
+body * { scrollbar-width: none; }
+body *::-webkit-scrollbar { display: none; width: 0; height: 0; }
+/* page principale : fine et transparente, visible seulement au survol */
+html { scrollbar-width: thin; scrollbar-color: transparent transparent; transition: scrollbar-color .3s; }
+html:hover { scrollbar-color: rgba(120,128,140,.45) transparent; }
+html::-webkit-scrollbar { width: 8px; background: transparent; }
+html::-webkit-scrollbar-thumb { background: transparent; border-radius: 8px; }
+html:hover::-webkit-scrollbar-thumb { background: rgba(120,128,140,.45); }
+
+/* ---------- 2. Passage d'une page à l'autre ---------- */
+main.in { animation: pageDoux .32s var(--doux) both; }
+@keyframes pageDoux { from { opacity: 0; transform: translateY(10px); } }
+/* navigateurs récents : la page actuelle s'efface pendant que la nouvelle glisse en place */
+main { view-transition-name: page; }
+::view-transition-old(page) { animation: .14s ease-out both vtSort; }
+::view-transition-new(page) { animation: .32s var(--doux) both vtEntre; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+@keyframes vtSort { to { opacity: 0; } }
+@keyframes vtEntre { from { opacity: 0; transform: translateY(12px); } }
+html.vt main.in { animation: none; }       /* pas de double animation quand la transition native est utilisée */
+
+/* barre du bas : l'indicateur doré glisse d'un onglet à l'autre */
+@media (max-width: 960px) {
+  .tabbar a, .tabbar a.active { border-top-color: transparent; transition: color .2s; }
+  .tabbar::before { content: ''; position: absolute; top: -1px; left: 0; width: 25%; height: 3px; border-radius: 0 0 4px 4px;
+    background: #E2AE4F; transform: translateX(calc(var(--onglet, 0) * 100%)); transition: transform .35s var(--doux), opacity .2s; }
+  html[dir="rtl"] .tabbar::before { left: auto; right: 0; transform: translateX(calc(var(--onglet, 0) * -100%)); }
+  .tabbar.sans-onglet::before { opacity: 0; }
+  .tabbar a:active svg { transform: scale(.9); }
+  .tabbar svg { transition: transform .15s; }
+}
+
+/* ---------- 3. Défilement ---------- */
+/* sections et cartes qui arrivent à l'écran : fondu et léger glissement (une seule fois) */
+.rv-att { opacity: 0; transform: translateY(14px); }
+.rv-vu { opacity: 1; transform: none; transition: opacity .45s var(--doux), transform .5s var(--doux); }
+/* barre du haut : ombre douce dès qu'on descend */
+.navbar { transition: box-shadow .25s, border-color .25s, background-color .25s; }
+.navbar.ombre { box-shadow: var(--sh-haut); border-bottom-color: transparent; }
+/* chargements : blocs gris animés */
+.squelette { display: grid; gap: 12px; }
+.sq { border-radius: var(--r); background: linear-gradient(90deg, var(--bg2) 25%, var(--line) 50%, var(--bg2) 75%); background-size: 200% 100%; animation: sqVague 1.3s ease-in-out infinite; }
+.sq-rond { border-radius: 50%; }
+.sq-podium { display: flex; justify-content: center; align-items: flex-end; gap: 22px; padding: 26px 0 10px; }
+.sq-ligne { height: 58px; border-radius: var(--r-lg); }
+@keyframes sqVague { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* ---------- 4. Coins arrondis, ombres, survol et appui ---------- */
+.btn { border-radius: 12px; transition: background-color .15s, border-color .15s, color .15s, transform .12s, box-shadow .2s; }
+.btn--primary { box-shadow: 0 2px 8px rgba(29,79,145,.22); }
+html[data-theme="dark"] .btn--primary { box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.chip, .pref-c, .cl-onglet, .filters button { border-radius: 999px; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { border-radius: 12px; }
+
+/* cartes : fond, coins, ombre légère */
+.box, .gitem, .hub-card, .kpis, .fd-carte, .cl-ligne, .cl-moi, .profil-menu a, .cpt-ok, #compte, .empty, .propose-band,
+.notif-panneau, .cl-fiche, .cert, .rankcard, .block, .jour, .resume-band .wrap > *, .partage-switch, .cl-fondateur {
+  border-radius: var(--r-lg);
+}
+.box, .gitem, .hub-card, .kpis, .fd-carte, .cl-ligne, .profil-menu a, .propose-band, .cert, .rankcard, .block, #compte {
+  box-shadow: var(--sh); border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+.kpis { overflow: hidden; }
+.thumb, .cover, .rrow > .cover, .rrow > .thumb, .gitem > .cover { border-radius: var(--r); }
+.vcard .thumb { box-shadow: var(--sh); transition: transform .25s var(--doux), box-shadow .25s; }
+
+/* survol (souris) : la carte se soulève */
+@media (hover: hover) and (pointer: fine) {
+  .gitem, .hub-card--lien, .cl-ligne, .profil-menu a, .fd-coord a, .rrow, .vcard .thumb, .cl-champion, .btn--primary {
+    transition: transform .25s var(--doux), box-shadow .25s, border-color .2s, background-color .2s;
+  }
+  .gitem:hover, .hub-card--lien:hover, .cl-ligne:hover, .profil-menu a:hover, .fd-coord a:hover, .cl-champion:hover { transform: translateY(-2px); box-shadow: var(--sh-haut); }
+  .vcard:hover .thumb, .rrow:hover > .cover, .rrow:hover > .thumb { transform: translateY(-2px); box-shadow: var(--sh-haut); }
+  .btn--primary:hover { box-shadow: 0 6px 18px rgba(29,79,145,.3); }
+}
+/* appui (doigt ou clic) : léger enfoncement, comme une application */
+.btn:active, .chip:active, .cl-onglet:active, .pref-c:active, .profil-menu a:active, .cl-ligne:active, .cl-pod:active,
+.gitem:active, .hub-card--lien:active, .vcard:active, .rrow:active, .fd-coord a:active, .notif-it:active, .theme-btn:active {
+  transform: scale(.98); transition-duration: .08s;
+}
+
+/* fenêtres : coins plus ronds, arrière-plan flouté */
+.cl-fiche, .notif-panneau { border-radius: var(--r-xl); box-shadow: var(--sh-pop); }
+.cl-fiche::backdrop { background: rgba(5,10,20,.45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.cl-fiche[open] { animation: fenetreIn .28s var(--doux); }
+.notif-panneau { animation: fenetreIn .24s var(--doux); transform-origin: top right; }
+@keyframes fenetreIn { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.toast { border-radius: 14px; box-shadow: var(--sh-pop); }
+.pop { border-radius: var(--r-xl); }
+.tpanel { border-radius: var(--r-xl); box-shadow: var(--sh-pop); }
+
+/* ---------- Animations réduites ---------- */
+@media (prefers-reduced-motion: reduce) {
+  main.in, .cl-fiche[open], .notif-panneau, .sq { animation: none !important; }
+  ::view-transition-old(page), ::view-transition-new(page) { animation: none !important; }
+  .rv-att { opacity: 1; transform: none; }
+  .rv-vu, .tabbar::before, .btn, .navbar { transition: none !important; }
+  .btn:active, .chip:active, .gitem:active, .vcard:active, .rrow:active, .cl-ligne:active, .profil-menu a:active { transform: none; }
+}

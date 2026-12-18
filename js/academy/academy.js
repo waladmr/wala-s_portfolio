@@ -501,7 +501,7 @@
         <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
 
     <div class="wrap">
-      <section class="sec cl-sec" id="champion"><div class="sec-head"><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div><p class="vmeta">${T('Chargement…')}</p></section>
+      <section class="sec cl-sec" id="champion"><div class="sec-head"><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div>${squeletteClassement()}</section>
     </div>
 
     <section class="quote"><div class="wrap">
@@ -1445,6 +1445,10 @@
   }
   let minuteurClassement = 0;
   const planifierClassement = () => { clearTimeout(minuteurClassement); minuteurClassement = setTimeout(publierClassement, 4000); };
+  // bloc gris animé en forme de classement, pendant le chargement
+  const squeletteClassement = () => `<div class="squelette" aria-busy="true" aria-label="${T('Chargement…')}">
+      <div class="sq-podium"><span class="sq sq-rond" style="width:70px;height:70px"></span><span class="sq sq-rond" style="width:100px;height:100px"></span><span class="sq sq-rond" style="width:70px;height:70px"></span></div>
+      <span class="sq sq-ligne"></span><span class="sq sq-ligne"></span><span class="sq sq-ligne"></span></div>`;
   // période affichée : général (XP totale), semaine (XP gagnée depuis lundi) ou mois
   const PERIODES = [['semaine', 'Cette semaine'], ['mois', 'Ce mois-ci'], ['general', 'Général']];
   let clPeriode = 'general';
@@ -1503,7 +1507,7 @@
       <span class="cl-xp">${p && p !== 'general' ? '+' : ''}${nf(p && p !== 'general' ? (x.gain || 0) : x.xp)}<small>XP</small></span></button></li>`;
   V.classement = () => `<div class="wrap page classement">${crumbs([['#tableau', T('Profil')], ['', T('Classement')]])}
       ${head('Communauté', 'Classement', 'Tous les étudiants de Yousfi Academy, classés par points d’expérience. Touchez un étudiant pour voir ses badges.')}
-      <div id="clZone"><p class="vmeta">${T('Chargement…')}</p></div></div>`;
+      <div id="clZone">${squeletteClassement()}</div></div>`;
   const ongletsPeriode = () => `<div class="cl-onglets" role="tablist">${PERIODES.map(([k, n]) => `<button type="button" role="tab" class="cl-onglet${clPeriode === k ? ' on' : ''}" aria-selected="${clPeriode === k}" data-cl-periode="${k}">${T(n)}</button>`).join('')}</div>`;
   // podium, ma position et la liste ; max = nombre de lignes affichées (accueil : 10)
   function htmlClassement(d, max) {
@@ -1576,7 +1580,7 @@
     const box = root.querySelector('#champion'); if (!box) return;
     box.innerHTML = `<div class="sec-head"><div><span class="eyebrow">${T('Communauté')}</span><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div>
         <a class="more" href="#classement">${T('Tout voir')}${ico('arrowR')}</a></div>
-      <div class="cl-champ-semaine" hidden></div><div class="cl-accueil"><p class="vmeta">${T('Chargement…')}</p></div>`;
+      <div class="cl-champ-semaine" hidden></div><div class="cl-accueil">${squeletteClassement()}</div>`;
     if (!await remplirClassement(box.querySelector('.cl-accueil'), 10, true)) { box.hidden = true; return; }
     box.hidden = false;
     const ch = (await lireChampions())[0], z = box.querySelector('.cl-champ-semaine');
@@ -1637,7 +1641,7 @@
   /* ---------- Profil public : une page à partager (LinkedIn, CV…), activée par l'étudiant ---------- */
   V.partage = () => `<div class="wrap page narrow">${crumbs([['#tableau', T('Profil')], ['', T('Mon profil public')]])}
       ${head('Profil', 'Mon profil public', 'Une page à votre nom, visible par tous (même sans compte) : grade, XP, rang, badges et certificats obtenus. À partager sur LinkedIn ou dans un CV.')}
-      <div id="partageZone"><p class="vmeta">${T('Chargement…')}</p></div></div>`;
+      <div id="partageZone"><div class="squelette" aria-busy="true"><span class="sq sq-ligne"></span><span class="sq" style="height:44px;width:70%"></span></div></div></div>`;
   const lienProfil = id => location.origin + location.pathname.replace(/academy\.html$/, '') + 'profil.html?id=' + id;
   async function monterPartage(root) {
     const zone = root.querySelector('#partageZone'), c = compte(); if (!zone || !c || !c.utilisateur()) return;
@@ -2108,7 +2112,25 @@
   })();
 
   let lastKey = '';
+  /* ---------- Navigation douce : transition entre pages, mémoire du défilement (retour = même endroit) ---------- */
+  const positions = {};
+  let retourArriere = false, numEntree = 0;
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  window.addEventListener('popstate', e => { retourArriere = !!(e.state && e.state.ya); });
+  const animationsReduites = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   function render(keepScroll) {
+    const nouvellePage = location.hash !== lastKey;
+    if (nouvellePage && lastKey) positions[lastKey] = window.scrollY;
+    if (nouvellePage && !keepScroll && document.startViewTransition && !animationsReduites() && lastKey && !document.hidden) {
+      document.documentElement.classList.add('vt');
+      const vt = document.startViewTransition(() => rendre(keepScroll));
+      const garde = setTimeout(() => { try { vt.skipTransition(); } catch (e) {} }, 900);   // jamais de page figée
+      vt.finished.finally(() => { clearTimeout(garde); document.documentElement.classList.remove('vt'); });
+      return;
+    }
+    rendre(keepScroll);
+  }
+  function rendre(keepScroll) {
     if (typeof reelsCleanup === 'function') reelsCleanup();
     if (typeof watchCleanup === 'function') watchCleanup();
     const r = parse();
@@ -2128,11 +2150,37 @@
     if (r.view === 'reel') ttl = ((A.reels || []).find(x => x.id === r.id) || {}).titre;
     document.title = (ttl ? t(ttl) + ' · ' : '') + 'Yousfi Academy';
 
-    const key = location.hash;
-    if (!keepScroll && key !== lastKey) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    const key = location.hash, retour = retourArriere; retourArriere = false;
+    if (!keepScroll && key !== lastKey) window.scrollTo({ top: 0, behavior: 'instant' });
     lastKey = key;
+    // repère cette entrée de l'historique : un retour arrière y ramènera au même endroit
+    try { if (!history.state || !history.state.ya) history.replaceState({ ya: ++numEntree }, '', location.href); } catch (e) {}
+    // onglet actif de la barre du bas : l'indicateur glisse jusqu'à lui
+    const tb = document.getElementById('tabbar');
+    if (tb) { const liens = [...tb.querySelectorAll('a')], i = liens.findIndex(a => a.classList.contains('active')); tb.style.setProperty('--onglet', Math.max(0, i)); tb.classList.toggle('sans-onglet', i < 0); }
     mount();
+    if (!keepScroll && retour && positions[key] != null) requestAnimationFrame(() => window.scrollTo({ top: positions[key], behavior: 'instant' }));
+    apparitions();
   }
+
+  /* sections et cartes sous l'écran : elles apparaissent en douceur quand on y arrive */
+  let obsApparition = null;
+  function apparitions() {
+    if (!('IntersectionObserver' in window) || animationsReduites()) return;
+    if (obsApparition) obsApparition.disconnect();
+    obsApparition = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('rv-vu'); e.target.classList.remove('rv-att'); obsApparition.unobserve(e.target);
+    }), { rootMargin: '0px 0px -40px 0px', threshold: 0.05 });
+    const bas = window.innerHeight;
+    main.querySelectorAll('.sec, .box, .gitem, .kpis, .hub-card, .fd-carte, .vcard, .rrow, .block, .cl-ligne, .propose-band, .quote').forEach(el => {
+      if (el.getBoundingClientRect().top > bas) { el.classList.add('rv-att'); obsApparition.observe(el); }
+    });
+  }
+  // barre du haut : ombre douce dès qu'on descend
+  { const nav = document.getElementById('navbar'); let att = false;
+    const maj = () => { att = false; if (nav) nav.classList.toggle('ombre', window.scrollY > 6); };
+    window.addEventListener('scroll', () => { if (!att) { att = true; requestAnimationFrame(maj); } }, { passive: true }); }
 
   const horsLigne = () => store.get('ya-hors-ligne', {});
   const cleHL = u => { try { const x = new URL(u, location.href); if (/\.supabase\.co$/.test(x.hostname)) x.search = ''; return x.href; } catch (e) { return u; } };
