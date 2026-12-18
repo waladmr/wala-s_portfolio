@@ -379,7 +379,7 @@ Object.assign(window.I18N_DICT, {
   /* Progression, grades */
   "Ma progression": ["My progress", "Mi progreso", "تقدّمي"],
   "Voir ma progression": ["See my progress", "Ver mi progreso", "عرض تقدّمي"],
-  "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur cet appareil.": ["Earn XP with every lesson and rise through the ranks: 100 levels, from Workshop Recruit to Marshal of Mechanics. Your progress is saved on this device.", "Gana XP en cada lección y asciende de rango: 100 niveles, de Recluta del taller a Mariscal de la mecánica. Tu progreso se guarda en este dispositivo.", "اكسب نقاط الخبرة في كل درس وارتقِ في الرتب: 100 مستوى، من مجنّد الورشة إلى مشير الميكانيك. يُحفَظ تقدّمك على هذا الجهاز."],
+  "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur votre compte.": ["Earn XP with every lesson and rise through the ranks: 100 levels, from Workshop Recruit to Marshal of Mechanics. Your progress is saved to your account.", "Gana XP en cada lección y asciende de rango: 100 niveles, de Recluta del taller a Mariscal de la mecánica. Tu progreso se guarda en este dispositivo.", "اكسب نقاط الخبرة في كل درس وارتقِ في الرتب: 100 مستوى، من مجنّد الورشة إلى مشير الميكانيك. يُحفَظ تقدّمك على هذا الجهاز."],
   "Votre grade": ["Your rank", "Tu rango", "رتبتك"],
   "Niveau": ["Level", "Nivel", "المستوى"],
   "niveau": ["level", "nivel", "المستوى"],
@@ -995,7 +995,7 @@ Object.assign(window.I18N_DICT, {
   "Des fiches de révision d'une page, à lire en ligne ou à télécharger.": ["One-page revision sheets to read online or download.", "Fichas de repaso de una página, para leer en línea o descargar.", "بطاقات مراجعة من صفحة واحدة، للقراءة أو التحميل."],
   "Bonjour": ["Hello", "Hola", "مرحبًا"],
   "Votre tableau de bord": ["Your dashboard", "Tu panel", "لوحة متابعتك"],
-  "Votre progression est enregistrée sur cet appareil. Avec un compte gratuit, vous la retrouvez sur tous vos appareils.": ["Your progress is saved on this device. With a free account, you get it back on all your devices.", "Tu progreso se guarda en este dispositivo. Con una cuenta gratuita, lo recuperas en todos tus dispositivos.", "يُحفَظ تقدّمك على هذا الجهاز. ومع حساب مجاني تجده على كل أجهزتك."],
+  "Votre progression, vos badges et vos outils d’étude sont enregistrés sur votre compte : vous les retrouvez sur tous vos appareils.": ["Your progress, badges and study tools are saved to your account: you get them back on all your devices.", "Tu progreso, tus insignias y tus herramientas de estudio se guardan en tu cuenta: los recuperas en todos tus dispositivos.", "تقدّمك وشاراتك وأدوات دراستك محفوظة في حسابك: تجدها على جميع أجهزتك."],
   "leçon terminée": ["lesson completed", "lección completada", "درس مكتمل"],
   "formation commencée": ["course started", "curso empezado", "تكوين بدأته"],
   "formations commencées": ["courses started", "cursos empezados", "تكوينات بدأتها"],

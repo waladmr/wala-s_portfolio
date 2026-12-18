@@ -1025,7 +1025,7 @@
     return `<div class="wrap page dash">
       <header class="dash-head">
         <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1>
-          <p>${T('Votre progression est enregistrée sur cet appareil. Avec un compte gratuit, vous la retrouvez sur tous vos appareils.')}</p></div>
+          <p>${T('Votre progression, vos badges et vos outils d’étude sont enregistrés sur votre compte : vous les retrouvez sur tous vos appareils.')}</p></div>
         <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
       </header>
       <div class="kpis">
@@ -1073,7 +1073,7 @@
 
   V.badges = () => {
     const x = xpTotal(), li = levelInfo(x), src = xpSources(), k = earned().length, st = streak();
-    return `<div class="wrap page">${crumbs([['#tableau', T('Mon apprentissage')], ['', T('Grades et badges')]])}${head('Mon apprentissage', 'Grades et badges', "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur cet appareil.")}
+    return `<div class="wrap page">${crumbs([['#tableau', T('Mon apprentissage')], ['', T('Grades et badges')]])}${head('Mon apprentissage', 'Grades et badges', "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur votre compte.")}
       <section class="rankcard rv">
         <div class="rc-ins">${insignia(li.L, 'big-ins')}</div>
         <div class="rc-txt"><span class="kicker">${T('Votre grade')}</span><h2>${esc(gradeName(li.L))}</h2>
