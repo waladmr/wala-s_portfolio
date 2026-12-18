@@ -76,11 +76,11 @@ PY
 python3 "$DEPOT/outils/logo/faire_widgets.py" "$DEPOT/assets/branding" "$B/res" >/dev/null   # images des widgets
 
 echo "2/6 Ressources…"
-aapt package -f -m -J "$B/gen" -M "$MANIFESTE" -S "$B/res" -I "$ANDROID_JAR"
+aapt package -f -m -J "$B/gen" --custom-package tn.yousfi.academy -M "$MANIFESTE" -S "$B/res" -I "$ANDROID_JAR"
 echo "3/6 Compilation Java…"
 "$JAVAC" -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$B/classes" \
   $(find "$B/gen" -name R.java) "$ICI"/src/tn/yousfi/academy/*.java 2>&1 | grep -v "warning" || true
-[ -f "$B/classes/tn/yousfi/academy/MainActivity.class" ] || { echo "Échec de la compilation"; exit 1; }
+for k in MainActivity Notifications WidgetDonnees Verre; do [ -f "$B/classes/tn/yousfi/academy/$k.class" ] || { echo "Échec de la compilation ($k)"; exit 1; }; done
 echo "4/6 Conversion pour Android (dex)…"
 dalvik-exchange --dex --output="$B/classes.dex" "$B/classes"
 echo "5/6 Assemblage…"
