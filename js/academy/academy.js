@@ -303,7 +303,9 @@
     { id: 'champion-semaine', ico: 'couronne', titre: 'Champion de la semaine', desc: 'Finir 1er du classement de la semaine.',       p: () => [Math.min(store.get('ya-champion', 0), 1), 1] },
     { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] }
   ];
-  const earned = () => BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; });
+  // compte fondateur (admin) : tous les badges ouverts, niveau maximal
+  const fondateurCompte = () => { try { return !!(API.compte && API.compte.estAdmin && API.compte.estAdmin()); } catch (e) { return false; } };
+  const earned = () => (fondateurCompte() ? BADGES.slice() : BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; }));
 
   // Médaille en forme d'engrenage
   const gearPath = (R, r, teeth) => {
@@ -317,7 +319,7 @@
   const GEAR = gearPath(48, 41, 14);
   let gid = 0;
   function medal(b, small) {
-    const [a, n] = b.p(), on = n > 0 && a >= n, g = 'mg' + (gid++);
+    const [a, n] = b.p(), on = fondateurCompte() || (n > 0 && a >= n), g = 'mg' + (gid++);
     return `<div class="medal${on ? ' on' : ''}${small ? ' sm' : ''}" title="${T(b.titre)} — ${T(b.desc)}">
       <svg class="mgear" viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1">
         ${on ? '<stop offset="0" stop-color="#FFF1C9"/><stop offset=".45" stop-color="#D4AF6A"/><stop offset="1" stop-color="#8A6A2C"/>' : '<stop offset="0" stop-color="#6B7A92"/><stop offset="1" stop-color="#2C384C"/>'}</linearGradient></defs>
@@ -350,7 +352,7 @@
       { k: 'Badges débloqués', ico: 'wrench', v: earned().length * XPV.badge, rule: '+' + XPV.badge + ' ' + t('par badge') }
     ];
   }
-  const xpTotal = () => xpSources().reduce((s, x) => s + x.v, 0);
+  const xpTotal = () => { const x = xpSources().reduce((s, v) => s + v.v, 0); return fondateurCompte() ? Math.max(x, lvlStart(MAXL)) : x; };
   const nf = n => Number(n).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()] || 'fr-FR');
 
   // 100 niveaux = 20 grades × 5 échelons (de « Recrue de l'atelier I » à « Maréchal de la mécanique V »)
@@ -398,6 +400,7 @@
   function checkBadges(silent) {
     const got = earned().map(b => b.id), known = store.get('ya-badges', null);
     const lv = levelInfo(xpTotal()).L, knownL = store.get('ya-level', null);
+    if (fondateurCompte()) silent = true;          // fondateur : tout est ouvert d'office, sans avalanche de notifications
     if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); planifierClassement(); return; }
     const fresh = got.filter(id => !known.includes(id));
     if (fresh.length) {
