@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Horloge spéciale Yousfi Academy : cadran aux couleurs de l'académie + heure, date et prochain examen -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/w_racine"
+    android:layout_width="match_parent" android:layout_height="match_parent">
+    <ImageView android:id="@+id/w_verre" android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="fitXY" android:src="@drawable/w_fond" android:contentDescription="@null" />
+<LinearLayout
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="horizontal" android:gravity="center_vertical"
-    android:padding="10dp" android:background="@drawable/w_fond">
+    android:padding="12dp">
     <AnalogClock
         android:id="@+id/w_analog"
         android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1"
@@ -16,7 +20,7 @@
             android:id="@+id/w_heure"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:format24Hour="HH:mm" android:format12Hour="h:mm"
-            android:textColor="#F5F0E6" android:textSize="46sp" android:fontFamily="sans-serif-medium"
+            android:textColor="#F5F0E6" android:textSize="46sp" android:fontFamily="sans-serif-light" android:shadowColor="#66000000" android:shadowDy="2" android:shadowRadius="6"
             android:includeFontPadding="false" android:singleLine="true" />
         <TextClock
             android:id="@+id/w_date"
@@ -24,8 +28,13 @@
             android:format24Hour="EEEE d MMMM" android:format12Hour="EEEE d MMMM"
             android:textColor="#E2AE4F" android:textSize="14sp" android:singleLine="true" />
         <TextView
+            android:id="@+id/w_hijri"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#F7D78A" android:alpha="0.85" android:textSize="12sp" android:singleLine="true" />
+        <TextView
             android:id="@+id/w_info"
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:layout_marginTop="6dp" android:textColor="#C9D3E3" android:textSize="12sp" android:maxLines="2" />
     </LinearLayout>
 </LinearLayout>
+</FrameLayout>

@@ -16,12 +16,15 @@ public class WidgetHorloge extends AppWidgetProvider {
     public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) { maj(c, m, id); }
 
     static void maj(Context c, AppWidgetManager m, int id) {
-        int largeur = m.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250);
+        Bundle o = m.getAppWidgetOptions(id);
+        int largeur = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250), hauteur = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110);
         boolean petit = largeur < 200;
         RemoteViews v = new RemoteViews(c.getPackageName(), petit ? R.layout.widget_horloge_petit : R.layout.widget_horloge);
         if (!petit) {
             JSONObject d = WidgetDonnees.lire(c);
             v.setTextViewText(R.id.w_info, WidgetDonnees.resume(d));
+            v.setTextViewText(R.id.w_hijri, Verre.texteHegire(java.util.Calendar.getInstance(), WidgetDonnees.langue(d)));
+            v.setImageViewBitmap(R.id.w_verre, Verre.fond(c, Math.max(largeur, 200), Math.max(hauteur, 90)));
         }
         v.setOnClickPendingIntent(R.id.w_racine, WidgetDonnees.ouvrir(c, "clock", 11));
         m.updateAppWidget(id, v);

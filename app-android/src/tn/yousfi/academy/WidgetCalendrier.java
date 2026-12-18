@@ -46,6 +46,7 @@ public class WidgetCalendrier extends AppWidgetProvider {
         Bitmap b = Bitmap.createBitmap(W, H, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        Verre.dessiner(c, W, H, dp);                               // plaque de verre et motif islamique
         Locale loc = WidgetDonnees.langue(donnees);
         Calendar auj = Calendar.getInstance();
         String cleAuj = WidgetDonnees.aujourdhui();
@@ -60,7 +61,7 @@ public class WidgetCalendrier extends AppWidgetProvider {
         }
         if (ta != null) for (int i = 0; i < ta.length(); i++) marque(marques, ta.optJSONObject(i).optString("date"))[2]++;
 
-        float marge = 10 * dp, haut = 34 * dp;
+        float marge = 16 * dp, haut = 38 * dp;
         String resume = WidgetDonnees.resume(donnees);
         float bas = resume.isEmpty() ? 0 : 26 * dp;
 
@@ -68,7 +69,15 @@ public class WidgetCalendrier extends AppWidgetProvider {
         String mois = new SimpleDateFormat("LLLL yyyy", loc).format(auj.getTime());
         mois = mois.substring(0, 1).toUpperCase(loc) + mois.substring(1);
         p.setColor(IVOIRE); p.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD)); p.setTextSize(17 * dp);
+        p.setShadowLayer(4 * dp, 0, 1 * dp, Color.argb(90, 0, 0, 0));
         c.drawText(mois, marge, marge + 17 * dp, p);
+        p.clearShadowLayer();
+        // date de l'hégire, en doré, à droite du mois
+        String hij = Verre.texteHegire(auj, loc);
+        p.setTypeface(Typeface.DEFAULT); p.setTextSize(11.5f * dp); p.setColor(Color.parseColor("#F7D78A"));
+        p.setTextAlign(Paint.Align.RIGHT);
+        if (p.measureText(hij) < W - 2 * marge - 140 * dp) c.drawText(hij, W - marge, marge + 16 * dp, p);
+        p.setTextAlign(Paint.Align.LEFT);
 
         // jours de la semaine, en commençant par lundi
         String[] courts = new DateFormatSymbols(loc).getShortWeekdays();
@@ -94,7 +103,11 @@ public class WidgetCalendrier extends AppWidgetProvider {
             d.set(Calendar.DAY_OF_MONTH, n);
             String k = cle.format(d.getTime());
             boolean estAuj = k.equals(cleAuj);
-            if (estAuj) { p.setColor(OR); c.drawCircle(cx, cy - p.getTextSize() * .35f, taille * .4f, p); }
+            if (estAuj) {   // aujourd'hui : étoile dorée à huit branches, avec une lueur
+                float ey = cy - p.getTextSize() * .35f, es = taille * .30f;
+                p.setStyle(Paint.Style.FILL); p.setColor(Color.argb(70, 226, 174, 79)); c.drawCircle(cx, ey, taille * .5f, p);
+                p.setColor(OR); Verre.etoile(c, p, cx, ey, es);
+            }
             p.setColor(estAuj ? MARINE : (k.compareTo(cleAuj) < 0 ? GRIS : IVOIRE));
             p.setTypeface(estAuj ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
             c.drawText(String.valueOf(n), cx, cy, p);

@@ -42,6 +42,9 @@ public class WidgetPomodoro extends AppWidgetProvider {
         String mode = p.optString("mode", "work");
 
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pomodoro);
+        android.os.Bundle o = m.getAppWidgetOptions(id);
+        v.setImageViewBitmap(R.id.w_verre, Verre.fond(c, Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 140), 110),
+                Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160), 110)));
         v.setImageViewBitmap(R.id.w_pomo_anneau, anneau(c, 1f - (float) reste / total, mode));
         if (marche && Build.VERSION.SDK_INT >= 24) {
             // compte à rebours géré par le téléphone, à la seconde, sans réveiller l'application
@@ -75,17 +78,33 @@ public class WidgetPomodoro extends AppWidgetProvider {
         if (quand > 0) am.set(AlarmManager.RTC, quand, pi);
     }
 
+    /** Anneau de progression : piste en verre, arc doré lumineux, étoile à huit branches au centre. */
     static Bitmap anneau(Context c, float avancement, String mode) {
-        int n = 320;
+        int n = 360; float C = n / 2f;
         Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
         Canvas cv = new Canvas(b);
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(14); p.setStrokeCap(Paint.Cap.ROUND);
-        RectF r = new RectF(14, 14, n - 14, n - 14);
-        p.setColor(Color.argb(40, 255, 255, 255)); cv.drawArc(r, 0, 360, false, p);
-        p.setColor(Color.parseColor("work".equals(mode) ? "#E2AE4F" : "#4ADE80"));
+        boolean travail = "work".equals(mode);
+        int coul = Color.parseColor(travail ? "#E2AE4F" : "#4ADE80"), clair = Color.parseColor(travail ? "#F7D78A" : "#A7F3C4");
+        // étoile en filigrane au centre
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setColor(Color.argb(38, 226, 174, 79));
+        Verre.etoile(cv, p, C, C, n * 0.27f);
+        // piste en verre
+        RectF r = new RectF(20, 20, n - 20, n - 20);
+        p.setStrokeWidth(18); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setColor(Color.argb(46, 255, 255, 255)); cv.drawArc(r, 0, 360, false, p);
+        p.setStrokeWidth(1.5f); p.setColor(Color.argb(70, 255, 255, 255));
+        cv.drawArc(new RectF(10, 10, n - 10, n - 10), 0, 360, false, p);
         float a = Math.max(0f, Math.min(1f, avancement));
-        if (a > 0.002f) cv.drawArc(r, -90, 360 * a, false, p);
+        if (a > 0.002f) {
+            // lueur, puis arc en dégradé
+            p.setStrokeWidth(26); p.setColor(Color.argb(60, Color.red(coul), Color.green(coul), Color.blue(coul)));
+            cv.drawArc(r, -90, 360 * a, false, p);
+            p.setStrokeWidth(18);
+            p.setShader(new android.graphics.SweepGradient(C, C, new int[] { clair, coul, clair }, null));
+            cv.save(); cv.rotate(-90, C, C); cv.drawArc(r, 0, 360 * a, false, p); cv.restore();
+            p.setShader(null);
+        }
         return b;
     }
 }
