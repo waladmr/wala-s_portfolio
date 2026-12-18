@@ -379,7 +379,7 @@ Object.assign(window.I18N_DICT, {
   /* Progression, grades */
   "Ma progression": ["My progress", "Mi progreso", "تقدّمي"],
   "Voir ma progression": ["See my progress", "Ver mi progreso", "عرض تقدّمي"],
-  "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur votre compte.": ["Earn XP with every lesson and rise through the ranks: 100 levels, from Workshop Recruit to Marshal of Mechanics. Your progress is saved to your account.", "Gana XP en cada lección y asciende de rango: 100 niveles, de Recluta del taller a Mariscal de la mecánica. Tu progreso se guarda en este dispositivo.", "اكسب نقاط الخبرة في كل درس وارتقِ في الرتب: 100 مستوى، من مجنّد الورشة إلى مشير الميكانيك. يُحفَظ تقدّمك على هذا الجهاز."],
+  "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur votre compte.": ["Earn XP with every lesson and rise through the ranks: 100 levels, from Workshop Recruit to Marshal of Mechanics. Your progress is saved to your account.", "Gana XP en cada lección y asciende de rango: 100 niveles, de Recluta del taller a Mariscal de la mecánica. Tu progreso se guarda en tu cuenta.", "اكسب نقاط الخبرة في كل درس وارتقِ في الرتب: 100 مستوى، من مجنّد الورشة إلى مشير الميكانيك. يُحفَظ تقدّمك في حسابك."],
   "Votre grade": ["Your rank", "Tu rango", "رتبتك"],
   "Niveau": ["Level", "Nivel", "المستوى"],
   "niveau": ["level", "nivel", "المستوى"],
