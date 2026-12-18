@@ -1,0 +1,61 @@
+# Chaque jour : garde la base Supabase active (l'offre gratuite se met en pause après 7 jours sans activité)
+# et prévient le fondateur s'il y a des questions sans réponse ou des messages signalés.
+# L'alerte est un « issue » GitHub : GitHub l'envoie par e-mail au propriétaire du dépôt.
+# Seule la clé PUBLIQUE est utilisée (la même que sur le site) ; la base ne renvoie que deux nombres.
+name: Réveil Supabase et alerte questions
+
+on:
+  schedule:
+    - cron: '17 6 * * *'      # tous les jours vers 7 h 17 (heure de Tunis)
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  reveil:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Réveiller la base et lire les compteurs
+        id: base
+        env:
+          URL: https://wqgnwbhwopzlwxnydgti.supabase.co
+          CLE: sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ
+        run: |
+          for essai in 1 2 3; do
+            if r=$(curl -sf --max-time 60 -X POST "$URL/rest/v1/rpc/reveil" -H "apikey: $CLE" -H "Content-Type: application/json" -d '{}'); then
+              echo "Réponse : $r"; echo "json=$r" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            echo "Essai $essai échoué, nouvel essai dans 30 s"; sleep 30
+          done
+          echo "json={\"erreur\":true}" >> "$GITHUB_OUTPUT"
+
+      - name: Prévenir le fondateur
+        uses: actions/github-script@v7
+        env:
+          JSON: ${{ steps.base.outputs.json }}
+        with:
+          script: |
+            const d = JSON.parse(process.env.JSON || '{}');
+            const TITRE = 'Yousfi Academy : à traiter';
+            const { data: ouverts } = await github.rest.issues.listForRepo({ owner: context.repo.owner, repo: context.repo.repo, state: 'open', labels: 'alerte-academy' });
+            const issue = ouverts.find(i => i.title === TITRE);
+            let lignes = [];
+            if (d.erreur) lignes.push('⚠️ La base Supabase ne répond pas. Ouvrez le tableau de bord Supabase : le projet est peut-être en pause (bouton « Restore »).');
+            if (d.questions_sans_reponse > 0) lignes.push(`💬 ${d.questions_sans_reponse} question(s) d'étudiants sans réponse.`);
+            if (d.signalements > 0) lignes.push(`🚩 ${d.signalements} message(s) signalé(s) par des étudiants.`);
+            if (!lignes.length) {
+              if (issue) {
+                await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, body: '✓ Tout est traité.' });
+                await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, state: 'closed' });
+              }
+              return;
+            }
+            const corps = lignes.join('\n') + '\n\nÀ traiter dans Yousfi Admin → Tableau de bord : https://waladmr.github.io/wala-s_portfolio/admin.html\n\n_Message automatique (vérification quotidienne). Il se ferme tout seul quand tout est traité._';
+            if (!issue) {
+              await github.rest.issues.create({ owner: context.repo.owner, repo: context.repo.repo, title: TITRE, body: corps, labels: ['alerte-academy'], assignees: [context.repo.owner] });
+            } else if (issue.body !== corps) {
+              await github.rest.issues.update({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, body: corps });
+              await github.rest.issues.createComment({ owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, body: lignes.join('\n') });
+            }

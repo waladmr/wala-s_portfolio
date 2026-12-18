@@ -120,6 +120,7 @@ window.YA_PLUGINS.push(function (Y) {
     brut('ya-proprio', user.id);
     try {
       const r = await sb.rpc('est_admin'); admin = !!r.data;
+      codeAdmin = !admin && await verifierNiveau();
       await chargerContenu();
       await synchroniser();
       etat = 'ok'; derniereSync = Date.now();
@@ -151,6 +152,60 @@ window.YA_PLUGINS.push(function (Y) {
   const suiviLocal = () => { const d = {}; CLES_SUIVI.forEach(k => { const v = store.get(k, null); if (v != null) d[k] = v; }); return d; };
   const envoyerSuivi = () => sb.from('etat_etudiant').upsert({ user_id: user.id, donnees: suiviLocal(), modifie_le: new Date().toISOString() });
 
+  /* Toutes les autres données d'étude (XP, badges, série, défis, certificats, mode examen, révision, cartes mémoire,
+     tâches, calendrier, examens, alarmes, Pomodoro…) : table donnees_etudiant, une ligne par clé « ya-… ».
+     L'appareil compare régulièrement ce qu'il a avec ce qui a déjà été envoyé ; pour chaque clé, la plus récente gagne. */
+  const HORS_COMPTE = new Set([...GARDER, ...CLES_SUIVI, 'ya-contenu', 'ya-proprio', 'ya-sync-version', 'ya-sync-t', 'ya-vues', 'ya-exos-type',
+    'ya-exos-ok', 'ya-reels-aime', 'ya-nom', 'ya-bubble-pos', 'ya-hors-ligne', 'ya-apk']);
+  const auCompte = k => /^ya-[a-zA-Z0-9_.:-]{1,80}$/.test(k) && !HORS_COMPTE.has(k) && !/^ya-(quiz-|mynote-|board|tableau|com-)/.test(k);
+  const MAX_VALEUR = 1500000;
+  let connu = null;                      // dernière version connue du compte, clé → texte (null tant que la synchro n'a pas eu lieu)
+  let envoiEnCours = null, tableDonnees = true;
+  const instantane = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (auCompte(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
+  async function synchroniserDonnees(lignes) {
+    const dates = store.get('ya-sync-t', {}), local = instantane(), serveur = {}, envoi = [];
+    lignes.forEach(l => { serveur[l.cle] = l; });
+    Object.values(serveur).forEach(l => {
+      if (l.modifie_le > (dates[l.cle] || 0) && local[l.cle] !== (l.valeur == null ? undefined : l.valeur)) {
+        try { if (l.valeur == null) localStorage.removeItem(l.cle); else localStorage.setItem(l.cle, l.valeur); } catch (e) {}
+        dates[l.cle] = l.modifie_le;
+      }
+    });
+    const apres = instantane();
+    Object.entries(apres).forEach(([k, v]) => {
+      const l = serveur[k];
+      if ((!l || l.valeur !== v) && v.length <= MAX_VALEUR) { dates[k] = dates[k] || Date.now(); envoi.push({ user_id: user.id, cle: k, valeur: v, modifie_le: dates[k] }); }
+    });
+    brut('ya-sync-t', dates);
+    connu = {}; Object.values(serveur).forEach(l => { if (l.valeur != null) connu[l.cle] = l.valeur; });
+    if (envoi.length) await envoyerLignes(envoi);
+  }
+  async function envoyerLignes(envoi) {
+    for (let i = 0; i < envoi.length; i += 40) {
+      const part = envoi.slice(i, i + 40);
+      const { error } = await sb.from('donnees_etudiant').upsert(part, { onConflict: 'user_id,cle' });
+      if (error) throw error;
+      part.forEach(l => { if (l.valeur == null) delete connu[l.cle]; else connu[l.cle] = l.valeur; });
+    }
+  }
+  /** Envoie ce qui a changé sur l'appareil depuis le dernier envoi (appelé régulièrement, et avant la déconnexion). */
+  function pousserDonnees() {
+    if (!user || !sb || !connu || !tableDonnees || etat === 'sync') return Promise.resolve();
+    if (envoiEnCours) return envoiEnCours;
+    const local = instantane(), dates = store.get('ya-sync-t', {}), envoi = [], now = Date.now();
+    Object.entries(local).forEach(([k, v]) => { if (connu[k] !== v && v.length <= MAX_VALEUR) { dates[k] = now; envoi.push({ user_id: user.id, cle: k, valeur: v, modifie_le: now }); } });
+    Object.keys(connu).forEach(k => { if (!(k in local)) { dates[k] = now; envoi.push({ user_id: user.id, cle: k, valeur: null, modifie_le: now }); } });
+    if (!envoi.length) return Promise.resolve();
+    brut('ya-sync-t', dates);
+    envoiEnCours = envoyerLignes(envoi).then(() => { etat = 'ok'; derniereSync = Date.now(); },
+      e => { console.warn('Synchronisation :', e.message); etat = 'erreur'; if (/quota|54000/.test(e.message + e.code)) Y.toast(t('Espace du compte plein : certaines données restent seulement sur cet appareil.'), 7000); })
+      .then(() => { envoiEnCours = null; dessiner(); });
+    return envoiEnCours;
+  }
+  setInterval(pousserDonnees, 20000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pousserDonnees(); });
+  window.addEventListener('pagehide', () => { pousserDonnees(); });
+
   async function synchroniser() {
     const uid = user.id;
     const [vues, quiz, exos, notes, reels, profil, suivi] = await Promise.all([
@@ -158,6 +213,10 @@ window.YA_PLUGINS.push(function (Y) {
       lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', 'nom', 'id'),
       lire('etat_etudiant', 'donnees').catch(() => null)          // table absente (avant 04-…sql) : on ignore
     ]);
+    // données d'étude (table ajoutée par 07-…sql ; absente : tout reste sur l'appareil, comme avant)
+    let donnees = null;
+    try { donnees = await lire('donnees_etudiant', 'cle,valeur,modifie_le'); } catch (e) { tableDonnees = false; console.warn('Données d’étude :', e.message); }
+    if (donnees) await synchroniserDonnees(donnees);
     const ecrire = [];
     const existe = id => Y.vid(id);
 
@@ -223,6 +282,7 @@ window.YA_PLUGINS.push(function (Y) {
     const avant = store.get(k, null);
     setLocal(k, v);
     if (user && sb && etat !== 'sync') try { envoyer(k, avant, v); } catch (e) { console.error(e); }
+    if (auCompte(k)) { clearTimeout(minuteurs.donnees); minuteurs.donnees = setTimeout(pousserDonnees, 3000); }
   };
   const signaler = p => p.then(r => { if (r && r.error) { console.warn('Synchronisation :', r.error.message); etat = 'erreur'; } else { etat = 'ok'; derniereSync = Date.now(); } dessiner(); });
   function envoyer(k, avant, v) {
@@ -277,6 +337,7 @@ window.YA_PLUGINS.push(function (Y) {
         ${insc ? `<label class="porte-champ"><span>${T('Nom et prénom')} <em>(${T('tels qu’ils apparaîtront sur vos certificats')})</em></span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
         ${champ('email', 'Adresse e-mail', 'email', 'email')}
         ${oubli ? '' : champ('mdp', insc ? 'Mot de passe (8 caractères minimum)' : 'Mot de passe', 'password', insc ? 'new-password' : 'current-password', 'minlength="8"')}
+        <div class="porte-captcha"></div>
         <button class="btn btn--primary porte-btn" type="submit">${T(insc ? 'S’inscrire' : oubli ? 'Envoyer le lien' : 'Se connecter')}</button>
         <p class="cpt-msg" role="status" aria-live="polite"></p>
         ${m === 'connexion' ? `<button type="button" class="linkbtn porte-oubli" data-mode="oubli">${T('Mot de passe oublié ?')}</button>` : ''}
@@ -305,7 +366,14 @@ window.YA_PLUGINS.push(function (Y) {
         <div><b>${esc(nomCompte || t('Mon compte'))}</b>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
         <button type="button" class="btn btn--ghost" data-deco>${T('Se déconnecter')}</button></div>
         <p class="cpt-etat cpt-etat--${etat}"><b>${st[0]}</b> ${T(st[1])}</p>
-        ${admin ? `<p><a class="btn btn--primary" href="admin.html">${ico('gear')}${T('Ouvrir Yousfi Admin')}</a></p>` : ''}`;
+        ${admin ? `<p><a class="btn btn--primary" href="admin.html">${ico('gear')}${T('Ouvrir Yousfi Admin')}</a></p>` : ''}
+        ${codeAdmin ? `<form class="cpt-code" data-code><p class="vmeta">${T('Compte administrateur : entrez le code à 6 chiffres de votre application d’authentification pour retrouver vos droits.')}</p>
+          <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-label="${T('Code de vérification')}">
+          <button class="btn btn--primary" type="submit">${T('Valider')}</button><p class="cpt-msg" role="status"></p></form>` : ''}
+        ${!admin && !codeAdmin ? `<details class="cpt-suppr"><summary>${T('Supprimer mon compte')}</summary>
+          <p>${T('Votre compte et toutes vos données (progression, XP, badges, certificats, notes, questions, tâches…) seront définitivement effacés. Cette action est irréversible.')}</p>
+          <label class="porte-champ"><span>${T('Pour confirmer, tapez votre adresse e-mail')}</span><input data-suppr-mail type="email" autocomplete="off"></label>
+          <button type="button" class="btn btn--danger" data-suppr-compte>${T('Supprimer définitivement mon compte')}</button><p class="cpt-msg" role="status"></p></details>` : ''}`;
   }
   function lier(box) {
     box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; envoye = ''; dessiner(); const i = document.querySelector('#porte input'); if (i) i.focus(); }));
@@ -314,12 +382,55 @@ window.YA_PLUGINS.push(function (Y) {
     const deco = box.querySelector('[data-deco]');
     if (deco) deco.addEventListener('click', async () => {
       deco.disabled = true;
+      try { await pousserDonnees(); } catch (e) {}   // rien n'est perdu : tout part sur le compte avant d'effacer l'appareil
+      if (etat === 'erreur' && !confirm(t('Une partie de vos données n’a pas pu être envoyée sur votre compte (connexion ?). Elles seront perdues sur cet appareil si vous vous déconnectez maintenant. Se déconnecter quand même ?'))) { deco.disabled = false; return; }
       try { await sb.auth.signOut(); } catch (e) {}
       viderLocal();                                  // la progression reste sur le compte, plus sur l'appareil
       try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}   // fiches privées copiées pour le hors ligne
       location.replace(location.pathname);           // page de connexion propre, sans données en mémoire
     });
-    const f = box.querySelector('form'); if (f) f.addEventListener('submit', e => { e.preventDefault(); soumettre(f); });
+    const fc = box.querySelector('[data-code]');
+    if (fc) fc.addEventListener('submit', async e => {
+      e.preventDefault(); const msg = fc.querySelector('.cpt-msg');
+      msg.textContent = t('Un instant…');
+      const ok = await validerCode(fc.elements.code.value.trim());
+      if (!ok) { msg.className = 'cpt-msg ko'; msg.textContent = t('Code incorrect ou expiré.'); return; }
+      codeAdmin = false; await connecte();
+    });
+    const sup = box.querySelector('[data-suppr-compte]');
+    if (sup) sup.addEventListener('click', async () => {
+      const msg = sup.nextElementSibling, mail = box.querySelector('[data-suppr-mail]').value.trim().toLowerCase();
+      if (!user || mail !== String(user.email || '').toLowerCase()) { msg.className = 'cpt-msg ko'; msg.textContent = t('L’adresse ne correspond pas à votre compte.'); return; }
+      if (!confirm(t('Dernière confirmation : supprimer définitivement votre compte ?'))) return;
+      sup.disabled = true; msg.className = 'cpt-msg'; msg.textContent = t('Suppression…');
+      const { error } = await sb.rpc('supprimer_mon_compte');
+      if (error) { sup.disabled = false; msg.className = 'cpt-msg ko'; msg.textContent = t('Suppression impossible pour le moment. Réessayez ou écrivez au fondateur.'); return; }
+      try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+      viderLocal();
+      try { indexedDB.deleteDatabase('ya-tableau'); if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}
+      alert(t('Votre compte a été supprimé. Merci d’avoir utilisé Yousfi Academy.'));
+      location.replace(location.pathname);
+    });
+    const f = box.querySelector('form:not([data-code])');
+    if (f) { f._captcha = window.YASupa.captcha(f.querySelector('.porte-captcha')); f.addEventListener('submit', e => { e.preventDefault(); soumettre(f); }); }
+  }
+
+  /* ---------- Compte admin protégé par la vérification en deux étapes ----------
+     Mot de passe seul → session de niveau 1 : la base refuse les droits d'admin tant que le code n'est pas donné. */
+  let codeAdmin = false;
+  async function verifierNiveau() {
+    try {
+      const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+      return !!(data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2');
+    } catch (e) { return false; }
+  }
+  async function validerCode(code) {
+    try {
+      const { data } = await sb.auth.mfa.listFactors();
+      const f = data && data.totp && data.totp.find(x => x.status === 'verified'); if (!f) return false;
+      const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code });
+      return !error;
+    } catch (e) { return false; }
   }
   function dessiner() {
     const c = document.getElementById('compte'); if (c) { c.innerHTML = carteCompte(); c.hidden = !user; lier(c); }
@@ -365,17 +476,19 @@ window.YA_PLUGINS.push(function (Y) {
     btn.disabled = true; dire('', t('Un instant…'));
     try {
       await charger();
+      const captchaToken = m === 'nouveau' || !f._captcha ? undefined : await f._captcha.jeton();
+      if (window.YASupa.CFG.turnstile && m !== 'nouveau' && !captchaToken) { btn.disabled = false; return dire('ko', t('Cochez la vérification « Je ne suis pas un robot ».')); }
       let r;
-      if (m === 'connexion') r = await sb.auth.signInWithPassword({ email: v('email'), password: f.elements.mdp.value });
+      if (m === 'connexion') r = await sb.auth.signInWithPassword({ email: v('email'), password: f.elements.mdp.value, options: { captchaToken } });
       else if (m === 'inscription') {
         store.set('ya-nom', v('nom'));
-        r = await sb.auth.signUp({ email: v('email'), password: f.elements.mdp.value, options: { data: { nom: v('nom') }, emailRedirectTo: PAGE } });
+        r = await sb.auth.signUp({ email: v('email'), password: f.elements.mdp.value, options: { data: { nom: v('nom') }, emailRedirectTo: PAGE, captchaToken } });
         if (!r.error) {
           if (r.data && r.data.session) return;   // (si la confirmation par e-mail était désactivée : entrée directe)
           envoye = t('Un lien de confirmation a été envoyé à') + ' ' + v('email') + '. ' + t('Cliquez dessus pour activer votre compte, puis connectez-vous.'); dessiner(); return;
         }
       } else if (m === 'oubli') {
-        r = await sb.auth.resetPasswordForEmail(v('email'), { redirectTo: PAGE });
+        r = await sb.auth.resetPasswordForEmail(v('email'), { redirectTo: PAGE, captchaToken });
         if (!r.error) { envoye = t('Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d’être envoyé à') + ' ' + v('email') + '.'; dessiner(); return; }
       } else if (m === 'nouveau') {
         r = await sb.auth.updateUser({ password: f.elements.mdp.value });
@@ -383,6 +496,7 @@ window.YA_PLUGINS.push(function (Y) {
       }
       if (r.error) throw r.error;
     } catch (err) {
+      if (f._captcha) f._captcha.reinit();          // un jeton anti-robots ne sert qu'une fois
       dire('ko', t(MSG[err.message] || (err.status === 429 ? 'Trop de tentatives : réessayez dans quelques minutes.' : err.message === 'hors ligne' ? 'Connexion impossible : vérifiez votre accès à Internet, puis réessayez.' : 'Une erreur est survenue. Vérifiez votre connexion et réessayez.')));
       btn.disabled = false;
     }

@@ -13,7 +13,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Yousfi Admin" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="css/admin.css" />
+  <link rel="stylesheet" href="css/admin.css?v=62" />
 </head>
 <body>
   <header class="barre">
@@ -44,8 +44,17 @@
         <label>Mot de passe
           <input type="password" id="motdepasse" autocomplete="current-password" required />
         </label>
+        <div id="captchaAdmin" class="captcha"></div>
         <button class="btn btn-principal" type="submit">Se connecter</button>
         <p class="erreur" id="erreurConnexion" hidden></p>
+      </form>
+      <form id="formCode" class="pile" hidden>
+        <p>Vérification en deux étapes : entrez le code à 6 chiffres affiché par votre application d’authentification.</p>
+        <label>Code
+          <input id="codeAdmin" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
+        </label>
+        <button class="btn btn-principal" type="submit">Valider</button>
+        <p class="erreur" id="erreurCode" hidden></p>
       </form>
     </section>
   </main>
@@ -66,7 +75,7 @@
   </div>
 
   <div class="toast" id="toast" hidden></div>
-  <script src="js/ya-supabase.js"></script>
-  <script src="js/admin/admin.js"></script>
+  <script src="js/ya-supabase.js?v=62"></script>
+  <script src="js/admin/admin.js?v=62"></script>
 </body>
 </html>

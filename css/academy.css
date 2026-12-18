@@ -1821,3 +1821,16 @@ html[data-theme="light"] .fc-carte { background: linear-gradient(160deg, #FBF6EA
 .cal-ev-c { display: flex; align-items: center; gap: 4px; } .cal-ev-c label { cursor: pointer; } .cal-ev-c input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .cal-ev-c i { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--c); border: 2px solid transparent; } .cal-ev-c input:checked + i { border-color: var(--ink); transform: scale(1.1); }
 .cal-ics { width: 100%; margin-top: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .cal-ics svg { width: 18px; height: 18px; }
+
+/* ---------- Compte : code admin (2 étapes) et suppression du compte ---------- */
+.cpt-code { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; padding: 12px; border: 1px solid rgba(212,175,106,.45); border-radius: var(--r); }
+.cpt-code p { flex: 1 1 100%; margin: 0; }
+.cpt-code input { width: 9ch; font: 600 18px/1 Inter, sans-serif; letter-spacing: .2em; text-align: center; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.cpt-suppr { margin-top: 14px; font-size: 14px; color: var(--muted); }
+.cpt-suppr summary { cursor: pointer; width: fit-content; }
+.cpt-suppr[open] { padding: 12px; border: 1px solid rgba(239,68,68,.45); border-radius: var(--r); }
+.cpt-suppr p { color: var(--body); }
+.btn--danger { background: #DC2626; color: #fff; border-color: #DC2626; }
+.btn--danger:hover { background: #B91C1C; }
+.btn--danger:disabled { opacity: .6; }
+.porte-captcha { display: flex; justify-content: center; min-height: 65px; } .porte-captcha:empty { display: none; }

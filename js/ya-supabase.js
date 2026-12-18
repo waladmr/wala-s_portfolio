@@ -11,7 +11,10 @@
   const CFG = {
     url: 'https://wqgnwbhwopzlwxnydgti.supabase.co',
     cle: 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ',
-    libs: ['js/vendor/supabase-2.120.0.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']
+    libs: ['js/vendor/supabase-2.120.0.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'],
+    // Vérification anti-robots Cloudflare Turnstile : clé de SITE (publique). Vide = désactivée.
+    // À remplir AVANT d'activer « Enable Captcha protection » dans Supabase (sinon plus personne ne peut se connecter).
+    turnstile: ''
   };
   const PREFIXE_PRIVE = 'supabase://';
 
@@ -177,5 +180,31 @@
     if (cles.length) { j('Enregistrement : réglages'); ok(await sb.from('config_site').upsert(cles.map(k => ({ cle: k, valeur: cb[k] })))); }
   }
 
-  window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, PREFIXE_PRIVE };
+  /* ---------- Anti-robots (Cloudflare Turnstile) sur la connexion, l'inscription et le mot de passe oublié ----------
+     captcha(conteneur) affiche la case « Je ne suis pas un robot » et renvoie { jeton(), reinit() }.
+     Sans clé configurée : ne fait rien, jeton() renvoie undefined (Supabase n'en demande pas). */
+  let scriptTurnstile = null;
+  function captcha(conteneur) {
+    if (!CFG.turnstile || !conteneur) return { jeton: () => Promise.resolve(undefined), reinit() {} };
+    if (!scriptTurnstile) scriptTurnstile = new Promise((ok, ko) => {
+      const s = document.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'; s.async = true;
+      s.onload = ok; s.onerror = () => { scriptTurnstile = null; ko(new Error('captcha')); };
+      document.head.appendChild(s);
+    });
+    let id = null, valeur = null, attente = [];
+    const fini = v => { valeur = v; attente.splice(0).forEach(f => f(v)); };
+    scriptTurnstile.then(() => {
+      id = window.turnstile.render(conteneur, {
+        sitekey: CFG.turnstile, theme: 'auto', language: document.documentElement.lang || 'fr',
+        callback: fini, 'expired-callback': () => { valeur = null; }, 'error-callback': () => { valeur = null; }
+      });
+    }).catch(() => { conteneur.textContent = 'Vérification anti-robots indisponible : vérifiez votre connexion.'; });
+    return {
+      jeton: () => (valeur ? Promise.resolve(valeur) : new Promise(r => { attente.push(r); setTimeout(() => r(undefined), 20000); })),
+      reinit() { valeur = null; if (id != null && window.turnstile) window.turnstile.reset(id); }
+    };
+  }
+
+  window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, PREFIXE_PRIVE };
 })();

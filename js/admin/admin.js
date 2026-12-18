@@ -444,7 +444,9 @@
       ${aMigrer.length ? `<div class="carte"><h2>Fiches PDF à protéger</h2>
         <p>${aMigrer.length} fiche(s) sont encore publiques sur GitHub. Ce bouton les copie dans le stockage privé : seuls les étudiants connectés pourront les ouvrir.</p>
         <button type="button" class="btn btn-principal" id="migrerFiches">Protéger les ${aMigrer.length} fiches</button><ol class="journal" id="journalFiches"></ol></div>` : ''}
-      <div class="carte"><h2>Questions des étudiants</h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
+      <div class="carte"><h2>Questions des étudiants <span class="pastille" id="nbSansReponse" hidden></span></h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
+      <div class="carte" id="carteSignalements" hidden><h2>Messages signalés</h2><ul class="historique" id="signalements"></ul></div>
+      <div class="carte" id="carte2fa"><h2>Vérification en deux étapes</h2><div id="zone2fa"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Sauvegarde</h2>
         <p>Télécharge un fichier avec tous les contenus, les comptes (prénom, rôles), la progression et les questions. À faire régulièrement (par exemple chaque semaine) et à garder en lieu sûr.</p>
         <button type="button" class="btn" id="sauvegarde">Télécharger une sauvegarde</button></div>
@@ -457,9 +459,68 @@
       const titre = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
       $('questionsRecentes').innerHTML = data.length ? data.map(q => `<li>${q.reponse ? '✓' : '•'} <b>${echap(q.auteur || 'Étudiant')}</b> : ${echap(q.texte.slice(0, 140))}<br><small><a href="${SITE}academy.html#video-${encodeURIComponent(q.video_id)}" target="_blank" rel="noopener">${echap(titre(q.video_id))}</a> · ${new Date(q.cree_le).toLocaleString('fr-FR')}${q.reponse ? ' · répondu' : ' · à répondre (depuis la page de la vidéo)'}</small></li>`).join('') : '<li><small>Aucune question pour le moment.</small></li>';
     } catch (e) { $('questionsRecentes').innerHTML = '<li><small>Questions indisponibles.</small></li>'; }
+    try {
+      const { count } = await sb.from('questions').select('id', { count: 'exact', head: true }).is('reponse', null);
+      if (count) { $('nbSansReponse').textContent = count + ' sans réponse'; $('nbSansReponse').hidden = false; }
+    } catch (e) {}
+    afficherSignalements();
+    afficher2fa();
     const mig = $('migrerFiches');
     if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
     $('sauvegarde').onclick = sauvegarder;
+  }
+
+  /** Messages signalés par les étudiants : voir, supprimer la question ou ignorer le signalement. */
+  async function afficherSignalements() {
+    const sb = etat.sb;
+    const { data, error } = await sb.from('signalements').select('id,raison,cree_le,question_id,questions(id,auteur,texte,video_id)').order('cree_le', { ascending: false }).limit(50);
+    if (error || !data || !data.length) { $('carteSignalements').hidden = true; return; }
+    const titre = id => (etat.A.videos.find(v => v.id === id) || { titre: id }).titre;
+    $('carteSignalements').hidden = false;
+    $('signalements').innerHTML = data.map(s => { const q = s.questions || {}; return `<li><b>${echap(q.auteur || 'Étudiant')}</b> : ${echap(String(q.texte || '').slice(0, 200))}
+      <br><small>Motif : ${echap(s.raison || '—')} · <a href="${SITE}academy.html#video-${encodeURIComponent(q.video_id || '')}" target="_blank" rel="noopener">${echap(titre(q.video_id))}</a> · ${new Date(s.cree_le).toLocaleString('fr-FR')}</small>
+      <br><button type="button" class="btn" data-sig-suppr="${q.id}">Supprimer le message</button> <button type="button" class="btn" data-sig-ignorer="${s.id}">Ignorer</button></li>`; }).join('');
+    $('signalements').querySelectorAll('[data-sig-suppr]').forEach(b => b.onclick = async () => {
+      if (!confirm('Supprimer définitivement ce message ?')) return;
+      const r = await sb.from('questions').delete().eq('id', b.dataset.sigSuppr);
+      if (r.error) alert(messageErreur(r.error)); afficherSignalements();
+    });
+    $('signalements').querySelectorAll('[data-sig-ignorer]').forEach(b => b.onclick = async () => {
+      const r = await sb.from('signalements').delete().eq('id', b.dataset.sigIgnorer);
+      if (r.error) alert(messageErreur(r.error)); afficherSignalements();
+    });
+  }
+
+  /** Activer la vérification en deux étapes (application Google Authenticator, Microsoft Authenticator, 2FAS…). */
+  async function afficher2fa() {
+    const sb = etat.sb, zone = $('zone2fa');
+    let liste = [];
+    try { const { data } = await sb.auth.mfa.listFactors(); liste = (data && data.all) || []; } catch (e) { zone.innerHTML = '<small>Indisponible.</small>'; return; }
+    const ok = liste.find(f => f.factor_type === 'totp' && f.status === 'verified');
+    if (ok) { zone.innerHTML = '<p>✓ <b>Activée.</b> Yousfi Admin demande le code de votre application à chaque nouvelle connexion. Sans ce code, le mot de passe seul ne donne aucun droit sur les contenus.</p>'; return; }
+    zone.innerHTML = `<p>⚠️ <b>Désactivée.</b> Aujourd’hui, votre mot de passe suffit pour modifier ou supprimer tous les contenus. Activez la vérification en deux étapes : il faudra en plus un code à 6 chiffres affiché par une application sur votre téléphone.</p>
+      <button type="button" class="btn btn-principal" id="activer2fa">Activer</button>`;
+    $('activer2fa').onclick = async () => {
+      try {
+        for (const f of liste.filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });   // essai précédent inachevé
+        const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Yousfi Admin', issuer: 'Yousfi Academy' });
+        if (error) throw error;
+        zone.innerHTML = `<ol>
+            <li>Installez une application d’authentification sur votre téléphone (Google Authenticator, Microsoft Authenticator, 2FAS…).</li>
+            <li>Dans l’application : « Ajouter » → « Scanner un code QR », puis scannez ce code :<br><img class="qr2fa" alt="Code QR à scanner" src="${data.totp.qr_code}" width="200" height="200"><br>
+              <small>Impossible de scanner ? Saisissez cette clé dans l’application : <code>${echap(data.totp.secret)}</code></small></li>
+            <li>Entrez le code à 6 chiffres affiché par l’application :</li></ol>
+          <form id="form2fa" class="pile"><input id="code2fa" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+          <button class="btn btn-principal" type="submit">Vérifier et activer</button><p class="erreur" id="erreur2fa" hidden></p></form>
+          <p><small>Gardez l’application sur votre téléphone : sans elle, il faudra désactiver la vérification depuis le tableau de bord Supabase (Authentication → Users → votre compte).</small></p>`;
+        $('form2fa').onsubmit = async e => {
+          e.preventDefault();
+          const r = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: $('code2fa').value.trim() });
+          if (r.error) { $('erreur2fa').textContent = 'Code incorrect ou expiré : réessayez avec le code affiché maintenant.'; $('erreur2fa').hidden = false; return; }
+          afficher2fa();
+        };
+      } catch (x) { zone.innerHTML = `<p class="erreur">${echap(messageErreur(x))}</p>`; }
+    };
   }
 
   /** Copie les fiches PDF publiques (GitHub) dans le stockage privé, puis met à jour la base. */
@@ -488,7 +549,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant'];
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');
@@ -596,6 +657,9 @@
     const sb = await client();
     const r = await sb.rpc('est_admin');
     if (r.error) throw r.error;
+    if (!r.data && await codeDemande(sb)) {             // 2 étapes activées : mot de passe seul ne suffit pas
+      $('formConnexion').hidden = true; $('formCode').hidden = false; $('codeAdmin').focus(); return;
+    }
     if (!r.data) { await sb.auth.signOut(); throw new Error('Ce compte n’a pas le rôle admin. Seul le fondateur peut ouvrir Yousfi Admin.'); }
     const { data: p } = await sb.from('profils').select('nom').eq('id', session.user.id).maybeSingle();
     etat.login = (p && p.nom) || session.user.email;
@@ -605,9 +669,28 @@
     $('ecranConnexion').hidden = true; $('ecranAdmin').hidden = false;
     majEtat(); afficher();
   }
+  async function codeDemande(sb) {
+    try { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!(data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2'); }
+    catch (e) { return false; }
+  }
+  async function validerCode(code) {
+    const sb = await client();
+    const { data } = await sb.auth.mfa.listFactors();
+    const f = data && data.totp && data.totp.find(x => x.status === 'verified');
+    if (!f) throw new Error('Aucune application d’authentification enregistrée.');
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId: f.id, code: code.trim() });
+    if (error) throw new Error('Code incorrect ou expiré.');
+    const { data: s } = await sb.auth.getSession();
+    $('formCode').hidden = true;
+    await ouvrirSession(s.session);
+  }
+  let captchaAdmin = null;
   async function connecter(email, mdp) {
     const sb = await client();
-    const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password: mdp });
+    const captchaToken = captchaAdmin ? await captchaAdmin.jeton() : undefined;
+    if (YASupa.CFG.turnstile && !captchaToken) throw new Error('Cochez la vérification « Je ne suis pas un robot ».');
+    const { data, error } = await sb.auth.signInWithPassword({ email: email.trim(), password: mdp, options: { captchaToken } });
+    if (captchaAdmin) captchaAdmin.reinit();
     if (error) throw new Error(error.message === 'Invalid login credentials' ? 'E-mail ou mot de passe incorrect.' : error.message);
     await ouvrirSession(data.session);
   }
@@ -628,6 +711,12 @@
       try { await connecter($('email').value, $('motdepasse').value); $('motdepasse').value = ''; }
       catch (x) { err.textContent = messageErreur(x); err.hidden = false; }
       btn.disabled = false;
+    });
+    captchaAdmin = YASupa.captcha($('captchaAdmin'));
+    $('formCode').addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = $('erreurCode'); err.hidden = true;
+      try { await validerCode($('codeAdmin').value); } catch (x) { err.textContent = x.message; err.hidden = false; }
     });
     $('deconnexion').onclick = deconnecter;
     $('publier').onclick = publierTout;

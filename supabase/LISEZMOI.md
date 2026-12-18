@@ -10,6 +10,7 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `../outils/supabase/generer-import.html` | Ne sert plus : les contenus se gèrent maintenant dans Yousfi Admin, directement dans la base. |
 | `03-phase1-suite.sql` | Questions sous les vidéos, contenus réservés aux comptes connectés, stockage (« fiches » privé, « medias » public). Exécuté le 12/12/2026. |
 | `04-quiz-videos-et-suivi.sql` | Quiz après chaque vidéo (`video_questions`, modifiable dans Yousfi Admin → Vidéos) et suivi personnel (`etat_etudiant` : part regardée de chaque vidéo, reels regardés, scores des quiz vidéo). Exécuté le 13/12/2026. |
+| `07-corrections-avant-phase2.sql` | Données d'étude dans le compte (`donnees_etudiant`), suppression de compte par l'étudiant, admin protégé par la vérification en deux étapes, signalements et limite des questions, fonction `reveil` (tâche GitHub quotidienne). Exécuté le 18/12/2026 après une sauvegarde de toutes les tables dans le schéma `sauvegarde_20261218`. |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
@@ -94,3 +95,12 @@ Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code
 - Le compte admin n'est jamais bloqué et garde le bouton « Marquer comme terminée ».
 - Un **reel** regardé jusqu'au bout (90 %) rapporte 10 XP ; trois badges y sont liés (1 reel, 5 reels, tous les reels), plus un badge « 5 quiz de vidéos ».
 - Les quiz se modifient dans **Yousfi Admin → Vidéos → (une vidéo) → Quiz après la vidéo**. Les réponses sont mélangées à l'affichage.
+
+## Corrections avant la Phase 2 (depuis le 18/12/2026)
+
+- **Rien n'est perdu à la déconnexion** : XP, badges, série, certificats, mode examen, révision, cartes mémoire, tâches, calendrier, examens, Pomodoro… sont enregistrés dans le compte (table `donnees_etudiant`, une ligne par donnée, 4 Mo au plus par compte, privée : l'admin ne la lit pas). Seul le tableau blanc reste sur l'appareil.
+- **Supprimer son compte** : Profil → « Supprimer mon compte » (fonction `supprimer_mon_compte`). Impossible pour le compte admin.
+- **Admin et vérification en deux étapes** : Yousfi Admin → Tableau de bord → « Vérification en deux étapes » → Activer. Ensuite, le mot de passe seul ne donne plus aucun droit d'admin. Téléphone perdu : Supabase → Authentication → Users → votre compte → supprimer le facteur MFA.
+- **Questions** : bouton « Signaler », limite de 5 questions par 10 minutes et 30 par jour (sauf admin), messages signalés dans Yousfi Admin.
+- **Réveil et alerte** : `.github/workflows/reveil-supabase.yml` appelle chaque jour la fonction `reveil` (clé publique, renvoie deux nombres). La base reste active ; s'il y a des questions sans réponse ou des signalements, un ticket GitHub « Yousfi Academy : à traiter » est ouvert et GitHub l'envoie par e-mail. GitHub suspend les tâches planifiées d'un dépôt sans aucun commit pendant 60 jours : il suffit alors de la réactiver dans l'onglet Actions.
+- **Anti-robots (Cloudflare Turnstile)** : prêt dans le site et dans Yousfi Admin. Pour l'activer, dans cet ordre : 1) créer un widget Turnstile sur cloudflare.com (domaine `waladmr.github.io`), 2) mettre la clé de SITE dans `js/ya-supabase.js` (`turnstile: '…'`) et publier, 3) seulement ensuite, Supabase → Authentication → Attack Protection → Enable Captcha protection → Turnstile → coller la clé SECRÈTE (jamais dans le dépôt).

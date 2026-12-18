@@ -20,6 +20,12 @@ window.YA_PLUGINS.push(function (Y) {
       const moi = Y.compte.utilisateur(), admin = Y.compte.estAdmin();
       const { data, error } = await sb.from('questions').select('id,user_id,auteur,texte,reponse,repondu_le,cree_le').eq('video_id', videoId).order('cree_le', { ascending: false });
       if (error) { box.innerHTML = `<p class="empty">${T('Questions indisponibles pour le moment.')}</p>`; return; }
+      // questions déjà signalées par ce compte (table ajoutée par 07-corrections-avant-phase2.sql ; absente = rien)
+      const signales = new Set();
+      if (moi && !admin && (data || []).length) {
+        const r = await sb.from('signalements').select('question_id').in('question_id', data.map(q => q.id));
+        (r.data || []).forEach(x => signales.add(x.question_id));
+      }
       box.innerHTML = `
         <form class="cform q-form">
           <textarea name="texte" maxlength="1000" rows="3" required placeholder="${T('Une question sur cette leçon ? Écrivez-la ici, le fondateur vous répondra.')}" aria-label="${T('Votre question')}"></textarea>
@@ -33,6 +39,7 @@ window.YA_PLUGINS.push(function (Y) {
               <div class="q-act">
                 ${admin ? `<button type="button" class="linkbtn" data-repondre>${T(q.reponse ? 'Modifier la réponse' : 'Répondre')}</button>` : ''}
                 ${moi && (q.user_id === moi.id || admin) ? `<button type="button" class="linkbtn" data-suppr>${T('Supprimer')}</button>` : ''}
+                ${moi && q.user_id !== moi.id && !admin ? (signales.has(q.id) ? `<span class="vmeta">${T('Signalé')}</span>` : `<button type="button" class="linkbtn" data-signaler>${T('Signaler')}</button>`) : ''}
               </div>
             </div></div>`).join('') : `<p class="empty">${T('Aucune question pour le moment. Soyez le premier à demander !')}</p>`}</div>`;
       // texte des étudiants inséré comme texte, jamais comme HTML
@@ -45,6 +52,13 @@ window.YA_PLUGINS.push(function (Y) {
           const r = prompt(t('Votre réponse :'), q.reponse || ''); if (r == null) return;
           const res = await sb.from('questions').update({ reponse: r.trim() || null }).eq('id', q.id);
           if (res.error) Y.toast(t('Impossible d’enregistrer la réponse.')); else dessiner();
+        };
+        const sig = el.querySelector('[data-signaler]');
+        if (sig) sig.onclick = async () => {
+          const raison = prompt(t('Pourquoi signaler ce message ? (facultatif)'), ''); if (raison == null) return;
+          const res = await sb.from('signalements').insert({ question_id: q.id, raison: raison.trim().slice(0, 300) || null });
+          if (res.error && res.error.code !== '23505') { Y.toast(t('Signalement impossible pour le moment.')); return; }
+          Y.toast(t('Merci : le message a été signalé au fondateur.')); dessiner();
         };
         const sup = el.querySelector('[data-suppr]');
         if (sup) sup.onclick = async () => {
@@ -61,7 +75,7 @@ window.YA_PLUGINS.push(function (Y) {
         btn.disabled = true;
         const res = await sb.from('questions').insert({ video_id: videoId, user_id: Y.compte.utilisateur().id, texte });
         btn.disabled = false;
-        if (res.error) { Y.toast(t('Envoi impossible. Réessayez.')); return; }
+        if (res.error) { Y.toast(t(res.error.code === '54000' ? 'Trop de questions envoyées : réessayez plus tard.' : 'Envoi impossible. Réessayez.'), 6000); return; }
         Y.track('com'); dessiner();
       });
     };

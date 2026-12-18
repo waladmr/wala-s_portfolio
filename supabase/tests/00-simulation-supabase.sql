@@ -27,3 +27,14 @@ create table storage.buckets (id text primary key, name text, public boolean, fi
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id), name text, owner uuid);
 alter table storage.objects enable row level security;
 grant all on storage.objects, storage.buckets to anon, authenticated;
+
+-- Comme Supabase : contenu du jeton (niveau d'authentification « aal1 » / « aal2 ») et facteurs de vérification en deux étapes
+create function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
+$$;
+grant execute on function auth.jwt() to anon, authenticated;
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  status text not null default 'unverified'
+);
