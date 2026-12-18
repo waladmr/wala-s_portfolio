@@ -18,7 +18,7 @@ window.YA_PLUGINS.push(function (Y) {
 
     const dessiner = async () => {
       const moi = Y.compte.utilisateur(), admin = Y.compte.estAdmin();
-      const { data, error } = await sb.from('questions').select('id,user_id,auteur,texte,reponse,repondu_le,cree_le').eq('video_id', videoId).order('cree_le', { ascending: false });
+      const { data, error } = await sb.from('questions').select('*').eq('video_id', videoId).order('cree_le', { ascending: false });
       if (error) { box.innerHTML = `<p class="empty">${T('Questions indisponibles pour le moment.')}</p>`; return; }
       // questions déjà signalées par ce compte (table ajoutée par 07-corrections-avant-phase2.sql ; absente = rien)
       const signales = new Set();
@@ -32,7 +32,7 @@ window.YA_PLUGINS.push(function (Y) {
           <div class="crow"><span class="cnote">${T('Visible par les étudiants connectés, avec votre prénom.')}</span><button class="btn btn--primary" type="submit">${T('Publier')}</button></div>
         </form>
         <div class="clist">${(data || []).length ? data.map(q => `
-          <div class="cmt" data-q="${q.id}"><span class="av" style="--h:${((q.auteur || '?').charCodeAt(0) * 37) % 360}">${esc((q.auteur || '?').charAt(0).toUpperCase())}</span>
+          <div class="cmt" data-q="${q.id}">${q.photo && Y.urlPhoto ? `<img class="av av-photo" src="${esc(Y.urlPhoto(q.photo))}" alt="" width="40" height="40" loading="lazy" decoding="async">` : `<span class="av" style="--h:${((q.auteur || '?').charCodeAt(0) * 37) % 360}">${esc((q.auteur || '?').charAt(0).toUpperCase())}</span>`}
             <div><b>${esc(q.auteur || t('Étudiant'))}</b> <span class="vmeta">${esc(date(q.cree_le))}</span>
               <p class="q-texte"></p>
               ${q.reponse ? `<div class="q-reponse"><b>${T('Réponse du fondateur')}</b><p></p></div>` : ''}

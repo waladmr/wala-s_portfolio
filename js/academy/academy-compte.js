@@ -22,6 +22,7 @@ window.YA_PLUGINS.push(function (Y) {
   const PAGE = location.origin + location.pathname;     // …/academy.html (retour des e-mails)
 
   let nomCompte = '';     // prénom enregistré sur le compte (table profils), seule source pour l'affichage
+  let photoCompte = '';   // chemin de la photo de profil dans le stockage « avatars » (vide = initiale)
   let sb = null, user = null, admin = false, etat = 'deconnecte', derniereSync = 0, recuperation = false, envoye = '';
 
   /* ---------- Liens reçus par e-mail (confirmation, mot de passe oublié) ----------
@@ -86,7 +87,7 @@ window.YA_PLUGINS.push(function (Y) {
 
   /* Données d'étude enregistrées sur l'appareil : toutes les clés « ya-… » sauf les préférences d'affichage.
      Effacées à la déconnexion, et si un autre compte se connecte sur le même appareil (rien ne passe d'un compte à l'autre). */
-  const GARDER = new Set(['ya-theme', 'ya-app', 'ya-texte', 'ya-rappels']);
+  const GARDER = new Set(['ya-theme', 'ya-theme-sombre', 'ya-app', 'ya-texte', 'ya-rappels']);
   function viderLocal() {
     try { Object.keys(localStorage).filter(k => k.startsWith('ya-') && !GARDER.has(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   }
@@ -124,11 +125,64 @@ window.YA_PLUGINS.push(function (Y) {
       await chargerContenu();
       await synchroniser();
       etat = 'ok'; derniereSync = Date.now();
+      photoEnAttente();
     } catch (e) { console.error(e); etat = 'erreur'; }
     dessiner();
   }
 
-  Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte };
+  Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte, photo: () => urlPhoto(photoCompte) };
+
+  /* ---------- Photo de profil (stockage « avatars », dossier du compte) ---------- */
+  const urlPhoto = chemin => (chemin ? window.YASupa.CFG.url + '/storage/v1/object/public/avatars/' + chemin.split('/').map(encodeURIComponent).join('/') : '');
+  Y.urlPhoto = urlPhoto;
+  const ATTENTE = 'yaPhotoAttente';          // photo choisie à l'inscription, envoyée à la première connexion
+  /** Recadre au centre et réduit à 320 × 320 (WebP, sinon JPEG) : une photo légère, quel que soit le fichier choisi. */
+  function reduirePhoto(fichier) {
+    return new Promise((ok, ko) => {
+      if (!fichier || !/^image\//.test(fichier.type)) return ko(new Error('format'));
+      if (fichier.size > 15e6) return ko(new Error('taille'));
+      const img = new Image(), url = URL.createObjectURL(fichier);
+      img.onload = () => {
+        const c = Math.min(img.naturalWidth, img.naturalHeight), N = 320, cv = document.createElement('canvas');
+        cv.width = cv.height = N;
+        cv.getContext('2d').drawImage(img, (img.naturalWidth - c) / 2, (img.naturalHeight - c) / 2, c, c, 0, 0, N, N);
+        URL.revokeObjectURL(url);
+        cv.toBlob(b => (b && b.type === 'image/webp' ? ok(b) : cv.toBlob(j => (j ? ok(j) : ko(new Error('format'))), 'image/jpeg', 0.86)), 'image/webp', 0.86);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); ko(new Error('format')); };
+      img.src = url;
+    });
+  }
+  const versDataUrl = b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); });
+  async function envoyerPhoto(blob) {
+    const ext = blob.type === 'image/webp' ? 'webp' : 'jpg', chemin = user.id + '/' + Date.now().toString(36) + '.' + ext, ancienne = photoCompte;
+    const up = await sb.storage.from('avatars').upload(chemin, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false });
+    if (up.error) throw up.error;
+    const r = await sb.from('profils').update({ photo: chemin }).eq('id', user.id);
+    if (r.error) { await sb.storage.from('avatars').remove([chemin]); throw r.error; }
+    photoCompte = chemin;
+    if (ancienne) sb.storage.from('avatars').remove([ancienne]).catch(() => {});
+    dessiner(); Y.render(true);
+  }
+  async function retirerPhoto() {
+    const ancienne = photoCompte;
+    const r = await sb.from('profils').update({ photo: null }).eq('id', user.id);
+    if (r.error) throw r.error;
+    photoCompte = '';
+    if (ancienne) sb.storage.from('avatars').remove([ancienne]).catch(() => {});
+    dessiner(); Y.render(true);
+  }
+  async function photoEnAttente() {
+    let a = null; try { a = JSON.parse(localStorage.getItem(ATTENTE) || 'null'); } catch (e) {}
+    if (!a || !user) return;
+    if (String(a.email || '').toLowerCase() !== String(user.email || '').toLowerCase()) return;
+    try { localStorage.removeItem(ATTENTE); } catch (e) {}
+    if (photoCompte) return;
+    try { await envoyerPhoto(await (await fetch(a.data)).blob()); } catch (e) { console.warn('Photo de profil :', e.message); }
+  }
+  const avatar = (cls) => photoCompte
+    ? `<img class="${cls} cpt-photo" src="${esc(urlPhoto(photoCompte))}" alt="" width="64" height="64" decoding="async">`
+    : `<span class="${cls}">${esc((nomCompte || (user && user.email) || '?').trim().charAt(0).toUpperCase())}</span>`;
 
   /* ---------- Synchronisation complète : appareil ⇄ compte (on garde toujours le meilleur des deux) ---------- */
   // Toujours filtrer sur le compte connecté : un compte admin a le droit de lire les données de TOUS les étudiants,
@@ -210,7 +264,7 @@ window.YA_PLUGINS.push(function (Y) {
     const uid = user.id;
     const [vues, quiz, exos, notes, reels, profil, suivi] = await Promise.all([
       lire('progression_videos', 'video_id'), lire('tentatives_quiz', 'note_id,score'), lire('exercices_reussis', 'generateur'),
-      lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', 'nom', 'id'),
+      lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', '*', 'id'),
       lire('etat_etudiant', 'donnees').catch(() => null)          // table absente (avant 04-…sql) : on ignore
     ]);
     // données d'étude (table ajoutée par 07-…sql ; absente : tout reste sur l'appareil, comme avant)
@@ -265,6 +319,7 @@ window.YA_PLUGINS.push(function (Y) {
     }
 
     // prénom : celui du compte fait foi ; « ya-nom » sur l'appareil n'en est qu'une copie (salutation du tableau de bord)
+    photoCompte = (profil[0] && profil[0].photo) || '';
     const nomS = profil[0] && profil[0].nom;
     if (nomS) { nomCompte = nomS; brut('ya-nom', nomS); }
     else { nomCompte = (user.user_metadata && user.user_metadata.nom) || ''; if (nomCompte) { brut('ya-nom', nomCompte); ecrire.push(sb.from('profils').update({ nom: nomCompte.slice(0, 80) }).eq('id', uid)); } }
@@ -334,6 +389,8 @@ window.YA_PLUGINS.push(function (Y) {
     return `<form class="cpt-form" data-f="${m}" novalidate>
         ${insc ? `<p class="porte-info">${T('Inscrivez-vous pour accéder aux cours, aux exercices et au Mechanical Hub.')}</p>` : ''}
         ${oubli ? `<p class="porte-info">${T('Entrez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.')}</p>` : ''}
+        ${insc ? `<label class="porte-photo"><span class="porte-photo-ap">${ico('user')}</span><span><b>${T('Photo de profil')}</b> <em>(${T('facultatif')})</em><br><small>${T('Touchez pour choisir une photo')}</small></span>
+          <input type="file" accept="image/*" data-photo-inscription hidden></label>` : ''}
         ${insc ? `<label class="porte-champ"><span>${T('Nom et prénom')} <em>(${T('tels qu’ils apparaîtront sur vos certificats')})</em></span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
         ${champ('email', 'Adresse e-mail', 'email', 'email')}
         ${oubli ? '' : champ('mdp', insc ? 'Mot de passe (8 caractères minimum)' : 'Mot de passe', 'password', insc ? 'new-password' : 'current-password', 'minlength="8"')}
@@ -362,9 +419,11 @@ window.YA_PLUGINS.push(function (Y) {
     if (!user) return '';
     const quand = derniereSync ? new Date(derniereSync).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
     const st = { sync: ['…', 'Synchronisation en cours…'], ok: ['✓', 'Progression enregistrée sur votre compte' + (quand ? ' · ' + quand : '')], erreur: ['!', 'Synchronisation impossible pour le moment : votre progression reste sur cet appareil et sera envoyée plus tard.'], horsligne: ['!', 'Hors ligne : votre progression sera envoyée au retour de la connexion.'] }[etat] || ['', ''];
-    return `<div class="cpt-ok"><span class="cpt-av">${esc((nomCompte || user.email || '?').trim().charAt(0).toUpperCase())}</span>
+    return `<div class="cpt-ok"><label class="cpt-av-btn" title="${T('Changer la photo de profil')}">${avatar('cpt-av')}<span class="cpt-av-edit" aria-hidden="true">${ico('edit')}</span>
+          <input type="file" accept="image/*" data-photo hidden aria-label="${T('Changer la photo de profil')}"></label>
         <div><b>${esc(nomCompte || t('Mon compte'))}</b>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
         <button type="button" class="btn btn--ghost" data-deco>${T('Se déconnecter')}</button></div>
+        ${photoCompte ? `<p class="cpt-photo-act"><button type="button" class="linkbtn" data-photo-retirer>${T('Retirer la photo de profil')}</button></p>` : ''}
         <p class="cpt-etat cpt-etat--${etat}"><b>${st[0]}</b> ${T(st[1])}</p>
         ${admin ? `<p><a class="btn btn--primary" href="admin.html">${ico('gear')}${T('Ouvrir Yousfi Admin')}</a></p>` : ''}
         ${codeAdmin ? `<form class="cpt-code" data-code><p class="vmeta">${T('Compte administrateur : entrez le code à 6 chiffres de votre application d’authentification pour retrouver vos droits.')}</p>
@@ -388,6 +447,23 @@ window.YA_PLUGINS.push(function (Y) {
       viderLocal();                                  // la progression reste sur le compte, plus sur l'appareil
       try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}   // fiches privées copiées pour le hors ligne
       location.replace(location.pathname);           // page de connexion propre, sans données en mémoire
+    });
+    const ph = box.querySelector('[data-photo]');
+    if (ph) ph.addEventListener('change', async () => {
+      const f = ph.files && ph.files[0]; if (!f) return;
+      Y.toast(t('Envoi de la photo…'));
+      try { await envoyerPhoto(await reduirePhoto(f)); Y.toast(t('Photo de profil enregistrée.')); }
+      catch (e) { Y.toast(t(e.message === 'format' ? 'Choisissez une image (JPEG, PNG, WebP…).' : e.message === 'taille' ? 'Image trop lourde (15 Mo au plus).' : 'Envoi de la photo impossible. Réessayez.'), 6000); }
+    });
+    const phr = box.querySelector('[data-photo-retirer]');
+    if (phr) phr.addEventListener('click', async () => { try { await retirerPhoto(); } catch (e) { Y.toast(t('Impossible pour le moment. Réessayez.')); } });
+    // inscription : aperçu de la photo choisie
+    const choix = box.querySelector('[data-photo-inscription]');
+    if (choix) choix.addEventListener('change', async () => {
+      const f = choix.files && choix.files[0], ap = box.querySelector('.porte-photo-ap');
+      if (!f) return;
+      try { const b = await reduirePhoto(f); choix._photo = await versDataUrl(b); ap.innerHTML = `<img src="${choix._photo}" alt="">`; ap.classList.add('on'); }
+      catch (e) { choix.value = ''; choix._photo = null; Y.toast(t('Choisissez une image (JPEG, PNG, WebP…).')); }
     });
     const fc = box.querySelector('[data-code]');
     if (fc) fc.addEventListener('submit', async e => {
@@ -484,6 +560,8 @@ window.YA_PLUGINS.push(function (Y) {
         store.set('ya-nom', v('nom'));
         r = await sb.auth.signUp({ email: v('email'), password: f.elements.mdp.value, options: { data: { nom: v('nom') }, emailRedirectTo: PAGE, captchaToken } });
         if (!r.error) {
+          const ph = f.querySelector('[data-photo-inscription]');
+          if (ph && ph._photo) try { localStorage.setItem(ATTENTE, JSON.stringify({ email: v('email'), data: ph._photo })); } catch (e) {}
           if (r.data && r.data.session) return;   // (si la confirmation par e-mail était désactivée : entrée directe)
           envoye = t('Un lien de confirmation a été envoyé à') + ' ' + v('email') + '. ' + t('Cliquez dessus pour activer votre compte, puis connectez-vous.'); dessiner(); return;
         }

@@ -79,7 +79,15 @@
     calendar: '<rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
     trend: '<path d="M4 17 10 11l4 4 6-7"/><path d="M15 8h5v5"/>',
     mail: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7"/>',
-    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>'
+    phone: '<rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/>',
+    linkedin: '<rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M8 10.5V17M8 7.5v.01M12 17v-6.5M12 13.2c0-1.6 1-2.7 2.4-2.7 1.5 0 2.1 1 2.1 2.7V17"/>',
+    github: '<path d="M9 19.5c-4 1.2-4-2-5.5-2.5M14.5 21.5v-3.3c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.3 4.3 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6 3.5 4.9 3.8 4.9 3.8a4.3 4.3 0 0 0-.1 3.2A4.6 4.6 0 0 0 3.5 10.2c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2v3.3"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    verifie: '<path d="M12 2.5l2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.5l-2.3-1.7-2.8.2-.9-2.7-2.3-1.6.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/>',
+    pin: '<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+    yt: '<rect x="2.5" y="5.5" width="19" height="13" rx="3.5"/><path d="m10 9.2 5 2.8-5 2.8z"/>',
+    insta: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="3.8"/><path d="M17 7v.01"/>',
+    fb: '<path d="M14.5 21v-7.5h2.6l.4-3h-3V8.6c0-.9.3-1.5 1.6-1.5h1.6V4.4a20 20 0 0 0-2.4-.1c-2.4 0-4 1.4-4 4.1v2.1H8.5v3h2.8V21"/>'
   };
   const ico = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n] || ''}</svg>`;
 
@@ -132,7 +140,10 @@
       avail: vs.filter(ready).length, pct: vs.length ? Math.round(done / vs.length * 100) : 0,
       level: lv.length ? (lv.length > 1 ? T(lv[0]) + ' – ' + T(lv[lv.length - 1]) : T(lv[0])) : '' };
   }
-  const FMT = () => (A.config.formateur || { nom: 'Wala Yousfi' });
+  // fondateur : réglages de Yousfi Admin, complétés par les coordonnées publiques du portfolio
+  const FMT_DEFAUT = { nom: 'Wala Yousfi', email: 'walausfii@gmail.com', telephone: '+216 27 254 694',
+    linkedin: 'https://www.linkedin.com/in/walayousfi', github: 'https://github.com/waladmr', lien: 'index.html' };
+  const FMT = () => { const f = Object.assign({}, FMT_DEFAUT); Object.entries(A.config.formateur || {}).forEach(([k, v]) => { if (v != null && v !== '') f[k] = v; }); return f; };
   const nl = n => n + ' ' + T(n === 1 ? 'leçon' : 'leçons');
   const anneeTxt = a => a ? T(a === 1 ? '1re année' : a + 'e année') : '';
   // disponibilité d'une playlist : « 11 vidéos » / « 2 / 5 vidéos disponibles » / « Bientôt · 5 vidéos prévues »
@@ -500,19 +511,44 @@
         <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : votre demande arrive directement par e-mail au fondateur et passe en priorité.')}</p></div>
         <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
       </section>
-      <section class="sec fondateur-bas">
-        <div class="hero-feature hero-founder founder-band">
-          <img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="${esc(F.nom)}" width="480" height="600" loading="lazy" decoding="async">
-          <div class="hf-body"><span class="eyebrow">${T('Fondateur')}</span>
-            <b>${esc(F.nom)}</b>
-            <span class="hf-meta">${T(F.titre || '')}</span>
-            ${F.bio ? `<p class="hf-bio">${T(F.bio)}</p>` : ''}
-            ${(F.points || []).length ? `<ul class="ticks">${F.points.map(x => `<li>${ico('check')}${T(x)}</li>`).join('')}</ul>` : ''}
-            <a class="hf-cta" href="${esc(F.lien || 'index.html')}">${T('Voir le portfolio')}${ico('arrowR')}</a></div>
-        </div>
-      </section>
+      <section class="sec fondateur-bas">${carteFondateur(F)}</section>
     </div>`;
   };
+
+  /* Fondateur : carte de profil façon LinkedIn (bannière, photo, titre, présentation, points forts, coordonnées) */
+  function carteFondateur(F) {
+    const tel = String(F.telephone || '').replace(/[^\d+]/g, '');
+    const coord = [
+      F.linkedin && ['linkedin', 'LinkedIn', F.linkedin, F.linkedin.replace(/^https?:\/\/(www\.)?/, '')],
+      F.email && ['mail', 'E-mail', 'mailto:' + F.email, F.email],
+      tel && ['phone', 'Téléphone', 'tel:' + tel, F.telephone],
+      F.lien && ['globe', 'Portfolio', F.lien, F.lien === 'index.html' ? 'waladmr.github.io/wala-s_portfolio' : F.lien.replace(/^https?:\/\//, '')],
+      F.github && ['github', 'GitHub', F.github, F.github.replace(/^https?:\/\/(www\.)?/, '')],
+      F.youtube && ['yt', 'YouTube', F.youtube, F.youtube.replace(/^https?:\/\/(www\.)?/, '')],
+      F.instagram && ['insta', 'Instagram', F.instagram, F.instagram.replace(/^https?:\/\/(www\.)?/, '')],
+      F.facebook && ['fb', 'Facebook', F.facebook, F.facebook.replace(/^https?:\/\/(www\.)?/, '')]
+    ].filter(Boolean);
+    const ext = h => /^https?:/.test(h) ? ' target="_blank" rel="noopener"' : '';
+    return `<article class="fd-carte" aria-label="${T('Fondateur')}">
+      <div class="fd-banniere" aria-hidden="true"></div>
+      <div class="fd-corps">
+        <img class="fd-photo" src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="${esc(F.nom)}" width="144" height="144" loading="lazy" decoding="async">
+        <div class="fd-entete">
+          <div><h2 class="fd-nom">${esc(F.nom)} ${ico('verifie', 'fd-verifie')}</h2>
+            <p class="fd-titre">${T(F.titre || '')}</p>
+            <p class="fd-meta">${F.localisation ? `${ico('pin')}${esc(F.localisation)} · ` : ''}<span>${T('Fondateur de Yousfi Academy')}</span></p></div>
+          <div class="fd-actions">
+            ${F.email ? `<a class="btn btn--primary" href="mailto:${esc(F.email)}">${ico('mail')}${T('Contacter')}</a>` : ''}
+            ${F.linkedin ? `<a class="btn btn--ghost" href="${esc(F.linkedin)}" target="_blank" rel="noopener">${ico('linkedin')}LinkedIn</a>` : ''}
+            ${F.lien ? `<a class="btn btn--ghost" href="${esc(F.lien)}"${ext(F.lien)}>${ico('globe')}${T('Portfolio')}</a>` : ''}
+          </div>
+        </div>
+      </div>
+      ${F.bio ? `<section class="fd-bloc"><h3>${T('Infos')}</h3><p>${T(F.bio)}</p></section>` : ''}
+      ${(F.points || []).length ? `<section class="fd-bloc"><h3>${T('Points forts')}</h3><ul class="fd-points">${F.points.map(x => `<li>${ico('award')}<span>${T(x)}</span></li>`).join('')}</ul></section>` : ''}
+      ${coord.length ? `<section class="fd-bloc"><h3>${T('Coordonnées')}</h3><ul class="fd-coord">${coord.map(([i, lib, href, aff]) => `<li><a href="${esc(href)}"${ext(href)}>${ico(i)}<span><b>${T(lib)}</b><em dir="ltr">${esc(aff)}</em></span></a></li>`).join('')}</ul></section>` : ''}
+    </article>`;
+  }
 
   /* Catalogue : recherche + filtres */
   const cf = { dom: [], niv: [], fmt: [], dur: [], q: '', sort: 'pert' };
@@ -984,14 +1020,23 @@
   // préférences d'affichage, regroupées dans le profil (la barre du haut reste légère)
   const LANGUES = [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['ar', 'العربية']];
   const TAILLES_TEXTE = [['', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']];
+  const themeActuel = () => (document.documentElement.dataset.theme === 'light' ? 'light' : document.documentElement.hasAttribute('data-noir') ? 'noir' : 'dark');
+  // applique un thème : « noir » = sombre avec un fond noir pur (écrans OLED, le soir)
+  const appliquerTheme = th => {
+    const h = document.documentElement;
+    h.dataset.theme = th === 'light' ? 'light' : 'dark';
+    if (th === 'noir') h.setAttribute('data-noir', ''); else h.removeAttribute('data-noir');
+    try { localStorage.setItem('ya-theme', th); } catch (e) {}
+  };
+  const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['dark', 'Sombre', '#0F141A', '#E9EDF2'], ['noir', 'Noir', '#000000', '#FFFFFF']];
   function preferences() {
-    const th = document.documentElement.dataset.theme, tx = document.documentElement.dataset.texte || '';
+    const th = themeActuel(), tx = document.documentElement.dataset.texte || '';
     const choix = (attr, val, on, lib, extra = '') => `<button type="button" class="pref-c${on ? ' on' : ''}" ${attr}="${val}" aria-pressed="${on}"${extra}>${lib}</button>`;
     return `<section class="sec prefs" id="preferences"><div class="sec-head"><h2>${T('Préférences')}</h2></div>
       <div class="pref-grille">
         <div class="pref"><b>${ico('chat')}${T('Langue')}</b><div class="pref-choix">${LANGUES.map(([k, n]) => choix('data-pref-langue', k, lang() === k, n, k === 'ar' ? ' lang="ar"' : '')).join('')}</div></div>
         <div class="pref"><b>${ico('edit')}${T('Taille du texte')}</b><div class="pref-choix">${TAILLES_TEXTE.map(([k, n], i) => choix('data-pref-texte', k, tx === k, `<span style="font-size:${13 + i * 3}px">A</span> ${T(n)}`)).join('')}</div></div>
-        <div class="pref"><b>${ico('spark')}${T('Thème')}</b><div class="pref-choix">${choix('data-pref-theme', 'light', th !== 'dark', T('Clair'))}${choix('data-pref-theme', 'dark', th === 'dark', T('Sombre'))}</div></div>
+        <div class="pref"><b>${ico('spark')}${T('Thème')}</b><div class="pref-choix pref-themes">${THEMES.map(([k, n, fond, txt]) => choix('data-pref-theme', k, th === k, `<span class="pref-apercu" style="background:${fond};color:${txt}">Aa</span>${T(n)}`)).join('')}</div></div>
       </div></section>`;
   }
   function lierPreferences() {
@@ -1003,8 +1048,7 @@
       render(true);
     }));
     main.querySelectorAll('[data-pref-theme]').forEach(b => b.addEventListener('click', () => {
-      document.documentElement.dataset.theme = b.dataset.prefTheme;
-      try { localStorage.setItem('ya-theme', b.dataset.prefTheme); } catch (e) {}
+      appliquerTheme(b.dataset.prefTheme);
       paintTheme(); render(true);
     }));
   }
@@ -1026,6 +1070,10 @@
       <header class="dash-head">
         <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1>
           <p>${T('Votre progression, vos badges et vos outils d’étude sont enregistrés sur votre compte : vous les retrouvez sur tous vos appareils.')}</p></div>
+        <nav class="profil-menu" aria-label="${T('Profil')}">
+          <a href="#preferences">${ico('gear')}<span><b>${T('Préférences')}</b><em>${T('Langue, taille du texte, thème')}</em></span>${ico('chevR', 'flip')}</a>
+          <a href="#badges">${ico('award')}<span><b>${T('Grades et badges')}</b><em>${earned().length} / ${BADGES.length} ${T('badges')}</em></span>${ico('chevR', 'flip')}</a>
+        </nav>
         <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
       </header>
       <div class="kpis">
@@ -1051,9 +1099,12 @@
           : `<p class="vmeta">${T('Terminez toutes les leçons d\'une formation et réussissez ses quiz (75 %) pour obtenir votre certificat.')}</p>`}</section>
       </div>
       ${recos.length ? `<section class="sec"><div class="sec-head"><h2>${T('Recommandations')}</h2></div><div class="rlist">${recos.map(rrow).join('')}</div></section>` : ''}
-      ${preferences()}
     </div>`;
   };
+  /* Préférences : une page à part, ouverte depuis le menu du profil */
+  V.preferences = () => `<div class="wrap page narrow">${crumbs([['#tableau', T('Profil')], ['', T('Préférences')]])}
+      ${head('Profil', 'Préférences', 'Langue, taille du texte et thème : enregistrés sur cet appareil, appliqués tout de suite.')}
+      ${preferences()}</div>`;
 
 
 
@@ -1251,7 +1302,9 @@
   /* ---------- Mechanical Hub ----------
      Reels : liste « reels » de data/academy-data.js (ajoutés depuis Yousfi Admin).
      Chaque reel : fichier MP4 vertical (videos/reels/…) ou identifiant YouTube Shorts. */
-  const REELS = () => (A.reels || []).filter(r => r && r.id && (r.video || r.youtube));   // dans l'ordre de la liste (réordonnable dans Yousfi Admin)
+  // le plus récent d'abord (date de publication), puis le dernier ajouté à la liste
+  const REELS = () => (A.reels || []).map((r, i) => [r, i]).filter(([r]) => r && r.id && (r.video || r.youtube))
+    .sort((a, b) => String(b[0].date || '').localeCompare(String(a[0].date || '')) || b[1] - a[1]).map(x => x[0]);
   const reelImg = r => r.miniature ? esc(r.miniature) : r.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(r.youtube)}/hqdefault.jpg` : '';
   const reelLikes = () => store.get('ya-reels-aime', []);
   /* Hub : trois sections (Reels, Podcasts, Engineering Talks) ; les reels ont leur propre page #reels */
@@ -1272,9 +1325,10 @@
         <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
       </div></div>`;
   };
-  /* Section Reels : la grille de tous les reels */
+  /* Section Reels : on arrive directement dans le fil vertical, comme l'onglet Reels d'Instagram */
   V.reels = () => {
     const rs = REELS();
+    if (rs.length) return V.reel(rs[0].id);
     return `<div class="hub">
       <div class="wrap page">
         ${crumbs([['#hub', 'Mechanical Hub'], ['', 'Reels']])}
@@ -1293,7 +1347,7 @@
     const rs = REELS(); if (!rs.some(r => r.id === id)) return V.notfound();
     const aime = reelLikes();
     return `<div class="reels-view" id="reelsView" data-start="${esc(id)}">
-      <a class="rv-close" href="#reels" aria-label="${T('Fermer')}">${ico('x')}</a>
+      <div class="rv-haut"><a class="rv-close" href="#hub" aria-label="${T('Fermer')}">${ico('x')}</a><b class="rv-titre">Reels</b></div>
       ${rs.map(r => { const c = cat(r.categorie) || {}, on = aime.includes(r.id); return `<section class="rv-item" data-reel="${esc(r.id)}" ${r.youtube && !r.video ? `data-yt="${esc(r.youtube)}"` : ''}>
         <div class="rv-media">${r.video ? `<video src="${esc(r.video)}" ${r.miniature ? `poster="${esc(r.miniature)}"` : ''} loop playsinline preload="none"></video>` : `<div class="rv-yt"></div>`}</div>
         <div class="rv-side">
@@ -1301,7 +1355,7 @@
           <button type="button" class="rv-btn" data-share>${ico('link')}<span>${T('Partager')}</span></button>
           ${r.video ? `<button type="button" class="rv-btn" data-son>${ico('play')}<span>${T('Son')}</span></button>` : ''}
         </div>
-        <div class="rv-txt">${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}<b>${T(r.titre)}</b>${r.description ? `<p>${T(r.description)}</p>` : ''}<span class="rv-by">${esc(FMT().nom)}</span></div>
+        <div class="rv-txt">${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}<b>${T(r.titre)}</b>${r.description ? `<p>${T(r.description)}</p>` : ''}<span class="rv-by"><img src="${esc(FMT().photo || 'assets/images/formateur.webp')}" alt="" width="32" height="32" loading="lazy">${esc(FMT().nom)}${r.date ? ` · <em>${esc(dateCourte(r.date))}</em>` : ''}</span></div>
       </section>`; }).join('')}
     </div>`;
   };
@@ -1353,11 +1407,13 @@
       if (e.target.closest('[data-son]')) { son = !son; v.muted = !son; if (v.paused) v.play().catch(() => {}); return; }
       if (e.target.closest('.rv-media')) { if (v.paused) v.play().catch(() => {}); else v.pause(); }
     });
-    const esc2 = e => { if (e.key === 'Escape') location.hash = 'reels'; };
+    const esc2 = e => { if (e.key === 'Escape') location.hash = 'hub'; };
     document.addEventListener('keydown', esc2);
     reelsCleanup = () => { document.body.classList.remove('reels-open'); io.disconnect(); items.forEach(stop); box.remove(); document.removeEventListener('keydown', esc2); reelsCleanup = null; };
   }
   (EXT_MOUNTS.reel = EXT_MOUNTS.reel || []).push(root => mountReels(root));
+  (EXT_MOUNTS.reels = EXT_MOUNTS.reels || []).push(root => mountReels(root));
+  const dateCourte = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
 
 
@@ -1725,8 +1781,8 @@
 
   /* ---------- Routeur ---------- */
   // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
-  const NAV = { accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const NAV = { preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   const PRATIQUE = false;                 // espace Pratique (exercices, labo, révision, examen, professeur) masqué pour le moment
   function parse() {
@@ -1877,13 +1933,13 @@
     themeBtn.innerHTML = light ? MOON : SUN;
     const label = t(light ? 'Passer au thème sombre' : 'Passer au thème clair');
     themeBtn.setAttribute('aria-label', label); themeBtn.title = label;
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#FFFFFF' : '#10161F';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#FFFFFF' : themeActuel() === 'noir' ? '#000000' : '#10161F';
   };
   themeBtn.addEventListener('click', () => {
     const light = document.documentElement.dataset.theme !== 'light';
-    document.documentElement.dataset.theme = light ? 'light' : 'dark';
-    try { localStorage.setItem('ya-theme', light ? 'light' : 'dark'); } catch (e) {}   // texte brut, propre à l'Académie
-    paintTheme();
+    if (light) { try { localStorage.setItem('ya-theme-sombre', themeActuel()); } catch (e) {} }
+    appliquerTheme(light ? 'light' : (localStorage.getItem('ya-theme-sombre') === 'noir' ? 'noir' : 'dark'));   // texte brut, propre à l'Académie
+    paintTheme(); if (main.querySelector('.prefs')) render(true);
   });
   document.addEventListener('langchange', paintTheme);
   paintTheme();

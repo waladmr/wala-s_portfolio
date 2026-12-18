@@ -28,6 +28,12 @@ html[data-theme="dark"] {
   --band: #0B1E33; --sh: none; --sh-pop: 0 14px 36px rgba(0,0,0,.45);
   color-scheme: dark;
 }
+/* Thème « Noir » : sombre sur fond noir pur (écrans OLED) */
+html[data-theme="dark"][data-noir] {
+  --bg: #000000; --bg2: #070707; --card: #0B0B0C; --card2: #121214;
+  --line: #1E1F22; --line2: #2C2E33; --band: #000000; --primary-soft: rgba(122,167,227,.16);
+}
+html[data-noir] .navbar, html[data-noir] .tabbar, html[data-noir] .bottom-nav { background: #000 !important; }
 html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
 body { background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--fb); overflow-x: clip; -webkit-font-smoothing: antialiased; }
 html[lang="ar"] { --fb: 'Cairo', 'Inter', sans-serif; --fs: 'Cairo', sans-serif; }
@@ -1834,3 +1840,74 @@ html[data-theme="light"] .fc-carte { background: linear-gradient(160deg, #FBF6EA
 .btn--danger:hover { background: #B91C1C; }
 .btn--danger:disabled { opacity: .6; }
 .porte-captcha { display: flex; justify-content: center; min-height: 65px; } .porte-captcha:empty { display: none; }
+
+/* ---------- Photo de profil ---------- */
+.av-photo { object-fit: cover; flex: none; background: var(--bg2); }
+.cpt-av-btn { position: relative; display: inline-block; cursor: pointer; flex: none; border-radius: 50%; }
+.cpt-av-btn .cpt-av { width: 64px; height: 64px; font-size: 24px; }
+img.cpt-av { object-fit: cover; border: 2px solid var(--line); }
+.cpt-av-edit { position: absolute; inset-inline-end: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); border: 2px solid var(--card); }
+.cpt-av-edit .ic { width: 13px; height: 13px; }
+.cpt-av-btn:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.cpt-photo-act { margin: 6px 0 0; font-size: 13px; }
+.porte-photo { display: flex; align-items: center; gap: 14px; padding: 10px 12px; border: 1px dashed var(--line2); border-radius: 12px; cursor: pointer; font-size: 14px; color: var(--body); }
+.porte-photo:hover { border-color: var(--primary); }
+.porte-photo em { font-style: normal; color: var(--muted); font-size: 12px; } .porte-photo small { color: var(--muted); }
+.porte-photo-ap { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--bg2); color: var(--muted); overflow: hidden; border: 2px solid var(--line); }
+.porte-photo-ap .ic { width: 28px; height: 28px; }
+.porte-photo-ap img { width: 100%; height: 100%; object-fit: cover; }
+.porte-photo-ap.on { border-color: var(--primary); }
+
+/* Reels : barre du haut comme Instagram (titre à gauche, fermer à droite), auteur avec sa photo */
+.rv-haut { position: fixed; top: 0; inset-inline: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; flex-direction: row-reverse; padding: 10px 14px; background: linear-gradient(rgba(0,0,0,.55), transparent); pointer-events: none; }
+.rv-haut > * { pointer-events: auto; }
+.rv-haut .rv-close { position: static; }
+.rv-titre { color: #fff; font: 700 22px/1 var(--fb); letter-spacing: -.01em; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.rv-by { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.rv-by img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; border: 1.5px solid #fff; }
+.rv-by em { font-style: normal; font-weight: 400; opacity: .8; }
+
+/* ---------- Menu du profil et page Préférences ---------- */
+.profil-menu { display: grid; gap: 8px; flex: 1 1 100%; order: 3; }
+.profil-menu a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); color: var(--ink); }
+.profil-menu a:hover { border-color: var(--primary); }
+.profil-menu a > .ic:first-child { width: 22px; height: 22px; color: var(--primary); flex: none; }
+.profil-menu span { flex: 1; display: grid; gap: 2px; }
+.profil-menu em { font-style: normal; font-size: 13px; color: var(--muted); }
+.profil-menu .flip { width: 18px; height: 18px; color: var(--muted); }
+.pref-themes .pref-c { display: inline-flex; align-items: center; gap: 8px; }
+.pref-apercu { display: inline-grid; place-items: center; width: 28px; height: 22px; border-radius: 5px; font: 700 11px/1 var(--fb); border: 1px solid var(--line2); }
+
+/* ---------- Fondateur : carte de profil façon LinkedIn ---------- */
+.fd-carte { max-width: 860px; margin: 0 auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); overflow: hidden; }
+.fd-banniere { height: clamp(96px, 18vw, 170px); background:
+  radial-gradient(circle at 85% 30%, rgba(226,174,79,.35), transparent 45%),
+  repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 28px),
+  repeating-linear-gradient(0deg, rgba(255,255,255,.05) 0 1px, transparent 1px 28px),
+  linear-gradient(120deg, #031D3A, #0A2647 55%, #1D4F91); }
+.fd-corps { padding: 0 clamp(16px, 3vw, 28px) 18px; }
+.fd-photo { width: clamp(104px, 16vw, 144px); height: clamp(104px, 16vw, 144px); border-radius: 50%; object-fit: cover; border: 4px solid var(--card); margin-top: calc(clamp(104px, 16vw, 144px) / -2); background: var(--bg2); }
+.fd-entete { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px 20px; margin-top: 10px; }
+.fd-nom { display: flex; align-items: center; gap: 6px; font: 700 clamp(22px, 2.6vw, 28px)/1.2 var(--fb); color: var(--ink); }
+.fd-verifie { width: 22px; height: 22px; color: var(--primary); }
+.fd-titre { margin-top: 4px; font-size: 16px; color: var(--ink); }
+.fd-meta { margin-top: 4px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.fd-meta .ic { width: 15px; height: 15px; }
+.fd-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.fd-actions .btn { border-radius: 999px; }
+.fd-bloc { padding: 16px clamp(16px, 3vw, 28px); border-top: 1px solid var(--line); }
+.fd-bloc h3 { font: 700 18px/1.3 var(--fb); margin-bottom: 8px; color: var(--ink); }
+.fd-bloc p { color: var(--body); line-height: 1.65; }
+.fd-points { list-style: none; display: grid; gap: 8px; }
+.fd-points li { display: flex; gap: 10px; align-items: flex-start; color: var(--body); }
+.fd-points .ic { width: 20px; height: 20px; color: var(--accent); flex: none; margin-top: 2px; }
+.fd-coord { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.fd-coord a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); }
+.fd-coord a:hover { border-color: var(--primary); background: var(--primary-soft); }
+.fd-coord .ic { width: 22px; height: 22px; color: var(--primary); flex: none; }
+.fd-coord span { display: grid; min-width: 0; }
+.fd-coord b { font-size: 13px; color: var(--muted); font-weight: 600; }
+.fd-coord em { font-style: normal; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpt-form .porte-photo { display: grid; justify-items: center; text-align: center; gap: 8px; border: 0; padding: 4px 0 2px; }
+.cpt-form .porte-photo .porte-photo-ap { width: 88px; height: 88px; border-style: dashed; }
+.cpt-form .porte-photo:hover .porte-photo-ap { border-color: var(--primary); color: var(--primary); }

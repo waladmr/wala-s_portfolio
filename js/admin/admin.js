@@ -198,7 +198,15 @@
     { cle: 'config.formateur.photo', label: 'Photo', type: 'image', chemin: (o, e) => 'assets/images/admin/formateur-' + Date.now().toString(36) + '.' + e },
     { cle: 'config.formateur.bio', label: 'Présentation', type: 'textarea' },
     { cle: 'config.formateur.points', label: 'Points forts', type: 'liste' },
-    { cle: 'config.formateur.lien', label: 'Lien « Voir le portfolio »', type: 'text' },
+    { cle: 'config.formateur.lien', label: 'Portfolio (adresse)', type: 'text' },
+    { cle: 'config.formateur.localisation', label: 'Ville, pays', type: 'text', demi: true },
+    { cle: 'config.formateur.email', label: 'E-mail de contact', type: 'text', demi: true },
+    { cle: 'config.formateur.telephone', label: 'Téléphone', type: 'text', demi: true },
+    { cle: 'config.formateur.linkedin', label: 'LinkedIn (adresse du profil)', type: 'text', demi: true },
+    { cle: 'config.formateur.github', label: 'GitHub', type: 'text', demi: true },
+    { cle: 'config.formateur.youtube', label: 'YouTube (chaîne)', type: 'text', demi: true },
+    { cle: 'config.formateur.instagram', label: 'Instagram', type: 'text', demi: true },
+    { cle: 'config.formateur.facebook', label: 'Facebook', type: 'text', demi: true },
     { groupe: 'Professeur IA' },
     { cle: 'config.ia.endpoint', label: 'Adresse du serveur IA', type: 'text', aide: 'Vide = recherche dans les cours sans serveur. Voir serveur/professeur-ia-worker.js.' }
   ];

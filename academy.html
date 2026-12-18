@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <!-- Thème clair par défaut ; sombre si choisi sur l'Académie. Appliqué avant l'affichage. -->
-  <script>try { const th = localStorage.getItem('ya-theme'); document.documentElement.dataset.theme = th === 'dark' || (!th && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; const tx = localStorage.getItem('ya-texte'); if (tx) document.documentElement.dataset.texte = tx; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
+  <script>try { const th = localStorage.getItem('ya-theme'); document.documentElement.dataset.theme = th === 'dark' || th === 'noir' || (!th && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; if (th === 'noir') document.documentElement.setAttribute('data-noir', ''); const tx = localStorage.getItem('ya-texte'); if (tx) document.documentElement.dataset.texte = tx; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yousfi Academy</title>
   <meta name="description" content="Yousfi Academy : vidéos, playlists, fiches PDF, notes de cours et quiz gratuits en génie mécanique — RDM, SOLIDWORKS, mécanique des fluides, fabrication." />
@@ -44,7 +44,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/academy.css?v=62" />
+  <link rel="stylesheet" href="css/academy.css?v=64" />
 </head>
 <body>
   <a class="skip" href="#view">Aller au contenu</a>
@@ -124,10 +124,10 @@
   <script src="js/academy/academy-sim.js"></script>
   <script src="js/academy/academy-ai.js"></script>
   <script src="js/ya-fichiers.js"></script>
-  <script src="js/ya-supabase.js?v=62"></script>
-  <script src="js/academy/academy-compte.js?v=62"></script>
-  <script src="js/academy/academy-questions.js?v=62"></script>
-  <script src="js/academy/academy.js"></script>
+  <script src="js/ya-supabase.js?v=64"></script>
+  <script src="js/academy/academy-compte.js?v=64"></script>
+  <script src="js/academy/academy-questions.js?v=64"></script>
+  <script src="js/academy/academy.js?v=64"></script>
   <script src="js/academy/academy-tools.js"></script>
   <script src="js/stats.js"></script>
 </body>
