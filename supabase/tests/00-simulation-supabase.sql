@@ -38,3 +38,5 @@ create table auth.mfa_factors (
   user_id uuid not null references auth.users (id) on delete cascade,
   status text not null default 'unverified'
 );
+
+alter table auth.users add column created_at timestamptz not null default now();

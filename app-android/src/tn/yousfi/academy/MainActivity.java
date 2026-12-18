@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
     ValueCallback<Uri[]> retourFichiers;
     /** Outil demandé par un widget de l'écran d'accueil (horloge, calendrier, pomodoro), ouvert une fois la page prête. */
     String outilEnAttente;
+    /** Page demandée par une notification (#classement, #video-…), ouverte une fois le site chargé. */
+    String pageEnAttente;
 
     /** Cache les liens vers le portfolio : l'application ne montre que l'Academy. */
     static final String SANS_PORTFOLIO =
@@ -75,6 +77,7 @@ public class MainActivity extends Activity {
             if (ai.metaData != null && ai.metaData.getString("page") != null) accueil = SITE + ai.metaData.getString("page");
         } catch (PackageManager.NameNotFoundException ignore) { }
         outilEnAttente = getIntent() != null ? getIntent().getStringExtra("outil") : null;
+        pageEnAttente = getIntent() != null ? getIntent().getStringExtra("page") : null;
         getWindow().setStatusBarColor(Color.parseColor("#060D1A"));
         getWindow().setNavigationBarColor(Color.parseColor("#060D1A"));
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -114,6 +117,7 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView v, String adresse) {
                 v.evaluateJavascript(SANS_PORTFOLIO, null);
                 if (outilEnAttente != null) { lancerOutil(outilEnAttente); outilEnAttente = null; }
+                if (pageEnAttente != null) { allerA(pageEnAttente); pageEnAttente = null; }
             }
 
             @Override
@@ -200,6 +204,15 @@ public class MainActivity extends Activity {
         setIntent(i);
         String o = i != null ? i.getStringExtra("outil") : null;
         if (o != null && web != null) lancerOutil(o);
+        String pg = i != null ? i.getStringExtra("page") : null;
+        if (pg != null && web != null) allerA(pg);
+    }
+
+    /** Ouvre une page de l'académie (#classement, #video-…) ou un lien https venant d'une notification. */
+    void allerA(String lien) {
+        if (lien.startsWith("https://")) { ouvrirAilleurs(lien); return; }
+        String h = lien.replaceAll("[^#a-zA-Z0-9_-]", "");
+        if (h.startsWith("#")) web.evaluateJavascript("location.hash='" + h.substring(1) + "'", null);
     }
 
     void ouvrirAilleurs(String adresse) {
@@ -221,6 +234,21 @@ public class MainActivity extends Activity {
                 } catch (Exception e) { aEnregistrer = null; resultatEnregistrement(false); }
             }});
         }
+
+        /** Notifications du téléphone : le site donne la clé secrète du compte (voir Notifications.java). */
+        @JavascriptInterface
+        public void activerNotifications(final String cle, final String url, final String apikey) {
+            if (cle == null || !cle.matches("[0-9a-f-]{36}") || url == null || !url.startsWith("https://")) return;
+            Notifications.activer(getApplicationContext(), cle, url, apikey);
+            runOnUiThread(new Runnable() { public void run() {
+                // Android 13 et plus : autorisation d'afficher des notifications
+                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                    requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 77);
+            }});
+        }
+
+        @JavascriptInterface
+        public void desactiverNotifications() { Notifications.desactiver(getApplicationContext()); }
 
         /** Données des widgets (examens, calendrier, pomodoro…) envoyées par le site à chaque changement. */
         @JavascriptInterface

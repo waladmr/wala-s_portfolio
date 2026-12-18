@@ -1990,3 +1990,36 @@ img.cpt-av { object-fit: cover; border: 2px solid var(--line); }
 .cl-accueil .cl-podium { margin-top: 0; }
 .cl-tout { text-align: center; margin-top: 14px; }
 .cl-tag { display: inline-block; margin: 0 4px; padding: 1px 8px; border-radius: 999px; font: 700 10.5px/1.6 var(--fb); letter-spacing: .03em; text-transform: uppercase; color: #14181F; background: linear-gradient(#FFF1C9, #E2AE4F); vertical-align: middle; }
+/* classement : onglets de période et champion de la semaine */
+.cl-onglets { display: flex; gap: 6px; justify-content: center; margin: 0 auto 18px; padding: 4px; width: fit-content; max-width: 100%; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.cl-onglet { border: 0; background: none; color: var(--body); font: 600 14px var(--fb); padding: 8px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.cl-onglet.on { background: var(--primary); color: var(--on-primary); }
+.cl-info { display: flex; align-items: center; gap: 8px; justify-content: center; text-align: center; margin: -6px 0 10px; font-size: 14px; color: var(--muted); }
+.cl-info .ic { width: 18px; height: 18px; flex: none; }
+.cl-champ-semaine { margin-bottom: 18px; }
+
+/* ---------- Notifications (annonces du fondateur) ---------- */
+.notif-btn { position: relative; }
+.notif-btn svg { width: 21px; height: 21px; }
+.notif-n { position: absolute; top: 2px; inset-inline-end: 0; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 999px; background: #DC2626; color: #fff; font: 700 11px/18px var(--fb); text-align: center; border: 2px solid var(--bg); }
+.notif-panneau { position: fixed; top: 64px; inset-inline-end: 12px; z-index: 150; width: min(380px, calc(100vw - 24px)); max-height: min(70vh, 560px); overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--sh-pop); }
+.notif-panneau header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--card); border-bottom: 1px solid var(--line); }
+.notif-panneau header .cl-fermer { position: static; width: 32px; height: 32px; }
+.notif-panneau ul { list-style: none; }
+.notif-panneau li + li { border-top: 1px solid var(--line); }
+.notif-it { display: flex; gap: 12px; padding: 12px 14px; color: var(--ink); }
+a.notif-it:hover { background: var(--primary-soft); }
+.notif-panneau li.nouveau .notif-it { background: var(--accent-soft); }
+.notif-ico { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; flex: none; background: linear-gradient(#FFF1C9, #E2AE4F); color: #14181F; }
+.notif-ico .ic { width: 18px; height: 18px; }
+.notif-it > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.notif-txt { font-size: 14px; color: var(--body); white-space: pre-line; }
+.notif-it em { font-style: normal; font-size: 12px; color: var(--muted); }
+.notif-vide { padding: 18px 14px; }
+.pop-annonce-ico { width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; flex: none; background: linear-gradient(#FFF1C9, #E2AE4F); color: #14181F; }
+.pop-annonce-ico .ic { width: 24px; height: 24px; }
+.partage-switch { align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); width: 100%; margin-bottom: 14px; }
+.partage-switch small { color: var(--muted); font-size: 13px; }
+.partage-lien { display: flex; gap: 8px; margin-bottom: 12px; }
+.partage-lien input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); color: var(--ink); font: 14px var(--fb); }
+.partage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }

@@ -452,6 +452,18 @@
       ${aMigrer.length ? `<div class="carte"><h2>Fiches PDF à protéger</h2>
         <p>${aMigrer.length} fiche(s) sont encore publiques sur GitHub. Ce bouton les copie dans le stockage privé : seuls les étudiants connectés pourront les ouvrir.</p>
         <button type="button" class="btn btn-principal" id="migrerFiches">Protéger les ${aMigrer.length} fiches</button><ol class="journal" id="journalFiches"></ol></div>` : ''}
+      <div class="carte"><h2>Envoyer une notification à tous les étudiants</h2>
+        <p>Elle apparaît dans la cloche de l’Académie, en alerte à l’ouverture, et en notification sur les téléphones qui ont l’application.</p>
+        <form id="formAnnonce" class="pile">
+          <label>Titre <input name="titre" maxlength="120" required placeholder="Ex. : Nouveau cours de thermique lundi !"></label>
+          <label>Message (facultatif) <textarea name="texte" maxlength="1000" rows="3"></textarea></label>
+          <label>En touchant la notification, ouvrir
+            <select name="lien"><option value="">— rien —</option><option value="#accueil">l’accueil</option><option value="#playlists">les formations</option><option value="#reels">les reels</option><option value="#classement">le classement</option><option value="autre">une autre adresse (https://…)</option></select></label>
+          <input name="autre" type="url" placeholder="https://…" hidden>
+          <button class="btn btn-principal" type="submit">Envoyer la notification</button><p class="erreur" id="erreurAnnonce" hidden></p>
+        </form>
+        <ul class="historique" id="listeAnnonces"></ul></div>
+      <div class="carte" id="carteStats"><h2>Statistiques</h2><div id="zoneStats"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Questions des étudiants <span class="pastille" id="nbSansReponse" hidden></span></h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
       <div class="carte" id="carteSignalements" hidden><h2>Messages signalés</h2><ul class="historique" id="signalements"></ul></div>
       <div class="carte" id="carte2fa"><h2>Vérification en deux étapes</h2><div id="zone2fa"><small>Chargement…</small></div></div>
@@ -473,9 +485,75 @@
     } catch (e) {}
     afficherSignalements();
     afficher2fa();
+    lierAnnonces();
+    afficherStats();
     const mig = $('migrerFiches');
     if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
     $('sauvegarde').onclick = sauvegarder;
+  }
+
+  /** Annonces : notification envoyée à tous les étudiants (cloche, alerte, téléphone). */
+  async function lierAnnonces() {
+    const sb = etat.sb, f = $('formAnnonce'); if (!f) return;
+    f.elements.lien.onchange = () => { f.elements.autre.hidden = f.elements.lien.value !== 'autre'; };
+    const lister = async () => {
+      const { data } = await sb.from('annonces').select('*').order('id', { ascending: false }).limit(10);
+      $('listeAnnonces').innerHTML = (data || []).map(a => `<li><b>${echap(a.titre)}</b>${a.texte ? ' — ' + echap(a.texte.slice(0, 120)) : ''}<br><small>${new Date(a.cree_le).toLocaleString('fr-FR')}${a.lien ? ' · ' + echap(a.lien) : ''}</small>
+        <button type="button" class="btn" data-annonce-suppr="${a.id}">Supprimer</button></li>`).join('') || '<li><small>Aucune notification envoyée.</small></li>';
+      $('listeAnnonces').querySelectorAll('[data-annonce-suppr]').forEach(b => b.onclick = async () => {
+        if (!confirm('Supprimer cette notification ? Elle disparaîtra de la cloche des étudiants.')) return;
+        const r = await sb.from('annonces').delete().eq('id', b.dataset.annonceSuppr); if (r.error) alert(messageErreur(r.error)); lister();
+      });
+    };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const err = $('erreurAnnonce'); err.hidden = true;
+      const lien = f.elements.lien.value === 'autre' ? f.elements.autre.value.trim() : f.elements.lien.value;
+      if (f.elements.lien.value === 'autre' && !/^https:\/\/\S+$/.test(lien)) { err.textContent = 'L’adresse doit commencer par https://'; err.hidden = false; return; }
+      if (!confirm('Envoyer cette notification à tous les étudiants ?')) return;
+      const r = await sb.from('annonces').insert({ titre: f.elements.titre.value.trim(), texte: f.elements.texte.value.trim() || null, lien: lien || null });
+      if (r.error) { err.textContent = messageErreur(r.error); err.hidden = false; return; }
+      f.reset(); f.elements.autre.hidden = true; lister();
+    };
+    lister();
+  }
+
+  /** Statistiques : étudiants actifs, inscriptions, vidéos (terminées, abandons), questions de quiz les plus ratées. */
+  async function afficherStats() {
+    const sb = etat.sb, zone = $('zoneStats'), A = etat.A;
+    const [r, suivi] = await Promise.all([sb.rpc('stats_admin'), sb.from('etat_etudiant').select('donnees')]);
+    if (r.error) { zone.innerHTML = `<small>Statistiques indisponibles : ${echap(messageErreur(r.error))}</small>`; return; }
+    const S = r.data;
+    const barres = (l, cl) => { const m = Math.max(1, ...l.map(x => x.n)); return `<div class="barres ${cl || ''}">${l.map(x => `<span style="height:${Math.max(3, x.n / m * 100)}%" title="${new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : ${x.n}"></span>`).join('')}</div>`; };
+    const titreVideo = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
+    // visionnage : part des étudiants encore là à chaque instant de la vidéo
+    const courbes = {};
+    (suivi.data || []).forEach(x => Object.entries((x.donnees || {})['ya-visionnage'] || {}).forEach(([id, bits]) => {
+      if (typeof bits !== 'string' || !bits.length) return;
+      const c = courbes[id] = courbes[id] || { n: 0, seg: new Array(20).fill(0), moy: 0 };
+      c.n++; c.moy += (bits.match(/1/g) || []).length / bits.length;
+      for (let k = 0; k < 20; k++) { const i = Math.min(bits.length - 1, Math.floor(k / 20 * bits.length)); if (bits[i] === '1') c.seg[k]++; }
+    }));
+    const courbe = c => { const pts = c.seg.map((v, k) => `${(k / 19 * 100).toFixed(1)},${(30 - v / c.n * 28).toFixed(1)}`).join(' ');
+      return `<svg class="courbe" viewBox="0 0 100 30" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#1D4F91" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`; };
+    const abandon = c => { const k = c.seg.findIndex(v => v / c.n < 0.5); return k < 0 ? 'regardée en entier par la plupart' : `la moitié décroche vers ${Math.round(k / 20 * 100)} %`; };
+    const vids = A.videos.map(v => ({ v, fin: (S.videos_terminees || {})[v.id] || 0, c: courbes[v.id] })).sort((a, b) => b.fin - a.fin);
+    const texteQuestion = q => { const src = q.video ? A.videos.find(v => v.id === q.quiz) : A.notes.find(n => n.id === q.quiz); const qq = src && src.quiz && src.quiz[q.question]; return qq ? (qq.q || qq.question || '') : '(question supprimée)'; };
+    const rates = (S.quiz || []).filter(q => q.reponses >= 1 && q.fausses > 0).sort((a, b) => b.fausses / b.reponses - a.fausses / a.reponses || b.fausses - a.fausses).slice(0, 10);
+    zone.innerHTML = `<div class="tuiles">
+        <div class="tuile"><b>${S.comptes}</b><span>comptes</span></div>
+        <div class="tuile"><b>${S.actifs_7j}</b><span>actifs sur 7 jours</span></div>
+        <div class="tuile"><b>${S.actifs_30j}</b><span>actifs sur 30 jours</span></div></div>
+      <h3>Étudiants actifs par jour (30 jours)</h3>${barres(S.actifs_jour)}
+      <h3>Inscriptions par jour (30 jours)</h3>${barres(S.inscriptions_jour, 'barres--or')}
+      <h3>Vidéos</h3>
+      <table class="stats-table"><thead><tr><th>Vidéo</th><th>Terminée par</th><th>Visionnage (début → fin)</th><th>Abandon</th></tr></thead><tbody>
+        ${vids.map(({ v, fin, c }) => `<tr><td>${echap(v.titre)}</td><td>${fin}</td><td>${c ? courbe(c) + `<small>${c.n} étudiant(s), ${Math.round(c.moy / c.n * 100)} % en moyenne</small>` : '<small>—</small>'}</td><td><small>${c ? abandon(c) : '—'}</small></td></tr>`).join('')}
+      </tbody></table>
+      <h3>Questions de quiz les plus ratées</h3>
+      ${rates.length ? `<table class="stats-table"><thead><tr><th>Question</th><th>Quiz</th><th>Ratée</th></tr></thead><tbody>
+        ${rates.map(q => `<tr><td>${echap(texteQuestion(q))}</td><td><small>${echap(q.video ? 'Vidéo : ' + titreVideo(q.quiz) : 'Note : ' + ((A.notes.find(n => n.id === q.quiz) || {}).titre || q.quiz))}</small></td><td><b>${Math.round(q.fausses / q.reponses * 100)} %</b><br><small>${q.fausses} / ${q.reponses}</small></td></tr>`).join('')}
+      </tbody></table>` : '<p><small>Pas encore assez de réponses : les statistiques se remplissent à mesure que les étudiants répondent aux quiz.</small></p>'}`;
   }
 
   /** Messages signalés par les étudiants : voir, supprimer la question ou ignorer le signalement. */

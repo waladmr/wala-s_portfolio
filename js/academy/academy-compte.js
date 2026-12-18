@@ -126,6 +126,7 @@ window.YA_PLUGINS.push(function (Y) {
       await synchroniser();
       etat = 'ok'; derniereSync = Date.now();
       photoEnAttente();
+      activerNotificationsTelephone();
     } catch (e) { console.error(e); etat = 'erreur'; }
     dessiner();
   }
@@ -171,6 +172,14 @@ window.YA_PLUGINS.push(function (Y) {
     photoCompte = '';
     if (ancienne) sb.storage.from('avatars').remove([ancienne]).catch(() => {});
     dessiner(); Y.render(true);
+  }
+  /** Application Android : notifications même application fermée (annonces, vidéos, classement, série). */
+  async function activerNotificationsTelephone() {
+    if (!window.YAAndroid || !YAAndroid.activerNotifications || !user) return;
+    try {
+      const { data, error } = await sb.rpc('ma_cle_notifications');
+      if (!error && data) YAAndroid.activerNotifications(String(data), window.YASupa.CFG.url, window.YASupa.CFG.cle);
+    } catch (e) {}
   }
   async function photoEnAttente() {
     let a = null; try { a = JSON.parse(localStorage.getItem(ATTENTE) || 'null'); } catch (e) {}
@@ -442,6 +451,7 @@ window.YA_PLUGINS.push(function (Y) {
     if (deco) deco.addEventListener('click', async () => {
       deco.disabled = true;
       try { await pousserDonnees(); } catch (e) {}   // rien n'est perdu : tout part sur le compte avant d'effacer l'appareil
+      try { if (window.YAAndroid && YAAndroid.desactiverNotifications) { YAAndroid.desactiverNotifications(); await sb.rpc('ma_cle_notifications', { nouvelle: true }); } } catch (e) {}
       if (etat === 'erreur' && !confirm(t('Une partie de vos données n’a pas pu être envoyée sur votre compte (connexion ?). Elles seront perdues sur cet appareil si vous vous déconnectez maintenant. Se déconnecter quand même ?'))) { deco.disabled = false; return; }
       try { await sb.auth.signOut(); } catch (e) {}
       viderLocal();                                  // la progression reste sur le compte, plus sur l'appareil
