@@ -141,7 +141,7 @@
       level: lv.length ? (lv.length > 1 ? T(lv[0]) + ' – ' + T(lv[lv.length - 1]) : T(lv[0])) : '' };
   }
   // fondateur : réglages de Yousfi Admin, complétés par les coordonnées publiques du portfolio
-  const FMT_DEFAUT = { nom: 'Wala Yousfi', email: 'walausfii@gmail.com', telephone: '+216 27 254 694',
+  const FMT_DEFAUT = { nom: 'Wala Yousfi', email: 'walausfi@gmail.com', telephone: '+216 27 254 694',
     linkedin: 'https://www.linkedin.com/in/walayousfi', github: 'https://github.com/waladmr', lien: 'index.html' };
   const FMT = () => { const f = Object.assign({}, FMT_DEFAUT); Object.entries(A.config.formateur || {}).forEach(([k, v]) => { if (v != null && v !== '') f[k] = v; }); return f; };
   const nl = n => n + ' ' + T(n === 1 ? 'leçon' : 'leçons');
@@ -1421,7 +1421,7 @@
 
 
   /* ---------- Envoi des propositions (FormSubmit → e-mail) ---------- */
-  const OWNER_EMAIL = 'walausfii@gmail.com';
+  const OWNER_EMAIL = 'walausfi@gmail.com';
   function mountPropose(f) {
     const st = f.querySelector('.pstatus'), btn = f.querySelector('button[type=submit]');
     const say = (cls, msg) => { st.className = 'pstatus ' + cls; st.textContent = msg; };

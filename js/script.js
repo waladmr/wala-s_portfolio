@@ -163,7 +163,7 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
 // === FORMULAIRE DE CONTACT — envoi réel par FormSubmit (gratuit, sans compte) ===
 // Au tout premier message, FormSubmit envoie un e-mail d'activation à l'adresse
 // ci-dessous : il suffit de cliquer sur le lien reçu, une seule fois.
-const CONTACT_EMAIL = 'walausfii@gmail.com';
+const CONTACT_EMAIL = 'walausfi@gmail.com';
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
   const tr = s => (window.i18n ? i18n.t(s) : s);
