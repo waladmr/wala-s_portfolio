@@ -1455,16 +1455,18 @@
     if (!force && k && Date.now() - k.quand < 120000) return k.d;
     const c = compte(); if (!c || !c.utilisateur()) return null;
     const sb = await c.client();
-    let liste;
+    let liste, moiBrut = null;
     if (periode === 'general') {
       const { data, error } = await sb.from('classement').select('*').order('xp', { ascending: false }).limit(300);
       if (error) throw error; liste = data || [];
+      moiBrut = liste.find(x => x.user_id === c.utilisateur().id) || null;
+      liste = liste.filter(x => x.visible);           // fondateur masqué : absent du classement
     } else {
       const { data, error } = await sb.rpc('classement_periode', { periode });
       if (error) throw error; liste = data || [];
     }
     const moi = c.utilisateur().id;
-    const d = { liste, periode, moi: liste.find(x => x.user_id === moi) || null, rang: liste.findIndex(x => x.user_id === moi) + 1 };
+    const d = { liste, periode, moi: liste.find(x => x.user_id === moi) || moiBrut, rang: liste.findIndex(x => x.user_id === moi) + 1 };
     cachePeriode[periode] = { d, quand: Date.now() };
     if (periode === 'general') { classementCache = d; classementQuand = Date.now(); }
     return d;
@@ -1506,9 +1508,12 @@
   // podium, ma position et la liste ; max = nombre de lignes affichées (accueil : 10)
   function htmlClassement(d, max) {
     const moi = compte().utilisateur().id, L = d.liste, p = d.periode, fin = max ? Math.min(L.length, max) : L.length;
-    if (!L.length) return `<div class="empty"><b>${T('Le classement démarre !')}</b><p>${T('Les étudiants apparaissent ici dès qu’ils ouvrent l’Académie.')}</p></div>`;
+    // fondateur : présence dans le classement au choix
+    const choixFondateur = compte().estAdmin() ? `<label class="cl-switch cl-fondateur"><input type="checkbox" data-cl-fondateur ${!d.moi || d.moi.visible !== false ? 'checked' : ''}>
+        <span><b>${T('Apparaître dans le classement')}</b><br><small>${T('Réservé au fondateur : les étudiants, eux, sont toujours classés.')}</small></span></label>` : '';
+    if (!L.length) return choixFondateur + `<div class="empty"><b>${T('Le classement démarre !')}</b><p>${T('Les étudiants apparaissent ici dès qu’ils ouvrent l’Académie.')}</p></div>`;
     const rien = p !== 'general' && !L.some(x => x.gain > 0);
-    return `${rien ? `<p class="cl-info">${ico('timer')}${T(p === 'semaine' ? 'Nouvelle semaine : personne n’a encore gagné d’XP depuis lundi. Prenez la tête !' : 'Nouveau mois : personne n’a encore gagné d’XP. Prenez la tête !')}</p>` : ''}
+    return `${choixFondateur}${rien ? `<p class="cl-info">${ico('timer')}${T(p === 'semaine' ? 'Nouvelle semaine : personne n’a encore gagné d’XP depuis lundi. Prenez la tête !' : 'Nouveau mois : personne n’a encore gagné d’XP. Prenez la tête !')}</p>` : ''}
       ${podium(L, moi, p)}
       ${d.rang ? `<div class="cl-moi"><span class="cl-moi-rang">${ordinal(d.rang)}</span><span><b>${T('Votre position')}</b><em>${T('sur')} ${L.length} ${T(L.length > 1 ? 'étudiants' : 'étudiant')} · ${score(d.moi, p)}${p === 'semaine' ? ' ' + T('cette semaine') : p === 'mois' ? ' ' + T('ce mois-ci') : ''}</em></span></div>` : ''}
       ${fin > 3 ? `<ol class="cl-liste" start="4">${L.slice(3, fin).map((x, i) => ligneEleve(x, i + 3, moi, p)).join('')}</ol>` : ''}
@@ -1527,7 +1532,22 @@
     lierClassement(zone, d.liste); lierOnglets(zone, max);
     return true;
   }
+  function lierFondateur(zone, max) {
+    const sw = zone.querySelector('[data-cl-fondateur]'); if (!sw) return;
+    sw.addEventListener('change', async () => {
+      sw.disabled = true;
+      try {
+        const c = compte(), sb = await c.client();
+        const { error } = await sb.from('classement').update({ visible: sw.checked }).eq('user_id', c.utilisateur().id);
+        if (error) throw error;
+        toast(t(sw.checked ? 'Vous apparaissez dans le classement.' : 'Vous êtes retiré du classement.'));
+        Object.keys(cachePeriode).forEach(k => delete cachePeriode[k]);
+        remplirClassement(zone, max, true);
+      } catch (e) { sw.checked = !sw.checked; sw.disabled = false; toast(t('Impossible pour le moment. Réessayez.')); }
+    });
+  }
   function lierOnglets(zone, max) {
+    lierFondateur(zone, max);
     zone.querySelectorAll('[data-cl-periode]').forEach(b => b.addEventListener('click', () => { clPeriode = b.dataset.clPeriode; remplirClassement(zone, max, false); }));
   }
   async function monterClassement(root) {

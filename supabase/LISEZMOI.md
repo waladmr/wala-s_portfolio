@@ -17,6 +17,7 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `11-semaine-annonces-stats-profils.sql` | Classement de la semaine et du mois (historique de l'XP) et champions ; annonces (notifications) ; statistiques Yousfi Admin (actifs, inscriptions, vidéos, réponses de quiz) ; profil public activé par l'étudiant (`profil.html`) ; notifications de l'application Android (clé secrète par compte). Exécuté le 18/12/2026 (sauvegarde `profils_avant11`). |
 | `12-certificats-verifiables.sql` | Certificats vérifiables : registre `certificats` (numéro unique YA-XXXX-XXXX-XXXX délivré après contrôle de la formation terminée, nom et formation figés), vérification publique `verifier.html` (QR code sur le PDF), révocation par l'admin. Exécuté le 18/12/2026. |
 | `13-fondateur-niveau-max.sql` | Compte fondateur (admin) toujours au niveau 100, avec au moins l'XP du niveau 100 et tous les badges (demande du fondateur). Exécuté le 18/12/2026. |
+| `14-fondateur-classement-optionnel.sql` | Présence du fondateur dans le classement au choix (case dans la page Classement) ; les étudiants restent obligatoirement classés. Un compte masqué est exclu partout (général, semaine, mois, champions, rangs). Exécuté le 18/12/2026. |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.

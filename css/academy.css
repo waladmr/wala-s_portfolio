@@ -2023,3 +2023,5 @@ a.notif-it:hover { background: var(--primary-soft); }
 .partage-lien { display: flex; gap: 8px; margin-bottom: 12px; }
 .partage-lien input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); color: var(--ink); font: 14px var(--fb); }
 .partage-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.cl-fondateur { width: 100%; align-items: flex-start; padding: 12px 14px; margin-bottom: 14px; border: 1px dashed var(--accent); border-radius: 12px; background: var(--accent-soft); }
+.cl-fondateur small { color: var(--muted); font-size: 13px; }
