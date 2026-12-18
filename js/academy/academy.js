@@ -476,7 +476,6 @@
     const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready);
     const fact = (n, l, h) => `<a href="${h}"><b>${n}</b><span>${T(l)}</span></a>`;
     return `
-    ${bandeauJour()}
     <section class="hero">
       <div class="wrap hero-in hero-in--seul">
         <div class="hero-txt">
