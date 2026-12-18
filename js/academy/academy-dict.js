@@ -1616,4 +1616,7 @@ Object.assign(window.I18N_DICT, {
   "Aucun badge pour le moment.": ["No badges yet.", "Ninguna insignia por ahora.", "لا توجد شارات بعد."],
   "N° 1 du classement": ["No. 1 on the leaderboard", "N.º 1 de la clasificación", "الأول في الترتيب"],
   "Voir le classement": ["See the leaderboard", "Ver la clasificación", "عرض الترتيب"],
+  "Classement des étudiants": ["Student leaderboard", "Clasificación de estudiantes", "ترتيب الطلبة"],
+  "Voir tout le classement": ["See the full leaderboard", "Ver toda la clasificación", "عرض الترتيب كاملًا"],
+  "Tous les étudiants de Yousfi Academy, classés par points d’expérience. Touchez un étudiant pour voir ses badges.": ["All Yousfi Academy students, ranked by experience points. Tap a student to see their badges.", "Todos los estudiantes de Yousfi Academy, clasificados por puntos de experiencia. Toca a un estudiante para ver sus insignias.", "جميع طلبة Yousfi Academy مرتّبون حسب نقاط الخبرة. المس اسم طالب لرؤية شاراته."],
 });

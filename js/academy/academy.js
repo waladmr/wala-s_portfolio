@@ -496,9 +496,7 @@
         <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
 
     <div class="wrap">
-
-
-
+      <section class="sec cl-sec" id="champion"><div class="sec-head"><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div><p class="vmeta">${T('Chargement…')}</p></section>
     </div>
 
     <section class="quote"><div class="wrap">
@@ -512,7 +510,6 @@
         <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : votre demande arrive directement par e-mail au fondateur et passe en priorité.')}</p></div>
         <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
       </section>
-      <section class="sec" id="champion" hidden></section>
       <section class="sec fondateur-bas">${carteFondateur(F)}</section>
     </div>`;
   };
@@ -1446,10 +1443,10 @@
     if (!force && classementCache && Date.now() - classementQuand < 120000) return classementCache;
     const c = compte(); if (!c || !c.utilisateur()) return null;
     const sb = await c.client();
-    const { data, error } = await sb.from('classement').select('user_id,nom,photo,xp,niveau,badges,visible').order('xp', { ascending: false }).limit(200);
+    const { data, error } = await sb.from('classement').select('*').order('xp', { ascending: false }).limit(300);
     if (error) throw error;
     const moi = c.utilisateur().id;
-    const visibles = (data || []).filter(x => x.visible);
+    const visibles = data || [];                 // tout le monde figure au classement
     classementCache = { liste: visibles, moi: (data || []).find(x => x.user_id === moi) || null, rang: visibles.findIndex(x => x.user_id === moi) + 1 };
     classementQuand = Date.now();
     return classementCache;
@@ -1462,44 +1459,39 @@
   function podium(liste, moi) {
     const place = (x, n) => x ? `<button type="button" class="cl-pod cl-pod--${n}${x.user_id === moi ? ' moi' : ''}" data-eleve="${esc(x.user_id)}">
         ${n === 1 ? COURONNE : ''}<span class="cl-pod-photo">${avatarEleve(x, 'cl-pod-av')}<span class="cl-pod-rang">${n}</span></span>
-        <b>${esc(x.nom || t('Étudiant'))}</b><span class="cl-pod-grade">${esc(gradeName(x.niveau))}</span>
+        <b>${esc(x.nom || t('Étudiant'))}</b>${x.fondateur ? `<span class="cl-tag">${T('Fondateur')}</span>` : ''}<span class="cl-pod-grade">${esc(gradeName(x.niveau))}</span>
         <span class="cl-pod-xp">${nf(x.xp)} XP</span><span class="cl-pod-b">${ico('award')}${(x.badges || []).length} ${T('badges')}</span>
         <span class="cl-socle">${n}</span></button>` : '<span class="cl-pod cl-pod--vide"></span>';
     return `<div class="cl-podium">${place(liste[1], 2)}${place(liste[0], 1)}${place(liste[2], 3)}</div>`;
   }
   const ligneEleve = (x, i, moi) => `<li><button type="button" class="cl-ligne${x.user_id === moi ? ' moi' : ''}" data-eleve="${esc(x.user_id)}">
       <span class="cl-rang">${i + 1}</span>${avatarEleve(x, 'cl-av')}
-      <span class="cl-nom"><b>${esc(x.nom || t('Étudiant'))}${x.user_id === moi ? ` <em>(${T('vous')})</em>` : ''}</b><span>${esc(gradeName(x.niveau))}</span></span>
+      <span class="cl-nom"><b>${esc(x.nom || t('Étudiant'))}${x.user_id === moi ? ` <em>(${T('vous')})</em>` : ''}${x.fondateur ? ` <span class="cl-tag">${T('Fondateur')}</span>` : ''}</b><span>${esc(gradeName(x.niveau))}</span></span>
       <span class="cl-medailles">${(x.badges || []).slice(0, 4).map(medailleObtenue).join('')}${(x.badges || []).length > 4 ? `<span class="cl-plus">+${x.badges.length - 4}</span>` : ''}</span>
       <span class="cl-xp">${nf(x.xp)}<small>XP</small></span></button></li>`;
   V.classement = () => `<div class="wrap page classement">${crumbs([['#tableau', T('Profil')], ['', T('Classement')]])}
-      ${head('Communauté', 'Classement', 'Les étudiants de Yousfi Academy, classés par points d’expérience. Touchez un étudiant pour voir ses badges.')}
+      ${head('Communauté', 'Classement', 'Tous les étudiants de Yousfi Academy, classés par points d’expérience. Touchez un étudiant pour voir ses badges.')}
       <div id="clZone"><p class="vmeta">${T('Chargement…')}</p></div></div>`;
+  // podium, ma position et la liste ; max = nombre de lignes affichées (accueil : 10)
+  function htmlClassement(d, max) {
+    const moi = compte().utilisateur().id, L = d.liste, fin = max ? Math.min(L.length, max) : L.length;
+    if (!L.length) return `<div class="empty"><b>${T('Le classement démarre !')}</b><p>${T('Les étudiants apparaissent ici dès qu’ils ouvrent l’Académie.')}</p></div>`;
+    return `${podium(L, moi)}
+      ${d.rang ? `<div class="cl-moi"><span class="cl-moi-rang">${ordinal(d.rang)}</span><span><b>${T('Votre position')}</b><em>${T('sur')} ${L.length} ${T(L.length > 1 ? 'étudiants' : 'étudiant')} · ${nf(d.moi.xp)} XP</em></span></div>` : ''}
+      ${fin > 3 ? `<ol class="cl-liste" start="4">${L.slice(3, fin).map((x, i) => ligneEleve(x, i + 3, moi)).join('')}</ol>` : ''}
+      ${max && L.length > max ? `<p class="cl-tout"><a class="btn btn--primary" href="#classement">${T('Voir tout le classement')} (${L.length})${ico('arrowR')}</a></p>` : ''}`;
+  }
+  function lierClassement(zone, L) {
+    zone.querySelectorAll('[data-eleve]').forEach(b => b.addEventListener('click', () => ficheEleve(L.find(x => x.user_id === b.dataset.eleve), L.findIndex(x => x.user_id === b.dataset.eleve) + 1)));
+  }
   async function monterClassement(root) {
     const zone = root.querySelector('#clZone'); if (!zone) return;
     let d;
     try { await publierClassement(); d = await lireClassement(true); }
     catch (e) { zone.innerHTML = `<div class="empty"><b>${T('Classement indisponible pour le moment.')}</b><p>${T('Vérifiez votre connexion, puis réessayez.')}</p></div>`; return; }
     if (!d) { zone.innerHTML = `<p class="vmeta">${T('Connectez-vous pour voir le classement.')}</p>`; return; }
-    const c = compte(), moi = c.utilisateur().id, admin = c.estAdmin();
-    const L = d.liste;
-    zone.innerHTML = `
-      ${L.length ? podium(L, moi) : `<div class="empty"><b>${T('Le classement démarre !')}</b><p>${T('Les étudiants apparaissent ici dès qu’ils ouvrent l’Académie.')}</p></div>`}
-      ${!admin ? `<div class="cl-moi">${d.moi && d.moi.visible && d.rang
-          ? `<span class="cl-moi-rang">${ordinal(d.rang)}</span><span><b>${T('Votre position')}</b><em>${T('sur')} ${L.length} ${T(L.length > 1 ? 'étudiants' : 'étudiant')} · ${nf(d.moi.xp)} XP</em></span>`
-          : `<span class="cl-moi-rang">–</span><span><b>${T('Vous n’apparaissez pas dans le classement')}</b><em>${T('Les autres étudiants ne voient ni votre nom ni votre XP.')}</em></span>`}
-        <label class="cl-switch"><input type="checkbox" data-cl-visible ${!d.moi || d.moi.visible ? 'checked' : ''}><span>${T('Apparaître dans le classement')}</span></label></div>` : `<p class="vmeta">${T('Compte administrateur : vous n’apparaissez pas dans le classement.')}</p>`}
-      ${L.length > 3 ? `<ol class="cl-liste" start="4">${L.slice(3).map((x, i) => ligneEleve(x, i + 3, moi)).join('')}</ol>` : ''}`;
-    zone.querySelectorAll('[data-eleve]').forEach(b => b.addEventListener('click', () => ficheEleve(L.find(x => x.user_id === b.dataset.eleve), L.findIndex(x => x.user_id === b.dataset.eleve) + 1)));
-    const sw = zone.querySelector('[data-cl-visible]');
-    if (sw) sw.addEventListener('change', async () => {
-      sw.disabled = true;
-      try { const sb = await c.client(); await publierClassement();
-        const { error } = await sb.from('classement').update({ visible: sw.checked }).eq('user_id', moi); if (error) throw error;
-        toast(t(sw.checked ? 'Vous apparaissez dans le classement.' : 'Vous êtes retiré du classement.'));
-        monterClassement(root);
-      } catch (e) { sw.checked = !sw.checked; sw.disabled = false; toast(t('Impossible pour le moment. Réessayez.')); }
-    });
+    zone.innerHTML = htmlClassement(d, 0);
+    lierClassement(zone, d.liste);
   }
   // fiche d'un étudiant : grade, XP et tous ses badges
   function ficheEleve(x, rang) {
@@ -1518,18 +1510,16 @@
     dlg.addEventListener('close', () => dlg.remove());
     dlg.showModal();
   }
-  // accueil : le n° 1 du classement mis en avant
+  // accueil : le classement de tous les étudiants (podium + 10 premiers)
   async function monterChampion(root) {
     const box = root.querySelector('#champion'); if (!box) return;
-    let d; try { d = await lireClassement(); } catch (e) { return; }
-    if (!d || !d.liste.length) return;
-    const x = d.liste[0];
-    box.innerHTML = `<a class="cl-champion" href="#classement">
-        <span class="cl-ch-photo">${COURONNE}${avatarEleve(x, 'cl-ch-av')}</span>
-        <span class="cl-ch-txt"><span class="eyebrow">${T('N° 1 du classement')}</span><b>${esc(x.nom || t('Étudiant'))}</b>
-          <span>${esc(gradeName(x.niveau))} · ${nf(x.xp)} XP · ${(x.badges || []).length} ${T('badges')}</span></span>
-        <span class="cl-ch-go">${T('Voir le classement')}${ico('arrowR')}</span></a>`;
+    let d; try { await publierClassement(); d = await lireClassement(true); } catch (e) { d = null; }
+    if (!d) { box.hidden = true; return; }
+    box.innerHTML = `<div class="sec-head"><div><span class="eyebrow">${T('Communauté')}</span><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div>
+        <a class="more" href="#classement">${T('Tout voir')}${ico('arrowR')}</a></div>
+      <div class="cl-accueil">${htmlClassement(d, 10)}</div>`;
     box.hidden = false;
+    lierClassement(box, d.liste);
   }
   (EXT_MOUNTS.classement = EXT_MOUNTS.classement || []).push(root => monterClassement(root));
   (EXT_MOUNTS.accueil = EXT_MOUNTS.accueil || []).push(root => monterChampion(root));

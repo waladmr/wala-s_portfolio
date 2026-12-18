@@ -1985,3 +1985,8 @@ img.cpt-av { object-fit: cover; border: 2px solid var(--line); }
 .cl-ch-go { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: #E2AE4F; flex: none; }
 .cl-ch-go .ic { width: 16px; height: 16px; }
 @media (max-width: 560px) { .cl-ch-go { display: none; } }
+
+.cl-sec .sec-head h2 { display: flex; align-items: center; gap: 8px; } .cl-sec .sec-head h2 .ic { width: 24px; height: 24px; color: var(--accent); }
+.cl-accueil .cl-podium { margin-top: 0; }
+.cl-tout { text-align: center; margin-top: 14px; }
+.cl-tag { display: inline-block; margin: 0 4px; padding: 1px 8px; border-radius: 999px; font: 700 10.5px/1.6 var(--fb); letter-spacing: .03em; text-transform: uppercase; color: #14181F; background: linear-gradient(#FFF1C9, #E2AE4F); vertical-align: middle; }
