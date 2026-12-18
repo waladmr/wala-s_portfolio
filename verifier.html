@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vérifier un certificat · Yousfi Academy</title>
+  <meta name="description" content="Vérifiez l'authenticité d'un certificat de réussite délivré par Yousfi Academy : saisissez son numéro ou scannez son QR code." />
+  <meta property="og:title" content="Vérifier un certificat Yousfi Academy" />
+  <meta property="og:description" content="Authenticité, titulaire et formation d'un certificat de réussite Yousfi Academy." />
+  <meta property="og:image" content="https://waladmr.github.io/wala-s_portfolio/assets/images/og-academy.jpg" />
+  <link rel="icon" href="assets/icons/academy-favicon.png" type="image/png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg: #F3F5F9; --card: #fff; --ink: #14181F; --body: #3D4552; --muted: #687180; --line: #E2E5EA; --primary: #1D4F91; --ok: #1E7A46; --ok-bg: #E8F4EC; --ko: #B4232C; --ko-bg: #FBECEC; --gold: #96671C; }
+    @media (prefers-color-scheme: dark) { :root { --bg: #0F141A; --card: #171D26; --ink: #E9EDF2; --body: #BBC3CE; --muted: #8C96A4; --line: #29323E; --primary: #7AA7E3; --ok: #4FC48C; --ok-bg: rgba(79,196,140,.12); --ko: #F07A80; --ko-bg: rgba(240,122,128,.12); --gold: #D3A75C; } }
+    body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+    .haut { display: flex; justify-content: center; padding: 18px; }
+    .haut img { height: 44px; width: auto; }
+    .logo-sombre { display: none; } @media (prefers-color-scheme: dark) { .logo-sombre { display: block; } .logo-clair { display: none; } }
+    main { max-width: 640px; margin: 0 auto 40px; padding: 0 14px; display: grid; gap: 16px; }
+    h1 { font-size: clamp(24px, 4vw, 30px); text-align: center; }
+    .intro { text-align: center; color: var(--muted); }
+    form { display: flex; gap: 8px; }
+    input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 600 17px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .05em; text-transform: uppercase; }
+    button { padding: 12px 20px; border: 0; border-radius: 12px; background: var(--primary); color: #fff; font: 700 15px Inter, sans-serif; cursor: pointer; }
+    .carte { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+    .etat { display: flex; gap: 14px; align-items: center; padding: 18px 22px; font-weight: 700; font-size: 19px; }
+    .etat svg { width: 40px; height: 40px; flex: none; }
+    .ok .etat { background: var(--ok-bg); color: var(--ok); }
+    .ko .etat { background: var(--ko-bg); color: var(--ko); }
+    .etat small { display: block; font-weight: 500; font-size: 14px; color: var(--body); }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 10px 18px; padding: 20px 22px; }
+    dt { color: var(--muted); font-size: 14px; }
+    dd { font-weight: 600; }
+    dd.grand { font-size: 22px; }
+    .niveau { display: inline-block; padding: 2px 10px; border-radius: 999px; font: 800 12px/1.7 Inter, sans-serif; letter-spacing: .06em; color: #14181F; }
+    .n-expert { background: linear-gradient(#F3DFA6, #C8A24E); } .n-professional { background: linear-gradient(#E8ECF1, #A9B3BF); } .n-associate { background: linear-gradient(#E6C0A0, #B07A4F); }
+    .pied { padding: 14px 22px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+    .vide { padding: 22px; text-align: center; color: var(--muted); }
+    a { color: var(--primary); }
+  </style>
+</head>
+<body>
+  <header class="haut"><a href="academy.html" aria-label="Yousfi Academy">
+    <img class="logo-clair" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="141" height="48">
+    <img class="logo-sombre" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="141" height="48"></a></header>
+  <main>
+    <h1>Vérifier un certificat</h1>
+    <p class="intro">Saisissez le numéro inscrit en bas du certificat (YA-XXXX-XXXX-XXXX) ou scannez son QR code.</p>
+    <form id="f"><input id="num" name="id" autocomplete="off" spellcheck="false" placeholder="YA-XXXX-XXXX-XXXX" aria-label="Numéro du certificat" maxlength="17" required><button type="submit">Vérifier</button></form>
+    <div id="resultat" aria-live="polite"></div>
+  </main>
+  <script src="js/ya-supabase.js?v=70"></script>
+  <script>
+  (function () {
+    const zone = document.getElementById('resultat'), champ = document.getElementById('num');
+    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const NIVEAUX = { expert: 'EXPERT', professional: 'PROFESSIONAL', associate: 'ASSOCIATE' };
+    const OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5l2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2L12 21.5l-2.3-1.7-2.8.2-.9-2.7-2.3-1.6.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg>';
+    const KO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>';
+    let sb = null;
+    async function verifier(num) {
+      num = String(num || '').trim().toUpperCase();
+      if (!/^YA-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(num)) {
+        zone.innerHTML = `<div class="carte ko"><div class="etat">${KO}<span>Numéro invalide<small>Un numéro de certificat a la forme YA-XXXX-XXXX-XXXX (chiffres et lettres A à F).</small></span></div></div>`; return;
+      }
+      zone.innerHTML = '<div class="carte vide">Vérification…</div>';
+      try {
+        sb = sb || await window.YASupa.charger({ auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+        const { data: c, error } = await sb.rpc('verifier_certificat', { numero: num });
+        if (error) throw error;
+        if (!c) { zone.innerHTML = `<div class="carte ko"><div class="etat">${KO}<span>Certificat introuvable<small>Aucun certificat Yousfi Academy ne porte le numéro ${esc(num)}. Vérifiez la saisie : ce document n’est peut-être pas authentique.</small></span></div></div>`; return; }
+        const date = new Date(c.delivre_le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+        zone.innerHTML = `<article class="carte ${c.revoque ? 'ko' : 'ok'}">
+          <div class="etat">${c.revoque ? KO : OK}<span>${c.revoque ? 'Certificat révoqué' : 'Certificat authentique'}<small>${c.revoque ? 'Ce certificat a été annulé par Yousfi Academy' + (c.motif ? ' : ' + esc(c.motif) : '.') : 'Délivré par Yousfi Academy et enregistré dans son registre.'}</small></span></div>
+          <dl>
+            <dt>Titulaire</dt><dd class="grand">${esc(c.nom)}</dd>
+            <dt>Formation</dt><dd>${esc(c.formation)}</dd>
+            <dt>Niveau</dt><dd><span class="niveau n-${esc(c.niveau)}">${NIVEAUX[c.niveau] || esc(c.niveau)}</span>${c.score != null ? ` · ${esc(c.score)} % de réussite aux quiz` : ''}</dd>
+            <dt>Contenu validé</dt><dd>${esc(c.nb_videos)} vidéo${c.nb_videos > 1 ? 's' : ''} terminée${c.nb_videos > 1 ? 's' : ''}${c.nb_quiz ? ` · ${esc(c.nb_quiz)} quiz réussi${c.nb_quiz > 1 ? 's' : ''} (75 % ou plus)` : ''}</dd>
+            <dt>Délivré le</dt><dd>${esc(date)}</dd>
+            <dt>Numéro</dt><dd style="font-family:ui-monospace,Menlo,Consolas,monospace">${esc(c.id)}</dd>
+          </dl>
+          <p class="pied">Yousfi Academy est une plateforme gratuite de génie mécanique fondée par Wala Yousfi. Ce certificat atteste le suivi complet d’une formation en ligne ; il ne constitue pas un diplôme d’État. <a href="academy.html">Découvrir l’Académie</a></p>
+        </article>`;
+        history.replaceState(null, '', '?id=' + encodeURIComponent(num));
+      } catch (e) {
+        zone.innerHTML = `<div class="carte ko"><div class="etat">${KO}<span>Vérification impossible pour le moment<small>Vérifiez votre connexion à Internet, puis réessayez.</small></span></div></div>`;
+      }
+    }
+    document.getElementById('f').addEventListener('submit', e => { e.preventDefault(); verifier(champ.value); });
+    const initial = new URLSearchParams(location.search).get('id');
+    if (initial) { champ.value = initial.toUpperCase(); verifier(initial); }
+  })();
+  </script>
+</body>
+</html>

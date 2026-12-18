@@ -1642,4 +1642,9 @@ Object.assign(window.I18N_DICT, {
   "Partager sur LinkedIn": ["Share on LinkedIn", "Compartir en LinkedIn", "المشاركة على LinkedIn"],
   "Voir ma page": ["View my page", "Ver mi página", "عرض صفحتي"],
   "Astuce LinkedIn : ajoutez aussi ce lien dans « Sélection » ou dans vos certifications, avec Yousfi Academy comme organisme.": ["LinkedIn tip: also add this link under “Featured” or in your certifications, with Yousfi Academy as the issuer.", "Consejo LinkedIn: añade también este enlace en «Destacado» o en tus certificaciones, con Yousfi Academy como entidad.", "نصيحة LinkedIn: أضف هذا الرابط أيضًا في «مميز» أو في شهاداتك مع Yousfi Academy كجهة مانحة."],
+  "Certificat": ["Certificate", "Certificado", "شهادة"],
+  "Vérifiez son authenticité": ["Check its authenticity", "Verifique su autenticidad", "تحقّق من صحتها"],
+  "Scanner pour vérifier": ["Scan to verify", "Escanear para verificar", "امسح للتحقق"],
+  "Certificat refusé : la formation n’est pas encore terminée sur votre compte (vidéos et quiz). Reconnectez-vous puis réessayez.": ["Certificate refused: the course is not yet completed on your account (videos and quizzes). Sign in again, then try again.", "Certificado rechazado: el curso aún no está terminado en tu cuenta (vídeos y cuestionarios). Vuelve a iniciar sesión e inténtalo de nuevo.", "تم رفض الشهادة: لم تكتمل الدورة بعد في حسابك (الفيديوهات والاختبارات). أعد تسجيل الدخول ثم حاول مجددًا."],
+  "Connexion nécessaire : le numéro du certificat est délivré par Yousfi Academy. Vérifiez votre accès à Internet.": ["Connection needed: the certificate number is issued by Yousfi Academy. Check your Internet access.", "Se necesita conexión: el número del certificado lo emite Yousfi Academy. Comprueba tu acceso a Internet.", "يلزم الاتصال: رقم الشهادة تصدره Yousfi Academy. تحقق من اتصالك بالإنترنت."],
 });

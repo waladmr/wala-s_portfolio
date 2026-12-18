@@ -463,6 +463,9 @@
           <button class="btn btn-principal" type="submit">Envoyer la notification</button><p class="erreur" id="erreurAnnonce" hidden></p>
         </form>
         <ul class="historique" id="listeAnnonces"></ul></div>
+      <div class="carte"><h2>Certificats délivrés</h2>
+        <p>Chaque certificat a un numéro unique et un QR code. N’importe qui peut le vérifier sur <a href="${SITE}verifier.html" target="_blank" rel="noopener">la page de vérification</a>. En cas de fraude, révoquez-le : la page l’indiquera.</p>
+        <ul class="historique" id="listeCertificats"><li><small>Chargement…</small></li></ul></div>
       <div class="carte" id="carteStats"><h2>Statistiques</h2><div id="zoneStats"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Questions des étudiants <span class="pastille" id="nbSansReponse" hidden></span></h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
       <div class="carte" id="carteSignalements" hidden><h2>Messages signalés</h2><ul class="historique" id="signalements"></ul></div>
@@ -487,9 +490,28 @@
     afficher2fa();
     lierAnnonces();
     afficherStats();
+    afficherCertificats();
     const mig = $('migrerFiches');
     if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
     $('sauvegarde').onclick = sauvegarder;
+  }
+
+  /** Registre des certificats : vérifier, révoquer ou rétablir. */
+  async function afficherCertificats() {
+    const sb = etat.sb, ul = $('listeCertificats'); if (!ul) return;
+    const { data, error } = await sb.from('certificats').select('*').order('delivre_le', { ascending: false }).limit(200);
+    if (error) { ul.innerHTML = '<li><small>Registre indisponible.</small></li>'; return; }
+    ul.innerHTML = (data || []).map(c => `<li>${c.revoque ? '⛔' : '✓'} <b>${echap(c.nom)}</b> — ${echap(c.formation)} <small>(${echap(c.niveau)}${c.score != null ? ', ' + c.score + ' %' : ''})</small>
+      <br><small><a href="${SITE}verifier.html?id=${encodeURIComponent(c.id)}" target="_blank" rel="noopener">${echap(c.id)}</a> · ${new Date(c.delivre_le).toLocaleDateString('fr-FR')}${c.revoque ? ' · révoqué : ' + echap(c.motif || '') : ''}</small>
+      <br><button type="button" class="btn" data-cert="${echap(c.id)}" data-revoque="${c.revoque ? '1' : ''}">${c.revoque ? 'Rétablir' : 'Révoquer'}</button></li>`).join('') || '<li><small>Aucun certificat délivré pour le moment.</small></li>';
+    ul.querySelectorAll('[data-cert]').forEach(b => b.onclick = async () => {
+      const retablir = !!b.dataset.revoque;
+      const motif = retablir ? null : prompt('Motif de la révocation (visible sur la page de vérification) :', 'Certificat annulé');
+      if (!retablir && motif == null) return;
+      if (!confirm(retablir ? 'Rétablir ce certificat ?' : 'Révoquer ce certificat ? La page de vérification indiquera qu’il est annulé.')) return;
+      const r = await sb.from('certificats').update({ revoque: !retablir, motif: retablir ? null : String(motif).slice(0, 300) }).eq('id', b.dataset.cert);
+      if (r.error) alert(messageErreur(r.error)); afficherCertificats();
+    });
   }
 
   /** Annonces : notification envoyée à tous les étudiants (cloche, alerte, téléphone). */
@@ -635,7 +657,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements'];
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');

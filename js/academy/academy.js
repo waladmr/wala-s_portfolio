@@ -1711,7 +1711,31 @@
     </section>`;
   }
   function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
-  async function drawCert(p, nom, withLogo) {
+  /* Certificat vérifiable : numéro unique délivré par la base (après contrôle de la formation terminée) et QR code */
+  const VERIF = 'https://waladmr.github.io/wala-s_portfolio/verifier.html';
+  let qrLib = null;
+  const chargerQr = () => qrLib || (qrLib = new Promise((ok, ko) => {
+    if (window.qrcode) return ok(window.qrcode);
+    const s2 = document.createElement('script'); s2.src = 'js/vendor/qrcode-generator-2.0.4.js';
+    s2.onload = () => ok(window.qrcode); s2.onerror = () => { qrLib = null; ko(new Error('qr')); }; document.head.appendChild(s2);
+  }));
+  const certsDelivres = {};
+  async function certificatDelivre(p) {
+    if (certsDelivres[p.id]) return certsDelivres[p.id];
+    const c = API.compte; if (!c || !c.utilisateur()) throw new Error('connexion');
+    const sb = await c.client();
+    const { data, error } = await sb.rpc('delivrer_certificat', { formation_id: p.id });
+    if (error) { const e = new Error(error.code === 'P0001' ? 'incomplet' : 'reseau'); e.detail = error.hint; throw e; }
+    return (certsDelivres[p.id] = data);
+  }
+  async function dessinerQr(x, texte, cx, cy, taille) {
+    const q = (await chargerQr())(0, 'M'); q.addData(texte); q.make();
+    const n = q.getModuleCount(), m = taille / (n + 8), o = m * 4;
+    x.fillStyle = '#FFFFFF'; x.fillRect(cx, cy, taille, taille);
+    x.fillStyle = '#0F2742';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(Math.floor(cx + o + k * m), Math.floor(cy + o + r * m), Math.ceil(m), Math.ceil(m));
+  }
+  async function drawCert(p, nom, withLogo, cert) {
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
     const W = 2000, H = 1414, c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), rtl = lang() === 'ar';
@@ -1739,18 +1763,26 @@
     text(`${nv2} ${t(nv2 === 1 ? 'vidéo' : 'vidéos')} · ${nq} ${t('quiz réussis')}`, 990, `400 30px ${sans}`, '#5B6472');
     // bas : date, signature, identifiant
     const d = new Date(), locale = ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
-    const id = 'YA-' + (Array.from(nom + p.id + d.toDateString()).reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)).toString(36).toUpperCase().slice(0, 6);
+    const id = cert ? cert.id : '—';
+    const dateCert = cert && cert.delivre_le ? new Date(cert.delivre_le) : d;
     x.font = `400 28px ${sans}`; x.fillStyle = '#3D4552';
     x.textAlign = 'center';
-    x.fillText(d.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), 520, 1170);
+    x.fillText(dateCert.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' }), 520, 1170);
     x.fillText('Wala Yousfi', W - 520, 1170);
     x.strokeStyle = '#CBD1DA'; x.lineWidth = 1.5;
     [[520], [W - 520]].forEach(([cx]) => { x.beginPath(); x.moveTo(cx - 200, 1120); x.lineTo(cx + 200, 1120); x.stroke(); });
     x.font = `600 22px ${sans}`; x.fillStyle = '#687180';
     x.fillText(t('Date'), 520, 1210); x.fillText(t('Fondateur, Yousfi Academy'), W - 520, 1210);
     x.font = "700 44px 'Amiri', serif"; x.fillStyle = gold; x.fillText('عِلْمٌ يُنْتَفَعُ بِهِ', W / 2, 1165);
-    x.font = `400 20px ${sans}`; x.fillStyle = '#8A93A0';
-    x.fillText(t('Attestation de suivi en ligne') + ' · N° ' + id, W / 2, 1265);
+    x.font = `600 22px ${sans}`; x.fillStyle = '#3D4552';
+    x.fillText(t('Certificat') + ' N° ' + id, W / 2, 1258);
+    x.font = `400 19px ${sans}`; x.fillStyle = '#8A93A0';
+    x.fillText(t('Vérifiez son authenticité') + ' : waladmr.github.io/wala-s_portfolio/verifier.html', W / 2, 1290);
+    if (cert) {   // QR code en bas à droite : ouvre directement la page de vérification
+      const T2 = 190, qx = W - 96 - T2, qy = H - 96 - T2;
+      try { await dessinerQr(x, VERIF + '?id=' + encodeURIComponent(cert.id), qx, qy, T2); } catch (e) {}
+      x.font = `600 16px ${sans}`; x.fillStyle = '#687180'; x.textAlign = 'center'; x.fillText(t('Scanner pour vérifier'), qx + T2 / 2, qy - 10);
+    }
     return c;
   }
   /* Badge de certification (PNG à fond transparent), à la manière des badges SOLIDWORKS : son niveau dépend des résultats aux quiz */
@@ -1846,9 +1878,10 @@
   /* Certificats : PDF (A4 paysage) rangés dans un fichier ZIP, enregistré là où l'utilisateur le choisit */
   const nomFichier = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'certificat';
   async function certPdf(p, nom) {
-    let c = await drawCert(p, nom), b;
+    const cert = await certificatDelivre(p);
+    let c = await drawCert(p, nom, undefined, cert), b;
     try { b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); } catch (e) { b = null; }
-    if (!b) { c = await drawCert(p, nom, false); b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }   // logo bloqué (fichier local)
+    if (!b) { c = await drawCert(p, nom, false, cert); b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }   // logo bloqué (fichier local)
     const pdf = window.YAFichiers.pdfDepuisJpeg(new Uint8Array(await b.arrayBuffer()), c.width, c.height, t('Certificat de réussite') + ' — ' + t(p.titre));
     return { canvas: c, fichier: { nom: 'Certificat-Yousfi-Academy-' + nomFichier(p.id) + '.pdf', octets: pdf } };
   }
@@ -1867,7 +1900,13 @@
       if (r === 'ok') toast(t(liste.length === 1 ? 'Certificat et badge enregistrés (fichier ZIP) ✓' : 'Certificats et badges enregistrés (fichier ZIP) ✓'));
       else if (r === 'telecharge') toast(t('Fichier ZIP téléchargé : il contient votre certificat (PDF) et votre badge (PNG).'));
       return r;
-    } catch (e) { console.error(e); toast(t('Impossible de créer le fichier. Réessayez.')); return 'erreur'; }
+    } catch (e) {
+      console.error(e);
+      toast(t(e.message === 'incomplet' ? 'Certificat refusé : la formation n’est pas encore terminée sur votre compte (vidéos et quiz). Reconnectez-vous puis réessayez.'
+        : e.message === 'connexion' || e.message === 'reseau' ? 'Connexion nécessaire : le numéro du certificat est délivré par Yousfi Academy. Vérifiez votre accès à Internet.'
+        : 'Impossible de créer le fichier. Réessayez.'), 8000);
+      return 'erreur';
+    }
     finally { if (btn) btn.disabled = false; }
   }
   function mountCert(form) {
@@ -1876,7 +1915,8 @@
       const nom = nomCertificat();
       if (!nom) { toast(t('Nom du compte introuvable : reconnectez-vous puis réessayez.')); return; }
       const p = plist(form.dataset.pl), btn = form.querySelector('button');
-      const apercu = await certPdf(p, nom);
+      let apercu;
+      try { apercu = await certPdf(p, nom); } catch (err) { return enregistrerCertificats([p], nom, btn); }   // le message d'erreur s'affiche là
       const box = form.nextElementSibling; box.hidden = false;
       try { box.querySelector('img').src = apercu.canvas.toDataURL('image/jpeg', 0.8); } catch (err) {}
       const r = await enregistrerCertificats([p], nom, btn);

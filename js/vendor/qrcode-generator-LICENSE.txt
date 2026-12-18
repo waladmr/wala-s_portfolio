@@ -1,0 +1,6 @@
+qrcode-generator 2.0.4 — QR Code Generator for JavaScript
+Copyright (c) 2009 Kazuhiko Arase — https://github.com/kazuhikoarase/qrcode-generator
+Licensed under the MIT license: http://www.opensource.org/licenses/mit-license.php
+Source : https://registry.npmjs.org/qrcode-generator/-/qrcode-generator-2.0.4.tgz
+(intégrité npm vérifiée : sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==)
+« QR Code » est une marque déposée de DENSO WAVE INCORPORATED.
