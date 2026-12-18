@@ -396,7 +396,7 @@
   function checkBadges(silent) {
     const got = earned().map(b => b.id), known = store.get('ya-badges', null);
     const lv = levelInfo(xpTotal()).L, knownL = store.get('ya-level', null);
-    if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); return; }
+    if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); planifierClassement(); return; }
     const fresh = got.filter(id => !known.includes(id));
     if (fresh.length) {
       store.set('ya-badges', got);
@@ -414,6 +414,7 @@
     }
     store.set('ya-level', lv2);
     updateChip();
+    planifierClassement();
   }
   function updateChip() {
     const chip = document.getElementById('badgeChip'); if (!chip) return;
@@ -511,6 +512,7 @@
         <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : votre demande arrive directement par e-mail au fondateur et passe en priorité.')}</p></div>
         <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
       </section>
+      <section class="sec" id="champion" hidden></section>
       <section class="sec fondateur-bas">${carteFondateur(F)}</section>
     </div>`;
   };
@@ -1072,6 +1074,7 @@
           <p>${T('Votre progression, vos badges et vos outils d’étude sont enregistrés sur votre compte : vous les retrouvez sur tous vos appareils.')}</p></div>
         <nav class="profil-menu" aria-label="${T('Profil')}">
           <a href="#preferences">${ico('gear')}<span><b>${T('Préférences')}</b><em>${T('Langue, taille du texte, thème')}</em></span>${ico('chevR', 'flip')}</a>
+          <a href="#classement">${ico('trend')}<span><b>${T('Classement')}</b><em>${T('Votre position parmi les étudiants')}</em></span>${ico('chevR', 'flip')}</a>
           <a href="#badges">${ico('award')}<span><b>${T('Grades et badges')}</b><em>${earned().length} / ${BADGES.length} ${T('badges')}</em></span>${ico('chevR', 'flip')}</a>
         </nav>
         <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
@@ -1414,6 +1417,122 @@
   (EXT_MOUNTS.reel = EXT_MOUNTS.reel || []).push(root => mountReels(root));
   (EXT_MOUNTS.reels = EXT_MOUNTS.reels || []).push(root => mountReels(root));
   const dateCourte = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
+
+  /* ---------- Classement des étudiants (table « classement », 09-classement.sql) ----------
+     Chaque appareil publie l'XP, le niveau et les badges de son compte ; le nom et la photo viennent du profil.
+     Les comptes admin n'y figurent pas ; chacun peut s'en retirer. */
+  let classementCache = null, classementQuand = 0, classementEnvoye = '';
+  const compte = () => API.compte;
+  // rang : 1er / 2e (fr), 1st / 2nd (en), 1.º (es), ١ (ar : le nombre seul)
+  const ordinal = n => { const l = lang();
+    if (l === 'en') { const k = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'; return `${n}<sup>${k}</sup>`; }
+    if (l === 'es') return `${n}<sup>.º</sup>`;
+    if (l === 'ar') return String(n);
+    return `${n}<sup>${n === 1 ? 'er' : 'e'}</sup>`; };
+  async function publierClassement() {
+    const c = compte(); if (!c || !c.utilisateur()) return;
+    const xp = Math.min(xpTotal(), 1000000), niveau = levelInfo(xp).L, badges = earned().map(b => b.id);
+    const cle = xp + '|' + badges.join(',');
+    if (cle === classementEnvoye) return;
+    try {
+      const sb = await c.client();
+      const { error } = await sb.from('classement').upsert({ user_id: c.utilisateur().id, xp, niveau, badges }, { onConflict: 'user_id' });
+      if (!error) { classementEnvoye = cle; classementQuand = 0; }
+    } catch (e) {}
+  }
+  let minuteurClassement = 0;
+  const planifierClassement = () => { clearTimeout(minuteurClassement); minuteurClassement = setTimeout(publierClassement, 4000); };
+  async function lireClassement(force) {
+    if (!force && classementCache && Date.now() - classementQuand < 120000) return classementCache;
+    const c = compte(); if (!c || !c.utilisateur()) return null;
+    const sb = await c.client();
+    const { data, error } = await sb.from('classement').select('user_id,nom,photo,xp,niveau,badges,visible').order('xp', { ascending: false }).limit(200);
+    if (error) throw error;
+    const moi = c.utilisateur().id;
+    const visibles = (data || []).filter(x => x.visible);
+    classementCache = { liste: visibles, moi: (data || []).find(x => x.user_id === moi) || null, rang: visibles.findIndex(x => x.user_id === moi) + 1 };
+    classementQuand = Date.now();
+    return classementCache;
+  }
+  const avatarEleve = (x, cls) => x.photo && API.urlPhoto
+    ? `<img class="${cls}" src="${esc(API.urlPhoto(x.photo))}" alt="" loading="lazy" decoding="async">`
+    : `<span class="${cls} cl-initiale" style="--h:${((x.nom || '?').charCodeAt(0) * 37) % 360}">${esc((x.nom || '?').trim().charAt(0).toUpperCase())}</span>`;
+  const medailleObtenue = id => { const b = BADGES.find(x => x.id === id); return b ? medal(Object.assign({}, b, { p: () => [1, 1] }), true) : ''; };
+  const COURONNE = '<svg class="cl-couronne" viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="clc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF1C9"/><stop offset=".5" stop-color="#E2AE4F"/><stop offset="1" stop-color="#8A6A2C"/></linearGradient></defs><path d="M4 36 L8 10 L22 24 L32 4 L42 24 L56 10 L60 36 Z" fill="url(#clc)" stroke="#8A6A2C" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="10" r="3.5" fill="#FFF1C9"/><circle cx="32" cy="4" r="3.5" fill="#FFF1C9"/><circle cx="56" cy="10" r="3.5" fill="#FFF1C9"/><rect x="4" y="32" width="56" height="5" rx="1.5" fill="#8A6A2C"/></svg>';
+  function podium(liste, moi) {
+    const place = (x, n) => x ? `<button type="button" class="cl-pod cl-pod--${n}${x.user_id === moi ? ' moi' : ''}" data-eleve="${esc(x.user_id)}">
+        ${n === 1 ? COURONNE : ''}<span class="cl-pod-photo">${avatarEleve(x, 'cl-pod-av')}<span class="cl-pod-rang">${n}</span></span>
+        <b>${esc(x.nom || t('Étudiant'))}</b><span class="cl-pod-grade">${esc(gradeName(x.niveau))}</span>
+        <span class="cl-pod-xp">${nf(x.xp)} XP</span><span class="cl-pod-b">${ico('award')}${(x.badges || []).length} ${T('badges')}</span>
+        <span class="cl-socle">${n}</span></button>` : '<span class="cl-pod cl-pod--vide"></span>';
+    return `<div class="cl-podium">${place(liste[1], 2)}${place(liste[0], 1)}${place(liste[2], 3)}</div>`;
+  }
+  const ligneEleve = (x, i, moi) => `<li><button type="button" class="cl-ligne${x.user_id === moi ? ' moi' : ''}" data-eleve="${esc(x.user_id)}">
+      <span class="cl-rang">${i + 1}</span>${avatarEleve(x, 'cl-av')}
+      <span class="cl-nom"><b>${esc(x.nom || t('Étudiant'))}${x.user_id === moi ? ` <em>(${T('vous')})</em>` : ''}</b><span>${esc(gradeName(x.niveau))}</span></span>
+      <span class="cl-medailles">${(x.badges || []).slice(0, 4).map(medailleObtenue).join('')}${(x.badges || []).length > 4 ? `<span class="cl-plus">+${x.badges.length - 4}</span>` : ''}</span>
+      <span class="cl-xp">${nf(x.xp)}<small>XP</small></span></button></li>`;
+  V.classement = () => `<div class="wrap page classement">${crumbs([['#tableau', T('Profil')], ['', T('Classement')]])}
+      ${head('Communauté', 'Classement', 'Les étudiants de Yousfi Academy, classés par points d’expérience. Touchez un étudiant pour voir ses badges.')}
+      <div id="clZone"><p class="vmeta">${T('Chargement…')}</p></div></div>`;
+  async function monterClassement(root) {
+    const zone = root.querySelector('#clZone'); if (!zone) return;
+    let d;
+    try { await publierClassement(); d = await lireClassement(true); }
+    catch (e) { zone.innerHTML = `<div class="empty"><b>${T('Classement indisponible pour le moment.')}</b><p>${T('Vérifiez votre connexion, puis réessayez.')}</p></div>`; return; }
+    if (!d) { zone.innerHTML = `<p class="vmeta">${T('Connectez-vous pour voir le classement.')}</p>`; return; }
+    const c = compte(), moi = c.utilisateur().id, admin = c.estAdmin();
+    const L = d.liste;
+    zone.innerHTML = `
+      ${L.length ? podium(L, moi) : `<div class="empty"><b>${T('Le classement démarre !')}</b><p>${T('Les étudiants apparaissent ici dès qu’ils ouvrent l’Académie.')}</p></div>`}
+      ${!admin ? `<div class="cl-moi">${d.moi && d.moi.visible && d.rang
+          ? `<span class="cl-moi-rang">${ordinal(d.rang)}</span><span><b>${T('Votre position')}</b><em>${T('sur')} ${L.length} ${T(L.length > 1 ? 'étudiants' : 'étudiant')} · ${nf(d.moi.xp)} XP</em></span>`
+          : `<span class="cl-moi-rang">–</span><span><b>${T('Vous n’apparaissez pas dans le classement')}</b><em>${T('Les autres étudiants ne voient ni votre nom ni votre XP.')}</em></span>`}
+        <label class="cl-switch"><input type="checkbox" data-cl-visible ${!d.moi || d.moi.visible ? 'checked' : ''}><span>${T('Apparaître dans le classement')}</span></label></div>` : `<p class="vmeta">${T('Compte administrateur : vous n’apparaissez pas dans le classement.')}</p>`}
+      ${L.length > 3 ? `<ol class="cl-liste" start="4">${L.slice(3).map((x, i) => ligneEleve(x, i + 3, moi)).join('')}</ol>` : ''}`;
+    zone.querySelectorAll('[data-eleve]').forEach(b => b.addEventListener('click', () => ficheEleve(L.find(x => x.user_id === b.dataset.eleve), L.findIndex(x => x.user_id === b.dataset.eleve) + 1)));
+    const sw = zone.querySelector('[data-cl-visible]');
+    if (sw) sw.addEventListener('change', async () => {
+      sw.disabled = true;
+      try { const sb = await c.client(); await publierClassement();
+        const { error } = await sb.from('classement').update({ visible: sw.checked }).eq('user_id', moi); if (error) throw error;
+        toast(t(sw.checked ? 'Vous apparaissez dans le classement.' : 'Vous êtes retiré du classement.'));
+        monterClassement(root);
+      } catch (e) { sw.checked = !sw.checked; sw.disabled = false; toast(t('Impossible pour le moment. Réessayez.')); }
+    });
+  }
+  // fiche d'un étudiant : grade, XP et tous ses badges
+  function ficheEleve(x, rang) {
+    if (!x) return;
+    const dlg = document.createElement('dialog'); dlg.className = 'cl-fiche';
+    const obtenus = BADGES.filter(b => (x.badges || []).includes(b.id));
+    dlg.innerHTML = `<button type="button" class="cl-fermer" aria-label="${T('Fermer')}">${ico('x')}</button>
+      <div class="cl-fiche-tete">${avatarEleve(x, 'cl-fiche-av')}<div><span class="eyebrow">${rang ? ordinal(rang) + ' · ' : ''}${T('Classement')}</span><b>${esc(x.nom || t('Étudiant'))}</b>
+        <span class="cl-fiche-grade">${insignia(x.niveau, 'cl-fiche-ins')}${esc(gradeName(x.niveau))} · ${T('Niveau')} ${x.niveau}</span><span class="cl-fiche-xp">${nf(x.xp)} XP</span></div></div>
+      <h3>${T('Badges')} <small>${obtenus.length} / ${BADGES.length}</small></h3>
+      ${obtenus.length ? `<div class="cl-fiche-badges">${obtenus.map(b => `<div class="cl-fb">${medal(Object.assign({}, b, { p: () => [1, 1] }), true)}<span>${T(b.titre)}</span></div>`).join('')}</div>` : `<p class="vmeta">${T('Aucun badge pour le moment.')}</p>`}`;
+    document.body.appendChild(dlg);
+    const fermer = () => { dlg.close(); dlg.remove(); };
+    dlg.querySelector('.cl-fermer').onclick = fermer;
+    dlg.addEventListener('click', e => { if (e.target === dlg) fermer(); });
+    dlg.addEventListener('close', () => dlg.remove());
+    dlg.showModal();
+  }
+  // accueil : le n° 1 du classement mis en avant
+  async function monterChampion(root) {
+    const box = root.querySelector('#champion'); if (!box) return;
+    let d; try { d = await lireClassement(); } catch (e) { return; }
+    if (!d || !d.liste.length) return;
+    const x = d.liste[0];
+    box.innerHTML = `<a class="cl-champion" href="#classement">
+        <span class="cl-ch-photo">${COURONNE}${avatarEleve(x, 'cl-ch-av')}</span>
+        <span class="cl-ch-txt"><span class="eyebrow">${T('N° 1 du classement')}</span><b>${esc(x.nom || t('Étudiant'))}</b>
+          <span>${esc(gradeName(x.niveau))} · ${nf(x.xp)} XP · ${(x.badges || []).length} ${T('badges')}</span></span>
+        <span class="cl-ch-go">${T('Voir le classement')}${ico('arrowR')}</span></a>`;
+    box.hidden = false;
+  }
+  (EXT_MOUNTS.classement = EXT_MOUNTS.classement || []).push(root => monterClassement(root));
+  (EXT_MOUNTS.accueil = EXT_MOUNTS.accueil || []).push(root => monterChampion(root));
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
 
 
@@ -1781,8 +1900,8 @@
 
   /* ---------- Routeur ---------- */
   // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
-  const NAV = { preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const NAV = { classement: 'tableau', preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { classement: 'Classement', preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   const PRATIQUE = false;                 // espace Pratique (exercices, labo, révision, examen, professeur) masqué pour le moment
   function parse() {

@@ -12,6 +12,7 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `04-quiz-videos-et-suivi.sql` | Quiz après chaque vidéo (`video_questions`, modifiable dans Yousfi Admin → Vidéos) et suivi personnel (`etat_etudiant` : part regardée de chaque vidéo, reels regardés, scores des quiz vidéo). Exécuté le 13/12/2026. |
 | `07-corrections-avant-phase2.sql` | Données d'étude dans le compte (`donnees_etudiant`), suppression de compte par l'étudiant, admin protégé par la vérification en deux étapes, signalements et limite des questions, fonction `reveil` (tâche GitHub quotidienne). Exécuté le 18/12/2026 après une sauvegarde de toutes les tables dans le schéma `sauvegarde_20261218`. |
 | `08-photo-de-profil.sql` | Photo de profil : stockage public `avatars` (chaque compte n'écrit que dans son dossier), colonne `profils.photo`, photo recopiée sous les questions. Exécuté le 18/12/2026 (sauvegarde `sauvegarde_20261218.profils_avant08` / `questions_avant08`). |
+| `09-classement.sql` | Classement des étudiants (table `classement`) : XP, niveau et badges publiés par chaque compte, nom et photo recopiés du profil, admin jamais affiché, chacun peut s'en retirer. Exécuté le 18/12/2026. |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL local (ne pas exécuter dans Supabase). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
