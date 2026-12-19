@@ -1,4 +1,4 @@
-const VERSION = 'ya-v80';
+const VERSION = 'ya-v81';
 const CORE = [
   'academy.html', 'css/academy.css', 'css/academy-doux.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-tableau.js', 'js/academy/academy-tableau-ui.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'js/academy/academy-compte.js', 'js/academy/academy-questions.js', 'js/vendor/supabase-2.120.0.js', 'js/ya-supabase.js', 'js/ya-fichiers.js', 'data/academy-data.js', 'js/academy/academy-dict.js',
   'js/i18n.js', 'js/i18n-dict.js', 'js/stats.js', 'manifest.webmanifest',
