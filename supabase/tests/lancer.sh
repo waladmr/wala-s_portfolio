@@ -14,6 +14,9 @@ FICHIERS=(tests/00-simulation-supabase.sql 01-schema.sql 02-import-contenus.sql 
 total=0
 for f in "${FICHIERS[@]}"; do
   sortie=$($PSQL -d ya_test -f "$f" 2>&1); code=$?
+  if [ $code -eq 0 ] && [[ "$f" != tests/* ]]; then
+    perf=$($PSQL -d ya_test -f 20-performance-regles-acces.sql 2>&1) || { echo "✗ 20-performance-regles-acces.sql (après $f)"; printf '%s\n' "$perf" | grep ERROR | head -3; exit 1; }
+  fi
   ok=$(printf '%s\n' "$sortie" | grep -c "NOTICE:  OK")
   total=$((total + ok))
   if [ $code -ne 0 ]; then
