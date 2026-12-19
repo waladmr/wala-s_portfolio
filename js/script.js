@@ -369,3 +369,9 @@ if (certLightbox) {
   document.addEventListener('langchange', paint);
   paint();
 })();
+(function () {
+  const photo = document.querySelector('.hero-photo'), remplacement = document.querySelector('.photo-placeholder');
+  if (!photo) return;
+  const absente = () => { photo.style.display = 'none'; if (remplacement) remplacement.style.display = 'flex'; };
+  if (photo.complete && !photo.naturalWidth) absente(); else photo.addEventListener('error', absente);
+})();

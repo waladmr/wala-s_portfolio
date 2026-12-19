@@ -53,9 +53,37 @@ for (const [p, rel] of aCompacter) {
   fs.writeFileSync(p, r.code);
 }
 
+const SUPA = 'wqgnwbhwopzlwxnydgti.supabase.co';
+const regle = (empreintes, evalAutorise) => [
+  "default-src 'self'",
+  `script-src 'self' 'wasm-unsafe-eval'${evalAutorise ? " 'unsafe-eval'" : ''} ${empreintes.join(' ')} https://challenges.cloudflare.com https://unpkg.com https://cdn.jsdelivr.net https://giscus.app https://gc.zgo.at`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  `img-src 'self' data: blob: https://i.ytimg.com https://${SUPA} https://*.goatcounter.com`,
+  `media-src 'self' blob: https://${SUPA}`,
+  `connect-src 'self' data: blob: https://${SUPA} wss://${SUPA} https://formsubmit.co https://abacus.jasoncameron.dev https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://*.goatcounter.com https://challenges.cloudflare.com`,
+  'frame-src https://www.youtube-nocookie.com https://www.youtube.com https://challenges.cloudflare.com https://giscus.app',
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self' https://formsubmit.co",
+  "manifest-src 'self'"
+].join('; ');
+const crypto = require('crypto');
 const html = fs.readdirSync(sortie).filter(f => f.endsWith('.html')).map(f => path.join(sortie, f));
 for (const f of html) {
-  const s = fs.readFileSync(f, 'utf8').replace(/\.(js|css)\?v=[0-9a-z]+/gi, `.$1?v=${version}`);
+  let s = fs.readFileSync(f, 'utf8').replace(/\.(js|css)\?v=[0-9a-z]+/gi, `.$1?v=${version}`);
+  if (/<meta http-equiv="Content-Security-Policy"/i.test(s)) throw new Error('CSP déjà présente : ' + f);
+  if (/<[a-z][^>]*\son[a-z]+=/i.test(s.replace(/<script[\s\S]*?<\/script>/gi, ''))) throw new Error('attribut on…= interdit par la CSP : ' + f);
+  const empreintes = [];
+  s.replace(/<script(\s[^>]*)?>([\s\S]*?)<\/script>/gi, (m, attrs = '', code) => {
+    if (/\ssrc=/i.test(attrs) || /type=["']?application\/ld\+json/i.test(attrs) || !code.trim()) return m;
+    empreintes.push(`'sha256-${crypto.createHash('sha256').update(code, 'utf8').digest('base64')}'`);
+    return m;
+  });
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${regle(empreintes, path.basename(f) === 'admin.html')}">`;
+  if (!/<meta charset="[^"]*"\s*\/?>/i.test(s)) throw new Error('meta charset absente : ' + f);
+  s = s.replace(/(<meta charset="[^"]*"\s*\/?>)/i, `$1\n  ${meta}`);
   fs.writeFileSync(f, s);
 }
 const sw = path.join(sortie, 'sw.js');

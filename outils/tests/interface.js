@@ -16,6 +16,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 async function nouvellePage(contexte, nom) {
   const page = await contexte.newPage();
   page.on('pageerror', e => echec(nom, `erreur JavaScript : ${e.message}`));
+  page.on('console', m => { if (/Content Security Policy/i.test(m.text())) echec(nom, `bloqué par la règle de sécurité : ${m.text().slice(0, 220)}`); });
   page.on('response', r => {
     const u = r.url();
     if (u.startsWith(BASE) && r.status() >= 400 && !/favicon\.ico$/.test(u)) echec(nom, `fichier introuvable (${r.status()}) : ${u.slice(BASE.length)}`);
@@ -176,6 +177,24 @@ async function portfolio(contexte) {
   }
 }
 
+async function regleSecurite(contexte) {
+  console.log('• Règle de sécurité du contenu');
+  const page = await contexte.newPage();
+  for (const u of ['/academy.html', '/index.html', '/admin.html', '/verifier.html', '/profil.html', '/confidentialite.html']) {
+    await page.goto(BASE + u, { waitUntil: 'load' });
+    const ok = await page.evaluate(() => { const m = document.querySelector('meta[http-equiv="Content-Security-Policy"]'); return !!m && /object-src 'none'/.test(m.content) && !/script-src[^;]*'unsafe-inline'/.test(m.content); });
+    if (!ok) echec('Règle de sécurité', `absente ou trop permissive sur ${u}`);
+  }
+  await page.goto(BASE + '/academy.html', { waitUntil: 'load' });
+  const bloque = await page.evaluate(() => new Promise(r => {
+    document.addEventListener('securitypolicyviolation', () => r(true), { once: true });
+    const s = document.createElement('script'); s.textContent = 'window.__injecte = 1'; document.body.appendChild(s);
+    setTimeout(() => r(!window.__injecte), 800);
+  }));
+  if (!bloque) echec('Règle de sécurité', 'un script injecté dans la page s’exécute encore');
+  await page.close();
+}
+
 async function autresPages(contexte) {
   const pages = [
     ['Yousfi Admin', '/admin.html', p => p.locator('#formConnexion input[type=email]').count()],
@@ -189,6 +208,15 @@ async function autresPages(contexte) {
     await page.goto(BASE + url, { waitUntil: 'load' });
     await pause(2500);
     if (!(await controle(page))) echec(nom, 'contenu attendu absent');
+    if (url === '/admin.html') {
+      const occt = await page.evaluate(async () => {
+        const s = document.createElement('script'); s.src = 'js/vendor/occt/occt-import-js.js'; document.head.appendChild(s);
+        await new Promise((r, k) => { s.onload = r; s.onerror = k; });
+        const o = await window.occtimportjs({ locateFile: f => 'js/vendor/occt/' + f });
+        return typeof o.ReadStepFile;
+      }).catch(e => 'ERR ' + e.message);
+      if (occt !== 'function') echec(nom, `convertisseur 3D (STEP) indisponible : ${String(occt).slice(0, 160)}`);
+    }
     await auditer(page, nom);
     await page.close();
   }
@@ -201,6 +229,7 @@ async function autresPages(contexte) {
     await academie(contexte);
     await portfolio(contexte);
     await autresPages(contexte);
+    await regleSecurite(contexte);
     const mobile = await navigateur.newContext({ locale: 'fr-FR', serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     console.log('• Académie (téléphone)');
     const page = await nouvellePage(mobile, 'Académie (téléphone)');
