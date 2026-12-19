@@ -12,3 +12,5 @@ keystore-motdepasse.txt
 # Divers
 __pycache__/
 .DS_Store
+outils/supabase-leger/node_modules/
+outils/supabase-leger/package-lock.json

@@ -3,7 +3,7 @@ window.YA_PLUGINS.push(function (Y) {
   const CFG = {
     url: 'https://wqgnwbhwopzlwxnydgti.supabase.co',
     cle: 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ',
-    libs: ['js/vendor/supabase-2.120.0.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']
+    libs: ['js/vendor/supabase-2.120.0-leger.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']
   };
   const { store, T, t, esc, ico } = Y;
   const CLE_SESSION = 'sb-wqgnwbhwopzlwxnydgti-auth-token';

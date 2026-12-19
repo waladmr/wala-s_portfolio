@@ -1,5 +1,6 @@
 {
   const A = window.ACADEMY;
+  let pluginsPrets = false;
   const main = document.getElementById('view');
   const t = s => (window.i18n ? i18n.t(s) : s);
   const lang = () => (window.i18n ? i18n.lang : 'fr');
@@ -378,6 +379,7 @@
     setTimeout(() => el.classList.add('out'), big ? 6500 : 5200); setTimeout(() => el.remove(), big ? 7100 : 5800);
   }
   function checkBadges(silent) {
+    if (!pluginsPrets) return;
     const got = earned().map(b => b.id), known = store.get('ya-badges', null);
     const lv = levelInfo(xpTotal()).L, knownL = store.get('ya-level', null);
     if (fondateurCompte()) silent = true;
@@ -2543,8 +2545,18 @@
     xp(fn) { EXT_XP.push(fn); },
     home(fn) { HOME_SLOTS.push(fn); }
   };
-  (window.YA_PLUGINS || []).forEach(f => { try { f(API); } catch (e) { console.error(e); } });
-
-  checkBadges(store.get('ya-badges', null) === null);
+  const brancher = f => { try { f(API); } catch (e) { console.error(e); } };
+  (window.YA_PLUGINS || []).forEach(brancher);
+  window.YA_PLUGINS = { push: brancher };
+  const montagesVideo = (EXT_MOUNTS.video || []).length;
+  window.__yaPluginsCharges = () => {
+    if (pluginsPrets) return;
+    pluginsPrets = true;
+    checkBadges(store.get('ya-badges', null) === null);
+    const r = parse();
+    if (r.view === 'video') (EXT_MOUNTS.video || []).slice(montagesVideo).forEach(f => { try { f(main, r.id); } catch (e) { console.error(e); } });
+    else if (['accueil', 'badges', 'tableau'].includes(r.view)) render(true);
+  };
+  setTimeout(window.__yaPluginsCharges, 10000);
   render();
 }
