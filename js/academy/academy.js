@@ -2124,7 +2124,9 @@
       document.documentElement.classList.add('vt');
       const vt = document.startViewTransition(() => rendre(keepScroll));
       const garde = setTimeout(() => { try { vt.skipTransition(); } catch (e) {} }, 900);   // jamais de page figée
-      vt.finished.finally(() => { clearTimeout(garde); document.documentElement.classList.remove('vt'); });
+      // une transition interrompue (écran tourné, autre clic) n'est pas une erreur : la page s'affiche quand même
+      vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
+      vt.finished.catch(() => {}).finally(() => { clearTimeout(garde); document.documentElement.classList.remove('vt'); });
       return;
     }
     rendre(keepScroll);

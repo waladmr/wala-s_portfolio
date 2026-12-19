@@ -1,5 +1,5 @@
 # Vérifie que chaque texte de l'Académie a sa traduction (anglais, espagnol, arabe).
-name: Traductions
+name: Traductions et syntaxe
 on:
   push:
     paths: ['js/**', 'outils/i18n/**', '.github/workflows/traductions.yml']
@@ -11,5 +11,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Syntaxe de tous les scripts du site
+        run: |
+          for f in js/*.js js/academy/*.js js/admin/*.js js/cad/portfolio-cao.js; do node --check "$f" || { echo "::error file=$f::erreur de syntaxe"; exit 1; }; done
+          cp js/cad/cao.js /tmp/cao.mjs && node --check /tmp/cao.mjs
+          echo "Tous les scripts sont valides."
       - name: Textes sans traduction
         run: python3 outils/i18n/verifier.py

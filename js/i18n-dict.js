@@ -344,7 +344,7 @@ window.I18N_DICT = {
   "Merci de remplir votre nom, une adresse e-mail valide et votre message.": ["Please fill in your name, a valid email address and your message.", "Rellena tu nombre, un correo válido y tu mensaje.", "يُرجى إدخال اسمك وبريد إلكتروني صحيح ورسالتك."],
   "L'envoi a échoué. Vous pouvez m'écrire directement à": ["Sending failed. You can write to me directly at", "El envío ha fallado. Puedes escribirme directamente a", "تعذّر الإرسال. يمكنك مراسلتي مباشرة على"],
   "Message envoyé ✓": ["Message sent ✓", "Mensaje enviado ✓", "تم إرسال الرسالة ✓"],
-  "© 2026 Wala Yousfi — Élève ingénieur en génie mécanique, ENSIT": ["© 2026 Wala Yousfi — Mechanical Engineering Student, ENSIT", "© 2026 Wala Yousfi — Estudiante de Ingeniería Mecánica, ENSIT", "© 2026 Wala Yousfi — طالب مهندس في الهندسة الميكانيكية، ENSIT"]
+  "© 2026 Wala Yousfi — Élève ingénieur en génie mécanique, ENSIT": ["© 2026 Wala Yousfi — Mechanical Engineering Student, ENSIT", "© 2026 Wala Yousfi — Estudiante de Ingeniería Mecánica, ENSIT", "© 2026 Wala Yousfi — طالب مهندس في الهندسة الميكانيكية، ENSIT"],
   "Modèles 3D": ["3D models", "Modelos 3D", "نماذج ثلاثية الأبعاد"],
   "06 — Modèles 3D": ["06 — 3D models", "06 — Modelos 3D", "06 — نماذج ثلاثية الأبعاد"],
   "Mes modèles CAO en 3D": ["My CAD models in 3D", "Mis modelos CAD en 3D", "نماذجي ثلاثية الأبعاد"],
