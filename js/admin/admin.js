@@ -581,7 +581,7 @@
         if (r.error) throw r.error;
         fermerApercu(); f.reset(); lister();
         alert('Modèle publié : il apparaît maintenant dans la section « Modèles 3D » du portfolio.');
-      } catch (x) { alert('Publication impossible : ' + messageErreur(x)); }
+      } catch (x) { alert('Publication impossible : ' + messageErreur(x) + '\n\nDétail : ' + ((x && (x.message || x.error)) || x)); }
       b.disabled = false; b.textContent = 'Publier sur le portfolio';
     };
     lister();
