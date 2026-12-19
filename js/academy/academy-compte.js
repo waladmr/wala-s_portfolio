@@ -107,7 +107,15 @@ window.YA_PLUGINS.push(function (Y) {
     dessiner();
   }
 
-  Y.compte = { client: () => charger(), synchroniser: () => pousserDonnees(), utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte, photo: () => urlPhoto(photoCompte) };
+  async function deconnexion() {
+    try { await pousserDonnees(); } catch (e) {}
+    try { if (window.YAAndroid && YAAndroid.desactiverNotifications) { YAAndroid.desactiverNotifications(); await sb.rpc('ma_cle_notifications', { nouvelle: true }); } } catch (e) {}
+    try { await sb.auth.signOut(); } catch (e) {}
+    viderLocal();
+    try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}
+    location.replace(location.pathname);
+  }
+  Y.compte = { client: () => charger(), synchroniser: () => pousserDonnees(), deconnexion, utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte, photo: () => urlPhoto(photoCompte) };
 
   const urlPhoto = chemin => (chemin ? window.YASupa.CFG.url + '/storage/v1/object/public/avatars/' + chemin.split('/').map(encodeURIComponent).join('/') : '');
   Y.urlPhoto = urlPhoto;

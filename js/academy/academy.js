@@ -27,6 +27,10 @@
   const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};
 
   const IC = {
+    keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M6 14h.01M18 14h.01M9 14h6"/>',
+    bookmark: '<path d="M6 3.5h12v17l-6-4-6 4z"/>',
+    focus: '<path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/><circle cx="12" cy="12" r="3"/>',
+    flame: '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5.5.8 1.2 1.5 1.8 2.5 2C12 7 12 5 12 3z"/>',
     play: '<path d="M7 4.5v15l12-7.5z"/>',
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
     file: '<path d="M14 3H6.5A1.5 1.5 0 0 0 5 4.5v15A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 16.5h5"/>',
@@ -458,6 +462,7 @@
             ${ico('search')}<input name="q" type="search" placeholder="${T('Que voulez-vous apprendre ? Ex. : flexion, Reynolds…')}" aria-label="${T('Rechercher une formation ou une leçon')}">
             <button class="btn btn--primary" type="submit">${T('Rechercher')}</button>
           </form>
+          ${carteObjectif()}
           <div class="hero-facts">
             ${fact(A.playlists.length, 'playlists', '#playlists')}${fact(vidsPretes.length, 'vidéos', '#videos')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
           </div>
@@ -750,25 +755,59 @@
   const YT_SUIVIS = new Map();
   window.addEventListener('message', e => {
     if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
-    const h = YT_SUIVIS.get(e.source); if (!h) return;
+    const hs = YT_SUIVIS.get(e.source); if (!hs || !hs.size) return;
     let d; try { d = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch (x) { return; }
     if (!d) return;
-    if (d.event === 'infoDelivery' || d.event === 'initialDelivery') h(d.info || {});
-    else if (d.event === 'onStateChange') h({ playerState: d.info });
+    const info = d.event === 'infoDelivery' || d.event === 'initialDelivery' ? d.info || {} : d.event === 'onStateChange' ? { playerState: d.info } : null;
+    if (info) hs.forEach(h => h(info));
   });
-  function suivreYouTube(iframe, rappel) {
-    const st = { d: 0, s: -1 }; let recu = false, n = 0;
+  const ytCommande = (iframe, func, args) => { try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args: args || [] }), '*'); } catch (e) {} };
+  function ecouterYouTube(iframe, h) {
+    let recu = false, n = 0;
     const ecouter = () => { try { iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1, channel: 'widget' }), '*'); } catch (e) {} };
     iframe.addEventListener('load', ecouter);
     const tm = setInterval(() => { if (recu || ++n > 30 || !iframe.isConnected) { clearInterval(tm); return; } ecouter(); }, 1000);
-    const fen = iframe.contentWindow;
-    YT_SUIVIS.set(fen, info => {
-      recu = true;
+    const fen = iframe.contentWindow, f = info => { recu = true; h(info); };
+    if (!YT_SUIVIS.has(fen)) YT_SUIVIS.set(fen, new Set());
+    YT_SUIVIS.get(fen).add(f);
+    return () => { clearInterval(tm); const hs = YT_SUIVIS.get(fen); if (hs) { hs.delete(f); if (!hs.size) YT_SUIVIS.delete(fen); } };
+  }
+  function suivreYouTube(iframe, rappel) {
+    const st = { d: 0, s: -1 };
+    return ecouterYouTube(iframe, info => {
       if (info.duration) st.d = info.duration;
       if (info.playerState != null) st.s = info.playerState;
       if (info.currentTime != null) rappel(info.currentTime, st.d, st.s === 1);
     });
-    return () => { clearInterval(tm); YT_SUIVIS.delete(fen); };
+  }
+  function reglerLecteur(root, v) {
+    const p = prefs(), el = root.querySelector('.player'); if (!el) return () => {};
+    const suite = () => {
+      lectureEnCours = false;
+      if (!p.suivante) return;
+      const l = inPl(v.playlist), nx = l[l.indexOf(v) + 1]; if (!nx || !ready(nx)) return;
+      setTimeout(() => {
+        if (!el.isConnected) return;
+        if (verrou(nx) === v) { toast(t('Terminez cette leçon pour ouvrir la suivante')); return; }
+        toast(t('Leçon suivante') + ' : ' + t(nx.titre)); location.hash = '#video-' + nx.id;
+      }, 1200);
+    };
+    const vd = el.querySelector('video');
+    if (vd) {
+      vd.defaultPlaybackRate = p.vitesse; vd.playbackRate = p.vitesse;
+      const jeu = () => { lectureEnCours = !vd.paused; derniereAction = Date.now(); };
+      vd.addEventListener('ended', suite); vd.addEventListener('play', jeu); vd.addEventListener('pause', jeu);
+      return () => { lectureEnCours = false; vd.removeEventListener('ended', suite); vd.removeEventListener('play', jeu); vd.removeEventListener('pause', jeu); };
+    }
+    const fr = el.querySelector('iframe[data-suivi]'); if (!fr) return () => {};
+    let vitesseOk = p.vitesse === 1, fini = false;
+    const arret = ecouterYouTube(fr, info => {
+      if (info.playerState == null) return;
+      lectureEnCours = info.playerState === 1; if (lectureEnCours) derniereAction = Date.now();
+      if (info.playerState === 1) { fini = false; if (!vitesseOk) { vitesseOk = true; ytCommande(fr, 'setPlaybackRate', [p.vitesse]); } }
+      if (info.playerState === 0 && !fini) { fini = true; suite(); }
+    });
+    return () => { lectureEnCours = false; arret(); };
   }
   function suivreLecteur(root, pas, depart, surMaj) {
     const t2 = suiveur(pas, depart, surMaj);
@@ -825,7 +864,7 @@
     const n = v.note && note(v.note), d = v.document && doc(v.document);
     const idx = list.indexOf(v), k = p && course(p);
     let player;
-    if ((v.youtube || '').trim()) player = `<iframe data-suivi src="${ytSrc(v.youtube.trim())}" title="${T(v.titre)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
+    if ((v.youtube || '').trim()) player = `<iframe data-suivi src="${ytSrc(v.youtube.trim(), prefs().sousTitres ? 'cc_load_policy=1&cc_lang_pref=' + lang() + '&hl=' + lang() : '')}" title="${T(v.titre)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
     else if ((v.video || '').trim()) player = `<video id="vplayer" src="${esc(v.video)}" ${v.miniature ? `poster="${esc(v.miniature)}"` : ''} controls playsinline preload="metadata"></video>`;
     else player = `<div class="nosrc">${cover(v.categorie)}<div><b>${T('Vidéo à venir')}</b><span>${T('Cette leçon est en préparation. Sa note de cours et sa fiche PDF sont déjà disponibles ci-dessous.')}</span></div></div>`;
     const myNote = store.get('ya-mynote-' + v.id, null);
@@ -914,6 +953,8 @@
       majOutline();
     };
     if (vqBox) vqBox.addEventListener('quizfini', () => { if (verifierFin(v)) majInterface(); else act.innerHTML = lbAct(v); });
+    const reglage = reglerLecteur(root, v);
+    watchCleanup = () => { reglage(); watchCleanup = null; };
     if (!ready(v) || isSeen(v.id) && visPct(v.id) >= 1) return;
     let enAttente = null, minuteur = null, affiche = pctTxt(v.id), dejaAssez = assezVu(v.id);
     const ecrire = () => { if (enAttente == null) return; const m = visAll(); m[v.id] = enAttente; enAttente = null; store.set('ya-visionnage', m); };
@@ -931,7 +972,7 @@
     });
     const fin = () => { clearTimeout(minuteur); minuteur = null; ecrire(); };
     window.addEventListener('pagehide', fin);
-    watchCleanup = () => { fin(); arret(); window.removeEventListener('pagehide', fin); watchCleanup = null; };
+    watchCleanup = () => { fin(); arret(); reglage(); window.removeEventListener('pagehide', fin); watchCleanup = null; };
   }
 
   const resTabs = cur => `<div class="seg" role="tablist">${[['documents', 'Fiches PDF', A.documents.length], ['notes', 'Notes de cours', A.notes.length]].map(([h, l, n]) => `<a role="tab" href="#${h}" aria-selected="${cur === h}">${T(l)} <em>${n}</em></a>`).join('')}</div>`;
@@ -978,15 +1019,131 @@
     try { localStorage.setItem('ya-theme', th); } catch (e) {}
   };
   const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['dark', 'Sombre', '#0F141A', '#E9EDF2'], ['noir', 'Noir', '#000000', '#FFFFFF']];
+  const PREFS_DEFAUT = { densite: 'normale', animations: 'normales', contraste: false, liens: false, police: 'normale', vitesse: 1, suivante: false, sousTitres: false, objectif: 20, cartes: 20, rappel: '18:00' };
+  const prefs = () => ({ ...PREFS_DEFAUT, ...(store.get('ya-prefs', {}) || {}) });
+  const memoriserPrefs = o => { const p = { ...(store.get('ya-prefs', {}) || {}), ...o }; store.set('ya-prefs', p); };
+  const sombreAuto = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  const themeChoisi = () => { try { return localStorage.getItem('ya-theme') || 'auto'; } catch (e) { return 'auto'; } };
+  function poserTheme(th) {
+    const h = document.documentElement;
+    if (th === 'auto') {
+      try { localStorage.removeItem('ya-theme'); } catch (e) {}
+      h.dataset.theme = sombreAuto && sombreAuto.matches ? 'dark' : 'light'; h.removeAttribute('data-noir');
+    } else appliquerTheme(th);
+    try { paintTheme(); } catch (e) {}
+  }
+  if (sombreAuto && sombreAuto.addEventListener) sombreAuto.addEventListener('change', () => { if (themeChoisi() === 'auto') poserTheme('auto'); });
+  let prefsPosees = '';
+  function appliquerPrefs() {
+    const p = prefs(), cle = JSON.stringify(p);
+    if (cle === prefsPosees) return;
+    prefsPosees = cle;
+    const h = document.documentElement;
+    h.dataset.densite = p.densite;
+    h.toggleAttribute('data-anim-reduites', p.animations === 'reduites');
+    h.toggleAttribute('data-contraste', !!p.contraste);
+    h.toggleAttribute('data-liens', !!p.liens);
+    h.toggleAttribute('data-police-aeree', p.police === 'aeree');
+    if (p.theme && p.theme !== themeChoisi()) poserTheme(p.theme);
+    if (p.texte != null && p.texte !== (h.dataset.texte || '')) {
+      if (p.texte) h.dataset.texte = p.texte; else delete h.dataset.texte;
+      try { if (p.texte) localStorage.setItem('ya-texte', p.texte); else localStorage.removeItem('ya-texte'); } catch (e) {}
+    }
+  }
+  const RACCOURCIS = [
+    ['Général', [['Ctrl + K', 'Recherche rapide'], ['/', 'Rechercher'], ['?', 'Afficher les raccourcis'], ['Échap', 'Fermer la fenêtre']]],
+    ['Vidéo', [['Espace', 'Lecture / pause'], ['← →', 'Reculer / avancer de 5 s'], ['F', 'Plein écran'], ['C', 'Sous-titres']]],
+    ['Pomodoro', [['Espace', 'Démarrer / pause'], ['Échap', 'Quitter le mode plein écran']]],
+    ['Tableau blanc', [['Ctrl + Z', 'Annuler'], ['Ctrl + Y', 'Rétablir'], ['Suppr', 'Effacer la sélection'], ['Ctrl + V', 'Coller une image'], ['Maj', 'Forme droite ou régulière']]]
+  ];
+  const listeRaccourcis = () => RACCOURCIS.map(([g, l]) => `<div class="rac-groupe"><h3>${T(g)}</h3><dl>${l.map(([k, d]) => `<div><dt>${k.split(' + ').map(x => `<kbd>${T(x)}</kbd>`).join(' + ')}</dt><dd>${T(d)}</dd></div>`).join('')}</dl></div>`).join('');
+  function ouvrirRaccourcis() {
+    let d = document.getElementById('dlgRaccourcis');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dlgRaccourcis'; d.className = 'dlg';
+      d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-fermer]')) d.close(); });
+      document.body.appendChild(d);
+    }
+    d.setAttribute('aria-label', t('Raccourcis clavier'));
+    d.innerHTML = `<header class="dlg-tete"><h2>${T('Raccourcis clavier')}</h2><button type="button" class="dlg-x" data-fermer aria-label="${T('Fermer')}">${ico('x')}</button></header><div class="dlg-corps rac">${listeRaccourcis()}</div>`;
+    if (!d.open) d.showModal();
+  }
+  const champActif = e => { const el = e.target; return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
+  document.addEventListener('keydown', e => {
+    if (e.defaultPrevented || champActif(e) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (document.querySelector('.wb-overlay')) return;
+    if (e.key === '?') { e.preventDefault(); ouvrirRaccourcis(); }
+    else if (e.key === '/') { const q = document.querySelector('#heroSearch input, .nav-search input, input[type=search]'); if (q) { e.preventDefault(); q.focus(); } }
+  });
+
+  function telechargerDonnees() {
+    const o = {};
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^ya-/.test(k) && !/^ya-(sync|contenu|hors-ligne)/.test(k)) { const v = localStorage.getItem(k); try { o[k] = JSON.parse(v); } catch (e) { o[k] = v; } } } } catch (e) {}
+    const c = compte(), u = c && c.utilisateur && c.utilisateur();
+    const json = JSON.stringify({ application: 'Yousfi Academy', exporte_le: new Date().toISOString(), compte: u ? { id: u.id, email: u.email, nom: store.get('ya-nom', '') } : null, donnees: o }, null, 2);
+    const blob = new Blob([json], { type: 'application/json' }), nom = 'yousfi-academy-mes-donnees-' + dayKey(new Date()) + '.json';
+    if (window.YAFichiers && YAFichiers.enregistrer) { YAFichiers.enregistrer(blob, nom).then(r => { if (r !== 'annule') toast(t('Données téléchargées')); }); return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(t('Données téléchargées'));
+  }
+
+  const tempsJours = () => store.get('ya-temps', {}) || {};
+  const minutesAujourdhui = () => Math.floor((tempsJours()[dayKey(new Date())] || 0) / 60);
+  let derniereAction = Date.now(), lectureEnCours = false, tempsAccu = 0;
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { derniereAction = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    if (!lectureEnCours && Date.now() - derniereAction > 120000) return;
+    tempsAccu += 15;
+    if (tempsAccu < 60) return;
+    const m = tempsJours(), k = dayKey(new Date()), avant = Math.floor((m[k] || 0) / 60);
+    m[k] = (m[k] || 0) + tempsAccu; tempsAccu = 0;
+    Object.keys(m).sort().slice(0, -60).forEach(x => delete m[x]);
+    store.set('ya-temps', m);
+    const obj = prefs().objectif, apres = Math.floor(m[k] / 60);
+    if (avant < obj && apres >= obj) toast(t('Objectif du jour atteint !') + ' ' + obj + ' min', 5000);
+    const r = document.querySelector('[data-objectif]'); if (r) r.outerHTML = carteObjectif();
+  }, 15000);
+  function carteObjectif() {
+    const obj = prefs().objectif, fait = minutesAujourdhui(), part = Math.min(1, fait / obj), st = streak(), R = 26, C = 2 * Math.PI * R;
+    return `<a class="objectif" href="#preferences" data-objectif>
+      <svg class="obj-anneau" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="${R}" class="obj-fond"/><circle cx="32" cy="32" r="${R}" class="obj-prog${part >= 1 ? ' ok' : ''}" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - part)).toFixed(1)}"/></svg>
+      <span class="obj-txt"><b>${fait} / ${obj} min</b><span>${T('Objectif du jour')}</span></span>
+      <span class="obj-serie">${ico('flame')}<b>${st}</b><span>${T(st > 1 ? 'jours' : 'jour')}</span></span></a>`;
+  }
+
   function preferences() {
-    const th = themeActuel(), tx = document.documentElement.dataset.texte || '';
+    const p = prefs(), th = themeChoisi(), tx = document.documentElement.dataset.texte || '';
     const choix = (attr, val, on, lib, extra = '') => `<button type="button" class="pref-c${on ? ' on' : ''}" ${attr}="${val}" aria-pressed="${on}"${extra}>${lib}</button>`;
-    return `<section class="sec prefs" id="preferences">
-      <div class="pref-grille">
-        <div class="pref"><b>${ico('chat')}${T('Langue')}</b><div class="pref-choix">${LANGUES.map(([k, n]) => choix('data-pref-langue', k, lang() === k, n, k === 'ar' ? ' lang="ar"' : '')).join('')}</div></div>
-        <div class="pref"><b>${ico('edit')}${T('Taille du texte')}</b><div class="pref-choix">${TAILLES_TEXTE.map(([k, n], i) => choix('data-pref-texte', k, tx === k, `<span style="font-size:${13 + i * 3}px">A</span> ${T(n)}`)).join('')}</div></div>
-        <div class="pref"><b>${ico('spark')}${T('Thème')}</b><div class="pref-choix pref-themes">${THEMES.map(([k, n, fond, txt]) => choix('data-pref-theme', k, th === k, `<span class="pref-apercu" style="background:${fond};color:${txt}">Aa</span>${T(n)}`)).join('')}</div></div>
-      </div></section>`;
+    const ligne = (nom, contenu, id) => `<div class="pref-ligne"${id ? ` id="${id}"` : ''}><span class="pref-nom">${T(nom)}</span><div class="pref-choix" role="group" aria-label="${T(nom)}">${contenu}</div></div>`;
+    const opt = (cle, l) => ligne(l[0], l[1].map(([v, n]) => choix('data-pref', v, String(p[cle]) === String(v), T(n), ` data-cle="${cle}"`)).join(''));
+    const bascule = (cle, nom) => `<label class="pref-ligne pref-bascule"><span class="pref-nom">${T(nom)}</span><input type="checkbox" role="switch" class="pref-switch" data-pref-bool="${cle}"${p[cle] ? ' checked' : ''}></label>`;
+    const sec = (ic, titre, corps) => `<section class="pref-sec"><h2>${ico(ic)}${T(titre)}</h2><div class="pref-liste">${corps}</div></section>`;
+    const c = compte(), connecte = !!(c && c.utilisateur && c.utilisateur());
+    return `<div class="prefs" id="preferences">
+      ${sec('chat', 'Langue', ligne('Langue de l’interface', LANGUES.map(([k, n]) => choix('data-pref-langue', k, lang() === k, n, k === 'ar' ? ' lang="ar"' : '')).join('')))}
+      ${sec('spark', 'Affichage',
+        ligne('Thème', [['auto', 'Automatique', 'linear-gradient(135deg,#FFFFFF 50%,#0F141A 50%)', '#3D4552'], ...THEMES].map(([k, n, fond, txt]) => choix('data-pref-theme', k, th === k, `<span class="pref-apercu" style="background:${fond};color:${txt}">Aa</span>${T(n)}`)).join(''))
+        + ligne('Taille du texte', TAILLES_TEXTE.map(([k, n], i) => choix('data-pref-texte', k, tx === k, `<span style="font-size:${13 + i * 3}px">A</span> ${T(n)}`)).join(''))
+        + opt('densite', ['Densité', [['normale', 'Normale'], ['compacte', 'Compacte']]])
+        + opt('police', ['Police', [['normale', 'Normale'], ['aeree', 'Aérée']]])
+        + bascule('animReduites', 'Réduire les animations')
+        + bascule('contraste', 'Contraste renforcé')
+        + bascule('liens', 'Souligner les liens'))}
+      ${sec('play', 'Vidéos',
+        opt('vitesse', ['Vitesse de lecture', [[0.75, '0,75×'], [1, '1×'], [1.25, '1,25×'], [1.5, '1,5×'], [1.75, '1,75×'], [2, '2×']]])
+        + bascule('suivante', 'Lecture automatique de la leçon suivante')
+        + bascule('sousTitres', 'Sous-titres activés par défaut'))}
+      ${sec('target', 'Apprentissage',
+        opt('objectif', ['Objectif quotidien', [[10, '10 min'], [20, '20 min'], [30, '30 min'], [60, '1 h']]])
+        + opt('cartes', ['Cartes de révision par session', [[10, '10'], [20, '20'], [30, '30'], [50, '50']]])
+        + `<label class="pref-ligne"><span class="pref-nom">${T('Heure du rappel quotidien')}</span><input type="time" class="pref-heure" data-pref-heure value="${esc(p.rappel)}"></label>`)}
+      ${sec('lock', 'Confidentialité et données',
+        `<div class="pref-ligne"><span class="pref-nom">${T('Profil public')}</span><div class="pref-choix"><a class="btn btn--ghost btn--sm" href="#partage">${T('Gérer')}${ico('chevR', 'flip')}</a></div></div>`
+        + `<div class="pref-ligne"><span class="pref-nom">${T('Mes données')}</span><div class="pref-choix"><button type="button" class="btn btn--ghost btn--sm" data-pref-export>${ico('download')}${T('Télécharger (JSON)')}</button></div></div>`
+        + (connecte ? `<div class="pref-ligne"><span class="pref-nom">${T('Cet appareil')}</span><div class="pref-choix"><button type="button" class="btn btn--danger btn--sm" data-pref-effacer>${T('Effacer les données de cet appareil')}</button></div></div>` : ''))}
+      ${sec('keyboard', 'Raccourcis clavier', `<div class="rac">${listeRaccourcis()}</div>`)}
+    </div>`;
   }
   function lierPreferences() {
     main.querySelectorAll('[data-pref-langue]').forEach(b => b.addEventListener('click', () => { if (window.i18n) i18n.set(b.dataset.prefLangue); }));
@@ -994,12 +1151,29 @@
       const v = b.dataset.prefTexte;
       if (v) document.documentElement.dataset.texte = v; else delete document.documentElement.dataset.texte;
       try { if (v) localStorage.setItem('ya-texte', v); else localStorage.removeItem('ya-texte'); } catch (e) {}
-      render(true);
+      memoriserPrefs({ texte: v }); render(true);
     }));
     main.querySelectorAll('[data-pref-theme]').forEach(b => b.addEventListener('click', () => {
-      appliquerTheme(b.dataset.prefTheme);
-      paintTheme(); render(true);
+      poserTheme(b.dataset.prefTheme); memoriserPrefs({ theme: b.dataset.prefTheme }); render(true);
     }));
+    main.querySelectorAll('[data-pref]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.cle, brut = b.dataset.pref, v = /^[0-9.]+$/.test(brut) ? Number(brut) : brut;
+      memoriserPrefs({ [k]: v }); appliquerPrefs(); render(true);
+    }));
+    main.querySelectorAll('[data-pref-bool]').forEach(b => b.addEventListener('change', () => {
+      const k = b.dataset.prefBool;
+      if (k === 'animReduites') memoriserPrefs({ animations: b.checked ? 'reduites' : 'normales' }); else memoriserPrefs({ [k]: b.checked });
+      appliquerPrefs();
+    }));
+    const an = main.querySelector('[data-pref-bool="animReduites"]'); if (an) an.checked = prefs().animations === 'reduites';
+    const hr = main.querySelector('[data-pref-heure]');
+    if (hr) hr.addEventListener('change', () => { if (/^\d{2}:\d{2}$/.test(hr.value)) { memoriserPrefs({ rappel: hr.value }); toast(t('Enregistré')); } });
+    const ex = main.querySelector('[data-pref-export]'); if (ex) ex.addEventListener('click', telechargerDonnees);
+    const ef = main.querySelector('[data-pref-effacer]');
+    if (ef) ef.addEventListener('click', () => {
+      if (!confirm(t('Effacer toutes les données de Yousfi Academy sur cet appareil et vous déconnecter ? Votre progression reste enregistrée sur votre compte.'))) return;
+      const c = compte(); if (c && c.deconnexion) c.deconnexion();
+    });
   }
 
   V.tableau = () => {
@@ -2009,7 +2183,7 @@
   let retourArriere = false, numEntree = 0;
   try { history.scrollRestoration = 'manual'; } catch (e) {}
   window.addEventListener('popstate', e => { retourArriere = !!(e.state && e.state.ya); });
-  const animationsReduites = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animationsReduites = () => document.documentElement.hasAttribute('data-anim-reduites') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   function render(keepScroll) {
     const nouvellePage = location.hash !== lastKey;
     if (nouvellePage && lastKey) positions[lastKey] = window.scrollY;
@@ -2024,6 +2198,7 @@
     rendre(keepScroll);
   }
   function rendre(keepScroll) {
+    appliquerPrefs();
     if (typeof reelsCleanup === 'function') reelsCleanup();
     if (typeof watchCleanup === 'function') watchCleanup();
     const r = parse();
@@ -2165,6 +2340,7 @@
     const light = document.documentElement.dataset.theme !== 'light';
     if (light) { try { localStorage.setItem('ya-theme-sombre', themeActuel()); } catch (e) {} }
     appliquerTheme(light ? 'light' : (localStorage.getItem('ya-theme-sombre') === 'noir' ? 'noir' : 'dark'));
+    memoriserPrefs({ theme: themeActuel() });
     paintTheme(); if (main.querySelector('.prefs')) render(true);
   });
   document.addEventListener('langchange', paintTheme);
@@ -2180,6 +2356,7 @@
     const i = (TAILLES.indexOf(document.documentElement.dataset.texte || '') + 1) % TAILLES.length;
     if (TAILLES[i]) document.documentElement.dataset.texte = TAILLES[i]; else delete document.documentElement.dataset.texte;
     try { if (TAILLES[i]) localStorage.setItem('ya-texte', TAILLES[i]); else localStorage.removeItem('ya-texte'); } catch (e) {}
+    memoriserPrefs({ texte: TAILLES[i] });
     paintTexte(); toast(texteBtn.title);
   });
   document.addEventListener('langchange', paintTexte);
@@ -2229,7 +2406,7 @@
   bump('ya-langs', lang());
   bump('ya-days', dayKey(new Date()));
   const API = {
-    A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
+    prefs, A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
     drawBadge, niveauBadge,
     bank: () => bank(), visPct, reelsVus, vquiz, verrou, srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },

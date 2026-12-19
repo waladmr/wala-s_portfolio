@@ -744,6 +744,8 @@
   function rappelDuJour(force) {
     if (!get('ya-rappels', false) || !('Notification' in window) || Notification.permission !== 'granted') return;
     if (!force && get('ya-rappel-jour', '') === today()) return;
+    const now2 = new Date(), heure = (get('ya-prefs', {}) || {}).rappel || '18:00';
+    if (!force && pad(now2.getHours()) + ':' + pad(now2.getMinutes()) < heure) return;
     const lignes = [], x = prochainsExamens()[0], n = x ? joursAvant(x.date) : 99;
     if (n <= 3) lignes.push((n === 0 ? t('Examen aujourd’hui') : n === 1 ? t('Examen demain') : t('Examen dans') + ' ' + n + ' ' + t('jours')) + ' : ' + x.titre);
     const cartesDues = paquets().reduce((s2, p) => s2 + aReviser(p).length, 0); if (cartesDues) lignes.push(cartesDues + ' ' + t(cartesDues > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui'));
@@ -754,7 +756,7 @@
     (navigator.serviceWorker && navigator.serviceWorker.ready ? navigator.serviceWorker.ready.then(r => r.showNotification('Yousfi Academy', opts)) : Promise.reject())
       .catch(() => { try { new Notification('Yousfi Academy', opts); } catch (e) {} });
   }
-  setTimeout(rappelDuJour, 4000); setInterval(rappelDuJour, 30 * 60000);
+  setTimeout(rappelDuJour, 4000); setInterval(rappelDuJour, 5 * 60000);
   setTimeout(() => {
     const x = prochainsExamens()[0]; if (!x || get('ya-examens-rappel', '') === today()) return;
     const n = joursAvant(x.date); if (n > 1) return;

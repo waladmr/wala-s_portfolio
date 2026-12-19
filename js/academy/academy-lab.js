@@ -171,7 +171,7 @@ window.YA_PLUGINS.push(function (Y) {
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   function startRev(keys) {
     const bm = bankMap();
-    rev = { items: shuffle(keys.filter(k => bm[k])).slice(0, 20).map(k => ({ ...bm[k], order: shuffle(bm[k].q.choix.map((_, j) => j)), pick: null })), cur: 0, ok: 0 };
+    rev = { items: shuffle(keys.filter(k => bm[k])).slice(0, (Y.prefs ? Y.prefs().cartes : 20) || 20).map(k => ({ ...bm[k], order: shuffle(bm[k].q.choix.map((_, j) => j)), pick: null })), cur: 0, ok: 0 };
   }
   Y.view('revision', () => {
     const due = Y.srsDue(), all = Y.srsAll(), keys = Object.keys(all);

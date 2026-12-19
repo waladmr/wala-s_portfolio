@@ -60,6 +60,28 @@ async function academie(contexte) {
       if (/Grades et badges|Mon apprentissage|Préférences/.test(reste)) echec(nom, 'texte français resté en anglais');
     }
     if (l === 'fr') {
+      await page.evaluate(() => { location.hash = '#preferences'; });
+      await pause(600);
+      const sections = await page.locator('.pref-sec').count();
+      if (sections < 6) echec(nom, `préférences : ${sections} sections au lieu de 6`);
+      const reglages = await page.evaluate(async () => {
+        const h = document.documentElement, attendre = () => new Promise(r => setTimeout(r, 250));
+        document.querySelector('[data-pref="compacte"]').click(); await attendre();
+        document.querySelector('[data-pref-bool="contraste"]').click(); await attendre();
+        const ok = h.dataset.densite === 'compacte' && h.hasAttribute('data-contraste') && /compacte/.test(localStorage.getItem('ya-prefs') || '');
+        document.querySelector('[data-pref="normale"][data-cle="densite"]').click(); await attendre();
+        document.querySelector('[data-pref-bool="contraste"]').click(); await attendre();
+        return ok && h.dataset.densite === 'normale' && !h.hasAttribute('data-contraste');
+      });
+      if (!reglages) echec(nom, 'préférences non appliquées');
+      await auditer(page, 'Préférences');
+      await page.keyboard.press('Shift+Slash');
+      await pause(300);
+      if (!(await page.evaluate(() => { const d = document.getElementById('dlgRaccourcis'); return !!(d && d.open); }))) echec(nom, 'fenêtre des raccourcis (?) absente');
+      else { await auditer(page, 'Raccourcis clavier'); await page.keyboard.press('Escape'); }
+      await page.evaluate(() => { location.hash = '#accueil'; });
+      await pause(500);
+      if (!(await page.locator('[data-objectif]').count())) echec(nom, 'objectif du jour absent de l’accueil');
       await page.waitForFunction(() => !!window.YAOutils, null, { timeout: 8000 }).catch(() => echec(nom, 'outils non chargés'));
       for (const o of OUTILS) {
         await page.evaluate(o => window.YAOutils.ouvrir(o), o);
