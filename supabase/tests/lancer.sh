@@ -1,10 +1,4 @@
 #!/usr/bin/env bash
-# =====================================================================
-#  Rejoue tout le schéma Supabase et tous les tests de sécurité sur un PostgreSQL vierge.
-#  Utilisé par GitHub (tâche « Tests de la base ») à chaque modification de supabase/,
-#  et utilisable en local :   PGHOST=… PGPORT=… PGUSER=postgres ./supabase/tests/lancer.sh
-#  NE JAMAIS lancer contre la vraie base Supabase (le script crée et supprime une base « ya_test »).
-# =====================================================================
 set -uo pipefail
 cd "$(dirname "$0")/.."
 PSQL="psql -v ON_ERROR_STOP=1 -q -X"

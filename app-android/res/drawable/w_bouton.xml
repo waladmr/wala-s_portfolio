@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Bouton doré en relief doux (reflet clair en haut) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape android:shape="rectangle"><gradient android:startColor="#F6DB9A" android:endColor="#C8932F" android:angle="270" /><corners android:radius="999dp" /></shape></item>
     <item android:left="1dp" android:right="1dp" android:top="1dp" android:bottom="12dp">

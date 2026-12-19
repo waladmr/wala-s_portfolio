@@ -22,7 +22,6 @@ Elle peut être relancée autant de fois que nécessaire : l'import met à jour 
 
 <script src="../../data/academy-data.js"></script>
 <script>
-/* Génère le SQL d'import à partir de window.ACADEMY (aucun envoi réseau : tout se passe dans le navigateur). */
 function genererImport(A) {
   const s = v => v == null || v === '' ? 'null' : "'" + String(v).replace(/'/g, "''") + "'";
   const n = v => v == null || v === '' || isNaN(+v) ? 'null' : String(+v);

@@ -1,8 +1,3 @@
-/* =====================================================================
-   YOUSFI ACADEMY — bulle d'outils d'étude
-   Horloge · Pomodoro · Liste à faire · Calendrier · Tableau blanc
-   Bulle déplaçable (comme Messenger), données gardées sur l'appareil.
-   ===================================================================== */
 {
   const t = s => (window.i18n ? i18n.t(s) : s);
   const lang = () => (window.i18n ? i18n.lang : 'fr');
@@ -29,14 +24,12 @@
     del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'
   };
 
-  /* ---------- Chargement de scripts à la demande ---------- */
   const scripts = new Map();
   const chargerScript = src => scripts.get(src) || (scripts.set(src, new Promise((res, rej) => {
     const el = document.createElement('script'); el.src = src; el.onload = () => res();
     el.onerror = () => { scripts.delete(src); el.remove(); rej(new Error(src)); }; document.head.appendChild(el);
   })), scripts.get(src));
 
-  /* ---------- État ---------- */
   let tab = get('ya-tools-tab', 'clock');
   let open = false;
   let calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })();
@@ -51,7 +44,6 @@
   const MODES = { work: 'Concentration', short: 'Pause courte', long: 'Pause longue' };
   const modeLen = m => cfg()[m] * 60000;
 
-  /* ---------- Bulle ---------- */
   const bubble = document.createElement('button');
   bubble.type = 'button'; bubble.className = 'tbubble'; bubble.setAttribute('data-no-i18n', '');
   bubble.innerHTML = `<svg class="tb-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle class="tb-prog" cx="32" cy="32" r="29"/></svg>
@@ -61,7 +53,6 @@
   const toastBox = document.createElement('div'); toastBox.className = 'ttoast'; toastBox.hidden = true; toastBox.setAttribute('role', 'status');
   document.body.append(panel, bubble, toastBox);
 
-  // position : collée à un bord, hauteur mémorisée
   const rtl = () => document.documentElement.dir === 'rtl';
   let pos = get('ya-bubble-pos', null);
   function place() {
@@ -107,7 +98,6 @@
     if (open) { render(); panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in'); }
   }
 
-  /* ---------- Rendu du panneau ---------- */
   const TABS = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['ing', 'Ingénieur'], ['rev', 'Révision'], ['board', 'Tableau']];
   function render() {
     bubble.setAttribute('aria-label', t('Outils d\'étude'));
@@ -123,7 +113,6 @@
     tick();
   }
 
-  /* --- Horloge : horloge, chronomètre, minuteur, alarmes --- */
   let clockOnglet = get('ya-clock-onglet', 'horloge');
   const chrono = { debut: 0, cumul: 0, marche: false, tours: [] };
   const minut = () => Object.assign({ fin: 0, restant: 5 * 60000, total: 5 * 60000, marche: false }, get('ya-minuteur', {}));
@@ -141,11 +130,9 @@
       return tete + `<div class="chrono"><div class="chrono-t" id="minT">${mmss(rest)}</div>
         <div class="min-presets">${[1, 3, 5, 10, 15, 20, 30, 45, 60].map(n => `<button type="button" class="ing-chip" data-min="${n}">${n} min</button>`).join('')}</div>
         <div class="min-perso"><input type="number" min="0" max="600" value="${Math.floor(m.total / 60000)}" data-min-m aria-label="${T('Minutes')}"> min <input type="number" min="0" max="59" value="${Math.floor(m.total / 1000) % 60}" data-min-s aria-label="${T('Secondes')}"> s</div>
-        <div class="pm-btns"><button type="button" class="tbtn tbtn--gold" data-minut="go">${m.marche ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button><button type="button" class="tbtn" data-minut="raz">↺ ${T('Réinitialiser')}</button></div>
-        <p class="wb-note">${T('Une sonnerie retentit à la fin, même si la bulle est fermée.')}</p></div>`; }
+        <div class="pm-btns"><button type="button" class="tbtn tbtn--gold" data-minut="go">${m.marche ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button><button type="button" class="tbtn" data-minut="raz">↺ ${T('Réinitialiser')}</button></div></div>`; }
     if (clockOnglet === 'alarmes') return tete + `<form class="td-add" id="alAdd"><input name="h" type="time" required aria-label="${T('Heure')}"><input name="l" maxlength="40" placeholder="${T('Libellé (ex. réviser la RDM)')}" aria-label="${T('Libellé')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Ajouter')}">+</button></form>
-      <ul class="td-list">${alarmes().sort((a, b) => a.h.localeCompare(b.h)).map(a => `<li class="${a.on ? '' : 'done'}"><label class="td-check"><input type="checkbox" ${a.on ? 'checked' : ''} data-al-on="${a.id}"><span></span></label><span class="td-txt"><b class="al-h">${esc(a.h)}</b> ${esc(a.l || '')}</span><button type="button" class="td-del" data-al-del="${a.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`).join('') || `<li class="td-empty">${T('Aucune alarme. Ajoutez une heure de révision ou de pause.')}</li>`}</ul>
-      <p class="wb-note">${T('Les alarmes sonnent tant que l’académie est ouverte (même dans un autre onglet).')}</p>`;
+      <ul class="td-list">${alarmes().sort((a, b) => a.h.localeCompare(b.h)).map(a => `<li class="${a.on ? '' : 'done'}"><label class="td-check"><input type="checkbox" ${a.on ? 'checked' : ''} data-al-on="${a.id}"><span></span></label><span class="td-txt"><b class="al-h">${esc(a.h)}</b> ${esc(a.l || '')}</span><button type="button" class="td-del" data-al-del="${a.id}" aria-label="${T('Supprimer')}">${ICON.del}</button></li>`).join('') || `<li class="td-empty">${T('Aucune alarme. Ajoutez une heure de révision ou de pause.')}</li>`}</ul>`;
     const ticks = Array.from({ length: 60 }, (_, i) => { const a = i * 6 * Math.PI / 180, r1 = i % 5 ? 88 : 80; return `<line x1="${100 + Math.sin(a) * r1}" y1="${100 - Math.cos(a) * r1}" x2="${100 + Math.sin(a) * 94}" y2="${100 - Math.cos(a) * 94}" class="${i % 5 ? 'tk' : 'tk5'}"/>`; }).join('');
     const nextTodo = todos().filter(x => !x.done && x.date).sort((a, b) => a.date.localeCompare(b.date))[0];
     const villes = [['Tunis', 'Africa/Tunis'], ['Paris', 'Europe/Paris'], ['New York', 'America/New_York'], ['Tokyo', 'Asia/Tokyo']];
@@ -196,7 +183,6 @@
     say(titre + (texte ? ' : ' + texte : ''));
     if ('Notification' in window && Notification.permission === 'granted' && document.hidden) { try { new Notification('Yousfi Academy', { body: titre + (texte ? ' — ' + texte : ''), icon: 'assets/icons/academy-icon-192.png' }); } catch (e) {} }
   }
-  // vérifiées chaque seconde par tick()
   function verifierMinuteurEtAlarmes() {
     const m = minut();
     if (m.marche && Date.now() >= m.fin) { set('ya-minuteur', Object.assign(m, { marche: false, restant: m.total })); sonnerie(t('Minuteur terminé')); if (open && tab === 'clock') render(); }
@@ -206,7 +192,6 @@
     if (change) set('ya-alarmes', l);
   }
 
-  /* --- Pomodoro --- */
   function vPomo() {
     const p = pomo(), c = cfg(), total = modeLen(p.mode);
     const left = p.running ? p.end - Date.now() : p.left;
@@ -265,7 +250,6 @@
     }
   }
 
-  /* --- Liste à faire : priorités, matières, modification, filtres --- */
   const PRIOS = [['', 'Normale'], ['1', 'Importante'], ['2', 'Urgente']];
   const matieres = () => ((window.ACADEMY && window.ACADEMY.categories) || []).map(c => c.titre).filter(Boolean);
   let todoPrio = '', todoEdit = null;
@@ -327,7 +311,6 @@
     bindTodoList(panel);
   }
 
-  /* --- Calendrier : mois ou semaine, événements à heure fixe, examens, tâches, export vers l'agenda du téléphone --- */
   let calVue = get('ya-cal-vue', 'mois');
   const evenements = () => get('ya-evenements', []);
   const EV_COULEURS = ['#2D6BE4', '#16A34A', '#DC2626', '#9333EA', '#EA580C'];
@@ -394,7 +377,6 @@
     const ics = panel.querySelector('[data-ics]'); if (ics) ics.addEventListener('click', exporterIcs);
     bindTodoList(panel.querySelector('.cal-day'));
   }
-  // fichier .ics : examens, événements et tâches datées, à ouvrir dans Google Agenda, Calendrier, Outlook…
   function exporterIcs() {
     const echap = s => String(s || '').replace(/[\;,]/g, m => '\\' + m).replace(/\n/g, '\\n');
     const jour = k => k.replace(/-/g, ''), stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
@@ -410,7 +392,6 @@
     if (window.YAFichiers) YAFichiers.enregistrer(blob, 'yousfi-academy-agenda.ics').then(r => { if (r !== 'annule') say(t('Agenda exporté : ouvrez le fichier pour l’ajouter à votre calendrier.')); });
   }
 
-  /* --- Pomodoro en plein écran : fond noir, logo de l'académie, grand minuteur --- */
   let pomoPlein = null;
   function ouvrirPomoPlein() {
     if (pomoPlein) return;
@@ -443,7 +424,6 @@
         <div class="pp-btns"><button type="button" class="pp-go" data-pp="go">${p.running ? '⏸ ' + T('Pause') : '▶ ' + T('Démarrer')}</button>
           <button type="button" data-pp="raz">↺ ${T('Réinitialiser')}</button><button type="button" data-pp="passer">⏭ ${T('Passer')}</button>
           <button type="button" class="${son ? 'on' : ''}" data-pp="son">♪ ${T(son ? 'Couper le son' : 'Ambiance sonore')}</button></div>
-        <p class="pp-astuce">${T('Espace : démarrer / pause · Échap : quitter')}</p>
       </div>`;
     pomoPlein.querySelectorAll('[data-pp-mode]').forEach(b => b.addEventListener('click', () => { const q = pomo(); Object.assign(q, { mode: b.dataset.ppMode, running: false, left: modeLen(b.dataset.ppMode) }); savePomo(q); dessinerPomoPlein(); updateBubble(); }));
     pomoPlein.querySelectorAll('[data-pp]').forEach(b => b.addEventListener('click', () => actionPomoPlein(b.dataset.pp)));
@@ -468,11 +448,9 @@
   });
   document.addEventListener('fullscreenchange', () => { if (pomoPlein && !document.fullscreenElement && fermerPomoPlein.parEchap) fermerPomoPlein(); });
 
-  /* ---------- Outils de l'ingénieur : unités, sections, matériaux ---------- */
   let ingOnglet = get('ya-ing-onglet', 'unites');
   const fmt6 = v => { if (!isFinite(v)) return '—'; const a = Math.abs(v); if (a !== 0 && (a >= 1e9 || a < 1e-4)) return v.toExponential(4).replace(/\.?0+e/, 'e').replace('e+', 'e'); return parseFloat(v.toPrecision(6)).toLocaleString(LOC(), { maximumFractionDigits: 6 }); };
   const lireNombre = s => { const v = parseFloat(String(s).replace(/\s/g, '').replace(',', '.')); return isFinite(v) ? v : NaN; };
-  // facteur vers l'unité de base de chaque grandeur (SI)
   const UNITES = {
     force: ['Force', [['N', 1], ['kN', 1e3], ['daN', 10], ['MN', 1e6], ['kgf', 9.80665], ['lbf', 4.4482216]]],
     pression: ['Pression · contrainte', [['Pa', 1], ['kPa', 1e3], ['MPa', 1e6], ['GPa', 1e9], ['N/mm²', 1e6], ['bar', 1e5], ['atm', 101325], ['psi', 6894.757], ['mmHg', 133.322]]],
@@ -501,10 +479,9 @@
     return `<div class="ing-conv">
       <div class="ing-chips">${Object.entries(UNITES).map(([k, [n]]) => `<button type="button" class="ing-chip${conv.g === k ? ' on' : ''}" data-grandeur="${k}">${T(n)}</button>`).join('')}</div>
       <div class="ing-saisie"><input type="text" inputmode="decimal" data-conv-v value="${esc(conv.v)}" aria-label="${T('Valeur')}"><select data-conv-u aria-label="${T('Unité')}">${liste.map(([n]) => `<option ${n === u ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-      <ul class="ing-res">${lignes}</ul><p class="wb-note">${T('Touchez un résultat pour le copier.')}</p></div>`;
+      <ul class="ing-res">${lignes}</ul></div>`;
   }
 
-  // sections usuelles : dimensions en mm, axe z horizontal passant par le centre de gravité
   const SECTIONS = {
     rect: ['Rectangle', [['b', 'Largeur b', 100], ['h', 'Hauteur h', 200]], ({ b, h }) => ({ A: b * h, xG: b / 2, yG: h / 2, Iz: b * h ** 3 / 12, Iy: h * b ** 3 / 12, l: b, H: h, poly: [[[0, 0], [b, 0], [b, h], [0, h]]] })],
     rectc: ['Rectangle creux', [['B', 'Largeur B', 100], ['H', 'Hauteur H', 150], ['t', 'Épaisseur t', 6]], ({ B, H, t }) => { const b = B - 2 * t, h = H - 2 * t; if (b <= 0 || h <= 0) throw 0; return { A: B * H - b * h, xG: B / 2, yG: H / 2, Iz: (B * H ** 3 - b * h ** 3) / 12, Iy: (H * B ** 3 - h * b ** 3) / 12, l: B, H, poly: [[[0, 0], [B, 0], [B, H], [0, H]], [[t, t], [t, H - t], [B - t, H - t], [B - t, t]]] }; }],
@@ -555,11 +532,9 @@
         ${ligne('W<sub>y</sub>', r.Iy / r.vy, 'mm³', 'Module de flexion autour de l’axe vertical')}
         ${ligne('i<sub>z</sub>', Math.sqrt(r.Iz / r.A), 'mm', 'Rayon de giration √(I/A), utile pour le flambement')}
         ${r.J ? ligne('I<sub>0</sub>', r.J, 'mm⁴', 'Moment quadratique polaire (torsion)') : ''}
-      </table>` : `<p class="wb-err">${T('Dimensions impossibles : vérifiez les épaisseurs.')}</p>`}</div>
-      <p class="wb-note">${T('Formules de RDM classiques, sans les congés de raccordement des profilés du commerce.')}</p></div>`;
+      </table>` : `<p class="wb-err">${T('Dimensions impossibles : vérifiez les épaisseurs.')}</p>`}</div></div>`;
   }
 
-  // propriétés indicatives à 20 °C : E (GPa), ν, ρ (kg/m³), Re et Rm (MPa), α (10⁻⁶/K), λ (W/m·K)
   const MATERIAUX = [
     ['Aciers', 'Acier S235 (construction)', 210, .3, 7850, 235, 360, 12, 50],
     ['Aciers', 'Acier S355 (construction)', 210, .3, 7850, 355, 490, 12, 50],
@@ -602,8 +577,7 @@
           <tr><th>${T('Module d’Young')} E</th><td>${val(m[2], 'GPa')}</td></tr><tr><th>${T('Coefficient de Poisson')} ν</th><td>${val(m[3], '')}</td></tr>
           <tr><th>${T('Masse volumique')} ρ</th><td>${val(m[4], 'kg/m³')}</td></tr><tr><th>${T('Limite élastique')} R<sub>e</sub></th><td>${val(m[5], 'MPa')}</td></tr>
           <tr><th>${T('Résistance à la rupture')} R<sub>m</sub></th><td>${val(m[6], 'MPa')}</td></tr><tr><th>${T('Dilatation thermique')} α</th><td>${val(m[7], '× 10⁻⁶ /K')}</td></tr>
-          <tr><th>${T('Conductivité thermique')} λ</th><td>${val(m[8], 'W/(m·K)')}</td></tr><tr><th>${T('Module de cisaillement')} G</th><td>${val(m[2] / (2 * (1 + m[3])), 'GPa')}</td></tr></table>` : ''}</li>`).join('') || `<li class="td-empty">${T('Aucun matériau trouvé.')}</li>`}</ul>
-      <p class="wb-note">${T('Valeurs indicatives à 20 °C : pour un calcul réel, prenez celles de la norme ou du fournisseur.')}</p></div>`;
+          <tr><th>${T('Conductivité thermique')} λ</th><td>${val(m[8], 'W/(m·K)')}</td></tr><tr><th>${T('Module de cisaillement')} G</th><td>${val(m[2] / (2 * (1 + m[3])), 'GPa')}</td></tr></table>` : ''}</li>`).join('') || `<li class="td-empty">${T('Aucun matériau trouvé.')}</li>`}</ul></div>`;
   }
   const ING = [['unites', 'Unités', vueUnites], ['sections', 'Sections', vueSections], ['materiaux', 'Matériaux', vueMateriaux]];
   function vIng() {
@@ -628,13 +602,12 @@
     lierIng();
   }
 
-  /* ---------- Révision : cartes mémoire (répétition espacée) et examens ---------- */
   let revOnglet = get('ya-rev-onglet', 'cartes');
   const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const plusJours = (k, n) => { const d = parseKey(k); d.setDate(d.getDate() + n); return dkey(d); };
   const joursAvant = k => Math.round((parseKey(k) - parseKey(today())) / 86400000);
   const maths2 = s => window.YATableau ? window.YATableau.texteMaths(s) : s;
-  const INTERVALLES = [1, 2, 4, 8, 16];          // boîtes de Leitner : jours avant la prochaine révision
+  const INTERVALLES = [1, 2, 4, 8, 16];
   const PAQUETS_DEPART = [
     ['RDM — l’essentiel', [
       ['Contrainte normale en traction', 'σ = N / S (MPa = N/mm²)'], ['Loi de Hooke', 'σ = E · ε'], ['Condition de résistance', 'σmax ≤ σadm = Re / s'],
@@ -655,7 +628,7 @@
   }
   const garderPaquets = p => set('ya-cartes', p);
   const aReviser = pq => pq.cartes.filter(c => !c.due || c.due <= today());
-  let paquetOuvert = null, session = null;     // session : { paquet, file, i, retourne, bons, total }
+  let paquetOuvert = null, session = null;
   function vueCartes() {
     const ps = paquets();
     if (session) {
@@ -681,8 +654,7 @@
     return `<p class="fc-resume">${total ? `<b>${total}</b> ${T(total > 1 ? 'cartes à réviser aujourd’hui' : 'carte à réviser aujourd’hui')}` : T('Tout est à jour pour aujourd’hui. Bravo !')}</p>
       <ul class="fc-paquets">${ps.map(p => { const d = aReviser(p).length; return `<li><button type="button" class="fc-nom" data-fc-ouvrir="${p.id}"><b>${esc(p.nom)}</b><small>${p.cartes.length} ${T('cartes')}${d ? ` · <i>${d} ${T('à réviser')}</i>` : ''}</small></button>
         <button type="button" class="tbtn${d ? ' tbtn--gold' : ''}" data-fc-reviser="${p.id}" ${p.cartes.length ? '' : 'disabled'}>${T(d ? 'Réviser' : 'Revoir tout')}</button></li>`; }).join('')}</ul>
-      <form class="td-add" data-fc-nouveau><input name="nom" required maxlength="60" placeholder="${T('Nouveau paquet (ex. Thermodynamique)')}" aria-label="${T('Nouveau paquet')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Créer')}">+</button></form>
-      <p class="wb-note">${T('Une carte bien sue revient de plus en plus tard (1, 2, 4, 8 puis 16 jours) ; une carte oubliée revient tout de suite.')}</p>`;
+      <form class="td-add" data-fc-nouveau><input name="nom" required maxlength="60" placeholder="${T('Nouveau paquet (ex. Thermodynamique)')}" aria-label="${T('Nouveau paquet')}"><button class="tbtn tbtn--gold" type="submit" aria-label="${T('Créer')}">+</button></form>`;
   }
   function lierCartes(box, maj) {
     const ps = paquets();
@@ -708,14 +680,13 @@
       if ((a === 'oui' || a === 'non') && session) {
         const pq = l.find(x => x.id === session.paquet), c = pq.cartes.find(x => x.id === session.file[session.i]);
         if (a === 'oui') { if (!session.rates.has(c.id)) { session.bons++; c.boite = Math.min(5, c.boite + 1); } c.due = plusJours(today(), INTERVALLES[Math.max(0, c.boite - 1)]); }
-        else { session.rates.add(c.id); c.boite = 0; c.due = today(); session.file.push(c.id); }    // revient en fin de séance
+        else { session.rates.add(c.id); c.boite = 0; c.due = today(); session.file.push(c.id); }
         garderPaquets(l); session.i++; session.retourne = false;
       }
       maj();
     }));
   }
 
-  // examens à venir : compte à rebours, rappel la veille, affichés dans le calendrier
   const examens = () => get('ya-examens', []);
   const garderExamens = l => set('ya-examens', l);
   const prochainsExamens = () => examens().filter(x => x.date >= today()).sort((a, b) => (a.date + (a.heure || '')).localeCompare(b.date + (b.heure || '')));
@@ -770,7 +741,6 @@
     return d ? { txt: String(d) } : null;
   }
   function majBadgeRev() { const b = panel.querySelector('[data-tab="rev"] i'), r = badgeRev(); if (b && r) b.textContent = r.txt; }
-  // notification de l'appareil, une fois par jour (quand l'académie est ouverte, même en arrière-plan)
   function rappelDuJour(force) {
     if (!get('ya-rappels', false) || !('Notification' in window) || Notification.permission !== 'granted') return;
     if (!force && get('ya-rappel-jour', '') === today()) return;
@@ -785,14 +755,12 @@
       .catch(() => { try { new Notification('Yousfi Academy', opts); } catch (e) {} });
   }
   setTimeout(rappelDuJour, 4000); setInterval(rappelDuJour, 30 * 60000);
-  // rappel une fois par jour : examen aujourd'hui ou demain
   setTimeout(() => {
     const x = prochainsExamens()[0]; if (!x || get('ya-examens-rappel', '') === today()) return;
     const n = joursAvant(x.date); if (n > 1) return;
     set('ya-examens-rappel', today()); say((n === 0 ? t('Examen aujourd’hui') : t('Examen demain')) + ' : ' + x.titre + (x.heure ? ' · ' + x.heure : '') + '. ' + t('Bon courage !'));
   }, 2500);
 
-  /* ---------- Ambiance sonore pour se concentrer (sons générés, sans téléchargement) ---------- */
   const SONS = [['pluie', 'Pluie'], ['vagues', 'Vagues'], ['vent', 'Vent'], ['blanc', 'Bruit blanc'], ['rose', 'Bruit rose'], ['brun', 'Bruit brun']];
   const sonCfg = () => Object.assign({ vol: .5, auto: false, nom: 'pluie' }, get('ya-ambiance', {}));
   let son = null;
@@ -807,7 +775,7 @@
         else if (type === 'brun') { dernier = (dernier + .02 * w) / 1.02; d[i] = dernier * 3.5; }
         else if (type === 'gouttes') d[i] = 0;
       }
-      if (type === 'gouttes') for (let k = 0; k < sec * 45; k++) {        // petites gouttes : éclats courts à des instants au hasard
+      if (type === 'gouttes') for (let k = 0; k < sec * 45; k++) {
         const s = Math.floor(Math.random() * (n - 2000)), L = 200 + Math.floor(Math.random() * 900), a = .15 + Math.random() * .5;
         for (let i = 0; i < L; i++) d[s + i] += (Math.random() * 2 - 1) * a * Math.exp(-i / (L / 5));
       }
@@ -849,11 +817,9 @@
     const a = box.querySelector('[data-son-auto]'); if (a) a.addEventListener('change', () => { const c = sonCfg(); c.auto = a.checked; set('ya-ambiance', c); });
   }
 
-  /* ---------- Calculatrice scientifique (onglet de la bulle et fenêtre du tableau) ---------- */
   const calc = Object.assign({ expr: '', deg: true, second: false, mem: 0, hist: [], ans: 0, fini: false }, get('ya-calc', {}));
   calc.second = false; calc.fini = false; calc.expr = calc.expr || '';
   const garderCalc = () => set('ya-calc', { expr: calc.expr, deg: calc.deg, mem: calc.mem, hist: calc.hist.slice(0, 12), ans: calc.ans });
-  // [libellé, saisie ou #action, classe, libellé 2nd, saisie 2nd]
   const TOUCHES = [
     ['2nd', '#second', 'mode'], ['DEG', '#mode', 'mode'], ['(', '(', 'fn'], [')', ')', 'fn'], ['⌫', '#retour', 'op'],
     ['sin', 'sin(', 'fn', 'sin⁻¹', 'asin('], ['cos', 'cos(', 'fn', 'cos⁻¹', 'acos('], ['tan', 'tan(', 'fn', 'tan⁻¹', 'atan('], ['ln', 'ln(', 'fn', 'eˣ', 'e^('], ['log', 'log(', 'fn', '10ˣ', '10^('],
@@ -886,7 +852,7 @@
   function monterCalc(box, inserer) {
     box.innerHTML = vueCalc(!!inserer);
     const champ = box.querySelector('.calc-expr'), res = box.querySelector('.calc-res');
-    champ.setSelectionRange(champ.value.length, champ.value.length);      // curseur à la fin, même sans clavier (téléphone)
+    champ.setSelectionRange(champ.value.length, champ.value.length);
     const apercu = (definitif) => {
       calc.expr = champ.value;
       try { const v = evaluer(calc.expr); res.textContent = v == null ? '' : '= ' + joli(v); res.classList.remove('calc-err'); return v; }
@@ -917,7 +883,6 @@
         if (s === '#mplus' || s === '#mmoins') { const x = v != null ? v : calc.ans; calc.mem += s === '#mplus' ? x : -x; calc.second = false; garderCalc(); return monterCalc(box, inserer); }
         return;
       }
-      // après « = » : un chiffre recommence, un opérateur continue avec le résultat
       if (calc.fini) { calc.fini = false; champ.value = /^[+\-*/^%!]/.test(s) || s === '^2' || s === '^3' || s === '^(-1)' ? 'ans' : ''; champ.setSelectionRange(champ.value.length, champ.value.length); }
       inserer2(s);
       if (calc.second) { calc.second = false; const v = champ.value, k = champ.selectionStart; calc.expr = v; monterCalc(box, inserer); const ch = box.querySelector('.calc-expr'); ch.focus({ preventScroll: true }); ch.setSelectionRange(k, k); }
@@ -941,7 +906,6 @@
   function vCalcu() { return `<div class="tcalc">${vueCalc(false)}</div>`; }
   function mCalcu() { const b = panel.querySelector('.tcalc'); if (b) monterCalc(b, null); }
 
-  /* ---------- Tableau blanc : chargé à la demande (js/academy/academy-tableau-ui.js) ---------- */
   let tb = null, tbP = null;
   const tableau = () => tbP || (tbP = chargerScript('js/academy/academy-tableau.js').then(() => chargerScript('js/academy/academy-tableau-ui.js'))
     .then(() => (tb = window.YATableauUI({ get, set, t, T, esc, LOC, pad, today, ICON, panel, toggle, render, say, toastBox, monterCalc, ongletTableau: () => open && tab === 'board' })))
@@ -949,8 +913,7 @@
   const pleinEcran = () => tb && tb.plein();
   function vBoard() {
     return `<div class="wb-lanceur"><button type="button" class="wb-mini-btn" data-open-board aria-label="${T('Ouvrir le tableau en plein écran')}"><canvas class="wb-mini" width="480" height="300"></canvas></button>
-      <button type="button" class="tbtn tbtn--gold" data-open-board>${T('Ouvrir le tableau en plein écran')}</button>
-      <p class="wb-note">${T('Astuce : collez une capture avec Ctrl+V ou glissez une image / un PDF sur la page. Ctrl+Z annule, Suppr efface la sélection. Tout est enregistré sur cet appareil.')}</p></div>`;
+      <button type="button" class="tbtn tbtn--gold" data-open-board>${T('Ouvrir le tableau en plein écran')}</button></div>`;
   }
   function mBoard() {
     panel.querySelectorAll('[data-open-board]').forEach(b => b.addEventListener('click', openFull));
@@ -958,7 +921,6 @@
   }
   function openFull() { tableau().then(m => m.openFull()).catch(() => {}); }
 
-  /* ---------- Son & notification ---------- */
   let ac = null;
   function unlockAudio() { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {} }
   function beep() {
@@ -979,7 +941,6 @@
     clearTimeout(sayT); sayT = setTimeout(() => { toastBox.classList.remove('on'); setTimeout(() => { toastBox.hidden = true; }, 300); }, 6000);
   }
 
-  /* ---------- Boucle (1 s) ---------- */
   function updateBubble() {
     const p = pomo(), ring = bubble.querySelector('.tb-prog'), tm = bubble.querySelector('.tb-time'), cnt = bubble.querySelector('.tb-count');
     const ico = bubble.querySelector('.tb-ico');
@@ -1024,9 +985,6 @@
   setInterval(tick, 1000);
   document.addEventListener('visibilitychange', tick);
   document.addEventListener('langchange', () => { place(); if (open) render(); updateBubble(); });
-  /* ---------- Widgets de l'écran d'accueil (application Android) ----------
-     Les données restent sur l'appareil : on les recopie dans l'application pour que l'horloge,
-     le calendrier et le Pomodoro posés sur l'écran d'accueil s'affichent même application fermée. */
   let widgetsMinuteur = 0;
   function pousserWidgets() {
     if (!window.YAAndroid || !YAAndroid.majWidgets) return;
@@ -1052,9 +1010,7 @@
   document.addEventListener('visibilitychange', () => { if (document.hidden) pousserWidgets(); });
   document.addEventListener('langchange', pousserWidgets);
 
-  // depuis la page : ouvrir un outil (accueil « Aujourd'hui », recherche), chercher dans les outils
   window.YAOutils = {
-    // toucher un widget de l'écran d'accueil ouvre l'outil correspondant
     depuisWidget(o) {
       if (o === 'cal') { calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(); calDay = today(); return this.ouvrir('cal'); }
       if (o === 'pomo' || o === 'pomo-go') {

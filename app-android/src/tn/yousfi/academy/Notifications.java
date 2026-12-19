@@ -20,14 +20,6 @@ import java.util.Calendar;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * Notifications de Yousfi Academy sur le téléphone, même application fermée.
- * Toutes les deux heures environ, l'application demande à la base quelques informations
- * (fonction « notifications_appareil », avec une clé secrète propre à ce compte) puis prévient l'étudiant :
- *  - annonce du fondateur, nouvelle vidéo ;
- *  - un autre étudiant vient de le dépasser au classement ;
- *  - sa série de jours d'étude est en danger (le soir, s'il n'a pas encore étudié aujourd'hui).
- */
 public class Notifications extends BroadcastReceiver {
     static final String PREFS = "ya_notifications", CANAL = "yousfi";
 
@@ -40,7 +32,6 @@ public class Notifications extends BroadcastReceiver {
         }}).start();
     }
 
-    /** Appelé par le site une fois le compte connecté. */
     static void activer(Context c, String cle, String url, String apikey) {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean nouveau = !cle.equals(p.getString("cle", ""));
@@ -71,7 +62,6 @@ public class Notifications extends BroadcastReceiver {
         am.setInexactRepeating(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + AlarmManager.INTERVAL_FIFTEEN_MINUTES, deux, reveil(c));
     }
 
-    /** Interroge la base et affiche ce qui est nouveau. « initial » : on mémorise l'état sans rien afficher. */
     static void verifier(Context c, boolean initial) throws Exception {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String cle = p.getString("cle", ""), url = p.getString("url", ""), apikey = p.getString("apikey", "");
@@ -88,7 +78,6 @@ public class Notifications extends BroadcastReceiver {
         JSONObject d = new JSONObject(corps);
         SharedPreferences.Editor e = p.edit();
 
-        // annonces du fondateur
         JSONArray an = d.optJSONArray("annonces");
         long derAnnonce = p.getLong("annonce", -1), maxA = derAnnonce;
         if (an != null) for (int k = an.length() - 1; k >= 0; k--) {
@@ -99,7 +88,6 @@ public class Notifications extends BroadcastReceiver {
         }
         e.putLong("annonce", Math.max(maxA, 0));
 
-        // nouvelles vidéos
         JSONArray vids = d.optJSONArray("videos");
         String vues = p.getString("videos", ""); StringBuilder tous = new StringBuilder();
         if (vids != null) for (int k = 0; k < vids.length(); k++) {
@@ -110,7 +98,6 @@ public class Notifications extends BroadcastReceiver {
         }
         e.putString("videos", tous.toString());
 
-        // classement : quelqu'un vient de passer devant
         int rang = d.optInt("rang", 0), total = d.optInt("total", 0), avant = p.getInt("rang", 0);
         if (!initial && avant > 0 && rang > avant) {
             String qui = d.optString("au_dessus", "");
@@ -119,7 +106,6 @@ public class Notifications extends BroadcastReceiver {
         }
         e.putInt("rang", rang);
 
-        // série en danger : le soir (18 h – 22 h), une fois par jour
         int serie = d.optInt("serie", 0);
         String jour = d.optString("aujourdhui", "");
         int heure = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
@@ -136,7 +122,7 @@ public class Notifications extends BroadcastReceiver {
         if (nm == null) return;
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
-            try {   // canal de notification (API 26+, appelé par réflexion : l'application est compilée avec l'API 23)
+            try {
                 Class<?> canal = Class.forName("android.app.NotificationChannel");
                 Object ch = canal.getConstructor(String.class, CharSequence.class, int.class).newInstance(CANAL, "Yousfi Academy", 3);
                 canal.getMethod("setDescription", String.class).invoke(ch, "Annonces, nouvelles vidéos, classement et série d'étude");

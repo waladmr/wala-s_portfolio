@@ -1,18 +1,4 @@
-/* =====================================================================
-   YOUSFI ACADEMY — outils du tableau blanc (sans interface)
-   window.YATableau :
-     - maths      : compiler(expr) → fonction, calcul sans eval()
-     - formule    : rendu d'une formule (syntaxe LaTeX simple) en image
-     - tracer     : courbes y = f(x) avec axes, graduations et légende
-     - formes     : 22 formes (géométrie, solides, mécanique)
-     - tableau    : grille de lignes et colonnes
-     - papier     : fond, quadrillage / lignes / points / millimétré
-     - magie      : gomme magique (efface un trait entier d'un toucher)
-     - stockage   : pages du tableau dans IndexedDB
-     - pdf        : lecture des pages d'un PDF (pdf.js, chargé à la demande)
-   ===================================================================== */
 (() => {
-  /* ---------------- Calcul ---------------- */
   const FACT = n => { if (n < 0 || n !== Math.floor(n) || n > 170) return NaN; let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; };
   function fonctions(deg) {
     const k = deg ? Math.PI / 180 : 1;
@@ -52,7 +38,6 @@
     return out;
   }
 
-  // découpe « xsinx » ou « 2pix » en noms connus
   function decouper(nom, vars, F) {
     if (nom in F || nom in CONST || vars.includes(nom)) return [nom];
     const res = []; let r = nom;
@@ -130,7 +115,7 @@
           if (args.length === 1) { const a = args[0]; return e => f(a(e)); }
           return e => f(...args.map(a => a(e)));
         }
-        const a = puissance();                     // « sin x », « ln 2 »
+        const a = puissance();
         return e => f(a(e));
       }
       throw new Error('« ' + j.t + ' » inattendu');
@@ -146,7 +131,6 @@
     return String(parseFloat(v.toPrecision(12))).replace('-', '−');
   }
 
-  /* ---------------- Texte : \alpha, x^2, a_1 ---------------- */
   const SYMBOLES = {
     alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', epsilon: 'ε', varepsilon: 'ε', zeta: 'ζ', eta: 'η', theta: 'θ', iota: 'ι', kappa: 'κ', lambda: 'λ', mu: 'μ', nu: 'ν', xi: 'ξ', pi: 'π', rho: 'ρ', sigma: 'σ', tau: 'τ', upsilon: 'υ', phi: 'φ', varphi: 'φ', chi: 'χ', psi: 'ψ', omega: 'ω',
     Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
@@ -168,7 +152,6 @@
     });
   }
 
-  /* ---------------- Formules (LaTeX simple) ---------------- */
   const POLICE_MATHS = '"Cambria Math", "STIX Two Math", "Latin Modern Math", Cambria, "Times New Roman", "Noto Serif", serif';
   const GROS = { sum: '∑', prod: '∏', int: '∫', iint: '∬', oint: '∮', bigcup: '⋃', bigcap: '⋂' };
   const FONCTIONS_DROITES = ['sin', 'cos', 'tan', 'ln', 'log', 'exp', 'lim', 'max', 'min', 'det', 'dim', 'sup', 'inf', 'arcsin', 'arccos', 'arctan', 'sinh', 'cosh', 'tanh', 'sh', 'ch', 'th', 'mod'];
@@ -177,7 +160,7 @@
   function analyserFormule(src) {
     let i = 0;
     const s = String(src);
-    function lireGroupe() {          // {…} ou un seul élément
+    function lireGroupe() {
       sauterEspaces();
       if (s[i] === '{') { i++; const r = ligne('}'); i++; return r; }
       const e = element(); return e ? [e] : [];
@@ -252,7 +235,6 @@
     const m = document.createElement('canvas').getContext('2d');
     const police = (t, droit, gras) => `${gras ? '600 ' : ''}${droit ? '' : 'italic '}${t}px ${POLICE_MATHS}`;
     const largeur = (txt, t, droit) => { m.font = police(t, droit); return m.measureText(txt).width; };
-    // chaque boîte : { w, a (au-dessus de la ligne de base), d (en dessous), dessiner(ctx, x, y) }
     function boiteCar(e, t) {
       const op = e.c.length === 1 && OPERATEURS.includes(e.c) && !e.unaire;
       const marge = op ? t * .2 : 0;
@@ -263,7 +245,7 @@
       const bs = [];
       for (let k = 0; k < l.length; k++) {
         const e = l[k];
-        if (e.k === 'gauche') {          // \left( … \right)
+        if (e.k === 'gauche') {
           let prof = 1, f = k + 1;
           for (; f < l.length; f++) { if (l[f].k === 'gauche') prof++; if (l[f].k === 'droite' && --prof === 0) break; }
           const dedans = ligneBoites(l.slice(k + 1, f), t);
@@ -271,7 +253,7 @@
           bs.push(boiteClotures(e.d, droite, dedans, t)); k = f; continue;
         }
         if (e.k === 'droite') continue;
-        if (e.k === 'car' && '+−±∓'.includes(e.c)) {          // signe en tête : « −b », « (−x) », « = −1 »
+        if (e.k === 'car' && '+−±∓'.includes(e.c)) {
           const av = l[k - 1];
           e.unaire = !av || av.k === 'gauche' || (av.k === 'car' && (OPERATEURS.includes(av.c) || '([{,'.includes(av.c)));
         }
@@ -378,12 +360,10 @@
     return cv;
   }
 
-  /* ---------------- Tracé de fonctions ---------------- */
   function pasJoli(etendue, n) {
     const brut = etendue / n, p = Math.pow(10, Math.floor(Math.log10(brut))), r = brut / p;
     return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * p;
   }
-  /* points saisis : une ligne par point « x ; y1 ; y2 … » (collés depuis un tableur : tabulations), une ligne d'en-tête possible */
   function lirePoints(txt) {
     const lignes = String(txt).split(/\r?\n/).map(l => l.trim()).filter(l => l && !l.startsWith('#'));
     const nombre = v => { v = v.trim().replace(/\s/g, '').replace('−', '-'); if (!/^[-+]?(\d+[.,]?\d*|[.,]\d+)(e[-+]?\d+)?$/i.test(v)) return NaN; return parseFloat(v.replace(',', '.')); };
@@ -391,14 +371,14 @@
       if (/\t/.test(l)) return l.split(/\t+/);
       if (/;/.test(l)) return l.split(/\s*;\s*/);
       if (/\s/.test(l.replace(/,\s+/g, ','))) { const parts = l.split(/\s+/); if (parts.length > 1 && !/,\s/.test(l)) return parts; }
-      return l.split(/\s*,\s*/);                       // « 1, 2 » ou « 1,5 2,5 » déjà traité au-dessus
+      return l.split(/\s*,\s*/);
     };
     let noms = null; const lignesNum = [];
     lignes.forEach((l, i) => {
       const cols = couper(l).filter(c => c !== '');
       const vals = cols.map(nombre);
       if (vals.some(v => isNaN(v))) { if (i === 0 && !lignesNum.length) noms = cols; else throw new Error('ligne ' + (i + 1) + ' : « ' + l + ' »'); return; }
-      if (vals.length === 1) vals.unshift(lignesNum.length + 1);    // une seule valeur : x = 1, 2, 3…
+      if (vals.length === 1) vals.unshift(lignesNum.length + 1);
       lignesNum.push(vals);
     });
     if (!lignesNum.length) return { nomX: noms ? noms[0] : '', series: [] };
@@ -406,12 +386,11 @@
     const series = Array.from({ length: nb }, (_, k) => ({ nom: noms && noms[k + 1] ? noms[k + 1] : (nb > 1 ? 'Série ' + (k + 1) : ''), pts: lignesNum.filter(v => isFinite(v[k + 1])).map(v => [v[0], v[k + 1]]) }));
     return { nomX: noms ? noms[0] : '', series: series.filter(s => s.pts.length) };
   }
-  // moindres carrés : droite ou parabole
   function regression(pts, degre) {
     const n = pts.length; if (n < degre + 1) return null;
     const m = degre + 1, A = Array.from({ length: m }, () => new Array(m + 1).fill(0));
     pts.forEach(([x, y]) => { for (let i = 0; i < m; i++) { for (let j = 0; j < m; j++) A[i][j] += Math.pow(x, i + j); A[i][m] += y * Math.pow(x, i); } });
-    for (let i = 0; i < m; i++) {                        // élimination de Gauss
+    for (let i = 0; i < m; i++) {
       let piv = i; for (let r = i + 1; r < m; r++) if (Math.abs(A[r][i]) > Math.abs(A[piv][i])) piv = r;
       [A[i], A[piv]] = [A[piv], A[i]]; if (Math.abs(A[i][i]) < 1e-12) return null;
       for (let r = 0; r < m; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c = i; c <= m; c++) A[r][c] -= f * A[i][c]; }
@@ -508,7 +487,6 @@
       }
       c.stroke();
     });
-    // séries de points
     const xsUniques = [...new Set(tousPts.map(p => p[0]))].sort((a, b) => a - b);
     let ecartMin = xmax - xmin; for (let i = 1; i < xsUniques.length; i++) ecartMin = Math.min(ecartMin, xsUniques[i] - xsUniques[i - 1]);
     const largeurBarre = Math.max(3, (X(xmin + ecartMin) - X(xmin)) * .75 / Math.max(1, series.length));
@@ -536,12 +514,11 @@
       }
     });
     c.restore();
-    // légende
     c.font = '600 17px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
     let ly = mg.h + 10;
     const entrees = [];
     const entree = (txt, coul, k, point) => entrees.push({ txt, coul, k, point });
-    const poserLegende = () => {                    // en haut à droite si des barres ou des points montent à gauche
+    const poserLegende = () => {
       const lw = Math.max(0, ...entrees.map(e => c.measureText(e.txt).width)) + 46;
       const bas = mg.h + entrees.length * 30 + 10, g0 = mg.g + 12, d0 = Math.max(mg.g + 12, W - mg.d - 12 - lw);
       const dedans = x0 => tousPts.filter(([x, y]) => X(x) >= x0 - 8 && X(x) <= x0 + lw + 8 && Y(y) <= bas).length
@@ -562,7 +539,6 @@
     return { canvas: cv, ymin, ymax, series };
   }
 
-  /* ---------------- Formes ---------------- */
   const FORMES = ['line', 'arrow', 'darrow', 'rect', 'rrect', 'circle', 'triangle', 'rtriangle', 'diamond', 'parallelogram', 'pentagon', 'hexagon', 'star',
     'axes', 'repere', 'cube', 'cylinder', 'cone', 'sphere', 'spring', 'ground', 'support'];
   function polygone(c, pts) { c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); }
@@ -585,7 +561,7 @@
     c.lineCap = 'round'; c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = o.couleur; c.fillStyle = o.couleur;
     const tirets = o.trait === 'dash' ? [lw * 3 + 4, lw * 2 + 4] : o.trait === 'dot' ? [.1, lw * 2 + 3] : [];
     c.setLineDash(tirets);
-    const cache = [lw * 2 + 3, lw * 2 + 3];                 // arêtes cachées des solides
+    const cache = [lw * 2 + 3, lw * 2 + 3];
     const remplir = () => { if (o.remplissage === 'plein') { c.fill(); } else if (o.remplissage === 'semi') { c.save(); c.globalAlpha *= .25; c.fill(); c.restore(); } c.stroke(); };
     const ellipse = (ex, ey, rx, ry, a0 = 0, a1 = Math.PI * 2) => { c.beginPath(); c.ellipse(ex, ey, Math.max(.5, rx), Math.max(.5, ry), 0, a0, a1); };
     switch (forme) {
@@ -674,7 +650,6 @@
     c.restore();
   }
 
-  /* ---------------- Papier ---------------- */
   const FONDS = { dark: { coul: '#0B1628', sombre: true }, light: { coul: '#FFFFFF', sombre: false }, craie: { coul: '#1E3A2F', sombre: true }, creme: { coul: '#FBF6EA', sombre: false } };
   function dessinerMotif(c, motif, fond, W, H) {
     const sombre = (FONDS[fond] || FONDS.dark).sombre;
@@ -691,8 +666,6 @@
     c.restore();
   }
 
-  /* ---------------- Gomme magique ---------------- */
-  // efface le trait entier (pixels d'encre reliés) le plus proche du point touché
   function effacerObjet(img, x, y, rayon) {
     const { width: W, height: H, data } = img;
     x = Math.round(x); y = Math.round(y);
@@ -723,7 +696,6 @@
     return n;
   }
 
-  /* ---------------- Stockage (IndexedDB, sinon mémoire) ---------------- */
   const stockage = (() => {
     const memoire = new Map();
     let ouverture = null, ok = true;
@@ -745,7 +717,6 @@
     };
   })();
 
-  /* ---------------- PDF (pdf.js chargé seulement quand on importe un PDF) ---------------- */
   const PDF_BASE = () => new URL('js/vendor/pdfjs/', document.baseURI).href;
   let pdfjs = null;
   const chargerPdfjs = () => pdfjs || (pdfjs = import(PDF_BASE() + 'pdf.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = PDF_BASE() + 'pdf.worker.mjs'; return m; }).catch(e => { pdfjs = null; throw e; }));
@@ -766,7 +737,6 @@
     };
   }
 
-  /* ---------------- Objets modifiables (texte, formes, images, tableaux, notes, cotes, arcs) ---------------- */
   const POLICE_TEXTE = taille => `600 ${taille}px Inter, Cairo, "Cambria Math", sans-serif`;
   const NOTE_COULEURS = ['#FEF08A', '#FBCFE8', '#BBF7D0', '#BFDBFE', '#FED7AA', '#E9D5FF'];
   const mesure = document.createElement('canvas').getContext('2d');
@@ -806,7 +776,6 @@
     else if (o.pts) o.pts = o.pts.map(t);
     else { o.x += dx; o.y += dy; }
   }
-  // redimensionne un objet (copie d'origine « a ») du cadre B vers le cadre N
   function redimObjet(o, a, B, N) {
     const sx = B.w > 1 ? N.w / B.w : 1, sy = B.h > 1 ? N.h / B.h : 1;
     const f = p => [N.x + (p[0] - B.x) * sx, N.y + (p[1] - B.y) * sy];
@@ -826,7 +795,7 @@
     if (txt) {
       let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2) ang -= Math.PI; if (ang <= -Math.PI / 2) ang += Math.PI;
       const t = 18 + lw * 3; c.font = `600 ${t}px Inter, Cairo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
-      const sens = Math.cos(ang) * nx + Math.sin(ang) * ny > 0 ? -1 : 1;   // texte toujours au-dessus de la ligne
+      const sens = Math.cos(ang) * nx + Math.sin(ang) * ny > 0 ? -1 : 1;
       c.translate((x0 + x1) / 2 + nx * 6 * sens, (y0 + y1) / 2 + ny * 6 * sens); c.rotate(ang); c.fillText(txt, 0, -4);
     }
     c.restore();
@@ -873,7 +842,6 @@
     c.restore();
   }
 
-  /* ---------------- Reconnaissance de formes dessinées à main levée ---------------- */
   function rdp(pts, tol) {
     if (pts.length < 3) return pts.slice();
     const [a, b] = [pts[0], pts[pts.length - 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
@@ -889,7 +857,6 @@
     const a = pts[0], b = pts[pts.length - 1], corde = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
     const B = { x: Math.min(...xs), y: Math.min(...ys) }; B.w = Math.max(...xs) - B.x; B.h = Math.max(...ys) - B.y;
-    // ligne droite (redressée à l'horizontale / verticale si presque)
     if (corde / L > .9) {
       let dmax = 0; for (const p of pts) dmax = Math.max(dmax, Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / (corde || 1));
       if (dmax < Math.max(8, corde * .06)) {
@@ -901,14 +868,12 @@
     }
     const ferme = corde < Math.max(36, L * .2);
     if (!ferme || B.w < 20 || B.h < 20) return null;
-    // ellipse : les points restent près de l'ellipse inscrite dans le cadre
     const cx = B.x + B.w / 2, cy = B.y + B.h / 2;
     let ecart = 0; for (const p of pts) ecart += Math.abs(Math.hypot((p[0] - cx) / (B.w / 2), (p[1] - cy) / (B.h / 2)) - 1);
     ecart /= pts.length;
     const anneau = pts.concat([pts[0]]);
     let som = rdp(anneau, Math.max(10, Math.hypot(B.w, B.h) * .06));
     if (som.length > 2 && Math.hypot(som[0][0] - som[som.length - 1][0], som[0][1] - som[som.length - 1][1]) < Math.max(30, L * .12)) som = som.slice(0, -1);
-    // fusionne les sommets presque alignés
     let change = true;
     while (change && som.length > 3) {
       change = false;
@@ -934,7 +899,6 @@
     return null;
   }
 
-  /* ---------------- Modèles de page (dessinés dans le fond) ---------------- */
   const MODELES_PAGE = ['vierge', 'exercice', 'tp', 'repere', 'cartouche', 'cornell', 'colonnes'];
   function dessinerModele(c, nom, W, H, libelles) {
     const L = k => (libelles && libelles[k]) || k;
@@ -981,8 +945,7 @@
     c.restore();
   }
 
-  /* ---------------- Instruments : règle et rapporteur ---------------- */
-  const REGLE = { L: 1000, H: 84 };           // 25 cm : 40 px = 1 cm
+  const REGLE = { L: 1000, H: 84 };
   function versLocal(inst, p) { const dx = p[0] - inst.x, dy = p[1] - inst.y, c = Math.cos(-inst.a), s = Math.sin(-inst.a); return [dx * c - dy * s, dx * s + dy * c]; }
   function versPage(inst, q) { const c = Math.cos(inst.a), s = Math.sin(inst.a); return [inst.x + q[0] * c - q[1] * s, inst.y + q[0] * s + q[1] * c]; }
   function dessinerRegle(c, r, sombre) {
@@ -1008,7 +971,6 @@
     if (Math.abs(u) <= L / 2 && v < -H / 2 && v > -H / 2 - 34 * tol) return 'bord';
     return null;
   }
-  // point projeté sur le bord gradué de la règle (pour tracer droit)
   function surRegle(r, p, lw) { const [u] = versLocal(r, p); return versPage(r, [Math.max(-REGLE.L / 2, Math.min(REGLE.L / 2, u)), -REGLE.H / 2 - lw / 2]); }
   const RAPP = { R: 300 };
   function dessinerRapporteur(c, r, sombre) {

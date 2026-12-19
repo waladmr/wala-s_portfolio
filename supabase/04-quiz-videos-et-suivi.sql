@@ -1,20 +1,10 @@
--- =====================================================================
---  Yousfi Academy — quiz après chaque vidéo, suivi du visionnage, reels regardés
---  À exécuter une fois dans Supabase (SQL Editor), après 01, 02 et 03.
---  1. video_questions : quiz propre à chaque vidéo (lecture : comptes connectés ; écriture : admin)
---  2. etat_etudiant   : suivi personnel (part de chaque vidéo regardée, reels terminés, scores des quiz vidéo)
---  3. Quiz des 11 vidéos de la formation « Initiation à la RDM »
---  Peut être relancé : la partie 3 remplace les questions de ces 11 vidéos.
--- =====================================================================
-
--- ---------- 1. Quiz des vidéos ----------
 create table if not exists public.video_questions (
   id           bigint generated always as identity primary key,
   video_id     text not null references public.videos (id) on delete cascade,
   ordre        integer not null default 0,
   question     text not null,
   choix        text[] not null,
-  bonne        smallint not null,          -- indice de la bonne réponse (0 = la première)
+  bonne        smallint not null,
   explication  text,
   check (bonne >= 0 and bonne < coalesce(array_length(choix, 1), 0))
 );
@@ -28,7 +18,6 @@ create policy "quiz vidéo : admin"   on public.video_questions for all to authe
 revoke all on public.video_questions from anon;
 grant select, insert, update, delete on public.video_questions to authenticated;
 
--- ---------- 2. Suivi personnel ----------
 create table if not exists public.etat_etudiant (
   user_id     uuid primary key references auth.users (id) on delete cascade,
   donnees     jsonb not null default '{}'::jsonb check (pg_column_size(donnees) < 200000),
@@ -42,7 +31,6 @@ create policy "suivi : admin lit" on public.etat_etudiant for select to authenti
 revoke all on public.etat_etudiant from anon;
 grant select, insert, update, delete on public.etat_etudiant to authenticated;
 
--- ---------- 3. Quiz des vidéos RDM ----------
 delete from public.video_questions where video_id in ('rdm-ch1-hypotheses', 'rdm-ch1-cohesion', 'rdm-ch1-contrainte', 'rdm-ch2-traction', 'rdm-ch2-dimensionnement', 'rdm-ch2-treillis', 'rdm-ch3-cisaillement', 'rdm-ch4-torsion', 'rdm-ch4-dimensionnement', 'rdm-ch5-flexion', 'rdm-ch5-deformee');
 insert into public.video_questions (video_id, ordre, question, choix, bonne, explication)
 select x.video_id, x.ordre, x.question, x.choix, x.bonne, x.explication
@@ -99,7 +87,6 @@ from (values
   ('rdm-ch5-deformee', 3, 'Flèche maximale d''une console de longueur L chargée par F à son extrémité ?', array['F·L²/(2·E·I)', 'F·L³/(3·E·I)', 'F·L³/(48·E·I)', 'F·L/(E·I)']::text[], 1, '|v max| = F·L³/(3·E·I), au bout libre (le signe moins du cours indique une flèche vers le bas).'),
   ('rdm-ch5-deformee', 4, 'Épaulement avec Kf = 1,65 et contrainte nominale 100 MPa. Contrainte maximale ?', array['100 MPa', '165 MPa', '60,6 MPa', '265 MPa']::text[], 1, 'σmax = Kf·σ₀ = 1,65 × 100 = 165 MPa.')
 ) as x (video_id, ordre, question, choix, bonne, explication)
-where exists (select 1 from public.videos v where v.id = x.video_id);   -- ignore une vidéo supprimée entre-temps
+where exists (select 1 from public.videos v where v.id = x.video_id);
 
--- Vérification : nombre de questions par vidéo
 select video_id, count(*) as questions from public.video_questions group by video_id order by video_id;

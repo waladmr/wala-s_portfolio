@@ -138,3 +138,4 @@ n'est lisible qu'avec la phrase secrète.
 
 Le schéma `sauvegarde_20261218` (copies faites avant les scripts 07 à 11) pourra être supprimé à partir du **15/01/2027**,
 une fois que tout aura fonctionné un mois sans souci : `drop schema sauvegarde_20261218 cascade;` (et `sauvegardes` du 14/12).
+La table `public.sauvegarde_fonctions_20261219` (fonctions avant le retrait des commentaires, 19/12/2026) aussi : `drop table public.sauvegarde_fonctions_20261219;`

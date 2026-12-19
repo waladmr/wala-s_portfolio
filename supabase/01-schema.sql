@@ -1,23 +1,5 @@
--- =====================================================================
---  Yousfi Academy — Phase 1 — Schéma de la base Supabase
---  À exécuter une seule fois dans Supabase : SQL Editor → New query → coller → Run.
---
---  Rôles : « etudiant » (par défaut) et « admin » (fondateur).
---  Le rôle « createur » n'existe pas encore : il pourra être ajouté plus tard
---  avec   alter type public.role_app add value 'createur';   sans rien casser.
---
---  Sécurité : Row Level Security (RLS) activée sur TOUTES les tables.
---   - Contenus (thèmes, playlists, vidéos, fiches, notes, quiz, reels) :
---       lecture publique de ce qui est publié ; écriture réservée à l'admin.
---   - Données personnelles (profil, progression, notes perso…) :
---       chaque utilisateur ne voit et ne modifie que les siennes ; l'admin peut les lire.
---   - Un utilisateur ne peut jamais se donner lui-même le rôle admin.
--- =====================================================================
-
--- ---------- Rôles ----------
 create type public.role_app as enum ('etudiant', 'admin');
 
--- ---------- Profils (un par compte, créé automatiquement à l'inscription) ----------
 create table public.profils (
   id                  uuid primary key references auth.users (id) on delete cascade,
   nom                 text check (char_length(nom) <= 80),
@@ -34,13 +16,11 @@ create table public.roles_utilisateurs (
   primary key (user_id, role)
 );
 
--- L'utilisateur connecté est-il admin ? (security definer : lit la table des rôles sans dépendre de ses règles RLS)
 create function public.est_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.roles_utilisateurs r where r.user_id = auth.uid() and r.role = 'admin');
 $$;
 
--- Nouveau compte → profil + rôle « etudiant »
 create function public.nouvel_utilisateur() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -52,13 +32,11 @@ $$;
 create trigger a_l_inscription after insert on auth.users
   for each row execute function public.nouvel_utilisateur();
 
--- Date de modification tenue à jour automatiquement
 create function public.maj_modifie_le() returns trigger
 language plpgsql set search_path = '' as $$
 begin new.modifie_le = now(); return new; end;
 $$;
 
--- ---------- Contenus ----------
 create table public.config_site (
   cle     text primary key,
   valeur  jsonb not null
@@ -114,12 +92,11 @@ create table public.quiz_questions (
   ordre        integer not null default 0,
   question     text not null,
   choix        text[] not null,
-  bonne        smallint not null,          -- indice de la bonne réponse (0 = la première)
+  bonne        smallint not null,
   explication  text,
   check (bonne >= 0 and bonne < coalesce(array_length(choix, 1), 0))
 );
 
--- Une vidéo (leçon) et ses versions par langue : titre, fichier ou YouTube, sous-titres
 create table public.videos (
   id           text primary key,
   playlist_id  text references public.playlists (id) on delete set null,
@@ -139,10 +116,10 @@ create table public.videos_versions (
   langue       text not null check (langue in ('fr', 'ar', 'en', 'es')),
   titre        text not null,
   description  text,
-  fichier      text,                        -- ex. videos/rdm/ch1.mp4 (vide si YouTube)
-  youtube      text,                        -- identifiant YouTube (11 caractères)
+  fichier      text,
+  youtube      text,
   miniature    text,
-  sous_titres  jsonb not null default '[]', -- [{ "langue": "en", "fichier": "…vtt" }]
+  sous_titres  jsonb not null default '[]',
   primary key (video_id, langue)
 );
 
@@ -169,7 +146,6 @@ create trigger maj before update on public.profils   for each row execute functi
 create trigger maj before update on public.playlists for each row execute function public.maj_modifie_le();
 create trigger maj before update on public.videos    for each row execute function public.maj_modifie_le();
 
--- ---------- Données de chaque étudiant (remplacent le stockage local du navigateur) ----------
 create table public.progression_videos (
   user_id     uuid not null references auth.users (id) on delete cascade,
   video_id    text not null references public.videos (id) on delete cascade,
@@ -189,7 +165,7 @@ create table public.tentatives_quiz (
 create table public.exercices_reussis (
   id          bigint generated always as identity primary key,
   user_id     uuid not null references auth.users (id) on delete cascade,
-  generateur  text not null,               -- ex. traction, torsion, flexion
+  generateur  text not null,
   video_id    text references public.videos (id) on delete set null,
   cree_le     timestamptz not null default now()
 );
@@ -212,9 +188,6 @@ create table public.reels_aimes (
 create index on public.tentatives_quiz (user_id, note_id);
 create index on public.exercices_reussis (user_id);
 
--- =====================================================================
---  Sécurité : Row Level Security
--- =====================================================================
 alter table public.profils            enable row level security;
 alter table public.roles_utilisateurs enable row level security;
 alter table public.config_site        enable row level security;
@@ -232,15 +205,12 @@ alter table public.exercices_reussis  enable row level security;
 alter table public.notes_personnelles enable row level security;
 alter table public.reels_aimes        enable row level security;
 
--- Profils : chacun le sien ; l'admin voit tout
 create policy "profil : lire le sien"     on public.profils for select to authenticated using (id = auth.uid() or public.est_admin());
 create policy "profil : modifier le sien" on public.profils for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
--- Rôles : on voit les siens ; seul l'admin les attribue ou les retire
 create policy "rôles : lire les siens" on public.roles_utilisateurs for select to authenticated using (user_id = auth.uid() or public.est_admin());
 create policy "rôles : admin"          on public.roles_utilisateurs for all    to authenticated using (public.est_admin()) with check (public.est_admin());
 
--- Contenus : lecture publique de ce qui est publié, écriture admin
 create policy "config : lecture"   on public.config_site for select to anon, authenticated using (true);
 create policy "config : admin"     on public.config_site for all    to authenticated using (public.est_admin()) with check (public.est_admin());
 create policy "thèmes : lecture"   on public.categories  for select to anon, authenticated using (true);
@@ -262,7 +232,6 @@ create policy "versions : admin"   on public.videos_versions for all to authenti
 create policy "reels : lecture"    on public.reels      for select to anon, authenticated using (publie or public.est_admin());
 create policy "reels : admin"      on public.reels      for all    to authenticated using (public.est_admin()) with check (public.est_admin());
 
--- Données personnelles : chacun les siennes (lecture, ajout, modification, suppression) ; l'admin peut lire
 create policy "progression : les siennes" on public.progression_videos for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "progression : admin lit"   on public.progression_videos for select to authenticated using (public.est_admin());
 create policy "quiz faits : les siens"    on public.tentatives_quiz    for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
@@ -272,7 +241,6 @@ create policy "exercices : admin lit"     on public.exercices_reussis  for selec
 create policy "notes perso : les siennes" on public.notes_personnelles for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "reels aimés : les siens"   on public.reels_aimes        for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 
--- Droits de base (Supabase les donne déjà ; rappelés ici pour être explicites — la RLS décide ensuite ligne par ligne)
 grant usage on schema public to anon, authenticated;
 grant select on public.config_site, public.categories, public.playlists, public.documents, public.notes,
   public.quiz_questions, public.videos, public.videos_versions, public.reels to anon, authenticated;

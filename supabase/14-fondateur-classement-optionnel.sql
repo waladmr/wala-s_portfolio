@@ -1,19 +1,14 @@
--- =====================================================================
---  Yousfi Academy — présence du fondateur dans le classement : au choix (à exécuter une fois, après 13)
---  Les étudiants restent obligatoirement classés ; le compte fondateur (admin) peut s'afficher ou se masquer.
---  Un compte masqué n'apparaît nulle part : classement général, semaine, mois, champions, rangs des notifications et des profils publics.
--- =====================================================================
 create or replace function public.classement_profil() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' and auth.uid() is not null and pg_trigger_depth() <= 1 then new.user_id = auth.uid(); end if;
   select p.nom, p.photo into new.nom, new.photo from public.profils p where p.id = new.user_id;
   new.fondateur = exists (select 1 from public.roles_utilisateurs r where r.user_id = new.user_id and r.role = 'admin');
-  if not new.fondateur then new.visible = true; end if;   -- obligatoire pour les étudiants ; au choix pour le fondateur
+  if not new.fondateur then new.visible = true; end if;
   if exists (select 1 from unnest(new.badges) b where b !~ '^[a-z0-9-]{1,40}$') then
     raise exception 'badge invalide' using errcode = '22023';
   end if;
-  if new.fondateur then                                 -- fondateur : toujours au niveau maximal, tous les badges
+  if new.fondateur then
     new.niveau = 100;
     new.xp = greatest(new.xp, public.xp_du_niveau(100));
     new.badges = (select array_agg(distinct b) from unnest(new.badges || array['premiers-pas', 'lecteur', 'premier-quiz', 'sans-faute', 'expert-quiz',

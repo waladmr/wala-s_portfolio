@@ -1,9 +1,3 @@
-/* =====================================================================
-   YOUSFI ACADEMY — moteur du site
-   Navigation par ancres (#videos, #video-xxx…), rendu des pages,
-   lecteur, progression, recherche et commentaires.
-   Le contenu se modifie dans academy-data.js.
-   ===================================================================== */
 {
   const A = window.ACADEMY;
   const main = document.getElementById('view');
@@ -30,9 +24,8 @@
 
   const state = { cat: 'all', q: '' };
   const solo = () => A.videos.filter(v => !v.playlist || !plist(v.playlist));
-  const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};      // remplis par les extensions (js/academy/academy-lab.js, academy-ai.js…)
+  const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};
 
-  /* ---------- Icônes (trait 1,75 px, grille 24) ---------- */
   const IC = {
     play: '<path d="M7 4.5v15l12-7.5z"/>',
     book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>',
@@ -91,7 +84,6 @@
   };
   const ico = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n] || ''}</svg>`;
 
-  /* ---------- Couvertures de formation : dessin technique par domaine ---------- */
   const COV = {
     rdm: ['#1C355E', '<path d="M40 112h240" stroke-width="5"/><path d="M40 112l-12 20h24zM280 112l-12 20h24z" fill="rgba(255,255,255,.18)"/><path d="M26 136h28M266 136h28M160 52v52m-8-12 8 12 8-12M100 70v34m-6-9 6 9 6-9M220 70v34m-6-9 6 9 6-9" /><path d="M40 146 160 168 280 146" stroke-dasharray="4 5"/><text x="168" y="62">F</text>'],
     fluides: ['#0F4C5C', '<path d="M30 60h260M30 140h260" stroke-width="4"/><path d="M60 64c40 0 60 36 60 36s-20 36-60 36" /><path d="M60 100h66m-8-6 8 6-8 6M60 82h56m-8-5 8 5-8 5M60 118h56m-8-5 8 5-8 5M60 70h34m-7-4 7 4-7 4M60 130h34m-7-4 7 4-7 4"/><path d="M160 84c30-10 50 10 80 0s40-12 50-4M160 100c30-10 50 10 80 0s40-12 50-4M160 116c30-10 50 10 80 0s40-12 50-4" stroke-dasharray="3 5"/><text x="248" y="44">Re</text>'],
@@ -113,7 +105,6 @@
       ${num ? `<span class="cover-num">${num}</span>` : ''}${label ? `<span class="cover-lbl">${label}</span>` : ''}</span>`;
   }
 
-  /* ---------- Petits composants ---------- */
   const LV = ['Débutant', 'Intermédiaire', 'Avancé'];
   const mins = d => { const m = String(d || '').match(/^(?:(\d+):)?(\d+):(\d{2})$/); return m ? (+(m[1] || 0)) * 60 + (+m[2]) + (+m[3]) / 60 : null; };
   function thumb(v, big) {
@@ -127,7 +118,6 @@
       ${isSeen(v.id) ? `<span class="seen">${ico('check')}<span>${T('Terminée')}</span></span>` : ''}
     </span>`;
   }
-  // une formation = une playlist, avec ses chiffres
   function course(p) {
     const vs = inPl(p.id);
     const lv = [...new Set(vs.map(v => v.niveau).filter(Boolean))].sort((a, b) => LV.indexOf(a) - LV.indexOf(b));
@@ -140,13 +130,11 @@
       avail: vs.filter(ready).length, pct: vs.length ? Math.round(done / vs.length * 100) : 0,
       level: lv.length ? (lv.length > 1 ? T(lv[0]) + ' – ' + T(lv[lv.length - 1]) : T(lv[0])) : '' };
   }
-  // fondateur : réglages de Yousfi Admin, complétés par les coordonnées publiques du portfolio
   const FMT_DEFAUT = { nom: 'Wala Yousfi', email: 'walausfi@gmail.com', telephone: '+216 27 254 694',
     linkedin: 'https://www.linkedin.com/in/walayousfi', github: 'https://github.com/waladmr', lien: 'index.html' };
   const FMT = () => { const f = Object.assign({}, FMT_DEFAUT); Object.entries(A.config.formateur || {}).forEach(([k, v]) => { if (v != null && v !== '') f[k] = v; }); return f; };
   const nl = n => n + ' ' + T(n === 1 ? 'leçon' : 'leçons');
   const anneeTxt = a => a ? T(a === 1 ? '1re année' : a + 'e année') : '';
-  // disponibilité d'une playlist : « 11 vidéos » / « 2 / 5 vidéos disponibles » / « Bientôt · 5 vidéos prévues »
   const dispoTxt = k => k.avail === k.vs.length ? nv(k.vs.length)
     : k.avail ? k.avail + ' / ' + k.vs.length + ' ' + T('vidéos disponibles') : k.vs.length + ' ' + T('vidéos prévues');
   function ccard(p) {
@@ -171,7 +159,6 @@
         <span class="vmeta">${T(v.niveau || '')}${v.duree ? ' · ' + esc(v.duree) : ready(v) ? '' : ' · ' + T('À venir')}</span>
       </span></a>`;
   }
-  // ligne de résultat (catalogue, recommandations)
   function rrow(it) {
     if (it.type === 'formation') {
       const k = course(it.p), c = cat(it.p.categorie);
@@ -214,7 +201,7 @@
   }
   const head = (kicker, title, sub, extra) => `
     <header class="phead"><span class="eyebrow">${T(kicker)}</span>
-      <h1>${T(title)}</h1>${sub ? `<p>${T(sub)}</p>` : ''}${extra || ''}</header>`;
+      <h1>${T(title)}</h1>${extra || ''}</header>`;
   const chips = () => `<div class="chips" role="toolbar">
       <button class="chip${state.cat === 'all' ? ' on' : ''}" data-cat="all">${T('Tous')}</button>
       ${A.categories.map(c => `<button class="chip${state.cat === c.id ? ' on' : ''}" data-cat="${esc(c.id)}">${T(c.titre)}</button>`).join('')}
@@ -224,18 +211,14 @@
   const empty = msg => `<p class="empty">${T(msg)}</p>`;
   const crumbs = items => `<nav class="crumbs" aria-label="${T("Fil d'Ariane")}">${items.map((x, i) => i < items.length - 1 ? `<a href="${x[0]}">${x[1]}</a>${ico('chevR')}` : `<span aria-current="page">${x[1]}</span>`).join('')}</nav>`;
 
-  /* ---------- Historique d'apprentissage ---------- */
   function logH(k, id) {
     const h = store.get('ya-hist', []).filter(x => !(x.k === k && x.id === id));
     h.push({ k, id, ts: Date.now() }); store.set('ya-hist', h.slice(-40));
   }
 
 
-  /* ---------- Progression : badges mécaniques, XP, 100 niveaux / 100 grades ---------- */
-  // Tout est calculé à partir des actions mémorisées sur l'appareil (localStorage).
   const bump = (k, v) => { const l = store.get(k, []); if (!l.includes(v)) { l.push(v); store.set(k, l); } };
   const dayKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  /* Révision espacée (boîtes de Leitner) : chaque question répondue est reprogrammée */
   const SRS_INT = [1, 3, 7, 14, 30];
   const srsAll = () => store.get('ya-srs', {});
   function srsRecord(key, ok) {
@@ -261,7 +244,6 @@
     return n;
   };
 
-  // Icônes mécaniques (traits, 24×24)
   const MI = {
     couronne: '<path d="M3 18 4.5 7l5 5L12 4l2.5 8 5-5L21 18z"/><path d="M3 21h18"/>',
     bolt: '<path d="M8 3h8l3 4-3 4H8L5 7z"/><path d="M10 11v10h4V11M10 14h4M10 17h4"/>',
@@ -303,11 +285,9 @@
     { id: 'champion-semaine', ico: 'couronne', titre: 'Champion de la semaine', desc: 'Finir 1er du classement de la semaine.',       p: () => [Math.min(store.get('ya-champion', 0), 1), 1] },
     { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] }
   ];
-  // compte fondateur (admin) : tous les badges ouverts, niveau maximal
   const fondateurCompte = () => { try { return !!(API.compte && API.compte.estAdmin && API.compte.estAdmin()); } catch (e) { return false; } };
   const earned = () => (fondateurCompte() ? BADGES.slice() : BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; }));
 
-  // Médaille en forme d'engrenage
   const gearPath = (R, r, teeth) => {
     let d = ''; const st = Math.PI * 2 / teeth;
     for (let i = 0; i < teeth; i++) {
@@ -331,7 +311,6 @@
     </div>`;
   }
 
-  // Points d'expérience
   const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15, reel: 10 };
   function xpSources() {
     const q = quizBests();
@@ -355,14 +334,13 @@
   const xpTotal = () => { const x = xpSources().reduce((s, v) => s + v.v, 0); return fondateurCompte() ? Math.max(x, lvlStart(MAXL)) : x; };
   const nf = n => Number(n).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()] || 'fr-FR');
 
-  // 100 niveaux = 20 grades × 5 échelons (de « Recrue de l'atelier I » à « Maréchal de la mécanique V »)
   const RANKS = ["Recrue de l'atelier", 'Soldat mécanicien', 'Caporal ajusteur', 'Caporal-chef monteur', 'Sergent tourneur',
     'Sergent-chef fraiseur', 'Adjudant soudeur', 'Adjudant-chef usineur', 'Major technicien', 'Aspirant dessinateur',
     'Sous-lieutenant projeteur', 'Lieutenant concepteur', "Capitaine du bureau d'études", 'Commandant de production', 'Lieutenant-colonel ingénieur',
     'Colonel ingénieur en chef', 'Général de brigade technique', 'Général de division mécanique', "Général de corps d'ingénierie", 'Maréchal de la mécanique'];
   const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
   const MAXL = 100;
-  const lvlStart = L => 50 * (L - 1) + 6 * (L - 1) * (L - 2);          // XP cumulée pour atteindre le niveau L
+  const lvlStart = L => 50 * (L - 1) + 6 * (L - 1) * (L - 2);
   const gradeOf = L => ({ r: Math.floor((L - 1) / 5), e: (L - 1) % 5 });
   const gradeName = L => { const g = gradeOf(L); return t(RANKS[g.r]) + ' ' + ROMAN[g.e]; };
   function levelInfo(x) {
@@ -370,7 +348,6 @@
     const cur = x - lvlStart(L), need = L < MAXL ? lvlStart(L + 1) - lvlStart(L) : 0;
     return { L, x, cur, need, pct: need ? Math.min(100, cur / need * 100) : 100, ...gradeOf(L) };
   }
-  // Insigne du grade : engrenage aux couleurs du rang, chevrons / barrettes / étoiles, échelons
   const TIERS = [['#E8B98A', '#A86B3C', '#6E4423'], ['#F1F5FA', '#A9B7CC', '#5E6C82'], ['#FFF1C9', '#D4AF6A', '#8A6A2C'], ['#FFD6DC', '#E0465E', '#7A1426']];
   const star = (x, y, s) => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? s * .42 : s; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return `<path d="${d}Z"/>`; };
   function insignia(L, cls) {
@@ -388,7 +365,6 @@
       <g fill="url(#${g})" stroke="url(#${g})" transform="translate(0 -4)">${marks}</g>${pips}</svg>`;
   }
 
-  // Notifications (badge débloqué, promotion)
   const popWrap = document.createElement('div'); popWrap.className = 'pops'; popWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(popWrap);
   function pop(html, href, big) {
     const el = document.createElement('a'); el.className = 'pop' + (big ? ' pop--promo' : ''); el.href = href || '#badges';
@@ -400,7 +376,7 @@
   function checkBadges(silent) {
     const got = earned().map(b => b.id), known = store.get('ya-badges', null);
     const lv = levelInfo(xpTotal()).L, knownL = store.get('ya-level', null);
-    if (fondateurCompte()) silent = true;          // fondateur : tout est ouvert d'office, sans avalanche de notifications
+    if (fondateurCompte()) silent = true;
     if (known === null || silent) { store.set('ya-badges', got); store.set('ya-level', lv); updateChip(); planifierClassement(); return; }
     const fresh = got.filter(id => !known.includes(id));
     if (fresh.length) {
@@ -410,7 +386,7 @@
         pop(`${medal(b, true)}<span><span class="kicker">${T('Nouveau badge débloqué !')}</span><b>${T(b.titre)}</b><span class="mdesc">${T(b.desc)}</span></span>`);
       }, i * 900));
     }
-    const lv2 = levelInfo(xpTotal()).L;      // les badges rapportent de l'XP : on recalcule
+    const lv2 = levelInfo(xpTotal()).L;
     if (knownL != null && lv2 > knownL) {
       setTimeout(() => {
         const rankUp = gradeOf(lv2).r > gradeOf(knownL).r;
@@ -441,10 +417,8 @@
     checkBadges();
   }
 
-  /* ---------- Pages ---------- */
   const V = {};
 
-  /* bandeau « Aujourd'hui » de l'accueil : ce qui attend l'étudiant dans les outils d'étude */
   function bandeauJour() {
     const lire = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
     const auj = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
@@ -467,7 +441,6 @@
       </div></div></section>`;
   }
 
-  /* Accueil */
   V.accueil = () => {
     const F = FMT(), last = vid(store.get('ya-derniere', ''));
     const lp = last && plist(last.playlist), lk = lp && course(lp);
@@ -481,7 +454,6 @@
         <div class="hero-txt">
           <span class="eyebrow">${T('Génie mécanique · Cours gratuits')}</span>
           <h1>${T('Apprenez la mécanique comme un ingénieur.')}</h1>
-          <p class="hero-sub">${T('Des playlists structurées comme le cycle ingénieur : RDM, mécanique des fluides, dynamique, thermique, conception, matériaux et fabrication. Vidéos, notes de cours, fiches PDF, quiz et exercices corrigés.')}</p>
           <form class="hero-search" id="heroSearch" role="search">
             ${ico('search')}<input name="q" type="search" placeholder="${T('Que voulez-vous apprendre ? Ex. : flexion, Reynolds…')}" aria-label="${T('Rechercher une formation ou une leçon')}">
             <button class="btn btn--primary" type="submit">${T('Rechercher')}</button>
@@ -511,14 +483,13 @@
 
     <div class="wrap">
       <section class="sec propose-band">
-        <div><h2>${T('Une notion vous bloque ?')}</h2><p>${T('Proposez le sujet de la prochaine vidéo : votre demande arrive directement par e-mail au fondateur et passe en priorité.')}</p></div>
+        <div><h2>${T('Une notion vous bloque ?')}</h2></div>
         <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
       </section>
       <section class="sec fondateur-bas">${carteFondateur(F)}</section>
     </div>`;
   };
 
-  /* Fondateur : carte de profil façon LinkedIn (bannière, photo, titre, présentation, points forts, coordonnées) */
   function carteFondateur(F) {
     const tel = String(F.telephone || '').replace(/[^\d+]/g, '');
     const coord = [
@@ -553,7 +524,6 @@
     </article>`;
   }
 
-  /* Catalogue : recherche + filtres */
   const cf = { dom: [], niv: [], fmt: [], dur: [], q: '', sort: 'pert' };
   const durOf = it => { const m = it.type === 'formation' ? (inPl(it.p.id).every(v => mins(v.duree)) ? course(it.p).time : 0) : mins(it.v.duree); return !m ? 'nd' : m < 10 ? 'court' : m <= 30 ? 'moyen' : 'long'; };
   const lvOf = it => it.type === 'formation' ? course(it.p).lv : [it.v.niveau];
@@ -634,12 +604,9 @@
     document.getElementById('catSort').addEventListener('change', e => { cf.sort = e.target.value; refresh(); });
     if (window.innerWidth < 900) document.querySelector('.fbox').open = FILTERS.some(([k]) => cf[k].length);
   }
-  /* ---------- Les deux catégories du site : PLAYLISTS et VIDÉOS ---------- */
-  // ordre d'affichage : playlists ayant des vidéos d'abord, puis par année
   const plTries = () => A.playlists.slice().sort((a, b) => (course(b).avail > 0) - (course(a).avail > 0) || (a.annee || 9) - (b.annee || 9));
   const ANNEES = [[1, '1re année', 'Tronc commun · semestres 1 et 2'], [2, '2e année', 'Tronc commun · semestres 3 et 4'], [3, '3e année', 'Options PROD, CFAO et CPI']];
 
-  /* Page PLAYLISTS : parcours complets, classés par année du cycle ingénieur */
   V.playlists = () => {
     const dispo = A.playlists.filter(p => course(p).avail).length;
     const sec = (titre, sous, liste) => liste.length ? `<section class="sec annee-sec"><div class="sec-head"><div><h2>${T(titre)}</h2><p>${T(sous)}</p></div><span class="annee-n">${liste.length} ${T(liste.length === 1 ? 'playlist' : 'playlists')}</span></div>
@@ -650,7 +617,6 @@
       ${sec('Autres playlists', 'Hors programme d\'une année précise', A.playlists.filter(p => !ANNEES.some(([a]) => a === p.annee)))}</div>`;
   };
 
-  /* Page VIDÉOS : toutes les vidéos, avec recherche et filtre par thème */
   const vq = v => esc(norm([v.titre, v.description, (plist(v.playlist) || {}).titre, cat(v.categorie).titre, t(v.titre)].join(' ')));
   const vcardQ = v => vcard(v).replace('<a class="vcard"', `<a class="vcard" data-q="${vq(v)}"`);
   V.videos = () => {
@@ -661,7 +627,7 @@
         ${chips()}
       </div>
       <section class="sec"><div class="sec-head"><div><h2>${T('Disponibles')}</h2><p>${prets.length} ${T(prets.length === 1 ? 'vidéo à regarder maintenant' : 'vidéos à regarder maintenant')}</p></div></div>
-        ${prets.length ? `<div class="vgrid" data-vliste>${prets.map(vcardQ).join('')}</div>` : `<div class="empty"><b>${T('Pas encore de vidéo dans ce thème')}</b><p>${T('Les vidéos de ce thème sont en préparation : elles apparaissent ci-dessous.')}</p></div>`}
+        ${prets.length ? `<div class="vgrid" data-vliste>${prets.map(vcardQ).join('')}</div>` : `<div class="empty"><b>${T('Pas encore de vidéo dans ce thème')}</b></div>`}
         <div class="empty" data-vide hidden><b>${T('Aucun résultat')}</b><p>${T('Essayez un autre mot.')}</p></div></section>
       ${bientot.length ? `<section class="sec"><details class="a-venir"${prets.length ? '' : ' open'}><summary><h2>${T('À venir')}</h2><span>${bientot.length} ${T('vidéos en préparation')}</span>${ico('chevD', 'chv')}</summary>
         <div class="vgrid" data-vliste>${bientot.map(vcardQ).join('')}</div></details></section>` : ''}</div>`;
@@ -680,7 +646,6 @@
     inp.addEventListener('input', filtrer); if (inp.value) filtrer();
   }
 
-  /* Page de formation */
   V.playlist = id => {
     const p = plist(id); if (!p) return V.notfound();
     const k = course(p), c = cat(p.categorie), F = FMT(), pr = plProgress(p.id);
@@ -746,31 +711,23 @@
             ${'caches' in window && (k.docs.length || k.vs.length) ? (horsLigne()[p.id] ? `<button type="button" class="btn btn--ghost btn--block hl-ok" data-hors-ligne="${esc(p.id)}" data-retirer>${ico('checkc')}${T('Disponible hors ligne')} · ${T('retirer')}</button>`
               : `<button type="button" class="btn btn--ghost btn--block" data-hors-ligne="${esc(p.id)}">${ico('download')}${T('Rendre disponible hors ligne')}</button>`) : ''}
             <button type="button" class="btn btn--ghost btn--block" data-share>${ico('link')}${T('Copier le lien')}</button>
-            ${'caches' in window && (k.docs.length || k.vs.length) ? `<p class="hl-note">${T('Hors ligne : les fiches PDF, les notes et les miniatures. Les vidéos YouTube demandent Internet.')}</p>` : ''}
           </div></div></aside>
       </div></div>`;
   };
 
-  /* ---------- Suivi du visionnage réel ----------
-     La vidéo est découpée en tranches (2 s ; 1 s pour un reel). Une tranche compte seulement si elle est
-     réellement lue : avancer d'un coup dans la barre de lecture ne compte pas.
-     - leçon terminée = au moins 80 % regardés + quiz de la vidéo répondu → la leçon suivante s'ouvre
-     - reel regardé   = au moins 90 % regardés → XP et badges */
   const VU_MIN = 0.8, REEL_MIN = 0.9;
   const visAll = () => store.get('ya-visionnage', {});
   const partVue = bits => { if (!bits || !bits.length) return 0; let n = 0; for (let i = 0; i < bits.length; i++) if (bits[i] === '1') n++; return n / bits.length; };
   const visPct = id => partVue(visAll()[id]);
   const assezVu = id => visPct(id) >= VU_MIN;
-  const pctTxt = id => Math.floor(visPct(id) * 100);          // arrondi vers le bas : « 80 % » affiché = condition remplie
+  const pctTxt = id => Math.floor(visPct(id) * 100);
   const reelsVus = () => store.get('ya-reels-vus', []);
   const vqScores = () => store.get('ya-quiz-videos', {});
   const vquiz = v => (v && v.quiz && v.quiz.length ? { id: 'video-' + v.id, video: v.id, titre: v.titre, categorie: v.categorie, quiz: v.quiz } : null);
   const vqFait = v => !vquiz(v) || vqScores()[v.id] != null;
   const estAdmin = () => !!(API.compte && API.compte.estAdmin && API.compte.estAdmin());
-  // leçon précédente disponible de la même playlist (les leçons « à venir » ne bloquent pas)
   const precedente = v => { if (!v || !plist(v.playlist)) return null; const l = inPl(v.playlist), i = l.indexOf(v); for (let j = i - 1; j >= 0; j--) if (ready(l[j])) return l[j]; return null; };
   const verrou = v => { if (!v || isSeen(v.id) || estAdmin()) return null; const p = precedente(v); return p && !isSeen(p.id) ? p : null; };
-  // terminée automatiquement dès que les deux conditions sont remplies
   function verifierFin(v) {
     if (!v || isSeen(v.id) || visPct(v.id) < VU_MIN || !vqFait(v)) return false;
     markSeen(v.id); toast(t('Leçon terminée') + ' · +' + XPV.video + ' XP'); checkBadges();
@@ -790,7 +747,6 @@
       dernier = cur;
     };
   }
-  // YouTube : on écoute seulement les informations envoyées par le lecteur (aucune commande, rien ne change à l'écran)
   const YT_SUIVIS = new Map();
   window.addEventListener('message', e => {
     if (!/^https:\/\/www\.youtube(-nocookie)?\.com$/.test(e.origin)) return;
@@ -823,7 +779,6 @@
   }
   const ytSrc = (id, extra) => `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?${extra ? extra + '&' : ''}rel=0&modestbranding=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
 
-  // barre d'action de la leçon : état, leçon précédente / suivante (recalculée en direct)
   function lbAct(v) {
     const p = plist(v.playlist), list = p ? inPl(p.id) : [], idx = list.indexOf(v), prev = list[idx - 1], next = list[idx + 1];
     const pct = pctTxt(v.id), vq = vquiz(v);
@@ -837,7 +792,6 @@
       ${next ? (nextLock ? `<button type="button" class="btn btn--ghost" disabled title="${T('Terminez cette leçon pour ouvrir la suivante')}">${ico('lock')}${T('Leçon suivante')}</button>`
         : `<a class="btn btn--primary" href="#video-${esc(next.id)}">${T('Leçon suivante')}${ico('arrowR', 'flip')}</a>`) : ''}`;
   }
-  // quiz après la vidéo : fermé tant que 80 % ne sont pas regardés
   function vquizHTML(v) {
     const vq = vquiz(v); if (!vq) return '';
     const pct = pctTxt(v.id);
@@ -846,7 +800,6 @@
       <span>${T('Il s’ouvre quand vous avez regardé au moins 80 % de la vidéo.')} ${T('Vous en êtes à')} <b class="vq-pct">${pct} %</b>.</span>
       <span class="pbar"><span style="width:${pct}%"></span></span></div></div>`;
   }
-  // page affichée à la place d'une leçon verrouillée
   function leconVerrouillee(v, p) {
     const pl = plist(v.playlist), pct = pctTxt(p.id), ok = assezVu(p.id), vq = vquiz(p);
     return `<div class="wrap page narrow">
@@ -863,9 +816,8 @@
         <a class="btn btn--primary" href="#video-${esc(p.id)}">${ico('play')}${T('Reprendre la leçon précédente')}</a>
       </section></div>`;
   }
-  let watchCleanup = null;   // appelé par render() avant chaque changement de page
+  let watchCleanup = null;
 
-  /* Lecteur */
   V.video = id => {
     const v = vid(id); if (!v) return V.notfound();
     const bloque = verrou(v); if (bloque) return leconVerrouillee(v, bloque);
@@ -926,7 +878,7 @@
   };
   const LOC = () => ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
   function mountWatch(root, id) {
-    if (!root.querySelector('.watch')) return;          // leçon verrouillée : pas de lecteur
+    if (!root.querySelector('.watch')) return;
     const tabs = root.querySelectorAll('[data-tab]');
     const show = k => { tabs.forEach(b => b.setAttribute('aria-selected', b.dataset.tab === k)); root.querySelectorAll('.tpan').forEach(p => { p.hidden = p.id !== 'pan-' + k; }); };
     tabs.forEach(b => b.addEventListener('click', () => show(b.dataset.tab)));
@@ -953,17 +905,15 @@
     });
     const majInterface = () => {
       act.innerHTML = lbAct(v);
-      if (vqBox && !vqBox.querySelector('.quiz')) {             // quiz encore fermé : pourcentage, puis ouverture à 80 %
+      if (vqBox && !vqBox.querySelector('.quiz')) {
         vqBox.innerHTML = vquizHTML(v);
         const q = vqBox.querySelector('.quiz[data-quiz]');
         if (q) { q.classList.add('vis'); mountQuiz(q); toast(t('Le quiz de la vidéo est ouvert')); }
       }
-      // la suivante vient d'être débloquée : on la montre dans le sommaire
       root.querySelectorAll('.outline li.locked').forEach((li, i) => { const x = inPl(v.playlist).find(y => li.querySelector('a').getAttribute('href') === '#video-' + y.id); if (x && !verrou(x)) { li.classList.remove('locked'); li.querySelector('.ol-st').innerHTML = `<i>${inPl(v.playlist).indexOf(x) + 1}</i>`; } });
       majOutline();
     };
     if (vqBox) vqBox.addEventListener('quizfini', () => { if (verifierFin(v)) majInterface(); else act.innerHTML = lbAct(v); });
-    // suivi du visionnage
     if (!ready(v) || isSeen(v.id) && visPct(v.id) >= 1) return;
     let enAttente = null, minuteur = null, affiche = pctTxt(v.id), dejaAssez = assezVu(v.id);
     const ecrire = () => { if (enAttente == null) return; const m = visAll(); m[v.id] = enAttente; enAttente = null; store.set('ya-visionnage', m); };
@@ -984,7 +934,6 @@
     watchCleanup = () => { fin(); arret(); window.removeEventListener('pagehide', fin); watchCleanup = null; };
   }
 
-  /* Ressources : fiches PDF et notes de cours */
   const resTabs = cur => `<div class="seg" role="tablist">${[['documents', 'Fiches PDF', A.documents.length], ['notes', 'Notes de cours', A.notes.length]].map(([h, l, n]) => `<a role="tab" href="#${h}" aria-selected="${cur === h}">${T(l)} <em>${n}</em></a>`).join('')}</div>`;
   V.documents = () => {
     const list = byCat(A.documents);
@@ -1019,12 +968,9 @@
     </div>`;
   };
 
-  /* Espace étudiant */
-  // préférences d'affichage, regroupées dans le profil (la barre du haut reste légère)
   const LANGUES = [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['ar', 'العربية']];
   const TAILLES_TEXTE = [['', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']];
   const themeActuel = () => (document.documentElement.dataset.theme === 'light' ? 'light' : document.documentElement.hasAttribute('data-noir') ? 'noir' : 'dark');
-  // applique un thème : « noir » = sombre avec un fond noir pur (écrans OLED, le soir)
   const appliquerTheme = th => {
     const h = document.documentElement;
     h.dataset.theme = th === 'light' ? 'light' : 'dark';
@@ -1071,12 +1017,11 @@
     const kpi = (n, l, ic) => `<div class="kpi">${ico(ic)}<b>${n}</b><span>${T(l)}</span></div>`;
     return `<div class="wrap page dash">
       <header class="dash-head">
-        <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1>
-          <p>${T('Votre progression, vos badges et vos outils d’étude sont enregistrés sur votre compte : vous les retrouvez sur tous vos appareils.')}</p></div>
+        <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1></div>
         <nav class="profil-menu" aria-label="${T('Profil')}">
-          <a href="#preferences">${ico('gear')}<span><b>${T('Préférences')}</b><em>${T('Langue, taille du texte, thème')}</em></span>${ico('chevR', 'flip')}</a>
-          <a href="#partage">${ico('link')}<span><b>${T('Mon profil public')}</b><em>${T('Partager mon grade, mes badges et mes certificats (LinkedIn…)')}</em></span>${ico('chevR', 'flip')}</a>
-          <a href="#classement">${ico('trend')}<span><b>${T('Classement')}</b><em>${T('Votre position parmi les étudiants')}</em></span>${ico('chevR', 'flip')}</a>
+          <a href="#preferences">${ico('gear')}<span><b>${T('Préférences')}</b></span>${ico('chevR', 'flip')}</a>
+          <a href="#partage">${ico('link')}<span><b>${T('Mon profil public')}</b></span>${ico('chevR', 'flip')}</a>
+          <a href="#classement">${ico('trend')}<span><b>${T('Classement')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#badges">${ico('award')}<span><b>${T('Grades et badges')}</b><em>${earned().length} / ${BADGES.length} ${T('badges')}</em></span>${ico('chevR', 'flip')}</a>
         </nav>
         <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
@@ -1095,18 +1040,17 @@
         ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${cover(k.p.categorie)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
             <span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.pct} % · ${k.done} / ${k.vs.length} ${T('leçons terminées')}${k.next && !isSeen(k.next.id) ? ' · ' + T('Suivante') + ' : ' + T(k.next.titre) : ''}</span></div>
             <a class="btn btn--primary" href="${k.next && !isSeen(k.next.id) ? '#video-' + esc(k.next.id) : '#playlist-' + esc(k.p.id)}">${T(k.done === k.vs.length ? 'Revoir' : 'Continuer')}</a></div>`).join('')}</div>`
-          : `<div class="empty"><b>${T('Aucune formation commencée')}</b><p>${T('Choisissez une formation pour démarrer : votre progression apparaîtra ici.')}</p><a class="btn btn--primary" href="#playlists">${T('Parcourir les formations')}</a></div>`}
+          : `<div class="empty"><b>${T('Aucune formation commencée')}</b><a class="btn btn--primary" href="#playlists">${T('Parcourir les formations')}</a></div>`}
       </section>
       <div class="dash-cols">
-        <section class="box"><h2>${T('Historique')}</h2>${hist.length ? `<ul class="hist">${hist.map(hitem).join('')}</ul>` : `<p class="vmeta">${T('Vos dernières leçons, notes et fiches consultées apparaîtront ici.')}</p>`}</section>
+        <section class="box"><h2>${T('Historique')}</h2>${hist.length ? `<ul class="hist">${hist.map(hitem).join('')}</ul>` : ''}</section>
         <section class="box"><h2>${T('Certificats obtenus')}</h2>${certs.length ? `<ul class="certs">${certs.map(id => plist(id)).filter(Boolean).map(p => `<li>${ico('award')}<span><b>${T(p.titre)}</b><a href="#playlist-${esc(p.id)}">${T('Télécharger à nouveau')}</a></span></li>`).join('')}</ul>
           <button type="button" class="btn btn--primary certs-zip" data-certs-zip>${ico('download')}${T('Télécharger tous mes certificats (PDF, fichier ZIP)')}</button>`
-          : `<p class="vmeta">${T('Terminez toutes les leçons d\'une formation et réussissez ses quiz (75 %) pour obtenir votre certificat.')}</p>`}</section>
+          : ''}</section>
       </div>
       ${recos.length ? `<section class="sec"><div class="sec-head"><h2>${T('Recommandations')}</h2></div><div class="rlist">${recos.map(rrow).join('')}</div></section>` : ''}
     </div>`;
   };
-  /* Préférences : une page à part, ouverte depuis le menu du profil */
   V.preferences = () => `<div class="wrap page narrow">${crumbs([['#tableau', T('Profil')], ['', T('Préférences')]])}
       ${head('Profil', 'Préférences', 'Langue, taille du texte et thème : enregistrés sur cet appareil, appliqués tout de suite.')}
       ${preferences()}</div>`;
@@ -1154,8 +1098,6 @@
   };
 
 
-  /* ---------- Mode examen ---------- */
-  // Questions tirées de tous les quiz, mélangées, chronométrées, notées sur 20.
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   const bank = () => [...A.notes, ...A.videos.map(vquiz).filter(Boolean)].flatMap(n => (n.quiz || []).map((q, i) => ({ key: n.id + '-' + i, n, q })));
   const SEC_PER_Q = 60;
@@ -1234,7 +1176,6 @@
             <button type="button" class="btn btn--gold" id="examEndYes">${T('Oui, terminer')}</button><button type="button" class="btn btn--ghost" id="examEndNo">${T('Continuer')}</button></div>
         </div></div>`;
     }
-    // résultats
     const N = exam.qs.length, pct = exam.good / N * 100;
     const per = A.categories.map(c => { const qs = exam.qs.filter(x => x.n.categorie === c.id); return qs.length ? { c, ok: qs.filter(x => x.pick === x.q.bonne).length, n: qs.length } : null; }).filter(Boolean);
     return `<div class="wrap page narrow">
@@ -1303,16 +1244,10 @@
       ${total ? '' : empty('Aucun résultat. Essayez un autre mot, par exemple « flexion » ou « Reynolds ».')}</div>`;
   };
 
-  /* Mechanical Hub : contenus courts et discussions (en préparation) */
-  /* ---------- Mechanical Hub ----------
-     Reels : liste « reels » de data/academy-data.js (ajoutés depuis Yousfi Admin).
-     Chaque reel : fichier MP4 vertical (videos/reels/…) ou identifiant YouTube Shorts. */
-  // le plus récent d'abord (date de publication), puis le dernier ajouté à la liste
   const REELS = () => (A.reels || []).map((r, i) => [r, i]).filter(([r]) => r && r.id && (r.video || r.youtube))
     .sort((a, b) => String(b[0].date || '').localeCompare(String(a[0].date || '')) || b[1] - a[1]).map(x => x[0]);
   const reelImg = r => r.miniature ? esc(r.miniature) : r.youtube ? `https://i.ytimg.com/vi/${encodeURIComponent(r.youtube)}/hqdefault.jpg` : '';
   const reelLikes = () => store.get('ya-reels-aime', []);
-  /* Hub : trois sections (Reels, Podcasts, Engineering Talks) ; les reels ont leur propre page #reels */
   V.hub = () => {
     const n = REELS().length;
     const blocs = [
@@ -1322,15 +1257,13 @@
     ];
     return `<div class="hub">
       <div class="hub-hero"><div class="wrap"><span class="eyebrow">Mechanical Hub</span>
-        <h1>${T('Le génie mécanique, autrement')}</h1>
-        <p>${T('Un espace à part, à côté des cours de l’Academy : formats courts, audio et discussions avec des ingénieurs.')}</p></div></div>
+        <h1>${T('Le génie mécanique, autrement')}</h1></div></div>
       <div class="wrap page hub-grid">${blocs.map(([i, ti, tx, href, nb]) => href
-          ? `<a class="hub-card hub-card--lien" href="${href}"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-go">${nb ? esc(nb) + ' · ' : ''}${T('Ouvrir')}${ico('arrowR')}</span></a>`
-          : `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><p>${T(tx)}</p><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
-        <p class="hub-cta">${T('Une idée de reel, d’épisode ou d’invité ?')} <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
+          ? `<a class="hub-card hub-card--lien" href="${href}"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><span class="hub-go">${nb ? esc(nb) + ' · ' : ''}${T('Ouvrir')}${ico('arrowR')}</span></a>`
+          : `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
+        <p class="hub-cta"><a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer un sujet')}</a></p>
       </div></div>`;
   };
-  /* Section Reels : on arrive directement dans le fil vertical, comme l'onglet Reels d'Instagram */
   V.reels = () => {
     const rs = REELS();
     if (rs.length) return V.reel(rs[0].id);
@@ -1338,16 +1271,15 @@
       <div class="wrap page">
         ${crumbs([['#hub', 'Mechanical Hub'], ['', 'Reels']])}
         <section class="reels-sec">
-          <div class="sec-head"><div><h1 class="reels-titre">${ico('play')} Reels</h1><p>${T('Une notion de mécanique en moins d’une minute.')}</p></div>${rs.length ? `<a class="btn btn--primary" href="#reel-${esc(rs[0].id)}">${ico('play')}${T('Regarder')}</a>` : ''}</div>
+          <div class="sec-head"><div><h1 class="reels-titre">${ico('play')} Reels</h1></div>${rs.length ? `<a class="btn btn--primary" href="#reel-${esc(rs[0].id)}">${ico('play')}${T('Regarder')}</a>` : ''}</div>
           ${rs.length ? `<div class="reel-grid">${rs.map(r => { const c = cat(r.categorie) || {}; const im = reelImg(r); return `<a class="reel-card" href="#reel-${esc(r.id)}">
               ${im ? `<img src="${im}" alt="" loading="lazy">` : r.video ? `<video src="${esc(r.video)}#t=0.5" muted playsinline preload="metadata"></video>` : ''}
               ${c.titre ? `<span class="reel-tag">${T(c.titre)}</span>` : ''}${reelsVus().includes(r.id) ? `<span class="reel-vu">${ico('checkc')}${T('Vu')}</span>` : ''}${ico('play', 'reel-play')}
               <span class="reel-info"><b>${T(r.titre)}</b>${r.duree ? `<em>${esc(r.duree)}</em>` : ''}</span></a>`; }).join('')}</div>`
-          : `<div class="reels-vide">${ico('play')}<b>${T('Les premiers reels arrivent bientôt.')}</b><span>${T('Revenez vite : une notion de mécanique en moins d’une minute.')}</span></div>`}
+          : `<div class="reels-vide">${ico('play')}<b>${T('Les premiers reels arrivent bientôt.')}</b></div>`}
         </section>
       </div></div>`;
   };
-  /* Lecteur vertical plein écran : on fait défiler les reels comme sur un téléphone */
   V.reel = id => {
     const rs = REELS(); if (!rs.some(r => r.id === id)) return V.notfound();
     const aime = reelLikes();
@@ -1364,16 +1296,15 @@
       </section>`; }).join('')}
     </div>`;
   };
-  let reelsCleanup = null;   // appelé par render() avant chaque changement de page
+  let reelsCleanup = null;
   function mountReels(root) {
     if (reelsCleanup) reelsCleanup();
     const box = root.querySelector('#reelsView'); if (!box) return;
-    document.body.appendChild(box);   // hors de <main> : vrai plein écran, au-dessus de tout
+    document.body.appendChild(box);
     document.body.classList.add('reels-open');
     const items = [...box.querySelectorAll('.rv-item')];
     let son = true;
     const stop = it => { if (it._arret) { it._arret(); it._arret = null; } const v = it.querySelector('video'); if (v) v.pause(); const y = it.querySelector('.rv-yt'); if (y) y.innerHTML = ''; };
-    // reel regardé jusqu'au bout (90 %) : XP et badges, une seule fois par reel
     const suivreReel = it => {
       if (it._arret) it._arret();
       const id = it.dataset.reel; if (reelsVus().includes(id)) return;
@@ -1420,12 +1351,8 @@
   (EXT_MOUNTS.reels = EXT_MOUNTS.reels || []).push(root => mountReels(root));
   const dateCourte = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return d; } };
 
-  /* ---------- Classement des étudiants (table « classement », 09-classement.sql) ----------
-     Chaque appareil publie l'XP, le niveau et les badges de son compte ; le nom et la photo viennent du profil.
-     Les comptes admin n'y figurent pas ; chacun peut s'en retirer. */
   let classementCache = null, classementQuand = 0, classementEnvoye = '';
   const compte = () => API.compte;
-  // rang : 1er / 2e (fr), 1st / 2nd (en), 1.º (es), ١ (ar : le nombre seul)
   const ordinal = n => { const l = lang();
     if (l === 'en') { const k = n % 100 >= 11 && n % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' })[n % 10] || 'th'; return `${n}<sup>${k}</sup>`; }
     if (l === 'es') return `${n}<sup>.º</sup>`;
@@ -1444,11 +1371,9 @@
   }
   let minuteurClassement = 0;
   const planifierClassement = () => { clearTimeout(minuteurClassement); minuteurClassement = setTimeout(publierClassement, 4000); };
-  // bloc gris animé en forme de classement, pendant le chargement
   const squeletteClassement = () => `<div class="squelette" aria-busy="true" aria-label="${T('Chargement…')}">
       <div class="sq-podium"><span class="sq sq-rond" style="width:70px;height:70px"></span><span class="sq sq-rond" style="width:100px;height:100px"></span><span class="sq sq-rond" style="width:70px;height:70px"></span></div>
       <span class="sq sq-ligne"></span><span class="sq sq-ligne"></span><span class="sq sq-ligne"></span></div>`;
-  // période affichée : général (XP totale), semaine (XP gagnée depuis lundi) ou mois
   const PERIODES = [['semaine', 'Cette semaine'], ['mois', 'Ce mois-ci'], ['general', 'Général']];
   let clPeriode = 'general';
   const cachePeriode = {};
@@ -1463,7 +1388,7 @@
       const { data, error } = await sb.from('classement').select('*').order('xp', { ascending: false }).limit(300);
       if (error) throw error; liste = data || [];
       moiBrut = liste.find(x => x.user_id === c.utilisateur().id) || null;
-      liste = liste.filter(x => x.visible);           // fondateur masqué : absent du classement
+      liste = liste.filter(x => x.visible);
     } else {
       const { data, error } = await sb.rpc('classement_periode', { periode });
       if (error) throw error; liste = data || [];
@@ -1474,7 +1399,6 @@
     if (periode === 'general') { classementCache = d; classementQuand = Date.now(); }
     return d;
   }
-  // « Champion de la semaine » : nombre de semaines gagnées (badge) et dernier champion (accueil)
   let champions = null;
   async function lireChampions() {
     if (champions) return champions;
@@ -1508,12 +1432,10 @@
       ${head('Communauté', 'Classement', 'Tous les étudiants de Yousfi Academy, classés par points d’expérience. Touchez un étudiant pour voir ses badges.')}
       <div id="clZone">${squeletteClassement()}</div></div>`;
   const ongletsPeriode = () => `<div class="cl-onglets" role="tablist">${PERIODES.map(([k, n]) => `<button type="button" role="tab" class="cl-onglet${clPeriode === k ? ' on' : ''}" aria-selected="${clPeriode === k}" data-cl-periode="${k}">${T(n)}</button>`).join('')}</div>`;
-  // podium, ma position et la liste ; max = nombre de lignes affichées (accueil : 10)
   function htmlClassement(d, max) {
     const moi = compte().utilisateur().id, L = d.liste, p = d.periode, fin = max ? Math.min(L.length, max) : L.length;
-    // fondateur : présence dans le classement au choix
     const choixFondateur = compte().estAdmin() ? `<label class="cl-switch cl-fondateur"><input type="checkbox" data-cl-fondateur ${!d.moi || d.moi.visible !== false ? 'checked' : ''}>
-        <span><b>${T('Apparaître dans le classement')}</b><br><small>${T('Réservé au fondateur : les étudiants, eux, sont toujours classés.')}</small></span></label>` : '';
+        <span><b>${T('Apparaître dans le classement')}</b></span></label>` : '';
     if (!L.length) return choixFondateur + `<div class="empty"><b>${T('Le classement démarre !')}</b><p>${T('Les étudiants apparaissent ici dès qu’ils ouvrent l’Académie.')}</p></div>`;
     const rien = p !== 'general' && !L.some(x => x.gain > 0);
     return `${choixFondateur}${rien ? `<p class="cl-info">${ico('timer')}${T(p === 'semaine' ? 'Nouvelle semaine : personne n’a encore gagné d’XP depuis lundi. Prenez la tête !' : 'Nouveau mois : personne n’a encore gagné d’XP. Prenez la tête !')}</p>` : ''}
@@ -1525,7 +1447,6 @@
   function lierClassement(zone, L) {
     zone.querySelectorAll('[data-eleve]').forEach(b => b.addEventListener('click', () => ficheEleve(L.find(x => x.user_id === b.dataset.eleve), L.findIndex(x => x.user_id === b.dataset.eleve) + 1)));
   }
-  // remplit une zone (accueil ou page) et gère les onglets de période
   async function remplirClassement(zone, max, force) {
     let d;
     try { if (force) await publierClassement(); d = await lireClassement(force, clPeriode); }
@@ -1557,7 +1478,6 @@
     const zone = root.querySelector('#clZone'); if (!zone) return;
     if (!await remplirClassement(zone, 0, true) && !zone.querySelector('.cl-onglets')) zone.innerHTML = `<p class="vmeta">${T('Connectez-vous pour voir le classement.')}</p>`;
   }
-  // fiche d'un étudiant : grade, XP et tous ses badges
   function ficheEleve(x, rang) {
     if (!x) return;
     const dlg = document.createElement('dialog'); dlg.className = 'cl-fiche';
@@ -1574,7 +1494,6 @@
     dlg.addEventListener('close', () => dlg.remove());
     dlg.showModal();
   }
-  // accueil : champion de la semaine dernière + classement (podium + 10 premiers)
   async function monterChampion(root) {
     const box = root.querySelector('#champion'); if (!box) return;
     box.innerHTML = `<div class="sec-head"><div><span class="eyebrow">${T('Communauté')}</span><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div>
@@ -1589,7 +1508,6 @@
       z.hidden = false; z.classList.add('cl-champion');
     }
   }
-  /* ---------- Annonces du fondateur : notifications (cloche, alerte à l'ouverture, téléphone via l'application) ---------- */
   const notifBtn = document.getElementById('notifBtn');
   let annonces = [], notifPanneau = null;
   const dateAnnonce = d => { try { return new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
@@ -1605,7 +1523,6 @@
     notifBtn.hidden = false;
     const n = notifBtn.querySelector('.notif-n'); n.hidden = !non.length; n.textContent = non.length > 9 ? '9+' : non.length;
     notifBtn.setAttribute('aria-label', t('Notifications') + (non.length ? ' (' + non.length + ')' : ''));
-    // alerte pour la plus récente annonce non lue (une seule fois par annonce, moins de 15 jours)
     const der = non[0], deja = store.get('ya-annonce-alerte', 0);
     if (der && der.id > deja && Date.now() - Date.parse(der.cree_le) < 15 * 864e5) {
       store.set('ya-annonce-alerte', der.id);
@@ -1620,7 +1537,6 @@
       ${annonces.length ? `<ul>${annonces.map(a => `<li class="${a.id > vue ? 'nouveau' : ''}"><${a.lien ? `a href="${esc(a.lien)}"${/^https:/.test(a.lien) ? ' target="_blank" rel="noopener"' : ''}` : 'div'} class="notif-it">
           <span class="notif-ico">${ico('bolt')}</span><span><b>${esc(a.titre)}</b>${a.texte ? `<span class="notif-txt"></span>` : ''}<em>${T('Annonce du fondateur')} · ${esc(dateAnnonce(a.cree_le))}</em></span></${a.lien ? 'a' : 'div'}></li>`).join('')}</ul>`
         : `<p class="vmeta notif-vide">${T('Aucune notification pour le moment.')}</p>`}`;
-    // texte des annonces inséré comme texte (jamais comme HTML)
     notifPanneau.querySelectorAll('.notif-txt').forEach((el, i) => { el.textContent = annonces.filter(a => a.texte)[i].texte; });
     document.body.appendChild(notifPanneau);
     notifPanneau.querySelector('.cl-fermer').onclick = fermerAnnonces;
@@ -1637,7 +1553,6 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) lireAnnonces(); });
   }
 
-  /* ---------- Profil public : une page à partager (LinkedIn, CV…), activée par l'étudiant ---------- */
   V.partage = () => `<div class="wrap page narrow">${crumbs([['#tableau', T('Profil')], ['', T('Mon profil public')]])}
       ${head('Profil', 'Mon profil public', 'Une page à votre nom, visible par tous (même sans compte) : grade, XP, rang, badges et certificats obtenus. À partager sur LinkedIn ou dans un CV.')}
       <div id="partageZone"><div class="squelette" aria-busy="true"><span class="sq sq-ligne"></span><span class="sq" style="height:44px;width:70%"></span></div></div></div>`;
@@ -1647,13 +1562,12 @@
     const sb = await c.client(), id = c.utilisateur().id;
     const { data } = await sb.from('profils').select('public').eq('id', id).maybeSingle();
     const pub = !!(data && data.public), url = lienProfil(id);
-    zone.innerHTML = `<label class="cl-switch partage-switch"><input type="checkbox" data-public ${pub ? 'checked' : ''}><span><b>${T('Rendre mon profil public')}</b><br><small>${T('Nom, photo, grade, XP, rang, badges et certificats. Vous pouvez le désactiver à tout moment.')}</small></span></label>
+    zone.innerHTML = `<label class="cl-switch partage-switch"><input type="checkbox" data-public ${pub ? 'checked' : ''}><span><b>${T('Rendre mon profil public')}</b></span></label>
       ${pub ? `<div class="partage-lien"><input readonly value="${esc(url)}" aria-label="${T('Lien de mon profil')}"><button type="button" class="btn" data-copier>${ico('link')}${T('Copier le lien')}</button></div>
         <div class="partage-actions">
           <a class="btn btn--primary" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}" target="_blank" rel="noopener">${ico('linkedin')}${T('Partager sur LinkedIn')}</a>
           <a class="btn btn--ghost" href="${esc(url)}" target="_blank" rel="noopener">${ico('external')}${T('Voir ma page')}</a>
-        </div>
-        <p class="vmeta">${T('Astuce LinkedIn : ajoutez aussi ce lien dans « Sélection » ou dans vos certifications, avec Yousfi Academy comme organisme.')}</p>` : ''}`;
+        </div>` : ''}`;
     zone.querySelector('[data-public]').addEventListener('change', async e => {
       e.target.disabled = true;
       const r = await sb.from('profils').update({ public: e.target.checked }).eq('id', id);
@@ -1673,7 +1587,6 @@
 
 
 
-  /* ---------- Envoi des propositions (FormSubmit → e-mail) ---------- */
   const OWNER_EMAIL = 'walausfi@gmail.com';
   function mountPropose(f) {
     const st = f.querySelector('.pstatus'), btn = f.querySelector('button[type=submit]');
@@ -1704,8 +1617,7 @@
     });
   }
 
-  /* ---------- Certificat de réussite (par playlist) ---------- */
-  const PASS = 0.75;   // score minimal aux quiz : 75 %
+  const PASS = 0.75;
   function plProgress(id) {
     const vs = inPl(id);
     const items = [];
@@ -1737,7 +1649,6 @@
     </section>`;
   }
   function loadImg(src) { return new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
-  /* Certificat vérifiable : numéro unique délivré par la base (après contrôle de la formation terminée) et QR code */
   const VERIF = 'https://waladmr.github.io/wala-s_portfolio/verifier.html';
   let qrLib = null;
   const chargerQr = () => qrLib || (qrLib = new Promise((ok, ko) => {
@@ -1768,12 +1679,10 @@
     const serif = rtl ? "'Amiri', serif" : "'Source Serif 4', Georgia, serif";
     const sans = rtl ? "'Cairo', sans-serif" : "'Inter', 'Helvetica', sans-serif";
     x.direction = rtl ? 'rtl' : 'ltr';
-    // fond clair et cadre sobre
     x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
     x.strokeStyle = '#0F2742'; x.lineWidth = 6; x.strokeRect(60, 60, W - 120, H - 120);
     x.strokeStyle = '#B08A4A'; x.lineWidth = 1.5; x.strokeRect(84, 84, W - 168, H - 168);
     const gold = '#96671C';
-    // logo institutionnel du kit officiel (blason + nom), conseillé pour les attestations
     const logo = withLogo === false ? null : await loadImg('assets/branding/logo-institutionnel-fond-clair-560.png');
     if (logo) { const lh = 230, lw = Math.round(logo.width * lh / logo.height); x.drawImage(logo, W / 2 - lw / 2, 125, lw, lh); }
     x.textAlign = 'center';
@@ -1787,7 +1696,6 @@
     const pr = plProgress(p.id);
     const nv2 = pr.items.filter(i => i.type === 'video').length, nq = pr.items.filter(i => i.type === 'quiz').length;
     text(`${nv2} ${t(nv2 === 1 ? 'vidéo' : 'vidéos')} · ${nq} ${t('quiz réussis')}`, 990, `400 30px ${sans}`, '#5B6472');
-    // bas : date, signature, identifiant
     const d = new Date(), locale = ({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()];
     const id = cert ? cert.id : '—';
     const dateCert = cert && cert.delivre_le ? new Date(cert.delivre_le) : d;
@@ -1804,24 +1712,21 @@
     x.fillText(t('Certificat') + ' N° ' + id, W / 2, 1258);
     x.font = `400 19px ${sans}`; x.fillStyle = '#8A93A0';
     x.fillText(t('Vérifiez son authenticité') + ' : waladmr.github.io/wala-s_portfolio/verifier.html', W / 2, 1290);
-    if (cert) {   // QR code en bas à droite : ouvre directement la page de vérification
+    if (cert) {
       const T2 = 190, qx = W - 96 - T2, qy = H - 96 - T2;
       try { await dessinerQr(x, VERIF + '?id=' + encodeURIComponent(cert.id), qx, qy, T2); } catch (e) {}
       x.font = `600 16px ${sans}`; x.fillStyle = '#687180'; x.textAlign = 'center'; x.fillText(t('Scanner pour vérifier'), qx + T2 / 2, qy - 10);
     }
     return c;
   }
-  /* Badge de certification (PNG à fond transparent), à la manière des badges SOLIDWORKS : son niveau dépend des résultats aux quiz */
   function niveauBadge(p) {
     const qz = plProgress(p.id).items.filter(i => i.type === 'quiz' && i.total);
     const moy = qz.length ? qz.reduce((s, i) => s + Math.min(1, (i.best || 0) / i.total), 0) / qz.length : null;
     const pct = moy == null ? null : Math.round(moy * 100);
-    // couleurs « métal » sobres (aplats), comme les badges de certification professionnels
     if (pct != null && pct >= 95) return { cle: 'expert', nom: 'EXPERT', metal: '#C8A24E', metalClair: '#E7CD8E', pct };
     if (pct != null && pct >= 85) return { cle: 'professional', nom: 'PROFESSIONAL', metal: '#A9B3BF', metalClair: '#D9DFE6', pct };
     return { cle: 'associate', nom: 'ASSOCIATE', metal: '#B07A4F', metalClair: '#D9AE87', pct };
   }
-  // police de la marque (Cinzel, kit de logos) : chargée à la demande, repli sur Source Serif
   let cinzel = null;
   function chargerCinzel() {
     if (!cinzel) cinzel = new Promise(ok => {
@@ -1843,9 +1748,7 @@
     const titre = avecCinzel ? "'Cinzel', 'Source Serif 4', serif" : "'Source Serif 4', Georgia, serif";
     const sans = "'Inter', 'Helvetica', sans-serif";
     const rond = (r, fill, stroke, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = w; x.stroke(); } };
-    // fond transparent (PNG) : rien n'est peint autour du sceau
 
-    // anneau métallique (aplat + léger reflet), puis anneau bleu marine portant le texte circulaire
     const reflet = x.createLinearGradient(0, 40, 0, S - 40); reflet.addColorStop(0, n.metalClair); reflet.addColorStop(.55, n.metal); reflet.addColorStop(1, n.metal);
     rond(560, reflet);
     rond(528, NAVY2);
@@ -1853,7 +1756,6 @@
     rond(418, null, n.metal, 2);
     rond(410, NAVY);
 
-    // texte circulaire : en haut « YOUSFI ACADEMY », en bas « MECHANICAL ENGINEERING »
     const arc = (texte, rayon, centreAngle, enBas, font, couleur, espace) => {
       x.save(); x.font = font; x.fillStyle = couleur; x.textAlign = 'center'; x.textBaseline = 'middle';
       const lettres = Array.from(texte), largeurs = lettres.map(ch => x.measureText(ch).width + espace);
@@ -1870,11 +1772,9 @@
     };
     arc('YOUSFI ACADEMY', 473, -Math.PI / 2, false, `700 54px ${titre}`, IVORY, 10);
     arc('MECHANICAL ENGINEERING', 473, Math.PI / 2, true, `600 40px ${titre}`, n.metalClair, 8);
-    // petites étoiles de séparation à gauche et à droite
     [Math.PI, 0].forEach(a => { x.save(); x.translate(C + 473 * Math.cos(a), C + 473 * Math.sin(a)); x.fillStyle = n.metal; x.beginPath();
       for (let k = 0; k < 10; k++) { const r = k % 2 ? 7 : 17, b = Math.PI / 5 * k - Math.PI / 2; x.lineTo(r * Math.cos(b), r * Math.sin(b)); } x.closePath(); x.fill(); x.restore(); });
 
-    // centre : emblème, discipline, formation
     const mark = await loadImg('assets/branding/mark-fond-sombre-1456.png');
     if (mark) x.drawImage(mark, C - 115, 268, 230, 230);
     x.textAlign = 'center'; x.textBaseline = 'alphabetic';
@@ -1888,7 +1788,6 @@
     lignes.slice(0, 2).forEach((s, k) => ligne(s, yDisc + k * 64, `700 54px ${titre}`, IVORY, 660));
     ligne((p.module ? p.module + '  ·  ' : '') + new Date().getFullYear(), yDisc + (nl - 1) * 64 + 58, `500 30px ${sans}`, '#AFC0D6');
 
-    // étiquette du niveau : pastille arrondie entièrement inscrite dans le cercle intérieur (marge ≥ 50 px)
     const bw = 470, bh = 88, by = 778, br = bh / 2;
     const pastille = (dx, dy, w, h, r) => { x.beginPath(); x.moveTo(dx + r, dy); x.arcTo(dx + w, dy, dx + w, dy + h, r); x.arcTo(dx + w, dy + h, dx, dy + h, r); x.arcTo(dx, dy + h, dx, dy, r); x.arcTo(dx, dy, dx + w, dy, r); x.closePath(); };
     const g4 = x.createLinearGradient(0, by, 0, by + bh); g4.addColorStop(0, n.metalClair); g4.addColorStop(1, n.metal);
@@ -1899,15 +1798,13 @@
     return { canvas: c, niveau: n };
   }
 
-  // Le nom imprimé sur les certificats est toujours celui du compte (choisi à l'inscription), jamais un nom saisi à la main
   const nomCertificat = () => ((API.compte && API.compte.nom && API.compte.nom()) || store.get('ya-nom', '') || '').trim();
-  /* Certificats : PDF (A4 paysage) rangés dans un fichier ZIP, enregistré là où l'utilisateur le choisit */
   const nomFichier = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'certificat';
   async function certPdf(p, nom) {
     const cert = await certificatDelivre(p);
     let c = await drawCert(p, nom, undefined, cert), b;
     try { b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); } catch (e) { b = null; }
-    if (!b) { c = await drawCert(p, nom, false, cert); b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }   // logo bloqué (fichier local)
+    if (!b) { c = await drawCert(p, nom, false, cert); b = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)); }
     const pdf = window.YAFichiers.pdfDepuisJpeg(new Uint8Array(await b.arrayBuffer()), c.width, c.height, t('Certificat de réussite') + ' — ' + t(p.titre));
     return { canvas: c, fichier: { nom: 'Certificat-Yousfi-Academy-' + nomFichier(p.id) + '.pdf', octets: pdf } };
   }
@@ -1942,7 +1839,7 @@
       if (!nom) { toast(t('Nom du compte introuvable : reconnectez-vous puis réessayez.')); return; }
       const p = plist(form.dataset.pl), btn = form.querySelector('button');
       let apercu;
-      try { apercu = await certPdf(p, nom); } catch (err) { return enregistrerCertificats([p], nom, btn); }   // le message d'erreur s'affiche là
+      try { apercu = await certPdf(p, nom); } catch (err) { return enregistrerCertificats([p], nom, btn); }
       const box = form.nextElementSibling; box.hidden = false;
       try { box.querySelector('img').src = apercu.canvas.toDataURL('image/jpeg', 0.8); } catch (err) {}
       const r = await enregistrerCertificats([p], nom, btn);
@@ -1959,7 +1856,6 @@
     });
   }
 
-  /* ---------- Quiz ---------- */
   function quizHTML(n) {
     if (!n || !n.quiz || !n.quiz.length) return '';
     const best = qBest(n), N = n.quiz.length;
@@ -1982,7 +1878,6 @@
     const m = vqScores(); m[n.video] = Math.max(score, m[n.video] ?? 0); store.set('ya-quiz-videos', m);
   }
   const quizDe = id => (String(id).startsWith('video-') ? vquiz(vid(String(id).slice(6))) : note(id));
-  // chaque réponse (juste ou fausse) part, anonymement pour les autres étudiants, vers les statistiques du fondateur
   function noterReponse(n, i, ok) {
     const c = API.compte; if (!c || !c.utilisateur()) return;
     c.client().then(sb => sb.from('reponses_quiz').insert({ quiz_id: String(n.id).slice(0, 80), video: !!n.video, question: i, juste: ok })).catch(() => {});
@@ -2026,7 +1921,6 @@
     });
   }
 
-  /* ---------- Commentaires ---------- */
   const G = A.config.giscus || {};
   const giscusOn = !!(G.repo && G.repoId && G.category && G.categoryId);
 
@@ -2054,14 +1948,13 @@
           <div class="crow"><input name="nom" maxlength="40" required placeholder="${T('Votre prénom')}" aria-label="${T('Votre prénom')}" value="${esc(store.get('ya-nom', ''))}">
             ${rating ? `<div class="rate" role="radiogroup" aria-label="${T('Votre note')}">${[5, 4, 3, 2, 1].map(i => `<input type="radio" name="note" id="${esc(term)}-r${i}" value="${i}"${i === 5 ? ' checked' : ''}><label for="${esc(term)}-r${i}" title="${i}/5">★</label>`).join('')}</div>` : ''}</div>
           <textarea name="msg" maxlength="1000" rows="3" required placeholder="${T('Écrivez votre commentaire ou votre question…')}" aria-label="${T('Commentaire')}"></textarea>
-          <div class="crow"><span class="cnote">${T('Aperçu local : votre commentaire est enregistré sur cet appareil uniquement.')}</span><button class="btn btn--primary" type="submit">${T('Publier')}</button></div>
+          <div class="crow"><span class="cnote"></span><button class="btn btn--primary" type="submit">${T('Publier')}</button></div>
         </form>
         <div class="clist">${list.length ? list.slice().reverse().map(c => `
           <div class="cmt"><span class="av" style="--h:${(c.nom.charCodeAt(0) * 37) % 360}">${esc(c.nom.charAt(0).toUpperCase())}</span>
             <div><b>${esc(c.nom)}</b> <span class="vmeta">${esc(new Date(c.date).toLocaleDateString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()]))}</span>
             ${c.note ? `<span class="stars" aria-label="${c.note}/5">${stars(c.note)}</span>` : ''}
             <p></p></div></div>`).join('') : `<p class="empty">${T('Aucun commentaire pour le moment. Soyez le premier à écrire !')}</p>`}</div>`;
-      // texte des visiteurs inséré comme texte, jamais comme HTML
       const ps = el.querySelectorAll('.cmt p'), rev = list.slice().reverse();
       ps.forEach((p, i) => { p.textContent = rev[i].msg; });
       el.querySelector('form').addEventListener('submit', e => {
@@ -2078,12 +1971,10 @@
     draw();
   }
 
-  /* ---------- Routeur ---------- */
-  // Barre principale : Accueil · Academy (#playlists) · Mechanical Hub (#hub) · Profil (#tableau)
   const NAV = { partage: 'tableau', classement: 'tableau', preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
   const TITLES = { partage: 'Mon profil public', classement: 'Classement', preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
-  const PRATIQUE = false;                 // espace Pratique (exercices, labo, révision, examen, professeur) masqué pour le moment
+  const PRATIQUE = false;
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
     if (!PRATIQUE && NAV[h] === 'pratique') return { view: 'accueil' };
@@ -2092,7 +1983,6 @@
     return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
   }
 
-  // téléphone : glisser vers la gauche / la droite sur une leçon = leçon suivante / précédente
   (() => {
     let x0 = null, y0 = 0, t0 = 0;
     main.addEventListener('touchstart', e => {
@@ -2111,7 +2001,6 @@
   })();
 
   let lastKey = '';
-  /* ---------- Navigation douce : transition entre pages, mémoire du défilement (retour = même endroit) ---------- */
   const positions = {};
   let retourArriere = false, numEntree = 0;
   try { history.scrollRestoration = 'manual'; } catch (e) {}
@@ -2123,8 +2012,7 @@
     if (nouvellePage && !keepScroll && document.startViewTransition && !animationsReduites() && lastKey && !document.hidden) {
       document.documentElement.classList.add('vt');
       const vt = document.startViewTransition(() => rendre(keepScroll));
-      const garde = setTimeout(() => { try { vt.skipTransition(); } catch (e) {} }, 900);   // jamais de page figée
-      // une transition interrompue (écran tourné, autre clic) n'est pas une erreur : la page s'affiche quand même
+      const garde = setTimeout(() => { try { vt.skipTransition(); } catch (e) {} }, 900);
       vt.ready.catch(() => {}); vt.updateCallbackDone.catch(() => {});
       vt.finished.catch(() => {}).finally(() => { clearTimeout(garde); document.documentElement.classList.remove('vt'); });
       return;
@@ -2154,9 +2042,7 @@
     const key = location.hash, retour = retourArriere; retourArriere = false;
     if (!keepScroll && key !== lastKey) window.scrollTo({ top: 0, behavior: 'instant' });
     lastKey = key;
-    // repère cette entrée de l'historique : un retour arrière y ramènera au même endroit
     try { if (!history.state || !history.state.ya) history.replaceState({ ya: ++numEntree }, '', location.href); } catch (e) {}
-    // onglet actif de la barre du bas : l'indicateur glisse jusqu'à lui
     const tb = document.getElementById('tabbar');
     if (tb) { const liens = [...tb.querySelectorAll('a')], i = liens.findIndex(a => a.classList.contains('active')); tb.style.setProperty('--onglet', Math.max(0, i)); tb.classList.toggle('sans-onglet', i < 0); }
     mount();
@@ -2164,7 +2050,6 @@
     apparitions();
   }
 
-  /* sections et cartes sous l'écran : elles apparaissent en douceur quand on y arrive */
   let obsApparition = null;
   function apparitions() {
     if (!('IntersectionObserver' in window) || animationsReduites()) return;
@@ -2178,7 +2063,6 @@
       if (el.getBoundingClientRect().top > bas) { el.classList.add('rv-att'); obsApparition.observe(el); }
     });
   }
-  // barre du haut : ombre douce dès qu'on descend
   { const nav = document.getElementById('navbar'); let att = false;
     const maj = () => { att = false; if (nav) nav.classList.toggle('ombre', window.scrollY > 6); };
     window.addEventListener('scroll', () => { if (!att) { att = true; requestAnimationFrame(maj); } }, { passive: true }); }
@@ -2193,7 +2077,7 @@
     if (retirer) { await Promise.all(urls.map(u => c.delete(cleHL(u)))); delete hl[id]; store.set('ya-hors-ligne', hl); toast(t('Formation retirée du mode hors ligne')); return render(true); }
     toast(t('Téléchargement pour le hors ligne…'));
     let n = 0;
-    await Promise.all(urls.map(async u => {                 // en parallèle, 15 s au plus par fichier
+    await Promise.all(urls.map(async u => {
       const ctl = new AbortController(), minuteur = setTimeout(() => ctl.abort(), 15000);
       try { const r = await fetch(u, Object.assign({ signal: ctl.signal }, /ytimg/.test(u) ? { mode: 'no-cors' } : {})); if (r.ok || r.type === 'opaque') { await c.put(cleHL(u), r); n++; } } catch (e) {}
       clearTimeout(minuteur);
@@ -2206,10 +2090,8 @@
     main.querySelectorAll('[data-hors-ligne]').forEach(b => b.addEventListener('click', () => { b.disabled = true; rendreHorsLigne(b.dataset.horsLigne, b.hasAttribute('data-retirer')); }));
     if (main.querySelector('.prefs')) lierPreferences();
     main.querySelectorAll('[data-outil]').forEach(b => b.addEventListener('click', () => { const [o, so] = b.dataset.outil.split(':'); if (window.YAOutils) YAOutils.ouvrir(o, so); }));
-    // apparition au défilement
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: 0.08 });
     main.querySelectorAll('.rv').forEach(el => io.observe(el));
-    // compteurs
     main.querySelectorAll('[data-count]').forEach(el => {
       const end = +el.dataset.count, t0 = performance.now(), D = 1200;
       const step = now => { const k = Math.min(1, (now - t0) / D); el.textContent = Math.round(end * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); };
@@ -2221,17 +2103,14 @@
     const hs = document.getElementById('heroSearch');
     if (hs) hs.addEventListener('submit', e => { e.preventDefault(); cf.q = hs.q.value.trim(); FILTERS.forEach(([k]) => { cf[k] = []; }); location.hash = 'catalogue'; });
     main.querySelectorAll('[data-dom]').forEach(a => a.addEventListener('click', () => { FILTERS.forEach(([k]) => { cf[k] = []; }); cf.q = ''; cf.dom = [a.dataset.dom]; }));
-    // filtres par thème
     main.querySelectorAll('.chip[data-cat]').forEach(b => b.addEventListener('click', () => { state.cat = b.dataset.cat; render(true); }));
     main.querySelectorAll('.theme[data-cat]').forEach(a => a.addEventListener('click', () => { state.cat = a.dataset.cat; }));
     main.querySelectorAll('[data-cat-dom]').forEach(a => a.addEventListener('click', () => { state.cat = a.dataset.catDom; state.q = ''; }));
-    // carrousel
     main.querySelectorAll('[data-scroll]').forEach(b => b.addEventListener('click', () => {
       const row = b.closest('.block').querySelector('.row');
       const dir = document.documentElement.dir === 'rtl' ? -1 : 1;
       row.scrollBy({ left: dir * +b.dataset.scroll * row.clientWidth * 0.8, behavior: 'smooth' });
     }));
-    // (une vidéo n'est plus « vue » dès la lecture : voir verifierFin, 80 % regardés + quiz)
     const r = parse();
     if (r.view === 'video' && vid(r.id)) store.set('ya-derniere', r.id);
     if (r.view === 'note' && note(r.id)) track('note', r.id);
@@ -2252,7 +2131,6 @@
     (EXT_MOUNTS[r.view] || []).forEach(f => { try { f(main, r.id); } catch (e) { console.error(e); } });
   }
 
-  /* ---------- En-tête ---------- */
   const nav = document.getElementById('navbar');
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 30);
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
@@ -2269,7 +2147,6 @@
   });
 
 
-  /* ---------- Thème clair / sombre (choix partagé avec le portfolio) ---------- */
   const themeBtn = document.getElementById('themeBtn');
   const SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>';
   const MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>';
@@ -2283,12 +2160,11 @@
   themeBtn.addEventListener('click', () => {
     const light = document.documentElement.dataset.theme !== 'light';
     if (light) { try { localStorage.setItem('ya-theme-sombre', themeActuel()); } catch (e) {} }
-    appliquerTheme(light ? 'light' : (localStorage.getItem('ya-theme-sombre') === 'noir' ? 'noir' : 'dark'));   // texte brut, propre à l'Académie
+    appliquerTheme(light ? 'light' : (localStorage.getItem('ya-theme-sombre') === 'noir' ? 'noir' : 'dark'));
     paintTheme(); if (main.querySelector('.prefs')) render(true);
   });
   document.addEventListener('langchange', paintTheme);
   paintTheme();
-  // taille du texte : normale → grande → très grande (le contenu de la page et la bulle)
   const texteBtn = document.getElementById('texteBtn'), TAILLES = ['', 'grand', 'tres-grand'];
   const paintTexte = () => {
     if (!texteBtn) return;
@@ -2305,7 +2181,6 @@
   document.addEventListener('langchange', paintTexte);
   paintTexte();
 
-  /* ---------- Application installable ---------- */
   const toastEl = document.getElementById('toast');
   let toastT;
   const toast = (msg, ms) => {
@@ -2331,16 +2206,14 @@
       toast(t("Sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil »."), 7000);
     }
   });
-  // Pied de page « Application » : instructions iPhone (Safari → Partager → Sur l'écran d'accueil)
   const iosHow = document.getElementById('iosHow');
   if (iosHow) iosHow.addEventListener('click', e => {
     e.preventDefault();
     toast(t("Sur iPhone ou iPad : ouvrez ce site dans Safari, touchez le bouton Partager, puis « Sur l'écran d'accueil »."), 9000);
   });
-  // Dans l'application Android, pas de bouton d'installation ni de lien de téléchargement
   if (/YousfiAcademyApp/.test(navigator.userAgent)) {
     installBtn.hidden = true;
-    document.documentElement.classList.add('ya-apk');   // pied de page affiché seulement dans Profil (voir academy.css)
+    document.documentElement.classList.add('ya-apk');
     const footApp = document.getElementById('footApp');
     if (footApp) footApp.hidden = true;
   }
@@ -2351,7 +2224,6 @@
   if (standalone) store.set('ya-app', 1);
   bump('ya-langs', lang());
   bump('ya-days', dayKey(new Date()));
-  /* ---------- Extensions ---------- */
   const API = {
     A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
     drawBadge, niveauBadge,
@@ -2363,6 +2235,6 @@
   };
   (window.YA_PLUGINS || []).forEach(f => { try { f(API); } catch (e) { console.error(e); } });
 
-  checkBadges(store.get('ya-badges', null) === null);   // première visite : pas de notification pour l'existant
+  checkBadges(store.get('ya-badges', null) === null);
   render();
 }

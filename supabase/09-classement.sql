@@ -1,9 +1,3 @@
--- =====================================================================
---  Yousfi Academy — classement des étudiants (à exécuter une fois, après 08)
---  Chaque étudiant publie son XP, son niveau et ses badges ; le nom et la photo viennent de son profil
---  (non falsifiables). Les comptes admin n'apparaissent pas. Chacun peut se retirer du classement.
---  Ne supprime aucune donnée existante.
--- =====================================================================
 create table if not exists public.classement (
   user_id     uuid primary key references auth.users (id) on delete cascade default auth.uid(),
   nom         text,
@@ -16,7 +10,6 @@ create table if not exists public.classement (
 );
 create index if not exists classement_xp on public.classement (xp desc);
 
--- nom et photo recopiés du profil ; admin jamais visible ; identifiants de badges propres
 create or replace function public.classement_profil() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -33,7 +26,6 @@ $$;
 drop trigger if exists profil on public.classement;
 create trigger profil before insert or update on public.classement for each row execute function public.classement_profil();
 
--- quand l'étudiant change de nom ou de photo, le classement suit
 create or replace function public.profil_vers_classement() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin

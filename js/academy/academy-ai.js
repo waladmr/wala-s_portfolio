@@ -1,15 +1,8 @@
-/* =====================================================================
-   YOUSFI ACADEMY — Professeur IA
-   • Sans serveur : recherche intelligente dans les notes, vidéos et fiches.
-   • Avec serveur (data/academy-data.js → config.ia.endpoint) : vraie IA qui
-     répond en s'appuyant sur les cours. Voir professeur-ia-worker.js.
-   ===================================================================== */
 window.YA_PLUGINS = window.YA_PLUGINS || [];
 window.YA_PLUGINS.push(function (Y) {
   const { A, T, t, esc, store, lang } = Y;
   const ENDPOINT = ((A.config || {}).ia || {}).endpoint || '';
 
-  /* ---------- Index des cours ---------- */
   const strip = h => String(h).replace(/<sub>(.*?)<\/sub>/g, '$1').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, ' ').replace(/&[a-z]+;/g, ' ').replace(/\s+/g, ' ').trim();
   const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9σττωρμνεθ\s]/g, ' ');
   const STOP = new Set('le la les un une des de du d l et ou en a au aux est sont que qui quoi comment pourquoi quel quelle quels quelles pour par sur dans avec ce cet cette ces on il elle je tu nous vous se sa son ses mon ma mes ne pas plus faire fait calculer calcul the what how why is are of to in and a an'.split(' '));
@@ -25,7 +18,6 @@ window.YA_PLUGINS.push(function (Y) {
   });
   A.videos.forEach(v => CHUNKS.push({ type: 'video', href: '#video-' + v.id, src: v.titre, title: v.titre, body: v.description, w: words(v.titre + ' ' + v.titre), wb: words(v.description) }));
   A.documents.forEach(d => CHUNKS.push({ type: 'pdf', href: d.fichier, src: d.titre, title: d.titre, body: d.description, w: words(d.titre), wb: words(d.description) }));
-  // synonymes utiles pour les étudiants
   const SYN = { contrainte: ['sigma', 'σ'], fleche: ['deformee', 'deformation'], moment: ['mf'], perte: ['pertes', 'charge', 'darcy'], reynolds: ['re', 'regime', 'laminaire', 'turbulent'],
     vitesse: ['n', 'vc', 'avance'], usinage: ['fraisage', 'tournage', 'coupe'], solidworks: ['cao', 'esquisse', 'cswa'], traction: ['compression', 'allongement', 'hooke'] };
   function search(q) {
@@ -37,7 +29,6 @@ window.YA_PLUGINS.push(function (Y) {
     }).filter(x => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.c);
   }
 
-  /* ---------- Conversation ---------- */
   const hist = () => store.get('ya-prof', []);
   const saveHist = h => store.set('ya-prof', h.slice(-30));
   const md = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');

@@ -21,29 +21,17 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
-/**
- * Yousfi Academy — version « toujours à jour ».
- * L'application ouvre directement le site publié : toute modification mise en ligne
- * apparaît chez les élèves au prochain lancement, sans réinstaller l'application.
- * Le service worker du site garde les pages et les cours pour le mode hors connexion.
- */
 public class MainActivity extends Activity {
 
-    /** Adresse du site publié (GitHub Pages). */
     static final String SITE = "https://waladmr.github.io/wala-s_portfolio/";
-    /** Page de départ : lue dans le manifeste (meta-data « page ») — academy.html ou admin.html. */
     String accueil = SITE + "academy.html";
     static final int CHOIX_FICHIER = 42;
     static final int ENREGISTRER = 43;
-    /** Fichier préparé par le site (certificats en ZIP), en attente du choix de l'emplacement. */
     byte[] aEnregistrer;
     ValueCallback<Uri[]> retourFichiers;
-    /** Outil demandé par un widget de l'écran d'accueil (horloge, calendrier, pomodoro), ouvert une fois la page prête. */
     String outilEnAttente;
-    /** Page demandée par une notification (#classement, #video-…), ouverte une fois le site chargé. */
     String pageEnAttente;
 
-    /** Cache les liens vers le portfolio : l'application ne montre que l'Academy. */
     static final String SANS_PORTFOLIO =
             "(function(){if(document.getElementById('ya-app-css'))return;"
           + "var s=document.createElement('style');s.id='ya-app-css';"
@@ -104,7 +92,7 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, String adresse) {
                 if (dansLApplication(adresse)) return false;
-                ouvrirAilleurs(adresse);   // portfolio, PDF, YouTube, GitHub, mail… : appli du téléphone
+                ouvrirAilleurs(adresse);
                 return true;
             }
 
@@ -123,14 +111,12 @@ public class MainActivity extends Activity {
             @Override
             @SuppressWarnings("deprecation")
             public void onReceivedError(WebView v, int code, String description, String adresse) {
-                // Page principale impossible à charger (et pas en cache) : écran « pas de connexion »
                 if (adresse != null && adresse.startsWith(SITE)) {
                     v.loadDataWithBaseURL(SITE, horsConnexion(), "text/html", "utf-8", null);
                 }
             }
         });
 
-        // Pont pour le site : « enregistrer sous… » avec le sélecteur de fichiers du téléphone
         web.addJavascriptInterface(new PontAndroid(), "YAAndroid");
 
         web.setDownloadListener(new DownloadListener() {
@@ -143,7 +129,6 @@ public class MainActivity extends Activity {
         chrome = new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> retour, FileChooserParams params) {
-                // Choix de fichiers (vidéos, PDF, images) pour l'administration
                 if (retourFichiers != null) retourFichiers.onReceiveValue(null);
                 retourFichiers = retour;
                 try { startActivityForResult(params.createIntent(), CHOIX_FICHIER); }
@@ -152,7 +137,7 @@ public class MainActivity extends Activity {
             }
 
             @Override
-            public void onShowCustomView(View vue, CustomViewCallback cb) {   // vidéo en plein écran
+            public void onShowCustomView(View vue, CustomViewCallback cb) {
                 if (pleinEcran != null) { cb.onCustomViewHidden(); return; }
                 pleinEcran = vue;
                 finPleinEcran = cb;
@@ -178,7 +163,6 @@ public class MainActivity extends Activity {
         else web.loadUrl(accueil);
     }
 
-    /** Pages de l'Academy : restent dans l'application. Le reste s'ouvre à l'extérieur. */
     static boolean dansLApplication(String adresse) {
         if (adresse == null || !adresse.startsWith(SITE)) return false;
         String chemin = adresse.substring(SITE.length());
@@ -186,12 +170,11 @@ public class MainActivity extends Activity {
         if (coupe >= 0) chemin = chemin.substring(0, coupe);
         coupe = chemin.indexOf('?');
         if (coupe >= 0) chemin = chemin.substring(0, coupe);
-        if (chemin.isEmpty() || chemin.equals("index.html")) return false;   // portfolio
-        if (chemin.toLowerCase().endsWith(".pdf")) return false;              // fiches PDF : lecteur PDF
+        if (chemin.isEmpty() || chemin.equals("index.html")) return false;
+        if (chemin.toLowerCase().endsWith(".pdf")) return false;
         return true;
     }
 
-    /** Ouvre un outil de l'académie (le site attend que ses scripts soient chargés). */
     void lancerOutil(String outil) {
         String o = outil.replaceAll("[^a-z-]", "");
         web.evaluateJavascript("(function(n){(function t(){if(window.YAOutils&&YAOutils.depuisWidget)YAOutils.depuisWidget('" + o
@@ -208,7 +191,6 @@ public class MainActivity extends Activity {
         if (pg != null && web != null) allerA(pg);
     }
 
-    /** Ouvre une page de l'académie (#classement, #video-…) ou un lien https venant d'une notification. */
     void allerA(String lien) {
         if (lien.startsWith("https://")) { ouvrirAilleurs(lien); return; }
         String h = lien.replaceAll("[^#a-zA-Z0-9_-]", "");
@@ -219,7 +201,6 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adresse))); } catch (Exception ignore) { }
     }
 
-    /** Appelé par le site (window.YAAndroid.enregistrer) : l'utilisateur choisit où enregistrer le fichier. */
     class PontAndroid {
         @JavascriptInterface
         public void enregistrer(final String nom, final String mime, final String base64) {
@@ -235,13 +216,11 @@ public class MainActivity extends Activity {
             }});
         }
 
-        /** Notifications du téléphone : le site donne la clé secrète du compte (voir Notifications.java). */
         @JavascriptInterface
         public void activerNotifications(final String cle, final String url, final String apikey) {
             if (cle == null || !cle.matches("[0-9a-f-]{36}") || url == null || !url.startsWith("https://")) return;
             Notifications.activer(getApplicationContext(), cle, url, apikey);
             runOnUiThread(new Runnable() { public void run() {
-                // Android 13 et plus : autorisation d'afficher des notifications
                 if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 77);
             }});
@@ -250,7 +229,6 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void desactiverNotifications() { Notifications.desactiver(getApplicationContext()); }
 
-        /** Données des widgets (examens, calendrier, pomodoro…) envoyées par le site à chaque changement. */
         @JavascriptInterface
         public void majWidgets(String json) {
             if (json != null && json.length() < 200000) WidgetDonnees.ecrire(getApplicationContext(), json);

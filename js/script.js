@@ -1,14 +1,8 @@
-/* =========================================
-   SCRIPT — PORTFOLIO AHMED BEN ALI
-   ========================================= */
-
-// === NAVBAR SCROLL ===
 const navbar = document.getElementById('navbar');
 window.addEventListener('scroll', () => {
   navbar.classList.toggle('scrolled', window.scrollY > 60);
 });
 
-// === MOBILE NAV TOGGLE ===
 const navToggle = document.getElementById('navToggle');
 const navLinks  = document.getElementById('navLinks');
 navToggle.addEventListener('click', () => {
@@ -18,12 +12,10 @@ navLinks.querySelectorAll('a').forEach(link => {
   link.addEventListener('click', () => navLinks.classList.remove('open'));
 });
 
-// === REVEAL ON SCROLL (Intersection Observer) ===
 const revealObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
       entry.target.classList.add('visible');
-      // Animate skill bars when visible
       entry.target.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
         setTimeout(() => { bar.style.width = bar.dataset.width + '%'; }, 200);
       });
@@ -33,14 +25,12 @@ const revealObserver = new IntersectionObserver((entries) => {
 
 document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
-// Trigger skill bars if already visible on load
 document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
   if (bar.closest('.reveal.visible')) {
     bar.style.width = bar.dataset.width + '%';
   }
 });
 
-// === BLUEPRINT CANVAS (Hero background) ===
 (function () {
   const canvas = document.getElementById('blueprintCanvas');
   if (!canvas) return;
@@ -53,7 +43,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
   resize();
   window.addEventListener('resize', resize);
 
-  // Lines to draw (mechanical blueprint style)
   const elements = [];
 
   function initElements() {
@@ -61,7 +50,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
     const W = canvas.width;
     const H = canvas.height;
 
-    // Grid lines
     const gridStep = 60;
     for (let x = 0; x < W; x += gridStep) {
       elements.push({ type: 'line', x1: x, y1: 0, x2: x, y2: H, progress: 0, speed: 0.003 + Math.random() * 0.004, delay: Math.random() * 0.5 });
@@ -70,7 +58,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
       elements.push({ type: 'line', x1: 0, y1: y, x2: W, y2: y, progress: 0, speed: 0.003 + Math.random() * 0.004, delay: Math.random() * 0.5 });
     }
 
-    // Circles (cross-section indicators)
     const circles = [
       { cx: W * 0.15, cy: H * 0.3,  r: 50 },
       { cx: W * 0.8,  cy: H * 0.6,  r: 80 },
@@ -79,7 +66,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
     ];
     circles.forEach(c => elements.push({ type: 'circle', ...c, progress: 0, speed: 0.004, delay: Math.random() * 0.6 }));
 
-    // Dimension lines
     const dims = [
       { x1: W * 0.1,  y1: H * 0.1,  x2: W * 0.4,  y2: H * 0.1  },
       { x1: W * 0.6,  y1: H * 0.5,  x2: W * 0.9,  y2: H * 0.5  },
@@ -115,7 +101,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
         ctx.beginPath();
         ctx.arc(el.cx, el.cy, el.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * el.progress);
         ctx.stroke();
-        // Crosshairs
         if (el.progress > 0.9) {
           ctx.lineWidth = 0.5;
           ctx.beginPath();
@@ -136,7 +121,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
         ctx.moveTo(el.x1, el.y1);
         ctx.lineTo(el.x1 + dx * el.progress, el.y1 + dy * el.progress);
         ctx.stroke();
-        // End ticks
         if (el.progress > 0.05) {
           ctx.beginPath();
           ctx.moveTo(el.x1, el.y1 - 6);
@@ -160,9 +144,6 @@ document.querySelectorAll('.skill-fill[data-width]').forEach(bar => {
   draw();
 })();
 
-// === FORMULAIRE DE CONTACT — envoi réel par FormSubmit (gratuit, sans compte) ===
-// Au tout premier message, FormSubmit envoie un e-mail d'activation à l'adresse
-// ci-dessous : il suffit de cliquer sur le lien reçu, une seule fois.
 const CONTACT_EMAIL = 'walausfi@gmail.com';
 const contactForm = document.getElementById('contactForm');
 if (contactForm) {
@@ -189,7 +170,7 @@ if (contactForm) {
   contactForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const f = contactForm;
-    if (f.elements['_honey'].value) return;                       // robot : on ignore
+    if (f.elements['_honey'].value) return;
     const data = {
       name: f.elements['name'].value.trim(), email: f.elements['email'].value.trim(),
       subject: f.elements['subject'].value.trim(), message: f.elements['message'].value.trim()
@@ -219,7 +200,6 @@ if (contactForm) {
   });
 }
 
-// === CERTIFICATS — FILTRES ===
 const certFilters = document.querySelectorAll('#certificats .cert-filter');
 const certCards   = document.querySelectorAll('.cert-card');
 
@@ -231,7 +211,6 @@ certFilters.forEach(btn => {
     certCards.forEach(card => {
       const match = filter === 'all' || card.dataset.category.split(' ').includes(filter);
       card.classList.toggle('hidden', !match);
-      // Re-trigger reveal animation
       if (match) {
         card.classList.remove('visible');
         requestAnimationFrame(() => {
@@ -257,7 +236,6 @@ const sectionObserver = new IntersectionObserver((entries) => {
 
 sections.forEach(s => sectionObserver.observe(s));
 
-// === CERTIFICATS — AGRANDISSEMENT ===
 const certLightbox = document.getElementById('certLightbox');
 if (certLightbox) {
   const lbImg = certLightbox.querySelector('img');
@@ -288,7 +266,6 @@ if (certLightbox) {
   });
 }
 
-// === COMPTEURS ANIMÉS (chiffres clés) ===
 (function () {
   const counters = document.querySelectorAll('.stat-num, .cert-stat-num');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -322,16 +299,13 @@ if (certLightbox) {
   counters.forEach(el => counterObserver.observe(el));
 })();
 
-// ---------- Compteur de visites (service gratuit Abacus) ----------
-// Une visite = une session de navigation : recharger la page ne compte pas deux fois.
-// Le compteur démarre à BASE (visites déjà comptées) + les nouvelles visites enregistrées.
 (function () {
   const box = document.getElementById('visitCounter');
   const num = document.getElementById('visitNum');
   if (!box || !num) return;
-  const BASE = 872;                                  // valeur de départ du compteur
+  const BASE = 872;
   const API  = 'https://abacus.jasoncameron.dev';
-  const KEY  = 'waladmr-portfolio/visites-depuis-872'; // nouveau compteur, part de 0
+  const KEY  = 'waladmr-portfolio/visites-depuis-872';
   const LOCALES = { fr: 'fr-FR', en: 'en-US', es: 'es-ES', ar: 'ar-TN' };
   let total = BASE;
   let seen = false;
@@ -342,9 +316,8 @@ if (certLightbox) {
     box.hidden = false;
   };
   document.addEventListener('langchange', show);
-  show();                                            // affiche au moins la valeur de départ
+  show();
   const hit = () => fetch(`${API}/hit/${KEY}`).then(r => r.ok ? r.json() : Promise.reject(r.status));
-  // Nouvelle visite : +1 ; même session (rechargement) : simple lecture.
   const req = seen
     ? fetch(`${API}/get/${KEY}`).then(r => r.ok ? r.json() : hit())
     : hit();
@@ -354,13 +327,9 @@ if (certLightbox) {
       total = BASE + d.value;
       show();
     })
-    .catch(() => { /* service indisponible : on garde la valeur de départ */ });
+    .catch(() => {  });
 })();
 
-// === CV dans la langue choisie ===
-// Deux versions pour le moment : documents/cv/cv.pdf (français) et documents/cv/cv-en.pdf (anglais).
-// Espagnol → version anglaise ; arabe → version française.
-// Pour ajouter une version plus tard (ex. cv-es.pdf), modifier la ligne ci-dessous.
 (function () {
   const CV = { fr: 'documents/cv/cv.pdf', en: 'documents/cv/cv-en.pdf', es: 'documents/cv/cv-en.pdf', ar: 'documents/cv/cv.pdf' };
   const update = () => {
@@ -375,7 +344,6 @@ if (certLightbox) {
   update();
 })();
 
-// === THÈME CLAIR / SOMBRE ===
 (function () {
   const nav = document.querySelector('.nav-inner'); if (!nav) return;
   const root = document.documentElement;

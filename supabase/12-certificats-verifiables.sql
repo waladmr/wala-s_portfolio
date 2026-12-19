@@ -1,13 +1,3 @@
--- =====================================================================
---  Yousfi Academy — certificats vérifiables (à exécuter une fois, après 11)
---  - registre des certificats : un numéro unique (YA-XXXX-XXXX-XXXX) par étudiant et par formation
---  - le numéro n'est délivré que si la base constate elle-même que la formation est terminée
---    (toutes les vidéos terminées, quiz des notes réussis à 75 % ou plus)
---  - nom de l'étudiant et titre de la formation figés à la délivrance (le certificat ne change plus)
---  - vérification publique (sans compte) : authentique, révoqué ou introuvable
---  - le fondateur peut révoquer un certificat (fraude…)
---  Ne supprime aucune donnée existante.
--- =====================================================================
 create table if not exists public.certificats (
   id              text primary key,
   user_id         uuid not null references auth.users (id) on delete cascade,
@@ -29,9 +19,8 @@ drop policy if exists "certificats : admin"     on public.certificats;
 create policy "certificats : les siens" on public.certificats for select to authenticated using (user_id = (select auth.uid()));
 create policy "certificats : admin"     on public.certificats for all to authenticated using (public.est_admin()) with check (public.est_admin());
 revoke all on public.certificats from anon;
-grant select, update on public.certificats to authenticated;     -- création seulement par delivrer_certificat()
+grant select, update on public.certificats to authenticated;
 
--- Délivre (ou retrouve) le certificat de l'étudiant connecté pour une formation.
 create or replace function public.delivrer_certificat(formation_id text) returns json
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -46,14 +35,12 @@ begin
   select * into pl from public.playlists where id = formation_id and publie;
   if not found then raise exception 'formation introuvable' using errcode = 'P0002'; end if;
 
-  -- vidéos de la formation (publiées, avec un lien YouTube ou un fichier)
   select count(*), count(pv.video_id) into nv, nv_faites
   from public.videos v
   left join public.progression_videos pv on pv.video_id = v.id and pv.user_id = moi
   where v.playlist_id = formation_id and v.publie
     and exists (select 1 from public.videos_versions vv where vv.video_id = v.id and (coalesce(vv.youtube, '') <> '' or coalesce(vv.fichier, '') <> ''));
 
-  -- quiz des notes liées à ces vidéos : meilleur score ≥ 75 %
   with notes_q as (
     select n.id, (select count(*) from public.quiz_questions q where q.note_id = n.id) as total
     from public.notes n
@@ -86,7 +73,6 @@ $$;
 revoke all on function public.delivrer_certificat(text) from public, anon;
 grant execute on function public.delivrer_certificat(text) to authenticated;
 
--- l'étudiant ne peut rien modifier ; seul l'admin révoque (motif) ou rétablit
 create or replace function public.certificat_modif() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -99,7 +85,6 @@ $$;
 drop trigger if exists modif on public.certificats;
 create trigger modif before update on public.certificats for each row execute function public.certificat_modif();
 
--- Vérification publique : https://…/verifier.html?id=YA-XXXX-XXXX-XXXX
 create or replace function public.verifier_certificat(numero text) returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object('id', c.id, 'nom', c.nom, 'formation', c.formation, 'niveau', c.niveau, 'score', c.score,

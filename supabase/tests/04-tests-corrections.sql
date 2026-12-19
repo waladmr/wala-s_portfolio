@@ -1,8 +1,6 @@
 \set ON_ERROR_STOP 1
--- Tests de 07-corrections-avant-phase2.sql (après 03-tests-quiz-videos.sql : comptes 1111… étudiante, 2222… admin)
 insert into auth.users (id, email, raw_user_meta_data) values ('33333333-3333-3333-3333-333333333333', 'autre@test.local', '{"nom":"Sami"}');
 
--- 1. Données d'étude : chacun les siennes, personne d'autre
 set role anon;
 do $$ begin
   begin perform count(*) from public.donnees_etudiant; raise exception 'ÉCHEC : visiteur lit les données d''étude';
@@ -37,7 +35,6 @@ do $$ declare n int; begin
 end $$;
 reset role; reset request.jwt.claim.sub;
 
--- un autre compte ne voit rien, l'admin non plus (données privées)
 set role authenticated; set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 do $$ begin
   if (select count(*) from public.donnees_etudiant) <> 0 then raise exception 'ÉCHEC : un autre compte lit les données'; end if;
@@ -51,7 +48,6 @@ do $$ begin
 end $$;
 reset role; reset request.jwt.claim.sub;
 
--- 2. Questions : limite d'envoi et signalements
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 insert into public.questions (video_id, texte) values ('rdm-ch1-hypotheses', 'Question d''Asma');
 reset role; reset request.jwt.claim.sub;
@@ -83,7 +79,6 @@ do $$ begin
 end $$;
 reset role; reset request.jwt.claim.sub;
 
--- 3. Admin et vérification en deux étapes
 set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$ begin
   if not public.est_admin() then raise exception 'ÉCHEC : admin sans 2FA bloqué'; end if;
@@ -113,7 +108,6 @@ do $$ begin
 end $$;
 reset role; reset request.jwt.claim.sub; reset request.jwt.claims;
 
--- 4. Suppression de son propre compte : lui et toutes ses données, rien d'autre
 set role authenticated; set request.jwt.claim.sub = '33333333-3333-3333-3333-333333333333';
 select public.supprimer_mon_compte();
 reset role; reset request.jwt.claim.sub;

@@ -19,10 +19,6 @@ import android.widget.RemoteViews;
 import java.util.Locale;
 import org.json.JSONObject;
 
-/**
- * Pomodoro : reflète la session lancée dans l'académie (compte à rebours en direct, anneau de progression),
- * et la démarre d'un toucher (l'application s'ouvre sur le Pomodoro plein écran).
- */
 public class WidgetPomodoro extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -47,7 +43,6 @@ public class WidgetPomodoro extends AppWidgetProvider {
                 Math.max(o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 160), 110)));
         v.setImageViewBitmap(R.id.w_pomo_anneau, anneau(c, 1f - (float) reste / total, mode));
         if (marche && Build.VERSION.SDK_INT >= 24) {
-            // compte à rebours géré par le téléphone, à la seconde, sans réveiller l'application
             v.setViewVisibility(R.id.w_pomo_chrono, View.VISIBLE);
             v.setViewVisibility(R.id.w_pomo_temps, View.GONE);
             v.setChronometer(R.id.w_pomo_chrono, SystemClock.elapsedRealtime() + reste, null, true);
@@ -63,7 +58,6 @@ public class WidgetPomodoro extends AppWidgetProvider {
         v.setOnClickPendingIntent(R.id.w_racine, WidgetDonnees.ouvrir(c, "pomo", 13));
         v.setOnClickPendingIntent(R.id.w_pomo_bouton, WidgetDonnees.ouvrir(c, marche ? "pomo" : "pomo-go", 14));
         m.updateAppWidget(id, v);
-        // pendant une session : l'anneau avance chaque minute, et le widget passe à « Terminé » à la fin
         return marche ? Math.min(fin + 1000, now + 60000) : 0;
     }
 
@@ -78,7 +72,6 @@ public class WidgetPomodoro extends AppWidgetProvider {
         if (quand > 0) am.set(AlarmManager.RTC, quand, pi);
     }
 
-    /** Anneau de progression : piste en verre, arc doré lumineux, étoile à huit branches au centre. */
     static Bitmap anneau(Context c, float avancement, String mode) {
         int n = 360; float C = n / 2f;
         Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
@@ -86,10 +79,8 @@ public class WidgetPomodoro extends AppWidgetProvider {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         boolean travail = "work".equals(mode);
         int coul = Color.parseColor(travail ? "#E2AE4F" : "#4ADE80"), clair = Color.parseColor(travail ? "#F7D78A" : "#A7F3C4");
-        // étoile en filigrane au centre
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2f); p.setColor(Color.argb(38, 226, 174, 79));
         Verre.etoile(cv, p, C, C, n * 0.27f);
-        // piste en verre
         RectF r = new RectF(20, 20, n - 20, n - 20);
         p.setStrokeWidth(18); p.setStrokeCap(Paint.Cap.ROUND);
         p.setColor(Color.argb(46, 255, 255, 255)); cv.drawArc(r, 0, 360, false, p);
@@ -97,7 +88,6 @@ public class WidgetPomodoro extends AppWidgetProvider {
         cv.drawArc(new RectF(10, 10, n - 10, n - 10), 0, 360, false, p);
         float a = Math.max(0f, Math.min(1f, avancement));
         if (a > 0.002f) {
-            // lueur, puis arc en dégradé
             p.setStrokeWidth(26); p.setColor(Color.argb(60, Color.red(coul), Color.green(coul), Color.blue(coul)));
             cv.drawArc(r, -90, 360 * a, false, p);
             p.setStrokeWidth(18);

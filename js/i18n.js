@@ -1,13 +1,7 @@
-/* =========================================
-   CHANGEMENT DE LANGUE — FR / EN / ES / AR
-   Le HTML reste écrit en français ; ce script remplace
-   les textes à la volée grâce à i18n-dict.js.
-   ========================================= */
 (function () {
   const LANGS = ['fr', 'en', 'es', 'ar'];
   const IDX   = { en: 0, es: 1, ar: 2 };
   let DICT    = window.I18N_DICT || {};
-  // Dictionnaires chargés seulement si la page n'est pas affichée en français (data-dicts="…" sur la balise de ce script)
   const SOURCES = ((document.currentScript && document.currentScript.dataset.dicts) || '').split(/\s+/).filter(Boolean);
   const AVEC_SELECTEUR = !(document.currentScript && document.currentScript.dataset.selecteur === 'non');
   let dictPret = SOURCES.length ? null : Promise.resolve();
@@ -21,7 +15,6 @@
   let dictCharge = !SOURCES.length;
   const ATTRS = ['alt', 'aria-label', 'placeholder', 'title', 'data-title'];
 
-  // Motifs répétés (badges, certificats…) : [regex, en, es, ar]
   const PATTERNS = [
     [/^Agrandir le certificat (.+)$/, 'Enlarge the $1 certificate', 'Ampliar el certificado $1', 'تكبير شهادة $1'],
     [/^Certificat (.+)$/,             '$1 certificate',             'Certificado $1',           'شهادة $1'],
@@ -45,7 +38,6 @@
     return fr;
   }
 
-  // --- Mémorise les textes français d'origine ---
   const textNodes = [];
   const attrNodes = [];
   function collect(root) {
@@ -89,10 +81,8 @@
     });
     attrNodes.forEach(o => o.el.setAttribute(o.a, t(o.fr, lang)));
 
-    // Texte « Bientôt disponible » (pseudo-élément CSS)
     html.style.setProperty('--soon-label', JSON.stringify(t('Bientôt disponible', lang)));
 
-    // Sélecteur
     document.querySelectorAll('.lang-option').forEach(b => {
       const on = b.dataset.lang === lang;
       b.classList.toggle('active', on);
@@ -105,7 +95,6 @@
     document.dispatchEvent(new CustomEvent('langchange', { detail: { lang } }));
   }
 
-  // --- Sélecteur dans la barre de navigation ---
   function buildSwitcher() {
     const nav = document.querySelector('.nav-inner');
     if (!nav) return;
@@ -144,7 +133,6 @@
     document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   }
 
-  // --- Démarrage ---
   collect(document.body);
   if (AVEC_SELECTEUR) buildSwitcher();
 
@@ -158,7 +146,6 @@
     } catch (e) {}
   }
   if (start !== 'fr' && !dictCharge) {
-    // première visite dans une autre langue : on masque la page le temps de charger les traductions (2 s au plus)
     const html = document.documentElement; html.style.visibility = 'hidden';
     html.lang = start; html.dir = start === 'ar' ? 'rtl' : 'ltr';
     const montrer = () => { html.style.visibility = ''; };

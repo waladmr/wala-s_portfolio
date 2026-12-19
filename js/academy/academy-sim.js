@@ -1,9 +1,3 @@
-/* =====================================================================
-   YOUSFI ACADEMY — Laboratoire virtuel
-   1. Poutre sur deux appuis (déformée, moment fléchissant, contrainte)
-   2. Écoulement en conduite (laminaire ↔ turbulent)
-   3. Train d'engrenages (rapport, vitesses, couples)
-   ===================================================================== */
 window.YA_PLUGINS = window.YA_PLUGINS || [];
 window.YA_PLUGINS.push(function (Y) {
   const { T, t, esc, store, lang } = Y;
@@ -46,12 +40,10 @@ window.YA_PLUGINS.push(function (Y) {
     if (tab === 'engrenages') { ['lZ1:Z1', 'lZ2:Z2', 'lN1:N1:tr/min', 'lC1:C1:N·m'].forEach(s => { const [id, k, u] = s.split(':'); bind(id, k, u || '', gearsDraw); }); gearsDraw(); gearsAnim(); }
   } });
 
-  /* ---------- 1. Poutre ---------- */
   function beam() {
     const svg = document.getElementById('beam'); if (!svg) return;
     const L = 4000, F = S.F * 1000, a = S.a / 100 * L, P = PROFILS[S.prof], EI = 210000 * P.I;
     const RA = F * (L - a) / L, RB = F * a / L, M = x => x < a ? RA * x : RA * x - F * (x - a);
-    // double intégration numérique de M/EI, avec y(0) = y(L) = 0
     const n = 200, dx = L / n, th = [0], y = [0];
     for (let i = 1; i <= n; i++) { th[i] = th[i - 1] + (M((i - .5) * dx) / EI) * dx; y[i] = y[i - 1] + (th[i - 1] + th[i]) / 2 * dx; }
     const c1 = -y[n] / L, yy = y.map((v, i) => v + c1 * i * dx);
@@ -78,7 +70,6 @@ window.YA_PLUGINS.push(function (Y) {
     ].map(([k, v]) => `<div><span>${esc(k)}</span><b>${v}</b></div>`).join('') + `<p class="vmeta">${T('Une force au milieu donne le moment maximal F·L/4. Déplacez-la vers un appui : le moment chute, et la réaction de cet appui augmente.')}</p>`;
   }
 
-  /* ---------- 2. Écoulement ---------- */
   let parts = [];
   const flowRe = () => S.V * 0.02 / 1e-6;
   function flowInfo() {
@@ -103,7 +94,7 @@ window.YA_PLUGINS.push(function (Y) {
       c.fillStyle = light ? '#EAF0F8' : '#0B1628'; c.fillRect(0, top, W, bot - top);
       c.fillStyle = light ? '#94A3B8' : '#33445E'; c.fillRect(0, top - 14, W, 14); c.fillRect(0, bot, W, 14);
       const prof = r => { const lam = 1.5 * (1 - r * r), tb = 1.22 * Math.pow(Math.max(0, 1 - Math.abs(r)), 1 / 7); return lam * (1 - tur) + tb * tur; };
-      const px = 260 * Math.min(1, 0.25 + S.V / 1.2);     // vitesse d'affichage
+      const px = 260 * Math.min(1, 0.25 + S.V / 1.2);
       parts.forEach(p => {
         p.x += prof(p.r) * px * dt;
         if (tur > 0) { p.j += (Math.random() - .5) * 6 * tur * dt; p.j *= 0.96; p.r = Math.max(-0.98, Math.min(0.98, p.r + p.j * dt * 3)); }
@@ -112,7 +103,6 @@ window.YA_PLUGINS.push(function (Y) {
         c.fillStyle = `hsl(${hue} 85% ${light ? 45 : 62}%)`;
         c.beginPath(); c.arc(p.x, mid + p.r * (R - 8), 4.5, 0, Math.PI * 2); c.fill();
       });
-      // profil de vitesse
       c.strokeStyle = light ? '#A47C2C' : '#F3D9A4'; c.lineWidth = 3; c.beginPath(); c.moveTo(110, top);
       for (let i = 0; i <= 40; i++) { const r = -1 + i / 20; c.lineTo(110 + prof(r) * 170, mid + r * R); }
       c.stroke();
@@ -125,7 +115,6 @@ window.YA_PLUGINS.push(function (Y) {
     raf = requestAnimationFrame(step);
   }
 
-  /* ---------- 3. Engrenages ---------- */
   const gearD = (R, m, Z) => {
     const ra = R + m, rf = R - 1.25 * m, st = Math.PI * 2 / Z; let d = '';
     for (let i = 0; i < Z; i++) {
@@ -155,8 +144,8 @@ window.YA_PLUGINS.push(function (Y) {
     const step = now => {
       const g1 = document.getElementById('g1'), g2 = document.getElementById('g2'), svg = document.getElementById('gears'); if (!g1 || !svg) return;
       const dt = Math.min(50, now - last) / 1000; last = now;
-      ang += (S.N1 / 3000) * 90 * dt;                                  // affichage ralenti
-      const a2 = -ang * S.Z1 / S.Z2 + 180 / S.Z2 + 180;                 // dents en prise
+      ang += (S.N1 / 3000) * 90 * dt;
+      const a2 = -ang * S.Z1 / S.Z2 + 180 / S.Z2 + 180;
       g1.setAttribute('transform', `translate(${svg.dataset.cx1} 200) rotate(${ang})`);
       g2.setAttribute('transform', `translate(${svg.dataset.cx2} 200) rotate(${a2})`);
       raf = requestAnimationFrame(step);

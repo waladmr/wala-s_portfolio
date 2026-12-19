@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 16-modeles-cad.sql
 set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222'; set request.jwt.claims = '{"aal":"aal2"}';
 insert into public.modeles_cad (id, titre, fichier, miniature) values ('reducteur', 'Réducteur', 'cad/reducteur.glb', 'cad/reducteur.webp');
 insert into public.modeles_cad (id, titre, fichier, publie) values ('brouillon', 'Brouillon', 'cad/brouillon.glb', false);

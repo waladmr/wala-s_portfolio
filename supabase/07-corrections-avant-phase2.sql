@@ -1,20 +1,8 @@
--- =====================================================================
---  Yousfi Academy — corrections avant la Phase 2 (à exécuter une fois, après 01 → 06)
---  1. Toutes les données d'étude enregistrées dans le compte (XP, badges, série, examens, cartes,
---     tâches, calendrier, tableau blanc…) : plus rien n'est perdu à la déconnexion
---  2. Un étudiant peut supprimer lui-même son compte
---  3. Compte admin : vérification en deux étapes exigée dès qu'elle est activée
---  4. Questions sous les vidéos : signalement, limite d'envoi, alerte quotidienne pour le fondateur
---  5. Réveil : une fonction légère appelée chaque jour par GitHub (le projet gratuit ne s'endort plus)
---  Ne supprime aucune donnée existante.
--- =====================================================================
-
--- ---------- 1. Données d'étude du compte (une ligne par clé « ya-… ») ----------
 create table if not exists public.donnees_etudiant (
   user_id     uuid not null references auth.users (id) on delete cascade,
   cle         text not null check (cle ~ '^ya-[a-zA-Z0-9_.:-]{1,80}$'),
-  valeur      text check (valeur is null or char_length(valeur) <= 1500000),   -- null = supprimée sur l'appareil
-  modifie_le  bigint not null,                                                 -- horodatage de l'appareil (ms)
+  valeur      text check (valeur is null or char_length(valeur) <= 1500000),
+  modifie_le  bigint not null,
   primary key (user_id, cle)
 );
 alter table public.donnees_etudiant enable row level security;
@@ -24,7 +12,6 @@ create policy "données : les siennes" on public.donnees_etudiant for all to aut
 revoke all on public.donnees_etudiant from anon;
 grant select, insert, update, delete on public.donnees_etudiant to authenticated;
 
--- au plus 4 Mo par compte (l'offre gratuite a 500 Mo pour toute la base)
 create or replace function public.donnees_quota() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -38,9 +25,6 @@ drop trigger if exists quota on public.donnees_etudiant;
 create constraint trigger quota after insert or update on public.donnees_etudiant
   deferrable initially deferred for each row execute function public.donnees_quota();
 
--- ---------- 2. Supprimer son propre compte ----------
--- Efface le compte et, en cascade, toutes ses données (progression, questions, notes, données d'étude).
--- Le compte admin ne peut pas se supprimer ainsi (il resterait sans administrateur).
 create or replace function public.supprimer_mon_compte() returns void
 language plpgsql security definer set search_path = '' as $$
 declare moi uuid := auth.uid();
@@ -55,9 +39,6 @@ $$;
 revoke all on function public.supprimer_mon_compte() from public, anon;
 grant execute on function public.supprimer_mon_compte() to authenticated;
 
--- ---------- 3. Admin : vérification en deux étapes ----------
--- Tant qu'aucune application d'authentification n'est enregistrée, rien ne change.
--- Dès qu'elle l'est, les droits d'admin exigent une session validée avec le code (niveau « aal2 »).
 create or replace function public.est_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
   select exists (select 1 from public.roles_utilisateurs r where r.user_id = auth.uid() and r.role = 'admin')
@@ -68,7 +49,6 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function public.est_admin() to anon, authenticated;
 
--- ---------- 4. Questions : signalements, limite, alerte ----------
 create table if not exists public.signalements (
   id           bigint generated always as identity primary key,
   question_id  bigint not null references public.questions (id) on delete cascade,
@@ -87,7 +67,6 @@ create policy "signalements : admin"     on public.signalements for all to authe
 revoke all on public.signalements from anon;
 grant select, insert, delete on public.signalements to authenticated;
 
--- limite : 5 questions par 10 minutes et 30 par jour et par compte (l'admin n'est pas limité)
 create or replace function public.questions_limite() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -102,9 +81,6 @@ $$;
 drop trigger if exists limite on public.questions;
 create trigger limite before insert on public.questions for each row execute function public.questions_limite();
 
--- ---------- 5. Réveil quotidien et alerte ----------
--- Appelée chaque jour par GitHub avec la clé publique : garde le projet actif et ne renvoie que deux nombres
--- (aucun texte, aucun nom). Si l'un d'eux n'est pas nul, GitHub prévient le fondateur par e-mail.
 create or replace function public.reveil() returns json
 language sql stable security definer set search_path = '' as $$
   select json_build_object(

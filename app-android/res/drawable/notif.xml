@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Petite icône des notifications : le « Y » de l'académie, une seule couleur (Android la teinte) -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:fillColor="#FFFFFFFF" android:pathData="M3,3h5.2l3.8,6.6L15.8,3H21l-6.6,10.6V21H9.6v-7.4z"/>
 </vector>

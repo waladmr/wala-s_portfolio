@@ -1,19 +1,8 @@
-/* =====================================================================
-   Yousfi Academy — accès à la base Supabase (partagé par le site et Yousfi Admin)
-   - charger()            : charge la bibliothèque Supabase (hébergée sur le site) et crée le client
-   - lire(sb)             : lit tous les contenus et les rend au format historique de l'Academy
-                            ({ config, categories, playlists, videos, documents, reels, notes })
-   - ecrire(sb, avant, apres, journal) : enregistre les différences (ajouts, modifications, suppressions)
-   - urlsFiches(sb, docs) : remplace « supabase://fiches/… » par des liens temporaires (fiches privées)
-   Seules l'adresse du projet et la clé PUBLIQUE sont ici ; la sécurité vient des règles RLS de la base.
-   ===================================================================== */
 (function () {
   const CFG = {
     url: 'https://wqgnwbhwopzlwxnydgti.supabase.co',
     cle: 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ',
     libs: ['js/vendor/supabase-2.120.0.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js'],
-    // Vérification anti-robots Cloudflare Turnstile : clé de SITE (publique). Vide = désactivée.
-    // À remplir AVANT d'activer « Enable Captcha protection » dans Supabase (sinon plus personne ne peut se connecter).
     turnstile: ''
   };
   const PREFIXE_PRIVE = 'supabase://';
@@ -46,7 +35,6 @@
     return data || [];
   }
 
-  /* ---------- Lecture : base → format de l'Academy ---------- */
   async function lire(sb) {
     const [conf, cats, pls, docs, notes, qs, vids, vers, reels, vqs] = await Promise.all([
       tout(sb, 'config_site', 'cle,valeur'),
@@ -58,7 +46,6 @@
       tout(sb, 'videos', '*', ['ordre']),
       tout(sb, 'videos_versions', '*'),
       tout(sb, 'reels', '*', ['ordre']),
-      // quiz des vidéos (table ajoutée par 04-quiz-videos-et-suivi.sql) : absente = pas de quiz, le reste fonctionne
       tout(sb, 'video_questions', 'video_id,ordre,question,choix,bonne,explication', ['video_id', 'ordre']).catch(() => [])
     ]);
     const config = {}; conf.forEach(c => { config[c.cle] = c.valeur; });
@@ -87,7 +74,6 @@
     };
   }
 
-  /* ---------- Fiches privées : liens temporaires ---------- */
   async function urlsFiches(sb, docs, duree) {
     const priv = docs.filter(d => String(d.fichier || '').startsWith(PREFIXE_PRIVE + 'fiches/'));
     if (!priv.length) return;
@@ -97,7 +83,6 @@
     (data || []).forEach((r, i) => { if (r.signedUrl) priv[i].fichier = r.signedUrl; });
   }
 
-  /* ---------- Écriture : format de l'Academy → base (seulement les différences) ---------- */
   const nul = v => (v === '' || v == null ? null : v);
   const LIGNES = {
     categories: (c, i) => ({ id: c.id, titre: c.titre, icone: nul(c.icone), couleur: nul(c.couleur), ordre: i }),
@@ -112,7 +97,6 @@
     const j = journal || (() => {});
     const ok = r => { if (r.error) throw r.error; return r; };
     const idx = (l) => new Map((l || []).map((x, i) => [x.id, [x, i]]));
-    // ordre des vidéos : rang dans leur playlist
     const rangVideo = new Map(); const compte = {};
     (apres.videos || []).forEach(v => { const k = v.playlist || ''; compte[k] = (compte[k] || 0) + 1; rangVideo.set(v.id, compte[k]); });
     const rangAvant = new Map(); const c2 = {};
@@ -129,12 +113,10 @@
       note_id: nul(v.note), document_id: nul(v.document), publie: true });
     const ligneVersion = v => ({ video_id: v.id, langue: 'fr', titre: v.titre, description: nul(v.description), fichier: nul(v.video), youtube: nul(v.youtube), miniature: nul(v.miniature) });
 
-    // 1. ajouts et modifications, dans l'ordre des dépendances
     for (const cle of ['categories', 'playlists', 'notes', 'documents']) {
       const { maj } = changes(cle, LIGNES[cle]);
       if (maj.length) { j('Enregistrement : ' + cle + ' (' + maj.length + ')'); ok(await sb.from(cle).upsert(maj)); }
     }
-    // questions de quiz des notes modifiées
     const nA = idx(avant.notes), nB = idx(apres.notes);
     for (const [id, [n]] of nB) {
       const v = nA.get(id);
@@ -153,7 +135,6 @@
     });
     if (vMaj.length) { j('Enregistrement : vidéos (' + vMaj.length + ')'); ok(await sb.from('videos').upsert(vMaj)); }
     if (verMaj.length) ok(await sb.from('videos_versions').upsert(verMaj, { onConflict: 'video_id,langue' }));
-    // quiz des vidéos modifiées
     for (const [id, [v]] of vB) {
       const x = vA.get(id);
       if (x ? !egal(x[0].quiz || [], v.quiz || []) : (v.quiz || []).length) {
@@ -165,7 +146,6 @@
     }
     { const { maj } = changes('reels', LIGNES.reels); if (maj.length) { j('Enregistrement : reels (' + maj.length + ')'); ok(await sb.from('reels').upsert(maj)); } }
 
-    // 2. suppressions (les dépendants d'abord)
     const supprimer = async (cle, table) => { const { sup } = changes(cle, LIGNES[cle] || ligneVideo); if (sup.length) { j('Suppression : ' + cle + ' (' + sup.length + ')'); ok(await sb.from(table).delete().in('id', sup)); } };
     await supprimer('reels', 'reels');
     { const sup = [...vA.keys()].filter(id => !vB.has(id)); if (sup.length) { j('Suppression : vidéos (' + sup.length + ')'); ok(await sb.from('videos').delete().in('id', sup)); } }
@@ -174,15 +154,11 @@
     await supprimer('playlists', 'playlists');
     await supprimer('categories', 'categories');
 
-    // 3. réglages
     const ca = avant.config || {}, cb = apres.config || {};
     const cles = Object.keys(cb).filter(k => !egal(ca[k], cb[k]));
     if (cles.length) { j('Enregistrement : réglages'); ok(await sb.from('config_site').upsert(cles.map(k => ({ cle: k, valeur: cb[k] })))); }
   }
 
-  /* ---------- Anti-robots (Cloudflare Turnstile) sur la connexion, l'inscription et le mot de passe oublié ----------
-     captcha(conteneur) affiche la case « Je ne suis pas un robot » et renvoie { jeton(), reinit() }.
-     Sans clé configurée : ne fait rien, jeton() renvoie undefined (Supabase n'en demande pas). */
   let scriptTurnstile = null;
   function captcha(conteneur) {
     if (!CFG.turnstile || !conteneur) return { jeton: () => Promise.resolve(undefined), reinit() {} };
@@ -206,8 +182,6 @@
     };
   }
 
-  /* ---------- Erreurs du site : envoyées au fondateur (Yousfi Admin → Erreurs récentes) ----------
-     Au plus 5 par chargement de page, sans doublon ; les erreurs sans détail (scripts d'autres sites) sont ignorées. */
   const deja = new Set(); let envoyees = 0;
   function signalerErreur(message, source) {
     message = String(message || '').slice(0, 500);

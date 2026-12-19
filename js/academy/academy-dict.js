@@ -1,10 +1,4 @@
-/* =====================================================================
-   YOUSFI ACADEMY — traductions [anglais, español, العربية]
-   Pour un nouveau titre de vidéo, de playlist ou de document, ajouter
-   une ligne ici. Un texte absent reste affiché en français.
-   ===================================================================== */
 Object.assign(window.I18N_DICT, {
-  /* Interface */
   "Accueil": ["Home", "Inicio", "الرئيسية"],
   "Profil": ["Profile", "Perfil", "الملف الشخصي"],
   "Vidéos": ["Videos", "Vídeos", "الفيديوهات"],
@@ -190,12 +184,10 @@ Object.assign(window.I18N_DICT, {
   "Aucun commentaire pour le moment. Soyez le premier à écrire !": ["No comments yet. Be the first to write!", "Aún no hay comentarios. ¡Sé el primero en escribir!", "لا توجد تعليقات بعد. كن أول من يكتب!"],
   "Débutant": ["Beginner", "Principiante", "مبتدئ"],
 
-  /* Application */
   "Application": ["App", "Aplicación", "التطبيق"],
   "Android (APK)": ["Android (APK)", "Android (APK)", "أندرويد (APK)"],
   "iPhone / iPad": ["iPhone / iPad", "iPhone / iPad", "آيفون / آيباد"],
   "Sur iPhone ou iPad : ouvrez ce site dans Safari, touchez le bouton Partager, puis « Sur l'écran d'accueil ».": ["On iPhone or iPad: open this site in Safari, tap the Share button, then “Add to Home Screen”.", "En iPhone o iPad: abre este sitio en Safari, toca el botón Compartir y luego «Añadir a pantalla de inicio».", "على آيفون أو آيباد: افتح هذا الموقع في Safari، اضغط على زر المشاركة، ثم «إضافة إلى الشاشة الرئيسية»."],
-  /* Playlists et vidéos (deux catégories), programme par année */
   "disponible": ["available", "disponible", "متاحة"],
   "Des playlists structurées comme le cycle ingénieur : RDM, mécanique des fluides, dynamique, thermique, conception, matériaux et fabrication. Vidéos, notes de cours, fiches PDF, quiz et exercices corrigés.": ["Playlists structured like the engineering curriculum: strength of materials, fluid mechanics, dynamics, heat transfer, design, materials and manufacturing. Videos, course notes, PDF sheets, quizzes and worked exercises.", "Listas estructuradas como el ciclo de ingeniería: RDM, mecánica de fluidos, dinámica, térmica, diseño, materiales y fabricación. Vídeos, apuntes, fichas PDF, cuestionarios y ejercicios resueltos.", "قوائم منظمة مثل مرحلة الهندسة: مقاومة المواد، ميكانيكا الموائع، الديناميكا، الحرارة، التصميم، المواد والتصنيع. فيديوهات، ملخصات دروس، بطاقات PDF، اختبارات وتمارين محلولة."],
   "Playlist": ["Playlist", "Lista", "قائمة تشغيل"],
@@ -263,7 +255,6 @@ Object.assign(window.I18N_DICT, {
   "Yousfi Academy est installée sur votre appareil ✓": ["Yousfi Academy is installed on your device ✓", "Yousfi Academy está instalada en tu dispositivo ✓", "تمّ تثبيت Yousfi Academy على جهازك ✓"],
   "Sur iPhone ou iPad : touchez le bouton Partager, puis « Sur l'écran d'accueil ».": ["On iPhone or iPad: tap the Share button, then “Add to Home Screen”.", "En iPhone o iPad: toca el botón Compartir y luego «Añadir a pantalla de inicio».", "على iPhone أو iPad: اضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية»."],
 
-  /* Proposer une vidéo */
   "Proposer une vidéo": ["Suggest a video", "Proponer un vídeo", "اقترح فيديو"],
   "Quel sujet aimeriez-vous voir expliqué ? Les propositions guident les prochaines vidéos de l'Académie.": ["What topic would you like explained? Suggestions shape the Academy's next videos.", "¿Qué tema te gustaría que se explicara? Las propuestas orientan los próximos vídeos de la Academia.", "ما الموضوع الذي تودّ شرحه؟ الاقتراحات توجّه فيديوهات الأكاديمية القادمة."],
   "Votre e-mail (facultatif, pour être prévenu de la sortie)": ["Your email (optional, to be notified when it's out)", "Tu correo (opcional, para avisarte cuando salga)", "بريدك الإلكتروني (اختياري، لإعلامك عند النشر)"],
@@ -283,7 +274,6 @@ Object.assign(window.I18N_DICT, {
 
   "Passer au thème clair": ["Switch to light theme", "Cambiar al tema claro", "التبديل إلى الوضع الفاتح"],
   "Passer au thème sombre": ["Switch to dark theme", "Cambiar al tema oscuro", "التبديل إلى الوضع الداكن"],
-  /* Tableau blanc */
   "Tableau": ["Board", "Pizarra", "السبّورة"],
   "Stylo": ["Pen", "Lápiz", "قلم"],
   "Ligne": ["Line", "Línea", "خط"],
@@ -320,10 +310,8 @@ Object.assign(window.I18N_DICT, {
   "Le tableau est ouvert en plein écran.": ["The board is open in full screen.", "La pizarra está abierta en pantalla completa.", "السبّورة مفتوحة في وضع ملء الشاشة."],
   "Écrivez puis appuyez sur Entrée": ["Type, then press Enter", "Escribe y pulsa Intro", "اكتب ثم اضغط Enter"],
   "Tableau enregistré en image ✓": ["Board saved as an image ✓", "Pizarra guardada como imagen ✓", "تمّ حفظ السبّورة كصورة ✓"],
-  /* Playlists, vidéos, avis */
   "Dynamique des solides": ["Solid dynamics", "Dinámica de sólidos", "ديناميكا الأجسام الصلبة"],
   "Résistance des matériaux (RDM)": ["Strength of materials", "Resistencia de materiales", "مقاومة المواد"],
-  /* Playlist « Initiation à l'RDM » */
   "Initiation à l'RDM pour ingénieur en génie mécanique": ["Introduction to strength of materials for mechanical engineers", "Introducción a la resistencia de materiales para ingenieros mecánicos", "مدخل إلى مقاومة المواد لمهندسي الهندسة الميكانيكية"],
   "Un cours complet en 11 vidéos : hypothèses de la RDM, torseur de cohésion et contraintes, puis traction, treillis, cisaillement, torsion et flexion, avec des exemples de dimensionnement chiffrés.": ["A complete course in 11 videos: assumptions of strength of materials, internal forces and stresses, then tension, trusses, shear, torsion and bending, with worked sizing examples.", "Un curso completo en 11 vídeos: hipótesis de la RDM, torsor de cohesión y tensiones, luego tracción, celosías, cortadura, torsión y flexión, con ejemplos numéricos de dimensionamiento.", "دورة كاملة في 11 فيديو: فرضيات مقاومة المواد، وعزم التماسك والإجهادات، ثم الشدّ والجملونات والقصّ والالتواء والانحناء، مع أمثلة محلولة لتحديد الأبعاد."],
   "Connaître les hypothèses de la RDM et déterminer le torseur de cohésion d'une poutre": ["Know the assumptions of strength of materials and find the internal forces of a beam", "Conocer las hipótesis de la RDM y determinar el torsor de cohesión de una viga", "معرفة فرضيات مقاومة المواد وتحديد عزم التماسك في عارضة"],
@@ -376,7 +364,6 @@ Object.assign(window.I18N_DICT, {
   "Merci ! Votre avis a été envoyé au fondateur.": ["Thank you! Your review has been sent to the founder.", "¡Gracias! Tu opinión se ha enviado al fundador.", "شكرًا! تمّ إرسال رأيك إلى المؤسّس."],
   "Étudier tous les thèmes disponibles : vidéo, note ou quiz réussi.": ["Study every available topic: a video, a note or a passed quiz.", "Estudiar todos los temas disponibles: vídeo, apunte o test superado.", "ادرس كل المحاور المتاحة: فيديو أو ملخّص أو اختبار ناجح."],
 
-  /* Progression, grades */
   "Ma progression": ["My progress", "Mi progreso", "تقدّمي"],
   "Voir ma progression": ["See my progress", "Ver mi progreso", "عرض تقدّمي"],
   "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur votre compte.": ["Earn XP with every lesson and rise through the ranks: 100 levels, from Workshop Recruit to Marshal of Mechanics. Your progress is saved to your account.", "Gana XP en cada lección y asciende de rango: 100 niveles, de Recluta del taller a Mariscal de la mecánica. Tu progreso se guarda en tu cuenta.", "اكسب نقاط الخبرة في كل درس وارتقِ في الرتب: 100 مستوى، من مجنّد الورشة إلى مشير الميكانيك. يُحفَظ تقدّمك في حسابك."],
@@ -426,7 +413,6 @@ Object.assign(window.I18N_DICT, {
   "Astuce : 4 sessions Pomodoro = badge « Moteur à plein régime »": ["Tip: 4 Pomodoro sessions = “Full-throttle engine” badge", "Consejo: 4 sesiones Pomodoro = insignia «Motor a pleno rendimiento»", "نصيحة: 4 جلسات بومودورو = شارة «محرّك بأقصى سرعة»"],
   "Une notion vous bloque ? Proposez la prochaine vidéo": ["Stuck on a concept? Suggest the next video", "¿Te bloquea un concepto? Propón el próximo vídeo", "هل يصعب عليك مفهوم؟ اقترح الفيديو القادم"],
   "gratuites": ["all free", "gratis", "مجانية"],
-  /* Badges mécaniques */
   "Premier tour de vis": ["First turn of the screw", "Primera vuelta de tornillo", "أوّل دورة برغي"],
   "Lecteur de plans": ["Blueprint reader", "Lector de planos", "قارئ المخطّطات"],
   "Premier essai de traction": ["First tensile test", "Primer ensayo de tracción", "أوّل اختبار شدّ"],
@@ -442,7 +428,6 @@ Object.assign(window.I18N_DICT, {
   "Gamme d'usinage": ["Machining plan", "Gama de mecanizado", "مسار التشغيل"],
   "Boîte à outils": ["Toolbox", "Caja de herramientas", "صندوق الأدوات"],
   "Normes internationales": ["International standards", "Normas internacionales", "المعايير الدولية"],
-  /* Les 20 grades */
   "Recrue de l'atelier": ["Workshop Recruit", "Recluta del taller", "مجنّد الورشة"],
   "Soldat mécanicien": ["Mechanic Private", "Soldado mecánico", "جندي ميكانيكي"],
   "Caporal ajusteur": ["Fitter Corporal", "Cabo ajustador", "عريف مُعدِّل"],
@@ -464,7 +449,6 @@ Object.assign(window.I18N_DICT, {
   "Général de corps d'ingénierie": ["Lieutenant General of Engineering", "Teniente general de ingeniería", "فريق الهندسة"],
   "Maréchal de la mécanique": ["Marshal of Mechanics", "Mariscal de la mecánica", "مشير الميكانيك"],
 
-  /* Outils d'étude */
   "Outils d'étude": ["Study tools", "Herramientas de estudio", "أدوات الدراسة"],
   "Horloge": ["Clock", "Reloj", "الساعة"],
   "Pomodoro": ["Pomodoro", "Pomodoro", "بومودورو"],
@@ -508,7 +492,6 @@ Object.assign(window.I18N_DICT, {
   "Organisé": ["Organised", "Organizado", "منظّم"],
   "Cocher 5 tâches de votre liste.": ["Check off 5 tasks on your list.", "Marcar 5 tareas de tu lista.", "أنجز 5 مهام من قائمتك."],
 
-  /* Mode examen */
   "Mode examen": ["Exam mode", "Modo examen", "وضع الامتحان"],
   "Évaluation": ["Assessment", "Evaluación", "التقييم"],
   "Toutes les questions des quiz, mélangées et chronométrées. Pas de correction pendant l'épreuve : la note sur 20 et le corrigé arrivent à la fin.": ["All quiz questions, shuffled and timed. No feedback during the test: your mark out of 20 and the answers come at the end.", "Todas las preguntas de los tests, mezcladas y cronometradas. Sin corrección durante la prueba: la nota sobre 20 y las soluciones llegan al final.", "كل أسئلة الاختبارات، ممزوجة ومؤقّتة. لا تصحيح أثناء الامتحان: العدد من 20 والإصلاح في النهاية."],
@@ -552,7 +535,6 @@ Object.assign(window.I18N_DICT, {
   "Major de promo": ["Top of the class", "Número uno", "الأول على الدفعة"],
   "Obtenir au moins 16/20 en mode examen.": ["Score at least 16/20 in exam mode.", "Obtener al menos 16/20 en modo examen.", "احصل على 16/20 على الأقل في وضع الامتحان."],
 
-  /* Badges */
   "Mes badges": ["My badges", "Mis insignias", "شاراتي"],
   "Progression": ["Progress", "Progreso", "التقدّم"],
   "Chaque leçon suivie vous rapproche du titre de Maître. Vos badges sont enregistrés sur cet appareil.": ["Every lesson you complete brings you closer to Master. Your badges are saved on this device.", "Cada lección completada te acerca al título de Maestro. Tus insignias se guardan en este dispositivo.", "كل درس تتابعه يقرّبك من لقب الأستاذ. تُحفَظ شاراتك على هذا الجهاز."],
@@ -594,7 +576,6 @@ Object.assign(window.I18N_DICT, {
   "Polyglotte": ["Polyglot", "Políglota", "متعدّد اللغات"],
   "Utiliser l'Académie dans 2 langues.": ["Use the Academy in 2 languages.", "Usar la Academia en 2 idiomas.", "استعمل الأكاديمية بلغتين."],
 
-  /* Certificat */
   "Certificat de réussite": ["Certificate of completion", "Certificado de finalización", "شهادة إتمام"],
   "Félicitations, vous avez terminé cette playlist !": ["Congratulations, you've completed this playlist!", "¡Enhorabuena, has completado esta lista!", "تهانينا، لقد أتممت هذه القائمة!"],
   "Terminez la playlist pour obtenir votre certificat": ["Complete the playlist to earn your certificate", "Completa la lista para obtener tu certificado", "أتمم القائمة للحصول على شهادتك"],
@@ -616,7 +597,6 @@ Object.assign(window.I18N_DICT, {
   "Fondateur, Yousfi Academy": ["Founder, Yousfi Academy", "Fundador, Yousfi Academy", "مؤسّس Yousfi Academy"],
   "Attestation de suivi en ligne": ["Online course completion statement", "Constancia de seguimiento en línea", "إفادة متابعة عبر الإنترنت"],
 
-  /* Quiz */
   "Quiz": ["Quiz", "Test", "اختبار"],
   "Quiz de la leçon": ["Lesson quiz", "Test de la lección", "اختبار الدرس"],
   "Testez vos connaissances": ["Test your knowledge", "Pon a prueba tus conocimientos", "اختبر معارفك"],
@@ -630,10 +610,8 @@ Object.assign(window.I18N_DICT, {
   "Relisez la note puis réessayez.": ["Review the notes, then try again.", "Repasa los apuntes y vuelve a intentarlo.", "راجع الملخّص ثم أعد المحاولة."],
   "Recommencer": ["Try again", "Reintentar", "أعد المحاولة"],
 
-  /* Thèmes */
   "Résistance des matériaux": ["Strength of materials", "Resistencia de materiales", "مقاومة المواد"],
 
-  /* Playlists */
   "RDM : l'essentiel": ["Strength of materials: the essentials", "Resistencia de materiales: lo esencial", "مقاومة المواد: الأساسيات"],
   "Des sollicitations simples au dimensionnement des poutres, avec des exemples chiffrés.": ["From simple loads to beam sizing, with worked examples.", "De las solicitaciones simples al dimensionamiento de vigas, con ejemplos numéricos.", "من الإجهادات البسيطة إلى تحديد أبعاد العوارض، مع أمثلة محلولة."],
   "SOLIDWORKS de zéro à la certification": ["SOLIDWORKS from zero to certification", "SOLIDWORKS de cero a la certificación", "SOLIDWORKS من الصفر إلى الشهادة"],
@@ -643,7 +621,6 @@ Object.assign(window.I18N_DICT, {
   "Fabrication mécanique": ["Mechanical manufacturing", "Fabricación mecánica", "التصنيع الميكانيكي"],
   "Gammes d'usinage, contrats de phase et conditions de coupe.": ["Machining plans, process sheets and cutting conditions.", "Gamas de mecanizado, hojas de proceso y condiciones de corte.", "مسارات التشغيل، وعقود المراحل، وظروف القطع."],
 
-  /* Vidéos */
   "Simuler une poutre, lire les diagrammes N, T, Mf et interpréter les contraintes avec le simulateur RDM Lab.": ["Simulate a beam, read the N, T, Mf diagrams and interpret stresses with the RDM Lab simulator.", "Simular una viga, leer los diagramas N, T, Mf e interpretar las tensiones con el simulador RDM Lab.", "محاكاة عارضة، وقراءة مخطّطات N وT وMf، وتفسير الإجهادات باستعمال محاكي RDM Lab."],
   "Traction et compression : contrainte et allongement": ["Tension and compression: stress and elongation", "Tracción y compresión: tensión y alargamiento", "الشدّ والضغط: الإجهاد والاستطالة"],
   "Contrainte normale, loi de Hooke et condition de résistance, avec un exemple sur une tige en acier.": ["Normal stress, Hooke's law and strength condition, with an example on a steel rod.", "Tensión normal, ley de Hooke y condición de resistencia, con un ejemplo de una varilla de acero.", "الإجهاد العمودي، وقانون هوك، وشرط المقاومة، مع مثال على قضيب فولاذي."],
@@ -651,7 +628,6 @@ Object.assign(window.I18N_DICT, {
   "Esquisses entièrement contraintes, fonctions volumiques et mise en plan.": ["Fully constrained sketches, solid features and drawings.", "Croquis totalmente restringidos, operaciones de sólido y planos.", "رسومات مقيّدة بالكامل، ووظائف حجمية، ورسوم تنفيذية."],
   "Du nombre de Reynolds au coefficient de frottement de Darcy, puis à la perte de charge.": ["From the Reynolds number to the Darcy friction factor, then to head loss.", "Del número de Reynolds al coeficiente de fricción de Darcy y luego a la pérdida de carga.", "من عدد رينولدز إلى معامل احتكاك دارسي، ثم إلى فاقد الضغط."],
 
-  /* Documents */
   "Fiche : Traction et compression": ["Sheet: Tension and compression", "Ficha: Tracción y compresión", "بطاقة: الشدّ والضغط"],
   "Contrainte normale, loi de Hooke, allongement et condition de résistance.": ["Normal stress, Hooke's law, elongation and strength condition.", "Tensión normal, ley de Hooke, alargamiento y condición de resistencia.", "الإجهاد العمودي، وقانون هوك، والاستطالة، وشرط المقاومة."],
   "Fiche : Flexion simple": ["Sheet: Simple bending", "Ficha: Flexión simple", "بطاقة: الانحناء البسيط"],
@@ -663,7 +639,6 @@ Object.assign(window.I18N_DICT, {
   "Fiche : Bonnes pratiques SOLIDWORKS": ["Sheet: SOLIDWORKS best practices", "Ficha: Buenas prácticas de SOLIDWORKS", "بطاقة: الممارسات الجيدة في SOLIDWORKS"],
   "Esquisses robustes, arbre de création propre et mise en plan.": ["Robust sketches, a clean feature tree and drawings.", "Croquis robustos, árbol de operaciones limpio y planos.", "رسومات متينة، وشجرة بناء منظّمة، ورسوم تنفيذية."],
 
-  /* Notes */
   "Traction et compression": ["Tension and compression", "Tracción y compresión", "الشدّ والضغط"],
   "Effort tranchant, moment fléchissant, contrainte maximale et flèches usuelles.": ["Shear force, bending moment, maximum stress and common deflections.", "Esfuerzo cortante, momento flector, tensión máxima y flechas usuales.", "القوة القاصّة، وعزم الانحناء، والإجهاد الأقصى، والسهوم الشائعة."],
   "Reynolds, Moody et pertes de charge": ["Reynolds, Moody and head losses", "Reynolds, Moody y pérdidas de carga", "رينولدز ومودي وفواقد الضغط"],
@@ -674,7 +649,6 @@ Object.assign(window.I18N_DICT, {
   "Des modèles robustes, faciles à modifier et prêts pour la mise en plan.": ["Robust models that are easy to edit and ready for drawings.", "Modelos robustos, fáciles de modificar y listos para los planos.", "نماذج متينة، سهلة التعديل وجاهزة للرسوم التنفيذية."]
 });
 
-/* ---------- Espace pratique : exercices, défi, révision, carte, labo, 3D, professeur IA ---------- */
 Object.assign(window.I18N_DICT, {
   "Pratique": ["Practice", "Práctica", "التطبيق"],
   "Espace pratique": ["Practice space", "Espacio de práctica", "فضاء التطبيق"],
@@ -689,7 +663,6 @@ Object.assign(window.I18N_DICT, {
   "Posez vos questions de mécanique": ["Ask your mechanics questions", "Haz tus preguntas de mecánica", "اطرح أسئلتك في الميكانيك"],
   "Épreuve chronométrée notée sur 20": ["Timed test graded out of 20", "Prueba cronometrada calificada sobre 20", "اختبار مؤقّت مُقيَّم على 20"],
 
-  /* Exercices générés */
   "Exercices": ["Exercises", "Ejercicios", "تمارين"],
   "Exercices générés": ["Generated exercises", "Ejercicios generados", "تمارين مولَّدة"],
   "Des valeurs différentes à chaque fois, une vérification automatique et la correction étape par étape. Vous ne tomberez jamais deux fois sur le même énoncé.": ["Different values every time, automatic checking and step-by-step solutions. You will never get the same problem twice.", "Valores distintos cada vez, verificación automática y corrección paso a paso. Nunca te tocará dos veces el mismo enunciado.", "قيم مختلفة في كل مرة، تحقّق تلقائي وتصحيح خطوة بخطوة. لن يتكرر عليك التمرين نفسه أبدًا."],
@@ -708,7 +681,6 @@ Object.assign(window.I18N_DICT, {
   "Conditions de coupe": ["Cutting conditions", "Condiciones de corte", "شروط القطع"],
   "PFD en rotation": ["Newton's 2nd law in rotation", "PFD en rotación", "المبدأ الأساسي للديناميك في الدوران"],
 
-  /* Défi du jour */
   "Défi du jour": ["Daily challenge", "Reto del día", "تحدّي اليوم"],
   "Défis du jour": ["Daily challenges", "Retos del día", "تحدّيات اليوم"],
   "Le même problème pour tous les étudiants aujourd'hui": ["The same problem for every student today", "El mismo problema para todos los estudiantes hoy", "المسألة نفسها لجميع الطلبة اليوم"],
@@ -721,7 +693,6 @@ Object.assign(window.I18N_DICT, {
   "Défi du jour réussi ! +40 XP": ["Daily challenge solved! +40 XP", "¡Reto del día superado! +40 XP", "نجحت في تحدّي اليوم! ‎+40 XP"],
   "par défi réussi": ["per challenge solved", "por reto superado", "لكل تحدٍّ ناجح"],
 
-  /* Révision intelligente */
   "Révision intelligente": ["Smart review", "Repaso inteligente", "المراجعة الذكية"],
   "Révisions": ["Reviews", "Repasos", "المراجعات"],
   "par question révisée": ["per question reviewed", "por pregunta repasada", "لكل سؤال تمت مراجعته"],
@@ -747,7 +718,6 @@ Object.assign(window.I18N_DICT, {
   "Les questions réussies sont espacées, celles manquées reviendront demain.": ["Correct answers are spaced out; missed ones will come back tomorrow.", "Las preguntas acertadas se espacian; las falladas volverán mañana.", "الأسئلة الصحيحة تتباعد، والخاطئة تعود غدًا."],
   "Retour à la révision": ["Back to review", "Volver al repaso", "العودة إلى المراجعة"],
 
-  /* Carte mentale */
   "Carte mentale": ["Mind map", "Mapa mental", "الخريطة الذهنية"],
   "Carte mentale des notions": ["Concept mind map", "Mapa mental de nociones", "الخريطة الذهنية للمفاهيم"],
   "Toutes les notions reliées entre elles, colorées selon votre maîtrise. Touchez une notion pour voir les ressources et la travailler.": ["All concepts linked together, coloured by your mastery. Tap a concept to see its resources and work on it.", "Todas las nociones conectadas, coloreadas según tu dominio. Toca una noción para ver sus recursos y trabajarla.", "كل المفاهيم مترابطة وملوّنة حسب إتقانك. اضغط على مفهوم لعرض موارده والاشتغال عليه."],
@@ -775,7 +745,6 @@ Object.assign(window.I18N_DICT, {
   "Modélisation 3D": ["3D modelling", "Modelado 3D", "النمذجة ثلاثية الأبعاد"],
   "Mise en plan": ["Drawing", "Plano", "الرسم التنفيذي"],
 
-  /* Pièces 3D */
   "Pièces 3D et réalité augmentée": ["3D parts and augmented reality", "Piezas 3D y realidad aumentada", "قطع ثلاثية الأبعاد وواقع معزَّز"],
   "Faites tourner les pièces du doigt, puis, sur téléphone, touchez « Voir chez moi » pour les poser en taille réelle sur votre table grâce à la caméra.": ["Spin the parts with your finger, then on a phone tap “View in my space” to place them at real size on your desk using the camera.", "Gira las piezas con el dedo y, en el móvil, toca «Ver en mi espacio» para colocarlas a tamaño real sobre tu mesa con la cámara.", "أدِر القطع بإصبعك، ثم على الهاتف اضغط «اعرضها عندي» لوضعها بحجمها الحقيقي على طاولتك بواسطة الكاميرا."],
   "Chargement du modèle 3D…": ["Loading 3D model…", "Cargando modelo 3D…", "جارٍ تحميل النموذج ثلاثي الأبعاد…"],
@@ -788,7 +757,6 @@ Object.assign(window.I18N_DICT, {
   "Laboratoire et 3D": ["Lab and 3D", "Laboratorio y 3D", "المختبر والأبعاد الثلاثة"],
   "par expérience découverte": ["per experiment discovered", "por experimento descubierto", "لكل تجربة مكتشفة"],
 
-  /* Badges */
   "Règle à calcul": ["Slide rule", "Regla de cálculo", "مسطرة الحساب"],
   "Réussir 10 exercices générés.": ["Solve 10 generated exercises.", "Resolver 10 ejercicios generados.", "حلّ 10 تمارين مولَّدة."],
   "Défi relevé": ["Challenge accepted", "Reto superado", "تحدٍّ مرفوع"],
@@ -798,7 +766,6 @@ Object.assign(window.I18N_DICT, {
   "Ingénieur de laboratoire": ["Lab engineer", "Ingeniero de laboratorio", "مهندس المختبر"],
   "Découvrir les 3 expériences du laboratoire virtuel.": ["Discover the 3 experiments of the virtual lab.", "Descubrir los 3 experimentos del laboratorio virtual.", "اكتشاف التجارب الثلاث للمختبر الافتراضي."],
 
-  /* Laboratoire virtuel */
   "Laboratoire virtuel": ["Virtual lab", "Laboratorio virtual", "المختبر الافتراضي"],
   "Manipulez les paramètres et observez la mécanique en direct. Les valeurs sont calculées à partir des formules du cours.": ["Adjust the parameters and watch the mechanics live. Values are computed from the course formulas.", "Ajusta los parámetros y observa la mecánica en directo. Los valores se calculan con las fórmulas del curso.", "غيّر المعطيات وشاهد الميكانيك مباشرة. تُحسب القيم بصيغ الدرس."],
   "Poutre sur deux appuis": ["Simply supported beam", "Viga sobre dos apoyos", "رافدة على مسندين"],
@@ -834,7 +801,6 @@ Object.assign(window.I18N_DICT, {
   "Multiplicateur : la roue tourne plus vite, avec un couple plus faible.": ["Multiplier: the wheel turns faster, with a lower torque.", "Multiplicador: la rueda gira más rápido, con un par menor.", "مضاعِف: تدور العجلة أسرع بعزم أضعف."],
   "Rapport 1 : même vitesse, sens de rotation inversé.": ["Ratio 1: same speed, opposite direction of rotation.", "Relación 1: misma velocidad, sentido de giro invertido.", "نسبة 1: السرعة نفسها مع عكس اتجاه الدوران."],
 
-  /* Professeur IA */
   "Professeur IA": ["AI tutor", "Profesor IA", "الأستاذ الذكي"],
   "Posez vos questions de mécanique : le professeur retrouve pour vous les passages des cours, vidéos et fiches qui y répondent.": ["Ask your mechanics questions: the tutor finds the passages from the courses, videos and sheets that answer them.", "Haz tus preguntas de mecánica: el profesor encuentra los pasajes de los cursos, vídeos y fichas que las responden.", "اطرح أسئلتك في الميكانيك: يجد لك الأستاذ مقاطع الدروس والفيديوهات والبطاقات التي تجيب عنها."],
   "Posez vos questions de mécanique : le professeur répond en s'appuyant sur les cours de l'Académie.": ["Ask your mechanics questions: the tutor answers based on the Academy's courses.", "Haz tus preguntas de mecánica: el profesor responde basándose en los cursos de la Academia.", "اطرح أسئلتك في الميكانيك: يجيبك الأستاذ بالاعتماد على دروس الأكاديمية."],
@@ -858,7 +824,6 @@ Object.assign(window.I18N_DICT, {
   "notes de cours": ["course notes", "notas del curso", "ملخّصات الدروس"]
 });
 
-/* ---------- Refonte : catalogue, formations, lecteur, espace étudiant ---------- */
 Object.assign(window.I18N_DICT, {
   "Formation": ["Course", "Curso", "تكوين"],
   "Aller au contenu": ["Skip to content", "Ir al contenido", "انتقل إلى المحتوى"],
@@ -1022,7 +987,6 @@ Object.assign(window.I18N_DICT, {
   "Félicitations, vous avez terminé cette formation !": ["Congratulations, you have completed this course!", "¡Enhorabuena, has terminado este curso!", "تهانينا، لقد أكملت هذا التكوين!"],
   "Terminez la formation pour obtenir votre certificat": ["Complete the course to earn your certificate", "Termina el curso para obtener tu certificado", "أكمل التكوين للحصول على شهادتك"],
   "Le certificat sera disponible dès la publication des vidéos de cette formation.": ["The certificate will be available once this course's videos are published.", "El certificado estará disponible cuando se publiquen los vídeos de este curso.", "ستتوفّر الشهادة فور نشر فيديوهات هذا التكوين."],
-  /* formateur et objectifs */
   "Élève ingénieur en génie mécanique · ENSIT": ["Mechanical engineering student · ENSIT", "Estudiante de ingeniería mecánica · ENSIT", "طالب مهندس في الهندسة الميكانيكية · ENSIT"],
   "Diplômé d'une licence en conception et fabrication mécanique (ISET Nabeul), aujourd'hui élève ingénieur à l'ENSIT. J'ai créé Yousfi Academy pour partager gratuitement des cours clairs, des fiches et des exercices corrigés en génie mécanique.": ["Bachelor's graduate in mechanical design and manufacturing (ISET Nabeul), now an engineering student at ENSIT. I created Yousfi Academy to share clear courses, sheets and solved exercises in mechanical engineering, free of charge.", "Licenciado en diseño y fabricación mecánica (ISET Nabeul), hoy estudiante de ingeniería en la ENSIT. Creé Yousfi Academy para compartir gratis cursos claros, fichas y ejercicios resueltos de ingeniería mecánica.", "حاصل على إجازة في التصميم والتصنيع الميكانيكي (ISET نابل)، وطالب مهندس حاليًا في ENSIT. أنشأت Yousfi Academy لأشارك مجانًا دروسًا واضحة وبطاقات وتمارين محلولة في الهندسة الميكانيكية."],
   "Certifié SOLIDWORKS Professional (CSWP, CSWPA-SM)": ["SOLIDWORKS Professional certified (CSWP, CSWPA-SM)", "Certificado SOLIDWORKS Professional (CSWP, CSWPA-SM)", "حاصل على شهادة SOLIDWORKS Professional (CSWP، CSWPA-SM)"],
@@ -1040,7 +1004,6 @@ Object.assign(window.I18N_DICT, {
   "Calculer le moment d'inertie des formes usuelles": ["Calculate the moment of inertia of common shapes", "Calcular el momento de inercia de las formas usuales", "حساب عزم القصور الذاتي للأشكال المألوفة"],
   "Utiliser le théorème de Huygens": ["Use the parallel axis (Huygens) theorem", "Usar el teorema de Huygens (Steiner)", "استعمال مبرهنة هويغنز"],
   "Résoudre un mécanisme avec le théorème de l'énergie cinétique": ["Solve a mechanism with the kinetic energy theorem", "Resolver un mecanismo con el teorema de la energía cinética", "حلّ آلية بمبرهنة الطاقة الحركية"],
-  /* tableau blanc */
   "Ajouter comme nouvelles pages": ["Add as new pages", "Añadir como páginas nuevas", "إضافة كصفحات جديدة"],
   "Analyse": ["Calculus", "Análisis", "تحليل"],
   "Angles en degrés": ["Angles in degrees", "Ángulos en grados", "الزوايا بالدرجات"],
@@ -1205,7 +1168,6 @@ Object.assign(window.I18N_DICT, {
   "Rétablir (Ctrl+Y)": ["Redo (Ctrl+Y)", "Rehacer (Ctrl+Y)", "إعادة (Ctrl+Y)"],
   "Zoomer": ["Zoom in", "Acercar", "تكبير"],
   "Dézoomer": ["Zoom out", "Alejar", "تصغير"],
-  /* tableau blanc : graphes de points */
   "Une ligne par point : x ; y. Pour plusieurs séries : x ; y1 ; y2. Vous pouvez coller un tableau Excel et mettre une ligne de titres en premier.": ["One line per point: x ; y. For several series: x ; y1 ; y2. You can paste an Excel table and put a header line first.", "Una línea por punto: x ; y. Para varias series: x ; y1 ; y2. Puedes pegar una tabla de Excel y poner primero una línea de títulos.", "سطر لكل نقطة: x ; y. لعدة سلاسل: x ; y1 ; y2. يمكنك لصق جدول من Excel ووضع سطر العناوين أولًا."],
   "Exemple : essai de traction": ["Example: tensile test", "Ejemplo: ensayo de tracción", "مثال: اختبار الشد"],
   "Essai de traction": ["Tensile test", "Ensayo de tracción", "اختبار الشد"],
@@ -1229,7 +1191,6 @@ Object.assign(window.I18N_DICT, {
   "↻ Tournez le téléphone pour un tableau plus grand.": ["↻ Turn your phone sideways for a bigger board.", "↻ Gira el teléfono para una pizarra más grande.", "↻ أدر الهاتف أفقيًا لسبورة أكبر."],
   "Aller à la page": ["Go to page", "Ir a la página", "الانتقال إلى الصفحة"],
   "OK": ["OK", "OK", "موافق"],
-  /* tableau blanc : objets, instruments, modèles, voix, présentation */
   "Aimant": ["Snap", "Imán", "مغناطيس"],
   "Aimanter les formes, tableaux, cotes et le compas au quadrillage": ["Snap shapes, tables, dimensions and the compass to the grid", "Ajustar formas, tablas, cotas y compás a la cuadrícula", "إلصاق الأشكال والجداول والأبعاد والفرجار بالشبكة"],
   "Appliquer à la page actuelle au lieu d’en créer une (remplace son fond)": ["Apply to the current page instead of creating one (replaces its background)", "Aplicar a la página actual en lugar de crear una (reemplaza su fondo)", "تطبيق على الصفحة الحالية بدل إنشاء صفحة (يستبدل خلفيتها)"],
@@ -1313,7 +1274,6 @@ Object.assign(window.I18N_DICT, {
   "Copier le résultat": ["Copy the result", "Copiar el resultado", "نسخ النتيجة"],
   "Résultat copié": ["Result copied", "Resultado copiado", "تم نسخ النتيجة"],
   "Résultat posé sur la page : déplacez-le où vous voulez.": ["Result placed on the page: move it wherever you like.", "Resultado colocado en la página: muévelo donde quieras.", "وُضعت النتيجة على الصفحة: انقلها حيث تشاء."],
-  /* bulle : ingénieur, révision, ambiance */
   "Révision": ["Revision", "Repaso", "مراجعة"],
   "Unités": ["Units", "Unidades", "الوحدات"],
   "Sections": ["Sections", "Secciones", "المقاطع"],
@@ -1458,7 +1418,6 @@ Object.assign(window.I18N_DICT, {
   "Bruit brun": ["Brown noise", "Ruido marrón", "ضوضاء بنية"],
   "Lancer le son avec chaque session de concentration": ["Start the sound with each focus session", "Iniciar el sonido con cada sesión de concentración", "تشغيل الصوت مع كل جلسة تركيز"],
   "Le son n’est pas disponible sur cet appareil.": ["Sound is not available on this device.", "El sonido no está disponible en este dispositivo.", "الصوت غير متاح على هذا الجهاز."],
-  /* interface : accueil du jour, hors ligne, rappels, taille du texte */
   "Bonsoir": ["Good evening", "Buenas noches", "مساء الخير"],
   "Votre journée d’étude": ["Your study day", "Tu día de estudio", "يومك الدراسي"],
   "cartes à réviser": ["cards to review", "tarjetas para repasar", "بطاقات للمراجعة"],
@@ -1489,7 +1448,6 @@ Object.assign(window.I18N_DICT, {
   "Examen dans": ["Exam in", "Examen en", "امتحان بعد"],
   "Terminez cette leçon pour ouvrir la suivante": ["Finish this lesson to open the next one", "Termina esta lección para abrir la siguiente", "أكمل هذا الدرس لفتح الدرس التالي"],
   "Reels": ["Reels", "Reels", "مقاطع قصيرة"],
-  /* horloge, à faire, calendrier, pomodoro plein écran, préférences */
   "Agenda exporté : ouvrez le fichier pour l’ajouter à votre calendrier.": ["Calendar exported: open the file to add it to your calendar.", "Agenda exportada: abre el archivo para añadirla a tu calendario.", "تم تصدير الأجندة: افتح الملف لإضافته إلى تقويمك."],
   "Ajouter à l’agenda du téléphone (.ics)": ["Add to the phone’s calendar (.ics)", "Añadir a la agenda del teléfono (.ics)", "إضافة إلى أجندة الهاتف (.ics)"],
   "Alarme": ["Alarm", "Alarma", "منبّه"],
@@ -1665,4 +1623,5 @@ Object.assign(window.I18N_DICT, {
   "Suppression impossible.": ["Could not delete.", "No se pudo eliminar.", "تعذّر الحذف."],
   "Surplats 30 mm, hauteur 16 mm, perçage Ø 17,5 mm (sans filetage).": ["Across flats 30 mm, height 16 mm, hole Ø 17.5 mm (unthreaded).", "Entre caras 30 mm, altura 16 mm, agujero Ø 17,5 mm (sin rosca).", "المسافة بين الوجهين 30 مم، الارتفاع 16 مم، ثقب Ø 17.5 مم (دون تسنين)."],
   "Votre réponse :": ["Your answer:", "Tu respuesta:", "ردك:"],
+  "Aucune question suivie pour le moment.": ["No questions tracked yet.", "Aún no hay preguntas en seguimiento.", "لا توجد أسئلة متابَعة حالياً."],
 });

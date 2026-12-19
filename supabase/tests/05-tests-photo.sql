@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 08-photo-de-profil.sql (après 04-tests-corrections.sql : 1111… étudiante Asma, 2222… admin)
 insert into auth.users (id, email, raw_user_meta_data) values ('44444444-4444-4444-4444-444444444444', 'leila@test.local', '{"nom":"Leila"}');
 
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';

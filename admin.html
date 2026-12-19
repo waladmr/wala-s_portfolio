@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Yousfi Admin</title>
-  <!-- Page privée : non référencée par les moteurs de recherche, absente des menus et du sitemap -->
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#031D3A" />
   <link rel="icon" href="assets/icons/admin-icon-192.png" type="image/png" />
@@ -13,11 +12,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Yousfi Admin" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <link rel="stylesheet" href="css/admin.css?v=76" />
-  <!-- vitesse : la bibliothèque Supabase (connexion, contenus) se télécharge dès le début, en parallèle -->
+  <link rel="stylesheet" href="css/admin.css?v=80" />
   <link rel="preconnect" href="https://wqgnwbhwopzlwxnydgti.supabase.co" crossorigin />
   <link rel="preload" href="js/vendor/supabase-2.120.0.js" as="script" />
-  <link rel="stylesheet" href="css/cao.css?v=1" />
+  <link rel="stylesheet" href="css/cao.css?v=80" />
   <script type="importmap">{ "imports": { "three": "./js/vendor/three/build/three.module.js" } }</script>
 </head>
 <body>
@@ -37,11 +35,9 @@
     </div>
   </header>
 
-  <!-- ================= Connexion ================= -->
   <main class="page" id="ecranConnexion">
     <section class="carte">
       <h1>Yousfi Admin</h1>
-      <p class="sous">Gérez tout le contenu et les réglages de Yousfi Academy. Connectez-vous avec <b>votre compte Yousfi Academy</b> (le même que sur le site) : seul un compte qui a le rôle <b>admin</b> peut entrer.</p>
       <form id="formConnexion" class="pile">
         <label>Adresse e-mail
           <input type="email" id="email" autocomplete="email" required />
@@ -54,7 +50,6 @@
         <p class="erreur" id="erreurConnexion" hidden></p>
       </form>
       <form id="formCode" class="pile" hidden>
-        <p>Vérification en deux étapes : entrez le code à 6 chiffres affiché par votre application d’authentification.</p>
         <label>Code
           <input id="codeAdmin" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required />
         </label>
@@ -64,13 +59,11 @@
     </section>
   </main>
 
-  <!-- ================= Application ================= -->
   <div class="appli" id="ecranAdmin" hidden>
     <nav class="menu" id="menu" aria-label="Sections"></nav>
     <main class="contenu" id="contenu"></main>
   </div>
 
-  <!-- Fenêtre d'édition -->
   <div class="voile" id="voile" hidden>
     <form class="fenetre" id="fenetre" novalidate>
       <header><h2 id="fenetreTitre"></h2><button type="button" class="fermer" id="fenetreFermer" aria-label="Fermer">✕</button></header>
@@ -80,7 +73,7 @@
   </div>
 
   <div class="toast" id="toast" hidden></div>
-  <script src="js/ya-supabase.js?v=75"></script>
-  <script src="js/admin/admin.js?v=77"></script>
+  <script src="js/ya-supabase.js?v=80"></script>
+  <script src="js/admin/admin.js?v=80"></script>
 </body>
 </html>

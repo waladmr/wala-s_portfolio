@@ -1,15 +1,8 @@
-# Sauvegarde automatique de la base Supabase : chaque dimanche (et à la demande).
-# Le fichier est CHIFFRÉ (AES-256) avant d'être gardé 90 jours dans GitHub : le dépôt étant public,
-# seul quelqu'un qui connaît la phrase secrète peut l'ouvrir.
-# À configurer une seule fois par le fondateur (GitHub → Settings → Secrets and variables → Actions) :
-#   SUPABASE_DB_URL      adresse « Session pooler » de la base (Supabase → Connect), avec le mot de passe de la base
-#   BACKUP_PASSPHRASE    une longue phrase secrète, gardée dans le gestionnaire de mots de passe
-# Restauration : voir supabase/LISEZMOI.md (« Sauvegardes automatiques »).
 name: Sauvegarde de la base
 
 on:
   schedule:
-    - cron: '30 2 * * 0'          # chaque dimanche vers 3 h 30 (heure de Tunis)
+    - cron: '30 2 * * 0'
   workflow_dispatch:
 
 permissions:
@@ -50,11 +43,8 @@ jobs:
           D=$(date -u +%Y-%m-%d)
           mkdir -p sauvegarde
           PGD=/usr/lib/postgresql/17/bin/pg_dump
-          # contenus, progression, classement, certificats… (schéma public : structure + données)
           $PGD "$DB" --schema=public --no-owner --no-privileges -f sauvegarde/public.sql
-          # comptes : adresses et identités (données seulement ; les mots de passe restent chiffrés par Supabase)
           $PGD "$DB" --data-only --table=auth.users --table=auth.identities --no-owner -f sauvegarde/comptes.sql || echo "::warning::comptes non exportés"
-          # liste des fichiers stockés (fiches PDF, médias, photos de profil)
           $PGD "$DB" --data-only --table=storage.objects --no-owner -f sauvegarde/fichiers.sql || true
           tar -czf "yousfi-academy-$D.tar.gz" sauvegarde
           gpg --batch --yes --pinentry-mode loopback --passphrase "$PHRASE" --symmetric --cipher-algo AES256 -o "yousfi-academy-$D.tar.gz.gpg" "yousfi-academy-$D.tar.gz"

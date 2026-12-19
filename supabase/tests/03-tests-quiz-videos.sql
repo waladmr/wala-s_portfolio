@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 04-quiz-videos-et-suivi.sql (à lancer après 02-tests-phase1-suite.sql, qui crée les deux comptes de test)
 
 set role anon;
 do $$ begin
@@ -27,7 +26,6 @@ do $$ declare n int; begin
 end $$;
 reset role; reset request.jwt.claim.sub;
 
--- l'admin a son propre suivi, que l'étudiante ne doit pas voir
 insert into public.etat_etudiant (user_id, donnees) values ('22222222-2222-2222-2222-222222222222', '{"ya-reels-vus":["admin"]}');
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 do $$ begin
@@ -48,7 +46,6 @@ do $$ declare n int; begin
 end $$;
 reset role; reset request.jwt.claim.sub;
 
--- suppression d'une vidéo : ses questions partent avec elle
 delete from public.videos where id = 'rdm-ch2-treillis';
 do $$ begin
   if exists (select 1 from public.video_questions where video_id = 'rdm-ch2-treillis') then raise exception 'ÉCHEC : questions orphelines'; end if;

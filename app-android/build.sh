@@ -1,23 +1,4 @@
 #!/usr/bin/env bash
-# =====================================================================
-#  Construit l'application Android de Yousfi Academy (YousfiAcademy.apk)
-#
-#  L'application ouvre le site publié (academy.html sur GitHub Pages) :
-#  modifier le site suffit pour mettre à jour l'application chez tout le
-#  monde. Il ne faut reconstruire l'APK que si l'on change l'icône, le nom,
-#  l'adresse du site ou le code Java (dossier src/).
-#
-#  Outils (une seule fois) :
-#    sudo apt install openjdk-17-jdk-headless android-sdk-platform-23 aapt dalvik-exchange zipalign apksigner
-#
-#  Clé de signature : gardée HORS du dépôt, dans ~/.yousfi-academy-cle/
-#  (yousfi-academy.keystore + keystore-motdepasse.txt). Sans elle, impossible
-#  de publier une mise à jour : faites-en une sauvegarde.
-#
-#  Usage :  ./app-android/build.sh          → app-android/sortie/YousfiAcademy.apk
-#           ./app-android/build.sh admin    → app-android/sortie/YousfiAdmin.apk
-#                                             (administration, réservée au fondateur)
-# =====================================================================
 set -euo pipefail
 
 ICI="$(cd "$(dirname "$0")" && pwd)"
@@ -45,7 +26,6 @@ rm -rf "$B"; mkdir -p "$B/gen" "$B/classes" "$B/res" "$ICI/sortie"
 cp -r "$ICI/res/." "$B/res/"
 MANIFESTE="$B/AndroidManifest.xml"
 if [ "$VARIANTE" = admin ]; then
-  # Application séparée : autre identifiant, autre nom, ouvre admin.html
   sed -e 's/package="tn.yousfi.academy"/package="tn.yousfi.academy.admin"/' \
       -e 's/android:label="Yousfi Academy"/android:label="Yousfi Admin"/' \
       -e 's/android:value="academy.html"/android:value="admin.html"/' \
@@ -73,7 +53,7 @@ d = os.path.join(res, 'drawable-xxxhdpi'); os.makedirs(d, exist_ok=True)
 fond.resize((432, 432), Image.LANCZOS).save(os.path.join(d, 'ic_fond.png'), optimize=True)
 avant.resize((432, 432), Image.LANCZOS).save(os.path.join(d, 'ic_avant_plan.png'), optimize=True)
 PY
-python3 "$DEPOT/outils/logo/faire_widgets.py" "$DEPOT/assets/branding" "$B/res" >/dev/null   # images des widgets
+python3 "$DEPOT/outils/logo/faire_widgets.py" "$DEPOT/assets/branding" "$B/res" >/dev/null
 
 echo "2/6 Ressources…"
 aapt package -f -m -J "$B/gen" --custom-package tn.yousfi.academy -M "$MANIFESTE" -S "$B/res" -I "$ANDROID_JAR"

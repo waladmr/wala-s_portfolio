@@ -1,6 +1,3 @@
-/* =====================================================================
-   Visionneuse 3D (CAO) — fond dégradé façon logiciel de CAO, barre d'outils flottante, trièdre, coupe, arbre
-   ===================================================================== */
 .cao { position: relative; overflow: hidden; border-radius: 16px; min-height: 320px; outline: none; user-select: none;
   background: linear-gradient(180deg, #c9d6e6 0%, #e9eef5 55%, #f7f9fc 100%); color: #14181f; font: 14px/1.4 Inter, system-ui, sans-serif; touch-action: none; }
 .cao:fullscreen { border-radius: 0; }
@@ -41,7 +38,6 @@
 .cao-charge { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 10px; text-align: center; font-weight: 600; color: #1e2a3a; background: inherit; }
 .cao-charge span { display: block; width: 0; height: 4px; margin: 0 auto; border-radius: 4px; background: #1d4f91; transition: width .2s; min-width: 12px; max-width: 220px; }
 
-/* ---------- Portfolio : galerie des modèles et fenêtre ---------- */
 .cao-intro { max-width: 760px; margin: -8px 0 28px; color: var(--text-body, #a7b5ca); }
 .cao-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
 .cao-carte { border-radius: 18px; overflow: hidden; background: var(--surface, #0f1c31); border: 1px solid var(--border, rgba(130,165,220,.16)); box-shadow: 0 2px 8px rgba(0,0,0,.3); transition: transform .25s, box-shadow .25s; }

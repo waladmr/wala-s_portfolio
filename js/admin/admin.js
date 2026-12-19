@@ -1,38 +1,18 @@
-/* =====================================================================
-   YOUSFI ADMIN — application d'administration de Yousfi Academy
-
-   Sécurité : connexion avec le compte Yousfi Academy du fondateur (e-mail + mot de passe).
-   Seul un compte qui a le rôle « admin » dans la base peut entrer et modifier les contenus :
-   ce sont les règles de sécurité (RLS) de la base Supabase qui l'imposent, pas cette page.
-
-   Fonctionnement :
-   1. À la connexion, l'application lit tous les contenus dans la base (js/ya-supabase.js).
-   2. Les modifications se font sur une copie, dans le navigateur.
-   3. « Publier » envoie les fichiers (images → stockage public « medias », fiches PDF →
-      stockage privé « fiches ») puis enregistre seulement ce qui a changé dans la base.
-      Le site et l'application les affichent au prochain chargement.
-   ===================================================================== */
 (function () {
   'use strict';
 
-  /* ------------------------------------------------------------------ */
-  /*  Réglages                                                            */
-  /* ------------------------------------------------------------------ */
   const SITE = 'https://waladmr.github.io/wala-s_portfolio/';
-  const TAILLE_MAX = 20 * 1024 * 1024;           // fiches PDF : 20 Mo, images : 10 Mo (limites du stockage)
+  const TAILLE_MAX = 20 * 1024 * 1024;
 
   const $ = id => document.getElementById(id);
   const etat = {
     sb: null, login: '',
-    base: null,          // { A } : version publiée (lue dans la base)
-    A: null,             // copie de travail
-    fichiers: new Map(), // chemin provisoire → Blob en attente d'envoi
+    base: null,
+    A: null,
+    fichiers: new Map(),
     section: 'accueil', filtre: ''
   };
 
-  /* ------------------------------------------------------------------ */
-  /*  Encodage, petits outils                                             */
-  /* ------------------------------------------------------------------ */
   function octetsVersBase64(o) { let s = ''; for (let i = 0; i < o.length; i += 0x8000) s += String.fromCharCode.apply(null, o.subarray(i, i + 0x8000)); return btoa(s); }
   const texteVersBase64 = t => octetsVersBase64(new TextEncoder().encode(t));
   function base64VersTexte(b) { const x = atob(b), o = new Uint8Array(x.length); for (let i = 0; i < x.length; i++) o[i] = x.charCodeAt(i); return new TextDecoder().decode(o); }
@@ -47,23 +27,18 @@
   function definir(o, chemin, v) { const k = chemin.split('.'); const fin = k.pop(); let x = o; for (const c of k) { if (x[c] == null || typeof x[c] !== 'object') x[c] = {}; x = x[c]; } x[fin] = v; }
   function idYoutube(l) { const m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(l || '') || /^([A-Za-z0-9_-]{11})$/.exec((l || '').trim()); return m ? m[1] : ''; }
   function toast(t, ms = 3500) { const el = $('toast'); el.textContent = t; el.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => el.hidden = true, ms); }
-  /** URL d'aperçu : fichier en attente (blob) ou fichier déjà publié sur le site. */
   function urlFichier(chemin) {
     if (!chemin) return '';
     if (etat.fichiers.has(chemin)) { const b = etat.fichiers.get(chemin); return b._url || (b._url = URL.createObjectURL(b)); }
-    if (chemin.startsWith('supabase://')) return '';          // fiche privée : pas d'aperçu direct
+    if (chemin.startsWith('supabase://')) return '';
     return /^https?:/.test(chemin) ? chemin : SITE + chemin;
   }
 
-  /* ------------------------------------------------------------------ */
-  /*  Schémas : chaque section décrit ses champs                          */
-  /* ------------------------------------------------------------------ */
   const NIVEAUX = ['Débutant', 'Intermédiaire', 'Avancé'];
   const optCategories = () => etat.A.categories.map(c => [c.id, c.titre]);
   const optPlaylists = () => [['', '— Hors formation —']].concat(etat.A.playlists.map(p => [p.id, p.titre]));
   const optNotes = () => [['', '— Aucune —']].concat(etat.A.notes.map(n => [n.id, n.titre]));
   const optDocuments = () => [['', '— Aucun —']].concat(etat.A.documents.map(d => [d.id, d.titre]));
-  /** Dossier d'une formation : celui de ses vidéos existantes, sinon videos/<formation>/ */
   function dossierVideos(playlist) {
     const v = etat.A.videos.find(x => x.playlist === playlist && /^videos\/.+\//.test(x.video || ''));
     return v ? v.video.slice(0, v.video.lastIndexOf('/') + 1) : 'videos/' + (playlist || 'divers') + '/';
@@ -211,13 +186,9 @@
     { cle: 'config.ia.endpoint', label: 'Adresse du serveur IA', type: 'text', aide: 'Vide = recherche dans les cours sans serveur. Voir serveur/professeur-ia-worker.js.' }
   ];
 
-  /* ------------------------------------------------------------------ */
-  /*  Construction des champs de formulaire                               */
-  /* ------------------------------------------------------------------ */
-  /** Crée un champ ; renvoie { el, lire() } où lire() rend la valeur (ou lève une erreur). */
   function champ(def, valeur, ctx) {
     const box = document.createElement('div'); box.className = 'champ';
-    const lib = `<label>${echap(def.label)}${def.aide ? ` <span class="aide-champ">— ${echap(def.aide)}</span>` : ''}</label>`;
+    const lib = `<label>${echap(def.label)}</label>`;
     const t = def.type;
 
     if (t === 'text' || t === 'id' || t === 'youtube' || t === 'number' || t === 'date' || t === 'color') {
@@ -304,14 +275,12 @@
       return { el: box, fichier: () => choisi, lire: () => valeur || '' };
     }
     if (t === 'video') {
-      // Les nouvelles vidéos se publient par YouTube (champ ci-dessous) : le stockage de la base est réservé aux images et aux fiches.
-      box.innerHTML = lib + `<p class="aide-champ">${valeur ? 'Fichier actuel : ' + echap(valeur) + ' (conservé).' : 'Publiez la vidéo sur YouTube, puis collez son lien dans le champ suivant.'}</p>`;
+      box.innerHTML = lib + (valeur ? `<p class="aide-champ">${echap(valeur)}</p>` : '');
       return { el: box, lire: () => valeur || '' };
     }
     throw new Error('Type de champ inconnu : ' + t);
   }
 
-  /** Construit un formulaire dans « parent » ; renvoie { champs: {cle: lecteur} }. */
   function formulaire(parent, defs, obj, nouveau) {
     const ctx = { champs: {}, nouveau };
     let rangee = null;
@@ -327,13 +296,12 @@
     return ctx;
   }
 
-  /** Lit le formulaire et range les nouveaux fichiers en attente d'envoi. */
   async function appliquerFormulaire(ctx, cible, avant) {
     for (const [cle, c] of Object.entries(ctx.champs)) definir(cible, cle, c.lire());
     if (avant) avant(cible);
     for (const [cle, c] of Object.entries(ctx.champs)) {
       const d = c.def;
-      if (d.type === 'video') continue;          // vidéos : par YouTube
+      if (d.type === 'video') continue;
       if (d.type === 'fichier' || d.type === 'image') {
         const f = c.fichier();
         if (f) { const chemin = d.chemin(cible, ext(f.name)); etat.fichiers.set(chemin, f); definir(cible, cle, chemin); }
@@ -341,9 +309,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------ */
-  /*  Fenêtre d'édition d'un élément                                      */
-  /* ------------------------------------------------------------------ */
   function editer(nomSection, index) {
     const S = SECTIONS[nomSection], liste = etat.A[S.cle], nouveau = index == null;
     const obj = nouveau ? S.nouveau() : copie(liste[index]);
@@ -369,7 +334,6 @@
           if (S.avantEnregistrer) S.avantEnregistrer(x);
         });
         delete cible._categorieTouchee;
-        // garder les champs inconnus de l'élément d'origine (ex. champs ajoutés à la main)
         const final = nouveau ? cible : Object.assign(copie(liste[index]), cible);
         Object.keys(final).forEach(k => { if (S.champs.some(d => d.cle === k && d.facultatif) && final[k] === '') delete final[k]; });
         if (nouveau) liste.push(final); else liste[index] = final;
@@ -389,16 +353,12 @@
   }
   function deplacer(nomSection, index, sens) {
     const S = SECTIONS[nomSection], l = etat.A[S.cle];
-    // dans une liste groupée (vidéos par formation), échanger avec le voisin du même groupe
     let j = index + sens;
     if (S.groupe) { const g = S.groupe(l[index]); while (j >= 0 && j < l.length && S.groupe(l[j]) !== g) j += sens; }
     if (j < 0 || j >= l.length) return;
     [l[index], l[j]] = [l[j], l[index]]; majEtat(); afficher();
   }
 
-  /* ------------------------------------------------------------------ */
-  /*  Affichage des sections                                              */
-  /* ------------------------------------------------------------------ */
   const MENU = [
     ['accueil', '⌂', 'Tableau de bord'],
     ['Contenu'],
@@ -450,10 +410,8 @@
     c.innerHTML = `<div class="entete"><h1>Bonjour ${echap(etat.login)} 👋</h1></div>
       <div class="tuiles">${tuile('videos', A.videos.length, 'vidéos')}${tuile('playlists', A.playlists.length, 'formations')}${tuile('documents', A.documents.length, 'fiches PDF')}${tuile('reels', (A.reels || []).length, 'reels')}${tuile('notes', A.notes.length, 'notes de cours')}${tuile('notes', A.notes.reduce((n, x) => n + (x.quiz || []).length, 0), 'questions de quiz')}</div>
       ${aMigrer.length ? `<div class="carte"><h2>Fiches PDF à protéger</h2>
-        <p>${aMigrer.length} fiche(s) sont encore publiques sur GitHub. Ce bouton les copie dans le stockage privé : seuls les étudiants connectés pourront les ouvrir.</p>
         <button type="button" class="btn btn-principal" id="migrerFiches">Protéger les ${aMigrer.length} fiches</button><ol class="journal" id="journalFiches"></ol></div>` : ''}
       <div class="carte"><h2>Envoyer une notification à tous les étudiants</h2>
-        <p>Elle apparaît dans la cloche de l’Académie, en alerte à l’ouverture, et en notification sur les téléphones qui ont l’application.</p>
         <form id="formAnnonce" class="pile">
           <label>Titre <input name="titre" maxlength="120" required placeholder="Ex. : Nouveau cours de thermique lundi !"></label>
           <label>Message (facultatif) <textarea name="texte" maxlength="1000" rows="3"></textarea></label>
@@ -464,11 +422,8 @@
         </form>
         <ul class="historique" id="listeAnnonces"></ul></div>
       <div class="carte"><h2>Certificats délivrés</h2>
-        <p>Chaque certificat a un numéro unique et un QR code. N’importe qui peut le vérifier sur <a href="${SITE}verifier.html" target="_blank" rel="noopener">la page de vérification</a>. En cas de fraude, révoquez-le : la page l’indiquera.</p>
         <ul class="historique" id="listeCertificats"><li><small>Chargement…</small></li></ul></div>
       <div class="carte" id="carteCao"><h2>Modèles 3D du portfolio</h2>
-        <p>Déposez un fichier <b>STEP</b> (.step / .stp, exporté de SOLIDWORKS, CATIA…). Il est converti ici, dans votre navigateur, en modèle 3D léger :
-          les visiteurs du portfolio peuvent le tourner, zoomer, le couper ou masquer ses pièces. Le fichier STEP lui-même n’est pas publié.</p>
         <form id="formCao" class="pile">
           <label>Fichier STEP <input type="file" name="fichier" accept=".step,.stp,.STEP,.STP" required></label>
           <label>Titre <input name="titre" maxlength="120" required placeholder="Ex. : Réducteur à engrenages"></label>
@@ -484,7 +439,6 @@
           <p><button type="button" class="btn btn-principal" id="publierCao">Publier sur le portfolio</button> <button type="button" class="btn" id="annulerCao">Annuler</button></p></div>
         <ul class="historique" id="listeCao"></ul></div>
       <div class="carte"><h2>Erreurs récentes <span class="pastille" id="nbErreurs" hidden></span></h2>
-        <p>Les erreurs rencontrées par les étudiants sur le site ou dans l’application (60 derniers jours), regroupées par message.</p>
         <ul class="historique" id="listeErreurs"><li><small>Chargement…</small></li></ul>
         <button type="button" class="btn" id="viderErreurs" hidden>Tout effacer (corrigé)</button></div>
       <div class="carte" id="carteStats"><h2>Statistiques</h2><div id="zoneStats"><small>Chargement…</small></div></div>
@@ -492,7 +446,6 @@
       <div class="carte" id="carteSignalements" hidden><h2>Messages signalés</h2><ul class="historique" id="signalements"></ul></div>
       <div class="carte" id="carte2fa"><h2>Vérification en deux étapes</h2><div id="zone2fa"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Sauvegarde</h2>
-        <p>Télécharge un fichier avec tous les contenus, les comptes (prénom, rôles), la progression et les questions. À faire régulièrement (par exemple chaque semaine) et à garder en lieu sûr.</p>
         <button type="button" class="btn" id="sauvegarde">Télécharger une sauvegarde</button></div>
       <div class="liens-rapides"><a class="btn" href="${SITE}academy.html" target="_blank" rel="noopener">Voir le site</a>
         <a class="btn" href="https://supabase.com/dashboard/project/wqgnwbhwopzlwxnydgti" target="_blank" rel="noopener">Tableau de bord Supabase</a></div>`;
@@ -519,7 +472,6 @@
     $('sauvegarde').onclick = sauvegarder;
   }
 
-  /** Modèles 3D : STEP → GLB (dans le navigateur), aperçu, puis publication (stockage « medias », dossier cad/). */
   async function lierCao() {
     const sb = etat.sb, f = $('formCao'); if (!f) return;
     const MEDIAS = YASupa.CFG.url + '/storage/v1/object/public/medias/';
@@ -587,7 +539,6 @@
     lister();
   }
 
-  /** Erreurs du site : regroupées par message, avec le nombre, la dernière date, la page et l'appareil. */
   async function afficherErreurs() {
     const sb = etat.sb, ul = $('listeErreurs'); if (!ul) return;
     const { data, error } = await sb.from('erreurs_client').select('*').order('cree_le', { ascending: false }).limit(500);
@@ -606,7 +557,6 @@
     };
   }
 
-  /** Registre des certificats : vérifier, révoquer ou rétablir. */
   async function afficherCertificats() {
     const sb = etat.sb, ul = $('listeCertificats'); if (!ul) return;
     const { data, error } = await sb.from('certificats').select('*').order('delivre_le', { ascending: false }).limit(200);
@@ -624,7 +574,6 @@
     });
   }
 
-  /** Annonces : notification envoyée à tous les étudiants (cloche, alerte, téléphone). */
   async function lierAnnonces() {
     const sb = etat.sb, f = $('formAnnonce'); if (!f) return;
     f.elements.lien.onchange = () => { f.elements.autre.hidden = f.elements.lien.value !== 'autre'; };
@@ -650,7 +599,6 @@
     lister();
   }
 
-  /** Statistiques : étudiants actifs, inscriptions, vidéos (terminées, abandons), questions de quiz les plus ratées. */
   async function afficherStats() {
     const sb = etat.sb, zone = $('zoneStats'), A = etat.A;
     const [r, suivi] = await Promise.all([sb.rpc('stats_admin'), sb.from('etat_etudiant').select('donnees')]);
@@ -658,7 +606,6 @@
     const S = r.data;
     const barres = (l, cl) => { const m = Math.max(1, ...l.map(x => x.n)); return `<div class="barres ${cl || ''}">${l.map(x => `<span style="height:${Math.max(3, x.n / m * 100)}%" title="${new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : ${x.n}"></span>`).join('')}</div>`; };
     const titreVideo = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
-    // visionnage : part des étudiants encore là à chaque instant de la vidéo
     const courbes = {};
     (suivi.data || []).forEach(x => Object.entries((x.donnees || {})['ya-visionnage'] || {}).forEach(([id, bits]) => {
       if (typeof bits !== 'string' || !bits.length) return;
@@ -685,10 +632,9 @@
       <h3>Questions de quiz les plus ratées</h3>
       ${rates.length ? `<table class="stats-table"><thead><tr><th>Question</th><th>Quiz</th><th>Ratée</th></tr></thead><tbody>
         ${rates.map(q => `<tr><td>${echap(texteQuestion(q))}</td><td><small>${echap(q.video ? 'Vidéo : ' + titreVideo(q.quiz) : 'Note : ' + ((A.notes.find(n => n.id === q.quiz) || {}).titre || q.quiz))}</small></td><td><b>${Math.round(q.fausses / q.reponses * 100)} %</b><br><small>${q.fausses} / ${q.reponses}</small></td></tr>`).join('')}
-      </tbody></table>` : '<p><small>Pas encore assez de réponses : les statistiques se remplissent à mesure que les étudiants répondent aux quiz.</small></p>'}`;
+      </tbody></table>` : '<p><small>—</small></p>'}`;
   }
 
-  /** Messages signalés par les étudiants : voir, supprimer la question ou ignorer le signalement. */
   async function afficherSignalements() {
     const sb = etat.sb;
     const { data, error } = await sb.from('signalements').select('id,raison,cree_le,question_id,questions(id,auteur,texte,video_id)').order('cree_le', { ascending: false }).limit(50);
@@ -709,28 +655,22 @@
     });
   }
 
-  /** Activer la vérification en deux étapes (application Google Authenticator, Microsoft Authenticator, 2FAS…). */
   async function afficher2fa() {
     const sb = etat.sb, zone = $('zone2fa');
     let liste = [];
     try { const { data } = await sb.auth.mfa.listFactors(); liste = (data && data.all) || []; } catch (e) { zone.innerHTML = '<small>Indisponible.</small>'; return; }
     const ok = liste.find(f => f.factor_type === 'totp' && f.status === 'verified');
-    if (ok) { zone.innerHTML = '<p>✓ <b>Activée.</b> Yousfi Admin demande le code de votre application à chaque nouvelle connexion. Sans ce code, le mot de passe seul ne donne aucun droit sur les contenus.</p>'; return; }
-    zone.innerHTML = `<p>⚠️ <b>Désactivée.</b> Aujourd’hui, votre mot de passe suffit pour modifier ou supprimer tous les contenus. Activez la vérification en deux étapes : il faudra en plus un code à 6 chiffres affiché par une application sur votre téléphone.</p>
+    if (ok) { zone.innerHTML = '<p>✓ <b>Activée.</b></p>'; return; }
+    zone.innerHTML = `<p>⚠️ <b>Désactivée.</b></p>
       <button type="button" class="btn btn-principal" id="activer2fa">Activer</button>`;
     $('activer2fa').onclick = async () => {
       try {
-        for (const f of liste.filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });   // essai précédent inachevé
+        for (const f of liste.filter(f => f.status !== 'verified')) await sb.auth.mfa.unenroll({ factorId: f.id });
         const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Yousfi Admin', issuer: 'Yousfi Academy' });
         if (error) throw error;
-        zone.innerHTML = `<ol>
-            <li>Installez une application d’authentification sur votre téléphone (Google Authenticator, Microsoft Authenticator, 2FAS…).</li>
-            <li>Dans l’application : « Ajouter » → « Scanner un code QR », puis scannez ce code :<br><img class="qr2fa" alt="Code QR à scanner" src="${data.totp.qr_code}" width="200" height="200"><br>
-              <small>Impossible de scanner ? Saisissez cette clé dans l’application : <code>${echap(data.totp.secret)}</code></small></li>
-            <li>Entrez le code à 6 chiffres affiché par l’application :</li></ol>
+        zone.innerHTML = `<img class="qr2fa" alt="QR" src="${data.totp.qr_code}" width="200" height="200"><p><code>${echap(data.totp.secret)}</code></p>
           <form id="form2fa" class="pile"><input id="code2fa" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
-          <button class="btn btn-principal" type="submit">Vérifier et activer</button><p class="erreur" id="erreur2fa" hidden></p></form>
-          <p><small>Gardez l’application sur votre téléphone : sans elle, il faudra désactiver la vérification depuis le tableau de bord Supabase (Authentication → Users → votre compte).</small></p>`;
+          <button class="btn btn-principal" type="submit">Vérifier et activer</button><p class="erreur" id="erreur2fa" hidden></p></form>`;
         $('form2fa').onsubmit = async e => {
           e.preventDefault();
           const r = await sb.auth.mfa.challengeAndVerify({ factorId: data.id, code: $('code2fa').value.trim() });
@@ -741,7 +681,6 @@
     };
   }
 
-  /** Copie les fiches PDF publiques (GitHub) dans le stockage privé, puis met à jour la base. */
   async function migrerFiches(liste, bouton) {
     if (nbModifs() && !confirm('Des modifications ne sont pas publiées : elles seront publiées en même temps. Continuer ?')) return;
     bouton.disabled = true;
@@ -762,7 +701,6 @@
     } catch (e) { j('✗ ' + messageErreur(e)); bouton.disabled = false; }
   }
 
-  /** Sauvegarde JSON : tout ce que le compte admin peut lire (les notes personnelles des étudiants restent privées). */
   async function sauvegarder() {
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
@@ -796,9 +734,6 @@
     };
   }
 
-  /* ------------------------------------------------------------------ */
-  /*  Modifications en attente et publication                             */
-  /* ------------------------------------------------------------------ */
   function nbModifs() {
     if (!etat.base) return 0;
     let n = 0;
@@ -808,7 +743,7 @@
         const ids = new Set(a.concat(b).map(x => x.id || JSON.stringify(x)));
         let m = 0;
         for (const id of ids) { const x = a.find(y => (y.id || JSON.stringify(y)) === id), y = b.find(z => (z.id || JSON.stringify(z)) === id); if (JSON.stringify(x) !== JSON.stringify(y)) m++; }
-        if (!m && JSON.stringify(a) !== JSON.stringify(b)) m++;   // seulement l'ordre a changé
+        if (!m && JSON.stringify(a) !== JSON.stringify(b)) m++;
         n += m;
       } else if (JSON.stringify(a) !== JSON.stringify(b)) n++;
     }
@@ -821,11 +756,10 @@
     $('publier').disabled = !n; $('annuler').disabled = !n;
   }
 
-  /** Envoie les fichiers en attente dans le stockage et remplace leurs chemins provisoires par l'adresse finale. */
   async function envoyerFichiers(j) {
     const remplacements = new Map();
     for (const [chemin, blob] of etat.fichiers) {
-      if (!JSON.stringify(etat.A).includes(JSON.stringify(chemin))) continue;          // plus utilisé
+      if (!JSON.stringify(etat.A).includes(JSON.stringify(chemin))) continue;
       const pdf = /\.pdf$/i.test(chemin);
       const seau = pdf ? 'fiches' : 'medias', nom = pdf ? chemin.split('/').pop() : chemin;
       j('Envoi de ' + nom + ' (' + taille(blob.size) + ')…');
@@ -864,9 +798,6 @@
     return m;
   }
 
-  /* ------------------------------------------------------------------ */
-  /*  Connexion (compte Yousfi Academy avec le rôle admin)                */
-  /* ------------------------------------------------------------------ */
   async function client() {
     if (!etat.sb) etat.sb = await YASupa.charger({ auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
     return etat.sb;
@@ -875,7 +806,7 @@
     const sb = await client();
     const r = await sb.rpc('est_admin');
     if (r.error) throw r.error;
-    if (!r.data && await codeDemande(sb)) {             // 2 étapes activées : mot de passe seul ne suffit pas
+    if (!r.data && await codeDemande(sb)) {
       $('formConnexion').hidden = true; $('formCode').hidden = false; $('codeAdmin').focus(); return;
     }
     if (!r.data) { await sb.auth.signOut(); throw new Error('Ce compte n’a pas le rôle admin. Seul le fondateur peut ouvrir Yousfi Admin.'); }
@@ -918,9 +849,6 @@
     etat.base = null; location.reload();
   }
 
-  /* ------------------------------------------------------------------ */
-  /*  Branchements                                                        */
-  /* ------------------------------------------------------------------ */
   function demarrer() {
     $('formConnexion').addEventListener('submit', async e => {
       e.preventDefault();
@@ -956,12 +884,10 @@
     $('fenetreFermer').onclick = $('fenetreAnnuler').onclick = fermerFenetre;
     window.addEventListener('beforeunload', e => { if (etat.base && nbModifs()) { e.preventDefault(); e.returnValue = ''; } });
 
-    // déjà connecté sur ce navigateur (même compte que le site) : entrée directe
     client().then(sb => sb.auth.getSession()).then(({ data }) => { if (data && data.session) return ouvrirSession(data.session); })
       .catch(x => { const err = $('erreurConnexion'); err.textContent = messageErreur(x); err.hidden = false; });
   }
 
-  // Fonctions exposées pour les tests automatiques
   window.YAAdmin = { slug, idYoutube, etat: () => etat, nbModifs };
   demarrer();
 })();

@@ -1,11 +1,6 @@
-/* =====================================================================
-   Portfolio — section « Modèles 3D »
-   Lit la liste des modèles publiés (table modeles_cad, lisible par tous) et ouvre la visionneuse 3D
-   (js/cad/cao.js, chargée seulement au premier clic). La section reste cachée tant qu'aucun modèle n'est publié.
-   ===================================================================== */
 (function () {
   const SUPA = 'https://wqgnwbhwopzlwxnydgti.supabase.co';
-  const CLE = 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ';        // clé publique (faite pour être dans le site)
+  const CLE = 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ';
   const MEDIAS = SUPA + '/storage/v1/object/public/medias/';
   const MODULE = new URL('cao.js', document.currentScript.src).href;
   const section = document.getElementById('modeles-3d'), galerie = document.getElementById('caoGalerie');
@@ -29,7 +24,6 @@
     galerie.querySelectorAll('[data-i]').forEach(b => b.addEventListener('click', () => ouvrir(modeles[+b.dataset.i])));
   }
 
-  // fenêtre plein écran avec la visionneuse
   let vue = null, fenetre = null;
   async function ouvrir(m) {
     fenetre = document.createElement('div');

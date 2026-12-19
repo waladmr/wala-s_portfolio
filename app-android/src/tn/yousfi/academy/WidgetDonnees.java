@@ -12,12 +12,6 @@ import java.util.Locale;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/**
- * Données partagées par les widgets de l'écran d'accueil.
- * Le site les envoie (window.YAAndroid.majWidgets) à chaque changement : examens, événements,
- * tâches datées, cartes à réviser, état du Pomodoro, et les libellés dans la langue choisie.
- * Elles restent sur le téléphone : les widgets s'affichent même application fermée.
- */
 final class WidgetDonnees {
     static final String PREFS = "ya_widgets";
 
@@ -31,7 +25,6 @@ final class WidgetDonnees {
         majTous(c);
     }
 
-    /** Redessine tous les widgets posés sur l'écran d'accueil. */
     static void majTous(Context c) {
         Class<?>[] types = { WidgetHorloge.class, WidgetCalendrier.class, WidgetPomodoro.class };
         AppWidgetManager m = AppWidgetManager.getInstance(c);
@@ -45,7 +38,6 @@ final class WidgetDonnees {
         }
     }
 
-    /** Toucher un widget : ouvre l'application sur l'outil voulu (horloge, calendrier, pomodoro…). */
     static PendingIntent ouvrir(Context c, String outil, int code) {
         Intent i = new Intent(c, MainActivity.class);
         i.putExtra("outil", outil);
@@ -66,7 +58,6 @@ final class WidgetDonnees {
 
     static String aujourdhui() { return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date()); }
 
-    /** Nombre de jours entre aujourd'hui et une date « aaaa-mm-jj ». */
     static int joursAvant(String date) {
         try {
             SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -75,7 +66,6 @@ final class WidgetDonnees {
         } catch (Exception e) { return 999; }
     }
 
-    /** Une ligne utile : prochain examen, sinon tâches du jour, sinon cartes à réviser. */
     static String resume(JSONObject d) {
         JSONArray ex = d.optJSONArray("examens");
         if (ex != null && ex.length() > 0) {

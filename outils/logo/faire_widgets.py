@@ -1,16 +1,3 @@
-"""Images des widgets Android de Yousfi Academy (écran d'accueil du téléphone).
-Style : « verre » (comme les widgets iOS récents) et motif géométrique islamique (étoiles à huit branches).
-
-Usage :  python3 faire_widgets.py <dossier assets/branding> <dossier res de l'application>
-
-Fichiers produits (dans res/drawable-nodpi/) :
-    w_cadran.png        cadran : disque de verre bleu marine, motif d'étoiles en filigrane, étoiles dorées aux heures,
-                        logo au centre dans une étoile à huit branches, auréole dorée, devise en arabe
-    w_aiguille_h.png    aiguille des heures (dorée)        — même taille que le cadran, pointée vers 12 h
-    w_aiguille_m.png    aiguille des minutes (ivoire), étoile dorée au pivot
-    w_logo.png          le logo de l'académie, inchangé, mis en valeur (auréole dorée, étoile en filigrane)
-    w_apercu_*.png      aperçus montrés dans la liste des widgets du téléphone
-"""
 import math
 import os
 import sys
@@ -21,8 +8,8 @@ SORTIE = os.path.join(RES, 'drawable-nodpi')
 os.makedirs(SORTIE, exist_ok=True)
 MARINE, MARINE3 = (3, 29, 58), (18, 58, 107)
 OR, OR_CLAIR, IVOIRE = (226, 174, 79), (247, 215, 138), (245, 240, 230)
-N = 480                     # cadran et aiguilles : carrés de même taille (l'horloge les superpose)
-S = 4                       # suréchantillonnage pour des bords lisses
+N = 480
+S = 4
 
 marque = Image.open(os.path.join(BRANDING, 'mark-fond-sombre-1456.png')).convert('RGBA')
 
@@ -44,7 +31,6 @@ def poser(calque, image, largeur, cx, cy):
 
 
 def etoile(d, cx, cy, s, **kw):
-    """Étoile à huit branches (deux carrés croisés), le « khatam » de l'art islamique."""
     t = s * math.sqrt(2)
     d.polygon([(cx - s, cy - s), (cx + s, cy - s), (cx + s, cy + s), (cx - s, cy + s)], **kw)
     d.polygon([(cx, cy - t), (cx + t, cy), (cx, cy + t), (cx - t, cy)], **kw)
@@ -53,7 +39,7 @@ def etoile(d, cx, cy, s, **kw):
 def etoile_pleine(d, cx, cy, s, couleur):
     t = s * math.sqrt(2)
     pts = []
-    for k in range(16):                       # contour de l'étoile : 8 pointes, 8 creux
+    for k in range(16):
         a = math.pi / 8 * k - math.pi / 2
         rr = t if k % 2 == 0 else s * 1.0824
         pts.append((cx + rr * math.cos(a), cy + rr * math.sin(a)))
@@ -61,7 +47,6 @@ def etoile_pleine(d, cx, cy, s, couleur):
 
 
 def motif(taille, pas, couleur, trait):
-    """Réseau d'étoiles à huit branches reliées par des losanges (même dessin que dans l'application)."""
     w, h = taille
     m = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     d = ImageDraw.Draw(m)
@@ -80,7 +65,6 @@ def motif(taille, pas, couleur, trait):
 
 
 def degrade(w, h, a, b, diagonale=False):
-    """Dégradé de a vers b (RGBA), vertical ou diagonal, calculé en petit puis agrandi."""
     pw, ph = max(2, w // 8), max(2, h // 8)
     g = Image.new('RGBA', (pw, ph))
     px = g.load()
@@ -92,7 +76,6 @@ def degrade(w, h, a, b, diagonale=False):
 
 
 def verre(w, h, rayon):
-    """Plaque de verre : bleu marine translucide, voile givré, motif doré, reflets, bord lumineux."""
     masque = Image.new('L', (w, h), 0)
     ImageDraw.Draw(masque).rounded_rectangle((0, 0, w - 1, h - 1), radius=rayon, fill=255)
     fond = degrade(w, h, MARINE3 + (150,), MARINE + (195,), True)
@@ -106,7 +89,6 @@ def verre(w, h, rayon):
     fond.alpha_composite(lueur.filter(ImageFilter.GaussianBlur(w * .1)))
     plaque = Image.new('RGBA', (w, h), (0, 0, 0, 0))
     plaque.paste(fond, (0, 0), masque)
-    # bord lumineux : blanc en haut, doré en bas
     trait = Image.new('L', (w, h), 0)
     ImageDraw.Draw(trait).rounded_rectangle((1, 1, w - 2, h - 2), radius=rayon, outline=150, width=round(1.4 * S))
     bord = degrade(w, h, (255, 255, 255, 255), OR + (255,))
@@ -115,13 +97,11 @@ def verre(w, h, rayon):
     return plaque
 
 
-# --- cadran ---
 G = N * S
 r = G / 2
 c = Image.new('RGBA', (G, G), (0, 0, 0, 0))
 disque = Image.new('L', (G, G), 0)
 ImageDraw.Draw(disque).ellipse((0, 0, G - 1, G - 1), fill=255)
-# disque de verre : bleu marine plus clair au centre, motif d'étoiles en filigrane, reflet en haut à gauche
 fond = Image.new('RGBA', (G, G), MARINE + (238,))
 centre = Image.new('RGBA', (G, G), (0, 0, 0, 0))
 ImageDraw.Draw(centre).ellipse((r * .25, r * .25, G - r * .25, G - r * .25), fill=MARINE3 + (230,))
@@ -135,7 +115,6 @@ d = ImageDraw.Draw(c)
 d.ellipse((G * .012, G * .012, G * .988, G * .988), outline=OR + (255,), width=round(G * .014))
 d.ellipse((G * .045, G * .045, G * .955, G * .955), outline=OR_CLAIR + (90,), width=round(G * .003))
 d.arc((G * .03, G * .03, G * .97, G * .97), 200, 290, fill=(255, 255, 255, 120), width=round(G * .006))
-# minutes : traits ivoire discrets ; heures : étoiles dorées (plus grandes aux quarts)
 for k in range(60):
     if k % 5 == 0:
         continue
@@ -149,7 +128,6 @@ for h in range(12):
     etoile_pleine(d, cx, cy, s, OR + (255,))
     if h % 3 == 0:
         etoile_pleine(d, cx, cy, s * .45, MARINE + (255,))
-# centre : auréole dorée, étoile à huit branches en filet doré, logo inchangé
 aureole = Image.new('RGBA', (G, G), (0, 0, 0, 0))
 ImageDraw.Draw(aureole).ellipse((r - r * .40, r * .72 - r * .40, r + r * .40, r * .72 + r * .40), fill=OR + (70,))
 c.alpha_composite(aureole.filter(ImageFilter.GaussianBlur(G * .05)))
@@ -165,7 +143,6 @@ except Exception:
 c.resize((N, N), Image.LANCZOS).save(os.path.join(SORTIE, 'w_cadran.png'), optimize=True)
 
 
-# --- aiguilles (pointées vers 12 h, pivot au centre) ---
 def aiguille(nom, longueur, largeur, couleur, contrepoids, chapeau):
     a = Image.new('RGBA', (G, G), (0, 0, 0, 0))
     dd = ImageDraw.Draw(a)
@@ -173,7 +150,7 @@ def aiguille(nom, longueur, largeur, couleur, contrepoids, chapeau):
     L, l = r * longueur, G * largeur
     dd.polygon([(cx - l, cy + r * contrepoids), (cx + l, cy + r * contrepoids), (cx + l * .35, cy - L), (cx - l * .35, cy - L)], fill=couleur + (255,))
     dd.ellipse((cx - l * 1.6, cy - l * 1.6, cx + l * 1.6, cy + l * 1.6), fill=couleur + (255,))
-    if chapeau:                                   # petite étoile dorée au pivot
+    if chapeau:
         etoile_pleine(dd, cx, cy, l * 1.5, OR + (255,))
         dd.ellipse((cx - l * .55, cy - l * .55, cx + l * .55, cy + l * .55), fill=MARINE + (255,))
     ombre = Image.new('RGBA', (G, G), (0, 0, 0, 0))
@@ -188,7 +165,6 @@ def aiguille(nom, longueur, largeur, couleur, contrepoids, chapeau):
 aiguille('w_aiguille_h.png', 0.48, 0.016, OR, 0.10, False)
 aiguille('w_aiguille_m.png', 0.74, 0.011, IVOIRE, 0.12, True)
 
-# --- logo des en-têtes : le logo inchangé, mis en valeur par une auréole dorée et une étoile en filigrane ---
 L = 256 * S
 lg = Image.new('RGBA', (L, L), (0, 0, 0, 0))
 halo = Image.new('RGBA', (L, L), (0, 0, 0, 0))
@@ -199,7 +175,6 @@ poser(lg, marque, L * .80, L / 2, L / 2)
 lg.resize((256, 256), Image.LANCZOS).save(os.path.join(SORTIE, 'w_logo.png'), optimize=True)
 
 
-# --- aperçus pour la liste des widgets : sur un fond d'écran coloré, pour montrer le verre ---
 def apercu(w, h):
     W2, H2 = w * S, h * S
     fond = degrade(W2, H2, (44, 92, 140, 255), (120, 70, 110, 255), True)

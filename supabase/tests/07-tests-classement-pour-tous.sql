@@ -1,6 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 10-classement-pour-tous.sql (après 06-tests-classement.sql)
--- un compte qui n'a jamais ouvert le classement mais dont le téléphone a synchronisé niveau et badges
 insert into auth.users (id, email, raw_user_meta_data) values ('55555555-5555-5555-5555-555555555555', 'karim@test.local', '{"nom":"Karim"}');
 do $$ begin
   if not exists (select 1 from public.classement where user_id = '55555555-5555-5555-5555-555555555555') then raise exception 'ÉCHEC : nouveau compte absent'; end if;

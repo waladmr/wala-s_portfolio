@@ -1,36 +1,20 @@
-/* =====================================================================
-   Yousfi Academy — Compte étudiant (Supabase)
-   - Inscription / connexion par e-mail et mot de passe, dans l'onglet Profil.
-   - La progression reste enregistrée sur l'appareil (le site marche sans compte) ;
-     une fois connecté, elle est copiée sur le compte et synchronisée en continu :
-     vidéos terminées, meilleurs scores de quiz, exercices réussis, notes personnelles,
-     reels aimés, prénom.
-   - Seules l'adresse du projet et la clé PUBLIQUE sont ici : elles sont faites pour
-     être publiques, la sécurité est assurée par les règles RLS de la base
-     (voir supabase/01-schema.sql). Aucune clé secrète ne doit jamais apparaître ici.
-   ===================================================================== */
 window.YA_PLUGINS = window.YA_PLUGINS || [];
 window.YA_PLUGINS.push(function (Y) {
   const CFG = {
     url: 'https://wqgnwbhwopzlwxnydgti.supabase.co',
     cle: 'sb_publishable_VaRKFcubLuArZeloJopz_g_WJdj8wLZ',
-    // bibliothèque hébergée sur le site (js/vendor) ; copies externes seulement en secours
     libs: ['js/vendor/supabase-2.120.0.js', 'https://unpkg.com/@supabase/supabase-js@2.120.0/dist/umd/supabase.js', 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js']
   };
   const { store, T, t, esc, ico } = Y;
   const CLE_SESSION = 'sb-wqgnwbhwopzlwxnydgti-auth-token';
-  const PAGE = location.origin + location.pathname;     // …/academy.html (retour des e-mails)
+  const PAGE = location.origin + location.pathname;
 
-  let nomCompte = '';     // prénom enregistré sur le compte (table profils), seule source pour l'affichage
-  let photoCompte = '';   // chemin de la photo de profil dans le stockage « avatars » (vide = initiale)
+  let nomCompte = '';
+  let photoCompte = '';
   let sb = null, user = null, admin = false, etat = 'deconnecte', derniereSync = 0, recuperation = false, envoye = '';
 
-  /* ---------- Liens reçus par e-mail (confirmation, mot de passe oublié) ----------
-     Supabase revient sur le site avec les jetons dans l'adresse (#access_token=…).
-     On les lit avant que le site ne s'affiche, puis on ouvre l'onglet Profil. */
   let jetons = null, lienOtp = null;
   {
-    // Nouveau format des e-mails : academy.html?token_hash=…&type=recovery|email (vérifié par le site lui-même)
     const q = new URLSearchParams(location.search);
     if (q.get('token_hash') && q.get('type')) {
       lienOtp = { token_hash: q.get('token_hash'), type: q.get('type') };
@@ -43,7 +27,6 @@ window.YA_PLUGINS.push(function (Y) {
     }
   }
 
-  /* ---------- Chargement de la bibliothèque Supabase (seulement si utile) ---------- */
   function charger() {
     if (sb) return Promise.resolve(sb);
     return window.YASupa.charger({ auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }).then(c => {
@@ -52,7 +35,6 @@ window.YA_PLUGINS.push(function (Y) {
       sb.auth.onAuthStateChange((ev, session) => {
         if (ev === 'PASSWORD_RECOVERY') recuperation = true;
         const avant = user && user.id; user = session ? session.user : null;
-        // (différé : on n'appelle pas Supabase depuis l'intérieur de ce rappel, cela peut bloquer la bibliothèque)
         if (user && user.id !== avant) setTimeout(() => { ouvrir(); connecte(); }, 0);
         else if (!user && ev === 'SIGNED_OUT') { admin = false; etat = 'deconnecte'; setTimeout(verrouiller, 0); }
       });
@@ -61,7 +43,7 @@ window.YA_PLUGINS.push(function (Y) {
   }
 
   async function demarrer() {
-    try { await charger(); } catch (e) { etat = 'horsligne'; dessiner(); return; }   // hors ligne : une session déjà enregistrée garde l'accès
+    try { await charger(); } catch (e) { etat = 'horsligne'; dessiner(); return; }
     if (lienOtp) {
       const o = lienOtp; lienOtp = null;
       if (o.type === 'recovery') recuperation = true;
@@ -81,18 +63,15 @@ window.YA_PLUGINS.push(function (Y) {
     }
     const { data } = await sb.auth.getSession();
     if (data.session && !user) { user = data.session.user; ouvrir(); connecte(); }
-    else if (!data.session) { user = null; verrouiller(); }   // session absente ou expirée → page de connexion
+    else if (!data.session) { user = null; verrouiller(); }
     else dessiner();
   }
 
-  /* Données d'étude enregistrées sur l'appareil : toutes les clés « ya-… » sauf les préférences d'affichage.
-     Effacées à la déconnexion, et si un autre compte se connecte sur le même appareil (rien ne passe d'un compte à l'autre). */
   const GARDER = new Set(['ya-theme', 'ya-theme-sombre', 'ya-app', 'ya-texte', 'ya-rappels']);
   function viderLocal() {
     try { Object.keys(localStorage).filter(k => k.startsWith('ya-') && !GARDER.has(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   }
 
-  /* ---------- Contenus de l'Academy : lus dans la base après la connexion ---------- */
   function appliquerContenu(d) {
     if (!d) return;
     const A = Y.A;
@@ -102,20 +81,17 @@ window.YA_PLUGINS.push(function (Y) {
   let liensFiches = 0;
   async function chargerContenu() {
     const d = await window.YASupa.lire(sb);
-    brut('ya-contenu', d);                  // copie sur l'appareil (effacée à la déconnexion)
+    brut('ya-contenu', d);
     appliquerContenu(d);
     try { await window.YASupa.urlsFiches(sb, Y.A.documents); liensFiches = Date.now(); } catch (e) { console.warn('Fiches :', e.message); }
   }
-  // liens des fiches privées : renouvelés avant expiration (6 h)
   setInterval(() => { if (user && sb && Date.now() - liensFiches > 5 * 3600e3) chargerContenu().then(() => Y.render(true)).catch(() => {}); }, 600e3);
-  { const c = store.get('ya-contenu', null); if (c) appliquerContenu(c); }   // tout de suite, avant le premier affichage
+  { const c = store.get('ya-contenu', null); if (c) appliquerContenu(c); }
 
   async function connecte() {
     etat = 'sync'; dessiner();
     const proprio = store.get('ya-proprio', null);
-    if (proprio && proprio !== user.id) viderLocal();          // progression d'un autre compte : on ne la mélange pas
-    // Une seule fois par appareil : l'ancienne synchronisation pouvait mélanger des données d'autres comptes (compte admin).
-    // On repart de la copie du compte, qui fait foi.
+    if (proprio && proprio !== user.id) viderLocal();
     if (store.get('ya-sync-version', 0) < 2) viderLocal();
     brut('ya-sync-version', 2);
     brut('ya-proprio', user.id);
@@ -133,11 +109,9 @@ window.YA_PLUGINS.push(function (Y) {
 
   Y.compte = { client: () => charger(), utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte, photo: () => urlPhoto(photoCompte) };
 
-  /* ---------- Photo de profil (stockage « avatars », dossier du compte) ---------- */
   const urlPhoto = chemin => (chemin ? window.YASupa.CFG.url + '/storage/v1/object/public/avatars/' + chemin.split('/').map(encodeURIComponent).join('/') : '');
   Y.urlPhoto = urlPhoto;
-  const ATTENTE = 'yaPhotoAttente';          // photo choisie à l'inscription, envoyée à la première connexion
-  /** Recadre au centre et réduit à 320 × 320 (WebP, sinon JPEG) : une photo légère, quel que soit le fichier choisi. */
+  const ATTENTE = 'yaPhotoAttente';
   function reduirePhoto(fichier) {
     return new Promise((ok, ko) => {
       if (!fichier || !/^image\//.test(fichier.type)) return ko(new Error('format'));
@@ -173,7 +147,6 @@ window.YA_PLUGINS.push(function (Y) {
     if (ancienne) sb.storage.from('avatars').remove([ancienne]).catch(() => {});
     dessiner(); Y.render(true);
   }
-  /** Application Android : notifications même application fermée (annonces, vidéos, classement, série). */
   async function activerNotificationsTelephone() {
     if (!window.YAAndroid || !YAAndroid.activerNotifications || !user) return;
     try {
@@ -193,15 +166,10 @@ window.YA_PLUGINS.push(function (Y) {
     ? `<img class="${cls} cpt-photo" src="${esc(urlPhoto(photoCompte))}" alt="" width="64" height="64" decoding="async">`
     : `<span class="${cls}">${esc((nomCompte || (user && user.email) || '?').trim().charAt(0).toUpperCase())}</span>`;
 
-  /* ---------- Synchronisation complète : appareil ⇄ compte (on garde toujours le meilleur des deux) ---------- */
-  // Toujours filtrer sur le compte connecté : un compte admin a le droit de lire les données de TOUS les étudiants,
-  // sans ce filtre il recevrait leur progression et leur nom comme si c'étaient les siens.
   const lire = async (table, cols, colonneCompte) => {
     const { data, error } = await sb.from(table).select(cols).eq(colonneCompte || 'user_id', user.id);
     if (error) throw error; return data || [];
   };
-  /* Suivi personnel (table etat_etudiant, une ligne JSON par compte) : part regardée de chaque vidéo,
-     reels regardés jusqu'au bout, scores des quiz des vidéos. Fusion : on garde toujours le meilleur des deux. */
   const CLES_SUIVI = ['ya-visionnage', 'ya-reels-vus', 'ya-quiz-videos'];
   const vu = b => (b ? (String(b).match(/1/g) || []).length / b.length : 0);
   const FUSION = {
@@ -215,14 +183,11 @@ window.YA_PLUGINS.push(function (Y) {
   const suiviLocal = () => { const d = {}; CLES_SUIVI.forEach(k => { const v = store.get(k, null); if (v != null) d[k] = v; }); return d; };
   const envoyerSuivi = () => sb.from('etat_etudiant').upsert({ user_id: user.id, donnees: suiviLocal(), modifie_le: new Date().toISOString() });
 
-  /* Toutes les autres données d'étude (XP, badges, série, défis, certificats, mode examen, révision, cartes mémoire,
-     tâches, calendrier, examens, alarmes, Pomodoro…) : table donnees_etudiant, une ligne par clé « ya-… ».
-     L'appareil compare régulièrement ce qu'il a avec ce qui a déjà été envoyé ; pour chaque clé, la plus récente gagne. */
   const HORS_COMPTE = new Set([...GARDER, ...CLES_SUIVI, 'ya-contenu', 'ya-proprio', 'ya-sync-version', 'ya-sync-t', 'ya-vues', 'ya-exos-type',
     'ya-exos-ok', 'ya-reels-aime', 'ya-nom', 'ya-bubble-pos', 'ya-hors-ligne', 'ya-apk']);
   const auCompte = k => /^ya-[a-zA-Z0-9_.:-]{1,80}$/.test(k) && !HORS_COMPTE.has(k) && !/^ya-(quiz-|mynote-|board|tableau|com-)/.test(k);
   const MAX_VALEUR = 1500000;
-  let connu = null;                      // dernière version connue du compte, clé → texte (null tant que la synchro n'a pas eu lieu)
+  let connu = null;
   let envoiEnCours = null, tableDonnees = true;
   const instantane = () => { const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (auCompte(k)) o[k] = localStorage.getItem(k); } } catch (e) {} return o; };
   async function synchroniserDonnees(lignes) {
@@ -251,7 +216,6 @@ window.YA_PLUGINS.push(function (Y) {
       part.forEach(l => { if (l.valeur == null) delete connu[l.cle]; else connu[l.cle] = l.valeur; });
     }
   }
-  /** Envoie ce qui a changé sur l'appareil depuis le dernier envoi (appelé régulièrement, et avant la déconnexion). */
   function pousserDonnees() {
     if (!user || !sb || !connu || !tableDonnees || etat === 'sync') return Promise.resolve();
     if (envoiEnCours) return envoiEnCours;
@@ -274,22 +238,19 @@ window.YA_PLUGINS.push(function (Y) {
     const [vues, quiz, exos, notes, reels, profil, suivi] = await Promise.all([
       lire('progression_videos', 'video_id'), lire('tentatives_quiz', 'note_id,score'), lire('exercices_reussis', 'generateur'),
       lire('notes_personnelles', 'video_id,texte,modifie_le'), lire('reels_aimes', 'reel_id'), lire('profils', '*', 'id'),
-      lire('etat_etudiant', 'donnees').catch(() => null)          // table absente (avant 04-…sql) : on ignore
+      lire('etat_etudiant', 'donnees').catch(() => null)
     ]);
-    // données d'étude (table ajoutée par 07-…sql ; absente : tout reste sur l'appareil, comme avant)
     let donnees = null;
     try { donnees = await lire('donnees_etudiant', 'cle,valeur,modifie_le'); } catch (e) { tableDonnees = false; console.warn('Données d’étude :', e.message); }
     if (donnees) await synchroniserDonnees(donnees);
     const ecrire = [];
     const existe = id => Y.vid(id);
 
-    // vidéos terminées : union
     const vS = new Set(vues.map(x => x.video_id)), vL = store.get('ya-vues', []);
     const aEnvoyer = vL.filter(id => !vS.has(id) && existe(id));
     if (aEnvoyer.length) ecrire.push(sb.from('progression_videos').upsert(aEnvoyer.map(video_id => ({ user_id: uid, video_id })), { onConflict: 'user_id,video_id', ignoreDuplicates: true }));
     brut('ya-vues', [...new Set([...vL, ...vS])]);
 
-    // quiz : meilleur score
     const best = {}; quiz.forEach(q => { best[q.note_id] = Math.max(best[q.note_id] || 0, q.score); });
     Y.A.notes.filter(n => n.quiz && n.quiz.length).forEach(n => {
       const l = store.get('ya-quiz-' + n.id, null), s = best[n.id];
@@ -297,7 +258,6 @@ window.YA_PLUGINS.push(function (Y) {
       if (s != null && (l == null || s > l)) brut('ya-quiz-' + n.id, s);
     });
 
-    // exercices réussis : nombre par type d'exercice
     const cS = {}; exos.forEach(x => { cS[x.generateur] = (cS[x.generateur] || 0) + 1; });
     const cL = store.get('ya-exos-type', {}), lignes = [];
     Object.keys(cL).forEach(g => { for (let i = cS[g] || 0; i < Math.min(cL[g], 500); i++) lignes.push({ user_id: uid, generateur: g }); });
@@ -306,7 +266,6 @@ window.YA_PLUGINS.push(function (Y) {
     brut('ya-exos-type', fus);
     brut('ya-exos-ok', Math.max(store.get('ya-exos-ok', 0), Object.values(fus).reduce((a, b) => a + b, 0)));
 
-    // notes personnelles : la plus récente gagne
     const nS = {}; notes.forEach(x => { nS[x.video_id] = x; });
     Y.A.videos.forEach(v => {
       const l = store.get('ya-mynote-' + v.id, null), s = nS[v.id], ts = s ? Date.parse(s.modifie_le) : 0;
@@ -314,20 +273,17 @@ window.YA_PLUGINS.push(function (Y) {
       else if (s && (!l || ts > (l.ts || 0))) brut('ya-mynote-' + v.id, { txt: s.texte, ts });
     });
 
-    // reels aimés : union
     const rS = new Set(reels.map(x => x.reel_id)), rL = store.get('ya-reels-aime', []);
     const rEnv = rL.filter(id => !rS.has(id) && (Y.A.reels || []).some(r => r.id === id));
     if (rEnv.length) ecrire.push(sb.from('reels_aimes').upsert(rEnv.map(reel_id => ({ user_id: uid, reel_id })), { onConflict: 'user_id,reel_id', ignoreDuplicates: true }));
     brut('ya-reels-aime', [...new Set([...rL, ...rS])]);
 
-    // suivi personnel : fusion appareil ⇄ compte
     if (suivi) {
       const serveur = (suivi[0] && suivi[0].donnees) || {};
       CLES_SUIVI.forEach(k => { const f = FUSION[k](store.get(k, null), serveur[k]); if (JSON.stringify(f) !== JSON.stringify(store.get(k, null))) brut(k, f); });
       if (JSON.stringify(suiviLocal()) !== JSON.stringify(serveur)) ecrire.push(envoyerSuivi());
     }
 
-    // prénom : celui du compte fait foi ; « ya-nom » sur l'appareil n'en est qu'une copie (salutation du tableau de bord)
     photoCompte = (profil[0] && profil[0].photo) || '';
     const nomS = profil[0] && profil[0].nom;
     if (nomS) { nomCompte = nomS; brut('ya-nom', nomS); }
@@ -338,9 +294,8 @@ window.YA_PLUGINS.push(function (Y) {
     Y.checkBadges(true); Y.render(true);
   }
 
-  /* ---------- Synchronisation en continu : chaque enregistrement local part aussi vers le compte ---------- */
   const setLocal = store.set.bind(store);
-  const brut = (k, v) => setLocal(k, v);           // écriture locale sans renvoi vers le serveur
+  const brut = (k, v) => setLocal(k, v);
   const minuteurs = {};
   store.set = (k, v) => {
     const avant = store.get(k, null);
@@ -376,11 +331,6 @@ window.YA_PLUGINS.push(function (Y) {
     }
   }
 
-  /* =====================================================================
-     Interface
-     - Page de connexion obligatoire (#porte) : personne n'entre dans la plateforme sans compte.
-     - Carte « Mon compte » en haut de l'onglet Profil, une fois connecté.
-     ===================================================================== */
   let mode = 'connexion';
   const LOGO = `<img class="logo-h logo-clair porte-logo" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="188" height="64">
     <img class="logo-h logo-sombre porte-logo" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="188" height="64">`;
@@ -388,7 +338,6 @@ window.YA_PLUGINS.push(function (Y) {
   const champ = (nom, label, type, ac, extra) => `<label class="porte-champ"><span>${T(label)}</span><input name="${nom}" type="${type}" autocomplete="${ac}" required ${extra || ''}></label>`;
   function formulaire(m) {
     if (m === 'nouveau') return `<form class="cpt-form" data-f="nouveau" novalidate>
-        <p class="porte-info">${T('Choisissez un nouveau mot de passe pour votre compte.')}</p>
         ${champ('mdp', 'Nouveau mot de passe', 'password', 'new-password', 'minlength="8"')}
         <button class="btn btn--primary porte-btn" type="submit">${T('Enregistrer et entrer')}</button><p class="cpt-msg" role="status" aria-live="polite"></p></form>`;
     if (envoye) return `<div class="porte-envoye">${ico('mail')}<b>${T('Vérifiez votre boîte mail')}</b><p>${esc(envoye)}</p>
@@ -396,11 +345,9 @@ window.YA_PLUGINS.push(function (Y) {
         <button type="button" class="btn btn--primary porte-btn" data-mode="connexion">${T('Retour à la connexion')}</button></div>`;
     const insc = m === 'inscription', oubli = m === 'oubli';
     return `<form class="cpt-form" data-f="${m}" novalidate>
-        ${insc ? `<p class="porte-info">${T('Inscrivez-vous pour accéder aux cours, aux exercices et au Mechanical Hub.')}</p>` : ''}
-        ${oubli ? `<p class="porte-info">${T('Entrez votre adresse e-mail : vous recevrez un lien pour choisir un nouveau mot de passe.')}</p>` : ''}
-        ${insc ? `<label class="porte-photo"><span class="porte-photo-ap">${ico('user')}</span><span><b>${T('Photo de profil')}</b> <em>(${T('facultatif')})</em><br><small>${T('Touchez pour choisir une photo')}</small></span>
+        ${insc ? `<label class="porte-photo"><span class="porte-photo-ap">${ico('user')}</span><span><b>${T('Photo de profil')}</b> <em>(${T('facultatif')})</em></span>
           <input type="file" accept="image/*" data-photo-inscription hidden></label>` : ''}
-        ${insc ? `<label class="porte-champ"><span>${T('Nom et prénom')} <em>(${T('tels qu’ils apparaîtront sur vos certificats')})</em></span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
+        ${insc ? `<label class="porte-champ"><span>${T('Nom et prénom')}</span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
         ${champ('email', 'Adresse e-mail', 'email', 'email')}
         ${oubli ? '' : champ('mdp', insc ? 'Mot de passe (8 caractères minimum)' : 'Mot de passe', 'password', insc ? 'new-password' : 'current-password', 'minlength="8"')}
         <div class="porte-captcha"></div>
@@ -435,8 +382,8 @@ window.YA_PLUGINS.push(function (Y) {
         ${photoCompte ? `<p class="cpt-photo-act"><button type="button" class="linkbtn" data-photo-retirer>${T('Retirer la photo de profil')}</button></p>` : ''}
         <p class="cpt-etat cpt-etat--${etat}"><b>${st[0]}</b> ${T(st[1])}</p>
         ${admin ? `<p><a class="btn btn--primary" href="admin.html">${ico('gear')}${T('Ouvrir Yousfi Admin')}</a></p>` : ''}
-        ${codeAdmin ? `<form class="cpt-code" data-code><p class="vmeta">${T('Compte administrateur : entrez le code à 6 chiffres de votre application d’authentification pour retrouver vos droits.')}</p>
-          <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-label="${T('Code de vérification')}">
+        ${codeAdmin ? `<form class="cpt-code" data-code>
+          <input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required placeholder="000000" aria-label="${T('Code de vérification')}">
           <button class="btn btn--primary" type="submit">${T('Valider')}</button><p class="cpt-msg" role="status"></p></form>` : ''}
         ${!admin && !codeAdmin && etat !== 'sync' ? `<details class="cpt-suppr"><summary>${T('Supprimer mon compte')}</summary>
           <p>${T('Votre compte et toutes vos données (progression, XP, badges, certificats, notes, questions, tâches…) seront définitivement effacés. Cette action est irréversible.')}</p>
@@ -450,13 +397,13 @@ window.YA_PLUGINS.push(function (Y) {
     const deco = box.querySelector('[data-deco]');
     if (deco) deco.addEventListener('click', async () => {
       deco.disabled = true;
-      try { await pousserDonnees(); } catch (e) {}   // rien n'est perdu : tout part sur le compte avant d'effacer l'appareil
+      try { await pousserDonnees(); } catch (e) {}
       try { if (window.YAAndroid && YAAndroid.desactiverNotifications) { YAAndroid.desactiverNotifications(); await sb.rpc('ma_cle_notifications', { nouvelle: true }); } } catch (e) {}
       if (etat === 'erreur' && !confirm(t('Une partie de vos données n’a pas pu être envoyée sur votre compte (connexion ?). Elles seront perdues sur cet appareil si vous vous déconnectez maintenant. Se déconnecter quand même ?'))) { deco.disabled = false; return; }
       try { await sb.auth.signOut(); } catch (e) {}
-      viderLocal();                                  // la progression reste sur le compte, plus sur l'appareil
-      try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}   // fiches privées copiées pour le hors ligne
-      location.replace(location.pathname);           // page de connexion propre, sans données en mémoire
+      viderLocal();
+      try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}
+      location.replace(location.pathname);
     });
     const ph = box.querySelector('[data-photo]');
     if (ph) ph.addEventListener('change', async () => {
@@ -467,7 +414,6 @@ window.YA_PLUGINS.push(function (Y) {
     });
     const phr = box.querySelector('[data-photo-retirer]');
     if (phr) phr.addEventListener('click', async () => { try { await retirerPhoto(); } catch (e) { Y.toast(t('Impossible pour le moment. Réessayez.')); } });
-    // inscription : aperçu de la photo choisie
     const choix = box.querySelector('[data-photo-inscription]');
     if (choix) choix.addEventListener('change', async () => {
       const f = choix.files && choix.files[0], ap = box.querySelector('.porte-photo-ap');
@@ -501,8 +447,6 @@ window.YA_PLUGINS.push(function (Y) {
     if (f) { f._captcha = window.YASupa.captcha(f.querySelector('.porte-captcha')); f.addEventListener('submit', e => { e.preventDefault(); soumettre(f); }); }
   }
 
-  /* ---------- Compte admin protégé par la vérification en deux étapes ----------
-     Mot de passe seul → session de niveau 1 : la base refuse les droits d'admin tant que le code n'est pas donné. */
   let codeAdmin = false;
   async function verifierNiveau() {
     try {
@@ -526,12 +470,10 @@ window.YA_PLUGINS.push(function (Y) {
       const saisie = actif ? [...p.querySelectorAll('input')].map(i => [i.name, i.value]) : null;
       const m2 = p.querySelector('form') && p.querySelector('form').dataset.f;
       p.innerHTML = porteHTML(); lier(p);
-      // si le formulaire est le même, on remet ce qui était tapé (rien n'est perdu)
       if (saisie && p.querySelector('form') && p.querySelector('form').dataset.f === m2) saisie.forEach(([n, v]) => { const i = p.querySelector(`input[name="${n}"]`); if (i) i.value = v; });
     }
   }
 
-  /* ---------- Verrou : sans session, seule la page de connexion est visible ---------- */
   function verrouiller() {
     document.documentElement.classList.add('verrou');
     let p = document.getElementById('porte');
@@ -539,7 +481,7 @@ window.YA_PLUGINS.push(function (Y) {
     dessiner();
   }
   function ouvrir() {
-    if (recuperation) return verrouiller();          // lien « mot de passe oublié » : d'abord le nouveau mot de passe
+    if (recuperation) return verrouiller();
     document.documentElement.classList.remove('verrou');
     const p = document.getElementById('porte'); if (p) p.remove();
   }
@@ -572,7 +514,7 @@ window.YA_PLUGINS.push(function (Y) {
         if (!r.error) {
           const ph = f.querySelector('[data-photo-inscription]');
           if (ph && ph._photo) try { localStorage.setItem(ATTENTE, JSON.stringify({ email: v('email'), data: ph._photo })); } catch (e) {}
-          if (r.data && r.data.session) return;   // (si la confirmation par e-mail était désactivée : entrée directe)
+          if (r.data && r.data.session) return;
           envoye = t('Un lien de confirmation a été envoyé à') + ' ' + v('email') + '. ' + t('Cliquez dessus pour activer votre compte, puis connectez-vous.'); dessiner(); return;
         }
       } else if (m === 'oubli') {
@@ -584,7 +526,7 @@ window.YA_PLUGINS.push(function (Y) {
       }
       if (r.error) throw r.error;
     } catch (err) {
-      if (f._captcha) f._captcha.reinit();          // un jeton anti-robots ne sert qu'une fois
+      if (f._captcha) f._captcha.reinit();
       dire('ko', t(MSG[err.message] || (err.status === 429 ? 'Trop de tentatives : réessayez dans quelques minutes.' : err.message === 'hors ligne' ? 'Connexion impossible : vérifiez votre accès à Internet, puis réessayez.' : 'Une erreur est survenue. Vérifiez votre connexion et réessayez.')));
       btn.disabled = false;
     }
@@ -597,9 +539,6 @@ window.YA_PLUGINS.push(function (Y) {
     dessiner();
   });
 
-  /* ---------- Démarrage ----------
-     Pas de session enregistrée sur l'appareil → page de connexion immédiatement (rien d'autre n'est visible).
-     Session enregistrée → on entre tout de suite (même hors ligne) et on la vérifie en arrière-plan. */
   let deja = false; try { deja = !!localStorage.getItem(CLE_SESSION); } catch (e) {}
   if (!deja || (jetons && jetons.type === 'recovery') || (lienOtp && lienOtp.type === 'recovery')) verrouiller();
   demarrer();

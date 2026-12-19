@@ -1,11 +1,4 @@
-/* =========================================
-   DICTIONNAIRE DE TRADUCTION
-   Clé = texte français exact (espaces normalisés)
-   Valeur = [anglais, español, العربية]
-   Un texte absent du dictionnaire reste en français.
-   ========================================= */
 window.I18N_DICT = {
-  /* --- Titre de la page & navigation --- */
   "Wala Yousfi — Élève ingénieur en génie mécanique · ENSIT": ["Wala Yousfi — Mechanical Engineering Student · ENSIT", "Wala Yousfi — Estudiante de Ingeniería Mecánica · ENSIT", "Wala Yousfi — طالب مهندس في الهندسة الميكانيكية · ENSIT"],
   "Menu": ["Menu", "Menú", "القائمة"],
   "À propos": ["About", "Sobre mí", "نبذة عني"],
@@ -19,7 +12,6 @@ window.I18N_DICT = {
   "Télécharger CV": ["Download CV", "Descargar CV", "تحميل السيرة الذاتية"],
   "Langue": ["Language", "Idioma", "اللغة"],
 
-  /* --- Hero --- */
   "Élève ingénieur en génie mécanique · ENSIT": ["Mechanical Engineering Student · ENSIT", "Estudiante de Ingeniería Mecánica · ENSIT", "طالب مهندس في الهندسة الميكانيكية · ENSIT"],
   "Conception • Simulation • Innovation": ["Design • Simulation • Innovation", "Diseño • Simulación • Innovación", "تصميم • محاكاة • ابتكار"],
   "Voir mes projets": ["View my projects", "Ver mis proyectos", "شاهد مشاريعي"],
@@ -28,7 +20,6 @@ window.I18N_DICT = {
   "Scroll": ["Scroll", "Desplazar", "مرّر للأسفل"],
   "Logiciels maîtrisés": ["Software skills", "Software dominado", "البرمجيات المتقنة"],
 
-  /* --- À propos --- */
   "01 — À propos": ["01 — About", "01 — Sobre mí", "01 — نبذة عني"],
   "Passionné par": ["Passionate about", "Apasionado por", "شغوف"],
   "la recherche scientifique en génie mécanique": ["scientific research in mechanical engineering", "la investigación científica en ingeniería mecánica", "بالبحث العلمي في الهندسة الميكانيكية"],
@@ -77,7 +68,6 @@ window.I18N_DICT = {
   "Stage technicien & stage d'initiation": ["Technician & introductory internships", "Prácticas de técnico y de iniciación", "تربّص تقني وتربّص تعريفي"],
   "Stage de fin d'études": ["Final-year internship", "Prácticas de fin de estudios", "تربّص ختم الدروس"],
 
-  /* --- Formation --- */
   "02 — Formation": ["02 — Education", "02 — Formación", "02 — التكوين"],
   "Parcours académique": ["Academic background", "Trayectoria académica", "المسار الأكاديمي"],
   "2026 — aujourd'hui": ["2026 — present", "2026 — actualidad", "2026 — حاليًا"],
@@ -97,7 +87,6 @@ window.I18N_DICT = {
   "Lycée Secondaire Sidi Ali Ben Aoun, Sidi Bouzid": ["Sidi Ali Ben Aoun Secondary School, Sidi Bouzid", "Liceo de Secundaria Sidi Ali Ben Aoun, Sidi Bouzid", "المعهد الثانوي سيدي علي بن عون، سيدي بوزيد"],
   "Mention Bien. Major de promotion en Sciences Techniques.": ["With honours (Bien). Top of the class in Technical Sciences.", "Mención Notable. Primero de la promoción en Ciencias Técnicas.", "بملاحظة حسن. الأول على الدفعة في شعبة العلوم التقنية."],
 
-  /* --- Expériences --- */
   "03 — Expériences": ["03 — Experience", "03 — Experiencia", "03 — الخبرات"],
   "Stages & expériences professionnelles": ["Internships & professional experience", "Prácticas y experiencia profesional", "التربّصات والخبرات المهنية"],
   "Site officiel AC Rolcar": ["AC Rolcar official website", "Sitio oficial de AC Rolcar", "الموقع الرسمي لـ AC Rolcar"],
@@ -135,7 +124,6 @@ window.I18N_DICT = {
   "Observation de l'organisation générale de l'entreprise et suivi du processus de fabrication mécanique étape par étape, des matières premières jusqu'aux produits finis.": ["Observation of the company's overall organisation and step-by-step follow-up of the mechanical manufacturing process, from raw materials to finished products.", "Observación de la organización general de la empresa y seguimiento, paso a paso, del proceso de fabricación mecánica, desde las materias primas hasta los productos terminados.", "ملاحظة التنظيم العام للمؤسسة ومتابعة عملية التصنيع الميكانيكي خطوة بخطوة، من المواد الأولية إلى المنتجات النهائية."],
   "Processus de fabrication": ["Manufacturing processes", "Procesos de fabricación", "عمليات التصنيع"],
 
-  /* --- Compétences --- */
   "04 — Compétences": ["04 — Skills", "04 — Competencias", "04 — المهارات"],
   "Logiciels & outils d'ingénierie": ["Engineering software & tools", "Software y herramientas de ingeniería", "البرمجيات والأدوات الهندسية"],
   "Conception CAO / DAO": ["CAD / drafting", "Diseño CAD / dibujo técnico", "التصميم والرسم بمساعدة الحاسوب"],
@@ -176,7 +164,6 @@ window.I18N_DICT = {
   "Résolution de problèmes": ["Problem solving", "Resolución de problemas", "حلّ المشكلات"],
   "Adaptabilité": ["Adaptability", "Adaptabilidad", "القدرة على التكيّف"],
 
-  /* --- Projets --- */
   "05 — Projets": ["05 — Projects", "05 — Proyectos", "05 — المشاريع"],
   "Réalisations & projets": ["Work & projects", "Logros y proyectos", "الإنجازات والمشاريع"],
   "Nouveau projet · 2026": ["New project · 2026", "Nuevo proyecto · 2026", "مشروع جديد · 2026"],
@@ -243,7 +230,6 @@ window.I18N_DICT = {
   "Ouvrir l'outil ↗": ["Open the tool ↗", "Abrir la herramienta ↗", "افتح الأداة ↗"],
   "Exemple : Re = 100 000, ε/D = 0,001 → f = 0,0222 (turbulent)": ["Example: Re = 100,000, ε/D = 0.001 → f = 0.0222 (turbulent)", "Ejemplo: Re = 100 000, ε/D = 0,001 → f = 0,0222 (turbulento)", "مثال: Re = 100000، ε/D = 0.001 ← f = 0.0222 (مضطرب)"],
 
-  /* --- Certificats --- */
   "07 — Certificats": ["07 — Certificates", "07 — Certificados", "07 — الشهادات"],
   "Certifications professionnelles": ["Professional certifications", "Certificaciones profesionales", "الشهادات المهنية"],
   "Certifications officielles délivrées par Dassault Systèmes, obtenues à l'issue d'examens pratiques chronométrés sur SOLIDWORKS et la plateforme 3DEXPERIENCE.": ["Official certifications issued by Dassault Systèmes, earned through timed hands-on exams in SOLIDWORKS and on the 3DEXPERIENCE platform.", "Certificaciones oficiales expedidas por Dassault Systèmes, obtenidas tras exámenes prácticos cronometrados en SOLIDWORKS y en la plataforma 3DEXPERIENCE.", "شهادات رسمية صادرة عن Dassault Systèmes، تم الحصول عليها إثر امتحانات تطبيقية محدّدة بالوقت على SOLIDWORKS ومنصّة 3DEXPERIENCE."],
@@ -275,7 +261,6 @@ window.I18N_DICT = {
   "Certificat": ["Certificate", "Certificado", "شهادة"],
   "Fermer": ["Close", "Cerrar", "إغلاق"],
 
-  /* --- Yousfi Academy --- */
   "08 — Académie": ["08 — Academy", "08 — Academia", "08 — الأكاديمية"],
   "Tutoriels & vidéos éducatives en génie mécanique — expliqués simplement, pour tous.": ["Tutorials & educational videos in mechanical engineering — explained simply, for everyone.", "Tutoriales y vídeos educativos de ingeniería mecánica — explicados de forma sencilla, para todos.", "دروس وفيديوهات تعليمية في الهندسة الميكانيكية — بشرح مبسّط للجميع."],
   "« Lorsque le fils d'Adam meurt, ses œuvres s'interrompent, sauf trois : une aumône continue,": ["“When the son of Adam dies, his deeds come to an end except for three: an ongoing charity,", "«Cuando el hijo de Adán muere, sus obras se interrumpen salvo tres: una limosna continua,", ""],
@@ -325,7 +310,6 @@ window.I18N_DICT = {
   "Lecteur vidéo": ["Video player", "Reproductor de vídeo", "مشغّل الفيديو"],
   "Bientôt disponible": ["Coming soon", "Próximamente", "قريبًا"],
 
-  /* --- Contact & pied de page --- */
   "09 — Contact": ["09 — Contact", "09 — Contacto", "09 — اتصل بي"],
   "Travaillons": ["Let's work", "Trabajemos", "لنعمل"],
   "ensemble": ["together", "juntos", "معًا"],

@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 09-classement.sql (après 05-tests-photo.sql : 1111… Asma, 2222… admin, 4444… Leila)
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 do $$ declare n int; begin
   insert into public.classement (user_id, nom, photo, xp, niveau, badges) values ('11111111-1111-1111-1111-111111111111', 'Faux nom', '4444/x.webp', 1280, 12, array['premiers-pas', 'lecteur']);

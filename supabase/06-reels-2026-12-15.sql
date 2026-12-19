@@ -1,6 +1,3 @@
--- Yousfi Academy — 4 nouveaux reels (YouTube Shorts de la chaîne Yousfi Academy), ajoutés à la fin de la liste.
--- Sans thème : les reels ne sont pas classés par thème.
--- N'écrase rien : si un reel du même identifiant existe déjà, il est laissé tel quel.
 insert into public.reels (id, titre, categorie_id, date_publication, duree, fichier, youtube, miniature, description, ordre, publie)
 select v.id, v.titre, v.categorie_id, date '2026-12-15', null, null, v.youtube, null, v.description,
        (select coalesce(max(ordre), -1) from public.reels) + v.rang, true
@@ -14,5 +11,4 @@ on conflict (id) do nothing;
 
 select id, titre, youtube, ordre from public.reels order by ordre;
 
--- 15/12/2026 : aucun reel n'a de thème (demande de l'admin).
 update public.reels set categorie_id = null where categorie_id is not null;

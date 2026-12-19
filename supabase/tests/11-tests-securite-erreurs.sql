@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 15-securite-et-erreurs.sql
 set role anon;
 do $$ begin
   begin perform public.est_admin(); raise exception 'ÉCHEC : est_admin sans compte';
@@ -30,7 +29,6 @@ do $$ begin
   raise notice 'OK  admin : lit les erreurs';
 end $$;
 reset role; reset request.jwt.claim.sub; reset request.jwt.claims;
--- photos : on ne liste plus que les siennes
 insert into storage.objects (bucket_id, name) values ('avatars', '44444444-4444-4444-4444-444444444444/a.webp');
 set role authenticated; set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 do $$ begin

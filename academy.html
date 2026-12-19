@@ -2,7 +2,6 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <!-- Thème clair par défaut ; sombre si choisi sur l'Académie. Appliqué avant l'affichage. -->
   <script>try { const th = localStorage.getItem('ya-theme'); document.documentElement.dataset.theme = th === 'dark' || th === 'noir' || (!th && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'; if (th === 'noir') document.documentElement.setAttribute('data-noir', ''); const tx = localStorage.getItem('ya-texte'); if (tx) document.documentElement.dataset.texte = tx; } catch (e) { document.documentElement.dataset.theme = 'light'; }</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yousfi Academy</title>
@@ -44,9 +43,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/academy.css?v=78" />
-  <link rel="stylesheet" href="css/academy-doux.css?v=78" />
-  <!-- vitesse : la bibliothèque Supabase (connexion, contenus) se télécharge dès le début, en parallèle -->
+  <link rel="stylesheet" href="css/academy.css?v=80" />
+  <link rel="stylesheet" href="css/academy-doux.css?v=80" />
   <link rel="preconnect" href="https://wqgnwbhwopzlwxnydgti.supabase.co" crossorigin />
   <link rel="preload" href="js/vendor/supabase-2.120.0.js" as="script" />
 </head>
@@ -106,7 +104,6 @@
       </div>
       <div class="foot-col" id="footApp">
         <b>Application</b>
-        <!-- Lien stable : pointe toujours vers la dernière version publiée dans « Releases » sur GitHub -->
         <a href="https://github.com/waladmr/wala-s_portfolio/releases/latest/download/YousfiAcademy.apk" rel="noopener">Android (APK)</a>
         <a href="#" id="iosHow">iPhone / iPad</a>
       </div>
@@ -114,7 +111,6 @@
     <p class="foot-copy wrap">© 2026 Yousfi Academy — Wala Yousfi · <a href="confidentialite.html">Confidentialité</a></p>
   </footer>
 
-  <!-- Barre d'onglets en bas (téléphone) -->
   <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
     <a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
     <a href="#playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Academy</span></a>
@@ -129,10 +125,10 @@
   <script src="js/academy/academy-sim.js"></script>
   <script src="js/academy/academy-ai.js"></script>
   <script src="js/ya-fichiers.js"></script>
-  <script src="js/ya-supabase.js?v=78"></script>
-  <script src="js/academy/academy-compte.js?v=78"></script>
-  <script src="js/academy/academy-questions.js?v=78"></script>
-  <script src="js/academy/academy.js?v=78"></script>
+  <script src="js/ya-supabase.js?v=80"></script>
+  <script src="js/academy/academy-compte.js?v=80"></script>
+  <script src="js/academy/academy-questions.js?v=80"></script>
+  <script src="js/academy/academy.js?v=80"></script>
   <script src="js/academy/academy-tools.js"></script>
   <script src="js/stats.js"></script>
 </body>

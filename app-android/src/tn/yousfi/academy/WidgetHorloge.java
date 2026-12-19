@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.widget.RemoteViews;
 import org.json.JSONObject;
 
-/** Horloge spéciale : cadran aux couleurs de l'académie, heure et date en grand, prochain examen. */
 public class WidgetHorloge extends AppWidgetProvider {
     @Override
     public void onUpdate(Context c, AppWidgetManager m, int[] ids) { for (int id : ids) maj(c, m, id); }

@@ -1,5 +1,3 @@
-# Tests de sécurité de la base : à chaque modification du dossier supabase/, tout le schéma est rejoué sur une base
-# PostgreSQL vierge (jamais sur la vraie base) et tous les tests RLS doivent passer.
 name: Tests de la base
 
 on:

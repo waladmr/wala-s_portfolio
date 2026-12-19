@@ -1,14 +1,5 @@
-/* =====================================================================
-   YOUSFI ACADEMY — tableau blanc (interface)
-   Chargé seulement à la première ouverture du tableau (allège chaque page).
-   Reçoit de la bulle d'outils les fonctions partagées (traduction, stockage, panneau…).
-   ===================================================================== */
 window.YATableauUI = function (ctx) {
   const { get, set, t, T, esc, LOC, pad, today, ICON, panel, toggle, render, say, toastBox, monterCalc } = ctx;
-  /* ---------- Tableau blanc ----------
-     Calques d'une page : papier (couleur + motif + logo) · fond (PDF, image ou modèle) · encre (dessin à main levée)
-     · objets modifiables (textes, formes, images, tableaux, notes, cotes, arcs).
-     Les pages sont gardées sur l'appareil (IndexedDB), le dessin reste à résolution fixe 1600 × 1000. */
   const YT = window.YATableau;
   const BW = 1600, BH = 1000;
   const toile = (w = BW, h = BH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -49,7 +40,6 @@ window.YATableauUI = function (ctx) {
   const pasGrille = c => c.motif === 'mm' ? 10 : 40;
   const aimanter = (p, c = bcfg()) => c.aimant ? [Math.round(p[0] / pasGrille(c)) * pasGrille(c), Math.round(p[1] / pasGrille(c)) * pasGrille(c)] : p;
 
-  /* --- pages --- */
   const nouvelId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   let ordre = get('ya-board-ordre', null), cur = 0, pret = false, garderOrdre = true;
   const enregistrerOrdre = () => { if (!garderOrdre) return; set('ya-board-ordre', ordre); set('ya-board-page', cur); };
@@ -62,7 +52,6 @@ window.YATableauUI = function (ctx) {
     const u = URL.createObjectURL(b), im = await chargerImage(u); URL.revokeObjectURL(u); return im;
   }
   const versToile = im => { if (im instanceof HTMLCanvasElement) return im; const cv = toile(im.width || im.naturalWidth, im.height || im.naturalHeight); cv.getContext('2d').drawImage(im, 0, 0); return cv; };
-  // objets lus dans la base : images rechargées
   async function hydrater(liste) {
     const objs = Array.isArray(liste) ? liste.map(o => ({ ...o })) : [];
     await Promise.all(objs.map(async o => { if (o.type === 'image' && o.blob) o._img = await imageBlob(o.blob); }));
@@ -109,7 +98,7 @@ window.YATableauUI = function (ctx) {
       try {
         for (const src of liste) { const id = nouvelId(); if (src) await YT.stockage.ecrire(id, { ink: await (await fetch(src)).blob(), fond: null }); ordre.push(id); }
         if (liste.length) { localStorage.removeItem('ya-board-pages'); localStorage.removeItem('ya-board'); }
-      } catch (e) { ordre = []; garderOrdre = false; }       // les anciennes pages restent dans le navigateur, on réessaiera
+      } catch (e) { ordre = []; garderOrdre = false; }
       if (!ordre.length) ordre = [nouvelId()];
     }
     cur = Math.max(0, Math.min(get('ya-board-page', 0), ordre.length - 1));
@@ -126,7 +115,6 @@ window.YATableauUI = function (ctx) {
     enregistrerOrdre(); await chargerPage(cur);
   }
 
-  /* --- annuler / rétablir (dessin, fond et objets) --- */
   const undo = [], redo = [];
   const cloner = o => {
     const c = { ...o }; delete c._edit;
@@ -155,7 +143,6 @@ window.YATableauUI = function (ctx) {
     const e = redo.pop(); undo.push(etat(e.fond !== undefined)); restaurer(e); persist(); majFlottant(); demander();
   }
 
-  /* --- papier : couleur, motif et logo de l'académie en filigrane --- */
   const LOGOS = {};
   const logo = sombre => LOGOS[sombre ? 's' : 'c'] || (LOGOS[sombre ? 's' : 'c'] = chargerImage('assets/branding/logo-institutionnel-fond-' + (sombre ? 'sombre' : 'clair') + '.svg').then(im => { LOGOS[(sombre ? 's' : 'c') + 'img'] = im; papierCle = ''; demander(); return im; }));
   let papierCache = null, papierCle = '';
@@ -170,7 +157,6 @@ window.YATableauUI = function (ctx) {
     if (im) { const h = BH * .72, w = h * (im.naturalWidth || 1220) / (im.naturalHeight || 1300); x.globalAlpha = sombre ? .12 : .1; x.drawImage(im, (BW - w) / 2, (BH - h) / 2, w, h); x.globalAlpha = 1; }
     papierCache = cv; papierCle = cle; return cv;
   }
-  // une page entière (papier, fond, encre, objets) dans un contexte, à l'échelle W × H
   async function dessinerPage(x, i, c, W, H) {
     x.save(); x.scale(W / BW, H / BH);
     x.drawImage(papier(c), 0, 0);
@@ -184,17 +170,16 @@ window.YATableauUI = function (ctx) {
     x.restore();
   }
 
-  /* --- état de l'interface --- */
   let full = null, racine = null, vue = null, vctx = null, scene = null, feuille = null;
-  let sel = [];               // objets sélectionnés
-  let rognage = null;         // { o, coupe } : image en cours de rognage
-  let tableEdit = null;       // tableau dont on remplit les cases
-  let editeur = null;         // { o, el, nouveau, avant } : texte, note ou cote en cours d'écriture
+  let sel = [];
+  let rognage = null;
+  let tableEdit = null;
+  let editeur = null;
   let pop = null, geste = null, apercu = null, marquee = null, survol = null;
   let laser = [], dernierStylet = 0, zoomCentre = null;
-  let regle = null, rapporteur = null, compas = null;      // instruments
+  let regle = null, rapporteur = null, compas = null;
   let presentation = false, micro = null, video = null;
-  let calcOuverte = false, calcPos = null;            // fenêtre de la calculatrice sur le tableau
+  let calcOuverte = false, calcPos = null;
   const pointeurs = new Map();
   let rafP = 0;
   const demander = () => { if (!rafP) rafP = requestAnimationFrame(() => { rafP = 0; repeindre(); }); };
@@ -209,7 +194,6 @@ window.YATableauUI = function (ctx) {
   const terminer = () => { commitText(); validerTableau(); rognage = null; };
   const mmssSec = s => Math.floor(s / 60) + ':' + pad(s % 60);
 
-  /* --- outils, formes, symboles --- */
   const SVG = (ic, cls = '') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`;
   const OUTILS = [
     ['select', 'Sélection (V) : touchez un objet pour le déplacer, l’agrandir ou le modifier ; entourez une zone du dessin pour la découper', '<path d="M5 3l13 7.5-5.5 1.5L10 18z"/><path d="M3 21h2M9 21h2M15 21h2M21 21v-2M21 15v-2"/>'],
@@ -267,7 +251,6 @@ window.YATableauUI = function (ctx) {
     son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'
   };
 
-  /* --- interface --- */
   const btn = (attrs, label, inner, cls = 'wb-t') => `<button type="button" class="${cls}" ${attrs} title="${T(label)}" aria-label="${T(label)}">${inner}</button>`;
   const pastille = (col, on, cls = '') => `<button type="button" class="wb-c${cls}${on ? ' on' : ''}" data-color="${col}" style="--c:${col}" title="${col}" aria-label="${col}"></button>`;
   function boardUI(isFull) {
@@ -345,7 +328,7 @@ window.YATableauUI = function (ctx) {
         ${tactile() ? `<label class="wb-item">${SVG('<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>')}<span><b>${T('Photo')}</b><small>${T('Prendre une photo avec l’appareil')}</small></span><input type="file" accept="image/*" capture="environment" data-file="image" hidden></label>` : ''}
         <label class="wb-item">${SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h4"/>')}<span><b>${T('PDF')}</b><small>${T('Chaque page du PDF devient une page du tableau, prête à annoter')}</small></span><input type="file" accept="application/pdf,.pdf" data-file="pdf" hidden></label>
         <button type="button" class="wb-item" data-act="formule">${SVG('<path d="M4 18c2 0 2-12 4-12M3 12h6M13 8l6 8M19 8l-6 8"/>')}<span><b>${T('Formule ou courbe')}</b><small>${T('Ouvre les outils de maths')}</small></span></button>
-      </div><p class="wb-note">${T('Vous pouvez aussi glisser une image ou un PDF directement sur la page.')}</p>`;
+      </div>`;
     if (p === 'fond') return `<p class="wb-lab2">${T('Couleur du fond')}</p><div class="wb-choix">${Object.keys(YT.FONDS).map(k => `<button type="button" class="wb-fond${c.bg === k ? ' on' : ''}" data-bg="${k}"><i style="background:${YT.FONDS[k].coul}"></i>${T(NOMS_FONDS[k])}</button>`).join('')}</div>
       <p class="wb-lab2">${T('Motif')}</p><div class="wb-choix">${MOTIFS.map(([k, n]) => `<button type="button" class="wb-fond${c.motif === k ? ' on' : ''}" data-motif="${k}"><i class="wb-motif wb-motif--${k}"></i>${T(n)}</button>`).join('')}</div>`;
     if (p === 'export') return `<div class="wb-menu">
@@ -356,14 +339,12 @@ window.YATableauUI = function (ctx) {
       </div>`;
     if (p === 'forme') return `<div class="wb-grille-formes">${YT.FORMES.map(f => `<button type="button" class="wb-forme${c.shape === f ? ' on' : ''}" data-shape="${f}" title="${T(FORMES_INFO[f][0])}">${SVG(FORMES_INFO[f][1])}<span>${T(FORMES_INFO[f][0])}</span></button>`).join('')}</div>
       <p class="wb-lab2">${T('Remplissage')}</p><div class="wb-choix">${[['none', 'Contour'], ['semi', 'Transparent'], ['plein', 'Plein']].map(([k, n]) => `<button type="button" class="wb-fond${c.fill === k ? ' on' : ''}" data-fill="${k}"><i class="wb-rempl wb-rempl--${k}"></i>${T(n)}</button>`).join('')}</div>
-      <p class="wb-lab2">${T('Trait')}</p><div class="wb-choix">${[['solid', 'Continu'], ['dash', 'Tirets'], ['dot', 'Pointillés']].map(([k, n]) => `<button type="button" class="wb-fond${c.dash === k ? ' on' : ''}" data-dash="${k}"><i class="wb-trait wb-trait--${k}"></i>${T(n)}</button>`).join('')}</div>
-      <p class="wb-note">${T('Maintenez Maj pour un carré, un cercle ou un angle droit.')}</p>`;
+      <p class="wb-lab2">${T('Trait')}</p><div class="wb-choix">${[['solid', 'Continu'], ['dash', 'Tirets'], ['dot', 'Pointillés']].map(([k, n]) => `<button type="button" class="wb-fond${c.dash === k ? ' on' : ''}" data-dash="${k}"><i class="wb-trait wb-trait--${k}"></i>${T(n)}</button>`).join('')}</div>`;
     if (p === 'table') return `<div class="wb-pas">
         <span>${T('Lignes')}</span><button type="button" class="tbtn" data-rows="-1" aria-label="${T('Moins de lignes')}">−</button><b>${c.rows}</b><button type="button" class="tbtn" data-rows="1" aria-label="${T('Plus de lignes')}">+</button>
         <span>${T('Colonnes')}</span><button type="button" class="tbtn" data-cols="-1" aria-label="${T('Moins de colonnes')}">−</button><b>${c.cols}</b><button type="button" class="tbtn" data-cols="1" aria-label="${T('Plus de colonnes')}">+</button></div>
       <label class="wb-check"><input type="checkbox" data-header ${c.header ? 'checked' : ''}> ${T('Ligne d’en-tête')}</label>
-      <div class="wb-apercu-table" style="--l:${c.rows};--c:${c.cols}">${'<i></i>'.repeat(c.rows * c.cols)}</div>
-      <p class="wb-note">${T('Tracez le tableau sur la page, puis écrivez dans les cases.')}</p>`;
+      <div class="wb-apercu-table" style="--l:${c.rows};--c:${c.cols}">${'<i></i>'.repeat(c.rows * c.cols)}</div>`;
     if (p === 'pages') return `<div class="wb-pas wb-aller"><span>${T('Aller à la page')}</span><input type="number" min="1" max="${ordre ? ordre.length : 1}" value="${cur + 1}" data-aller aria-label="${T('Aller à la page')}"><button type="button" class="tbtn" data-act="aller">${T('OK')}</button><span class="wb-note">${ordre ? ordre.length : 1} ${T('pages')}</span></div>
       <div class="wb-vignettes">${(ordre || []).map((_, i) => `<button type="button" class="wb-vign${i === cur ? ' on' : ''}" data-goto="${i}" aria-label="${T('Page')} ${i + 1}"><canvas width="160" height="100" data-vign="${i}"></canvas><span>${i + 1}</span></button>`).join('')}</div>
       <div class="wb-choix">
@@ -377,11 +358,10 @@ window.YATableauUI = function (ctx) {
         <button type="button" class="wb-fond${regle ? ' on' : ''}" data-act="regle">${SVG(IC.instr)} ${T('Règle')}</button>
         <button type="button" class="wb-fond${rapporteur ? ' on' : ''}" data-act="rapporteur">${SVG('<path d="M3 18a9 9 0 0 1 18 0z"/><path d="M12 18 7 10M12 18v-3"/>')} ${T('Rapporteur')}</button>
         <button type="button" class="wb-fond${c.tool === 'compas' ? ' on' : ''}" data-act="outil-compas">${SVG('<circle cx="12" cy="4" r="1.6"/><path d="M12 5.6 6 20M12 5.6 18 20M8.5 14h7"/>')} ${T('Compas')}</button></div>
-      <label class="wb-check"><input type="checkbox" data-aimant ${c.aimant ? 'checked' : ''}> ${T('Aimanter les formes, tableaux, cotes et le compas au quadrillage')}</label>
-      <p class="wb-note">${T('Règle : tracez au stylo le long du bord gradué pour une ligne bien droite. Glissez la règle pour la déplacer, tournez-la avec la poignée ronde. Le rapporteur mesure les angles de la même façon.')}</p>`;
+      <label class="wb-check"><input type="checkbox" data-aimant ${c.aimant ? 'checked' : ''}> ${T('Aimanter les formes, tableaux, cotes et le compas au quadrillage')}</label>`;
     if (p === 'audio') return audios.length ? `<ul class="wb-audios">${audios.map((a, i) => `<li><b>${T('Note')} ${i + 1}</b><span class="wb-note">${esc(new Date(a.date).toLocaleString(LOC(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} · ${mmssSec(a.duree || 0)}</span>
         <audio controls preload="metadata" src="${urlAudio(a)}"></audio><button type="button" class="tbtn" data-suppr-audio="${a.id}">${T('Supprimer')}</button></li>`).join('')}</ul>`
-      : `<p class="wb-note">${T('Aucune note vocale sur cette page. Appuyez sur le micro pour expliquer la page à voix haute.')}</p>`;
+      : ``;
     if (p === 'pdf') {
       if (!pdfEtat) return '';
       return `<p><b>${esc(pdfEtat.nom)}</b> · ${pdfEtat.n} ${T('pages')}</p>
@@ -394,7 +374,7 @@ window.YATableauUI = function (ctx) {
       const o = maths.onglet;
       const onglets = [['sym', 'Symboles'], ['formule', 'Formule'], ['fonction', 'Courbe'], ['points', 'Points'], ['calc', 'Calculatrice']].map(([k, n]) => `<button type="button" class="wb-onglet${o === k ? ' on' : ''}" data-monglet="${k}">${T(n)}</button>`).join('');
       let corps = '';
-      if (o === 'sym') corps = SYMS.map(([n, s]) => `<p class="wb-lab2">${T(n)}</p><div class="wb-syms">${s.split(' ').map(x => `<button type="button" data-sym="${esc(x)}">${x === '⃗' ? 'v⃗' : esc(x)}</button>`).join('')}</div>`).join('') + `<p class="wb-note">${T('Le symbole s’ajoute au texte en cours. Dans l’outil Texte, écrivez aussi \\alpha, \\int, x^2 ou a_1.')}</p>`;
+      if (o === 'sym') corps = SYMS.map(([n, s]) => `<p class="wb-lab2">${T(n)}</p><div class="wb-syms">${s.split(' ').map(x => `<button type="button" data-sym="${esc(x)}">${x === '⃗' ? 'v⃗' : esc(x)}</button>`).join('')}</div>`).join('') + ``;
       if (o === 'formule') corps = `<div class="wb-modeles">${MODELES.map(([n, m]) => `<button type="button" class="tbtn" data-modele="${esc(m)}">${T(n)}</button>`).join('')}</div>
         <textarea class="wb-champ" data-m="formule" rows="2" spellcheck="false" aria-label="${T('Formule')}">${esc(maths.formule)}</textarea>
         <div class="wb-apercu" data-apercu="formule"></div>
@@ -405,10 +385,9 @@ window.YATableauUI = function (ctx) {
           <span>y</span><input type="number" step="any" data-m="ymin" value="${esc(maths.ymin)}" placeholder="${T('auto')}" aria-label="y min"><span>→</span><input type="number" step="any" data-m="ymax" value="${esc(maths.ymax)}" placeholder="${T('auto')}" aria-label="y max"></div>
         <label class="wb-check"><input type="checkbox" data-m="grille" ${maths.grille ? 'checked' : ''}> ${T('Quadrillage')}</label>
         <div class="wb-apercu" data-apercu="fonction"></div>
-        <p class="wb-note">${T('Fonctions : sin cos tan exp ln log sqrt abs, constantes pi et e. Exemple : 2x^2 - 3x + 1, e^(-x)*cos(3x)')}</p>
         <div class="wb-choix"><button type="button" class="tbtn tbtn--gold" data-act="ins-courbe">${T('Insérer sur la page')}</button></div>`;
       if (o === 'points') corps = `<textarea class="wb-champ" data-m="points" rows="6" spellcheck="false" placeholder="x ; y&#10;0 ; 0&#10;1 ; 2,5&#10;2 ; 4,1" aria-label="${T('Points')}">${esc(maths.points)}</textarea>
-        <p class="wb-note">${T('Une ligne par point : x ; y. Pour plusieurs séries : x ; y1 ; y2. Vous pouvez coller un tableau Excel et mettre une ligne de titres en premier.')} <button type="button" class="wb-lien" data-act="ex-points">${T('Exemple : essai de traction')}</button></p>
+        <p><button type="button" class="wb-lien" data-act="ex-points">${T('Exemple : essai de traction')}</button></p>
         <div class="wb-pas wb-pas--txt"><input data-m="titre" value="${esc(maths.titre)}" placeholder="${T('Titre')}" aria-label="${T('Titre')}"><input data-m="nomX" value="${esc(maths.nomX)}" placeholder="${T('Axe horizontal')}" aria-label="${T('Axe horizontal')}"><input data-m="nomY" value="${esc(maths.nomY)}" placeholder="${T('Axe vertical')}" aria-label="${T('Axe vertical')}"></div>
         <p class="wb-lab2">${T('Style')}</p><div class="wb-choix">${[['les2', 'Points et lignes'], ['points', 'Points seuls'], ['lignes', 'Lignes'], ['lisse', 'Courbe lissée'], ['barres', 'Barres']].map(([k, n]) => `<button type="button" class="wb-fond${maths.pstyle === k ? ' on' : ''}" data-pstyle="${k}">${T(n)}</button>`).join('')}</div>
         <p class="wb-lab2">${T('Courbe de tendance')}</p><div class="wb-choix">${[['aucune', 'Aucune'], ['lineaire', 'Droite (y = ax + b)'], ['poly2', 'Parabole']].map(([k, n]) => `<button type="button" class="wb-fond${maths.ptend === k ? ' on' : ''}" data-ptend="${k}">${T(n)}</button>`).join('')}</div>
@@ -422,11 +401,9 @@ window.YATableauUI = function (ctx) {
   }
   function vBoard() {
     return `<div class="wb-lanceur"><button type="button" class="wb-mini-btn" data-open-board aria-label="${T('Ouvrir le tableau en plein écran')}"><canvas class="wb-mini" width="480" height="300"></canvas></button>
-      <button type="button" class="tbtn tbtn--gold" data-open-board>${T('Ouvrir le tableau en plein écran')}</button>
-      <p class="wb-note">${T('Astuce : collez une capture avec Ctrl+V ou glissez une image / un PDF sur la page. Ctrl+Z annule, Suppr efface la sélection. Tout est enregistré sur cet appareil.')}</p></div>`;
+      <button type="button" class="tbtn tbtn--gold" data-open-board>${T('Ouvrir le tableau en plein écran')}</button></div>`;
   }
 
-  /* barre des pages : numéros, ajout (avec modèles), notes vocales, vue d'ensemble, zoom */
   function majPages() {
     const el = racine && racine.querySelector('.wb-pages'); if (!el) return;
     const c = bcfg(), n = ordre ? ordre.length : 1;
@@ -448,7 +425,6 @@ window.YATableauUI = function (ctx) {
     el.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => zoomer(+b.dataset.zoom)));
   }
 
-  /* --- objets : sélection, déplacement, actions --- */
   const bbox = o => YT.bboxObjet(o);
   function boiteDe(liste) {
     const bs = liste.map(bbox); if (!bs.length) return null;
@@ -559,7 +535,6 @@ window.YATableauUI = function (ctx) {
     if (pop && pop !== 'maths') { pop = null; refresh(); }
     majFlottant(); demander();
   }
-  // découpe une zone du dessin à main levée : elle devient une image qu'on peut déplacer
   function selectionner(r) {
     snap();
     const cv = toile(r.w, r.h); cv.getContext('2d').drawImage(ink, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
@@ -583,7 +558,6 @@ window.YATableauUI = function (ctx) {
     persist(); demander(); return true;
   }
 
-  /* tableau : saisie des cases (le tableau est un objet modifiable) */
   function majTableEdit() {
     const ancien = feuille && feuille.querySelector('.wb-cases'); if (ancien) ancien.remove();
     if (!tableEdit || !feuille) return;
@@ -606,7 +580,6 @@ window.YATableauUI = function (ctx) {
     persist(); majTableEdit(); majFlottant(); demander();
   }
 
-  /* écrire : textes, notes et cotes (objets modifiables, double-clic pour les reprendre) */
   const taillePolice = c => 12 + c.size * 5;
   function placerEditeur(el, o) {
     const k = feuille.clientWidth / BW;
@@ -667,7 +640,6 @@ window.YATableauUI = function (ctx) {
     setTimeout(() => { el.focus({ preventScroll: true }); el.setSelectionRange(a + s.length, a + s.length); }, 0);
   }
 
-  /* traits */
   const largeurStylo = (c, e) => c.size * 2 * (e && e.pointerType === 'pen' && e.pressure > 0 ? .35 + e.pressure * 1.3 : 1);
   function cheminLisse(x, pts) {
     x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
@@ -705,7 +677,6 @@ window.YATableauUI = function (ctx) {
     const boucle = () => { const now = performance.now(); laser = laser.filter(q => now - q.t < 900); repeindre(); animerLaser.raf = laser.length ? requestAnimationFrame(boucle) : 0; };
     animerLaser.raf = requestAnimationFrame(boucle);
   }
-  // règle : le trait colle au bord gradué quand il commence près de lui
   const surRegle = (g, q, lw) => g.regle && regle ? YT.surRegle(regle, q, lw) : q;
   function objetReconnu(r, c, lw) {
     const base = { id: nouvelId(), couleur: c.color, lw };
@@ -764,10 +735,10 @@ window.YATableauUI = function (ctx) {
     vue.addEventListener('pointerdown', e => {
       const c = bcfg();
       if (e.pointerType === 'pen') dernierStylet = Date.now();
-      if (e.pointerType === 'touch' && Date.now() - dernierStylet < 1500) return;      // la main posée sur la tablette
+      if (e.pointerType === 'touch' && Date.now() - dernierStylet < 1500) return;
       if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 1) return;
       pointeurs.set(e.pointerId, [e.clientX, e.clientY]);
-      if (pointeurs.size === 2 && e.pointerType === 'touch') {                         // deux doigts : déplacer la vue
+      if (pointeurs.size === 2 && e.pointerType === 'touch') {
         if (geste && geste.snap) { const s = undo.pop(); if (s) restaurer(s); }
         apercu = null; marquee = null;
         const pts = [...pointeurs.values()];
@@ -780,10 +751,8 @@ window.YATableauUI = function (ctx) {
       if (editeur && !(c.tool === 'text' && editeur.o.type === 'texte')) commitText();
       if (tableEdit) validerTableau();
       if (pop && pop !== 'maths') fermerPopLeger();
-      // instruments (règle, rapporteur) : on les déplace ou on les tourne
       const zi = instrumentEn(p);
       if (zi && zi.part !== 'bord') { const inst = zi.inst === 'regle' ? regle : rapporteur; geste = { type: 'instr', inst, part: zi.part, debut: p, orig: { ...inst } }; return; }
-      // objets sélectionnés : déplacer, redimensionner, rogner
       const z = zoneSel(p);
       if (z === 'rogner') { geste = { type: 'rogner', debut: p }; return; }
       if (z) { const b = boiteDe(sel); geste = { type: z === 'dedans' ? 'deplacer' : 'redim', coin: z, debut: p, origs: sel.map(cloner), boite: b, fait: false }; return; }
@@ -1027,7 +996,7 @@ window.YATableauUI = function (ctx) {
   }
   function majOutils() { if (!racine) return; const c = bcfg(); racine.querySelectorAll('.wb-bar [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === c.tool); b.setAttribute('aria-pressed', String(b.dataset.tool === c.tool)); }); if (scene) scene.className = scene.className.replace(/wb-tool-\S+/, 'wb-tool-' + c.tool); }
   function ouvrirPop(p) { pop = pop === p ? null : p; refresh(); }
-  function fermerPopLeger() {                 // ferme la fenêtre sans reconstruire le tableau (le geste en cours continue)
+  function fermerPopLeger() {
     if (pop === 'pdf' && pdfEtat && !pdfEtat.occupe) { pdfEtat.doc.fermer(); pdfEtat = null; }
     pop = null;
     if (!racine) return;
@@ -1039,7 +1008,6 @@ window.YATableauUI = function (ctx) {
     zoomCentre = centre || centreVisible(); c.zoom = ZOOMS[j]; if (c.zoom === 1 && c.tool === 'hand') c.tool = 'pen'; saveCfg(c); refresh();
   }
 
-  /* fenêtres (popovers) : liaisons */
   let modeleIci = false;
   function monterPop(pe) {
     const c = bcfg();
@@ -1059,7 +1027,6 @@ window.YATableauUI = function (ctx) {
     if (pe.querySelector('[data-vign]')) vignettes(pe);
     const aller = pe.querySelector('[data-aller]'); if (aller) aller.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); act('aller'); } });
     pe.querySelectorAll('[data-pdf]').forEach(inp => inp.addEventListener('input', () => { if (pdfEtat) pdfEtat[inp.dataset.pdf] = Math.max(1, Math.min(pdfEtat.n, Math.round(+inp.value) || 1)); }));
-    // modèles de page
     const lib = LIBELLES_MODELES();
     pe.querySelectorAll('canvas[data-apercu-modele]').forEach(cv => {
       const x = cv.getContext('2d'); x.fillStyle = YT.FONDS[c.bg].coul; x.fillRect(0, 0, cv.width, cv.height);
@@ -1067,9 +1034,7 @@ window.YATableauUI = function (ctx) {
     });
     const ici = pe.querySelector('[data-modele-ici]'); if (ici) { ici.checked = modeleIci; ici.addEventListener('change', () => { modeleIci = ici.checked; }); }
     pe.querySelectorAll('[data-modele-page]').forEach(b => b.addEventListener('click', () => modeleIci ? appliquerModele(b.dataset.modelePage) : ajouterPage(b.dataset.modelePage)));
-    // notes vocales
     pe.querySelectorAll('[data-suppr-audio]').forEach(b => b.addEventListener('click', () => { audios = audios.filter(a => a.id !== b.dataset.supprAudio); persist(); majPages(); refresh(); }));
-    // maths
     pe.querySelectorAll('[data-monglet]').forEach(b => b.addEventListener('click', () => { maths.onglet = b.dataset.monglet; refresh(); }));
     pe.querySelectorAll('[data-sym]').forEach(b => { b.addEventListener('pointerdown', e => e.preventDefault()); b.addEventListener('click', () => insererSymbole(b.dataset.sym)); });
     const champF = pe.querySelector('[data-m="formule"]');
@@ -1133,7 +1098,6 @@ window.YATableauUI = function (ctx) {
     const cv = toile(Math.ceil(m.measureText(txt).width + taille * .6), Math.ceil(taille * 1.6)), x = cv.getContext('2d');
     x.font = police; x.fillStyle = couleur; x.textBaseline = 'middle'; x.fillText(txt, taille * .3, cv.height / 2); return cv;
   }
-  // miniatures dessinées seulement quand elles deviennent visibles (des centaines de pages restent fluides)
   async function vignettes(pe) {
     await garderPage();
     const cvs = [...pe.querySelectorAll('canvas[data-vign]')];
@@ -1148,7 +1112,6 @@ window.YATableauUI = function (ctx) {
     await dessinerPage(cv.getContext('2d'), i, bcfg(), cv.width, cv.height);
   }
 
-  /* fichiers : images, captures, PDF */
   function ouvrirFichier(f, point) {
     if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '')) return importerPdf(f);
     if (/^image\//.test(f.type) || /\.(png|jpe?g|gif|webp|bmp|svg|avif)$/i.test(f.name || '')) return imageBlob(f).then(im => im ? placer(im, { point }) : say(t('Cette image n’a pas pu être lue.')));
@@ -1207,7 +1170,6 @@ window.YATableauUI = function (ctx) {
     catch (e) { P.occupe = false; say(t('Ce PDF n’a pas pu être ouvert.')); }
   }
 
-  /* modèles de page */
   async function fondModele(nom) {
     if (!nom || nom === 'vierge') return null;
     const cv = toile(); YT.dessinerModele(cv.getContext('2d'), nom, BW, BH, LIBELLES_MODELES()); return cv;
@@ -1227,7 +1189,6 @@ window.YATableauUI = function (ctx) {
     fondVide = !cv; fondSale = true; persist(); pop = null; refresh();
   }
 
-  /* notes vocales (une ou plusieurs par page, gardées avec la page) */
   const typeMedia = liste => (window.MediaRecorder && liste.find(m => MediaRecorder.isTypeSupported(m))) || '';
   async function basculerMicro() {
     if (micro) return arreterMicro();
@@ -1252,7 +1213,6 @@ window.YATableauUI = function (ctx) {
   }
   function arreterMicro() { if (!micro) return; clearInterval(micro.minuteur); const m = micro; micro = null; try { m.rec.stop(); } catch (e) {} majPages(); }
 
-  /* vidéo du tableau (avec la voix) : pour un cours ou un Short */
   async function basculerVideo() {
     if (video) return arreterVideo();
     if (!peutVideo()) return say(t('L’enregistrement vidéo n’est pas disponible sur cet appareil.'));
@@ -1341,7 +1301,6 @@ window.YATableauUI = function (ctx) {
     else if (ctx.ongletTableau()) render();
   }
 
-  /* export : PDF de toutes les pages, image d'une page */
   async function composerPage(i, c, n) {
     await Promise.all([logo(estSombre(c))]);
     const out = toile(), x = out.getContext('2d');
@@ -1383,9 +1342,8 @@ window.YATableauUI = function (ctx) {
     if (full) return;
     full = document.createElement('div'); full.className = 'wb-overlay'; full.setAttribute('data-no-i18n', ''); full.setAttribute('role', 'dialog'); full.setAttribute('aria-label', t('Tableau'));
     full.innerHTML = boardUI(true); document.body.appendChild(full); document.body.style.overflow = 'hidden';
-    full.appendChild(toastBox);                       // les messages restent visibles en plein écran
+    full.appendChild(toastBox);
     mountBoardUI(full, true); toggle(false);
-    // plein écran du navigateur (masque les barres) — pas dans l'application Android, déjà en plein écran
     if (!window.YAAndroid && full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   }
   function closeFull() {

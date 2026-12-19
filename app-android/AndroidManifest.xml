@@ -20,21 +20,18 @@
             android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize"
             android:launchMode="singleTask">
-            <!-- Page ouverte au démarrage (academy.html, ou admin.html pour « Yousfi Admin ») -->
             <meta-data android:name="page" android:value="academy.html" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- Notifications (annonces, nouvelles vidéos, classement, série d'étude), même application fermée -->
         <receiver android:name="tn.yousfi.academy.Notifications" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <!-- WIDGETS : horloge, calendrier et pomodoro sur l'écran d'accueil -->
         <receiver android:name="tn.yousfi.academy.WidgetHorloge" android:label="Horloge Yousfi" android:exported="true">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_horloge" />
@@ -47,6 +44,5 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/w_pomodoro" />
         </receiver>
-        <!-- /WIDGETS -->
     </application>
 </manifest>

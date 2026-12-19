@@ -1,22 +1,11 @@
-/* =====================================================================
-   Modèles 3D (CAO) — visionneuse façon SOLIDWORKS / CATIA, et conversion STEP → GLB
-   - visionneuse(conteneur, url, infos) : rotation (clic gauche / 1 doigt), panoramique (clic droit / 2 doigts),
-     zoom (molette / pincement), vues standard, styles d'affichage, coupe, arbre des pièces, sélection, trièdre.
-   - convertirStep(octets) : lit un fichier STEP (moteur OpenCascade, occt-import-js) et rend un groupe three.js.
-   - exporterGlb(groupe), miniature(groupe) : fichier léger publié et image d'aperçu.
-   Bibliothèques : three.js (MIT) et occt-import-js (LGPL), dans js/vendor/ (non modifiées).
-   ===================================================================== */
 import * as THREE from '../vendor/three/build/three.module.js';
 import { OrbitControls } from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from '../vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import { GLTFExporter } from '../vendor/three/examples/jsm/exporters/GLTFExporter.js';
 
-const BASE = new URL('../', import.meta.url).href;              // …/js/
-const GRIS = 0x9aa7b8;                                           // couleur par défaut des pièces (acier peint)
+const BASE = new URL('../', import.meta.url).href;
+const GRIS = 0x9aa7b8;
 
-/* ---------------------------------------------------------------------
-   Conversion STEP → groupe three.js (dans le navigateur, une seule fois, par le fondateur)
-   --------------------------------------------------------------------- */
 let occtPret = null;
 function chargerOcct() {
   if (occtPret) return occtPret;
@@ -46,7 +35,6 @@ export async function convertirStep(octets, qualite = 'normale') {
     if (!m.attributes.normal) g.computeVertexNormals();
     nbFaces += (m.brep_faces || []).length;
     const base = m.color ? new THREE.Color(m.color[0], m.color[1], m.color[2]) : new THREE.Color(GRIS);
-    // couleurs propres à certaines faces (STEP) : un matériau par couleur
     const faces = (m.brep_faces || []).filter(f => f.color);
     let materiau;
     if (faces.length && m.index) {
@@ -67,7 +55,6 @@ export async function convertirStep(octets, qualite = 'normale') {
     mesh.name = m.name || ('Pièce ' + (i + 1));
     return mesh;
   });
-  // arborescence de l'assemblage (sous-ensembles et pièces)
   const noeud = n => {
     const grp = new THREE.Group(); grp.name = n.name || '';
     (n.meshes || []).forEach(i => { const m = maillages[i]; if (m) grp.add(m.parent ? m.clone() : m); });
@@ -76,7 +63,6 @@ export async function convertirStep(octets, qualite = 'normale') {
   };
   const groupe = noeud(r.root);
   if (!groupe.name) groupe.name = 'Assemblage';
-  // STEP : Z vers le haut (CATIA, SOLIDWORKS « Z en haut ») ou Y : on garde le repère du fichier
   const boite = new THREE.Box3().setFromObject(groupe), t = boite.getSize(new THREE.Vector3());
   return { groupe, nbPieces: maillages.length, nbFaces, dimensions: `${fmt(t.x)} × ${fmt(t.y)} × ${fmt(t.z)} mm` };
 }
@@ -90,7 +76,6 @@ export function exporterGlb(groupe) {
   return new Promise((ok, ko) => new GLTFExporter().parse(groupe, r => ok(r), ko, { binary: true, onlyVisible: true }));
 }
 
-/** Image d'aperçu (vue isométrique, fond transparent) : Blob WebP ou PNG. */
 export async function miniature(groupe, l = 960, h = 640) {
   const rendu = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   rendu.setSize(l, h, false); rendu.setPixelRatio(1);
@@ -104,9 +89,6 @@ export async function miniature(groupe, l = 960, h = 640) {
   return blob || await new Promise(r => rendu.domElement.toBlob(r, 'image/png'));
 }
 
-/* ---------------------------------------------------------------------
-   Outils communs
-   --------------------------------------------------------------------- */
 function eclairer(scene) {
   scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.1));
   const d1 = new THREE.DirectionalLight(0xffffff, 1.6); d1.position.set(1, 1.4, 1.2); scene.add(d1);
@@ -137,9 +119,6 @@ function cadrer(cam, ctrl, objet, vue, marge = 1.25) {
   return { centre: c, rayon: r };
 }
 
-/* ---------------------------------------------------------------------
-   Visionneuse
-   --------------------------------------------------------------------- */
 const ICONES = {
   ajuster: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   vues: '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>',
@@ -153,7 +132,7 @@ const ICONES = {
 const ico = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
 
 export async function visionneuse(hote, source, infos = {}) {
-  const T = infos.t || (x => x);                 // traduction (portfolio en 4 langues)
+  const T = infos.t || (x => x);
   hote.classList.add('cao');
   hote.innerHTML = `<div class="cao-scene"></div>
     <div class="cao-barre" role="toolbar" aria-label="${T("Outils d'affichage")}">
@@ -185,7 +164,6 @@ export async function visionneuse(hote, source, infos = {}) {
   ctrl.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
   ctrl.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
 
-  // trièdre (axes X Y Z) en bas à gauche, comme dans les logiciels de CAO
   const sceneAxes = new THREE.Scene(), camAxes = new THREE.OrthographicCamera(-1.6, 1.6, 1.6, -1.6, 0.1, 10);
   const axes = new THREE.Group();
   [[0xe5484d, [1, 0, 0], 'X'], [0x30a46c, [0, 1, 0], 'Y'], [0x3e63dd, [0, 0, 1], 'Z']].forEach(([c, d, n]) => {
@@ -205,7 +183,6 @@ export async function visionneuse(hote, source, infos = {}) {
     else {
       const gltf = await new GLTFLoader().loadAsync(source, e => { if (e.total) charge.querySelector('span').style.width = Math.round(e.loaded / e.total * 100) + '%'; });
       modele = gltf.scene;
-      // matériaux propres à chaque pièce (la sélection n'en colore qu'une)
       modele.traverse(o => { if (o.isMesh) {
         o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone();
         (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.side = THREE.DoubleSide; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; });
@@ -245,7 +222,7 @@ export async function visionneuse(hote, source, infos = {}) {
   }
   const mats = p => (Array.isArray(p.material) ? p.material : [p.material]);
   function selectionner(m) {
-    if (selection) {                                   // l'ancienne sélection reprend son aspect
+    if (selection) {
       mats(selection).forEach(x => x.emissive && x.emissive.setHex(0x000000));
       if (selection.userData.aretes) selection.userData.aretes.material.color.set(0x14181f);
     }
@@ -257,7 +234,6 @@ export async function visionneuse(hote, source, infos = {}) {
     hote.querySelector('.cao-nom').textContent = m ? m.name || 'Pièce' : (infos.titre || '');
     hote.querySelectorAll('.cao-arbre li').forEach(li => li.classList.toggle('sel', !!m && li._piece === m));
   }
-  // arbre des pièces : afficher / masquer, sélectionner
   const ul = hote.querySelector('.cao-arbre ul');
   pieces.forEach(p => {
     const li = document.createElement('li'); li._piece = p;
@@ -268,7 +244,6 @@ export async function visionneuse(hote, source, infos = {}) {
     ul.appendChild(li);
   });
 
-  // barre d'outils
   const fermerMenus = () => hote.querySelectorAll('.cao-liste').forEach(l => l.hidden = true);
   hote.querySelector('.cao-barre').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -287,7 +262,6 @@ export async function visionneuse(hote, source, infos = {}) {
   hote.querySelector('[data-inverser]').onclick = () => { coupeSens = -coupeSens; appliquerCoupe(); };
   hote.querySelector('.cao-coupe input').oninput = appliquerCoupe;
 
-  // double-clic (ou double toucher) : sélectionner la pièce sous le curseur
   const rayon = new THREE.Raycaster(), souris = new THREE.Vector2();
   rendu.domElement.addEventListener('dblclick', e => {
     const r = rendu.domElement.getBoundingClientRect();
@@ -297,13 +271,11 @@ export async function visionneuse(hote, source, infos = {}) {
     selectionner(t ? t.object : null);
   });
   rendu.domElement.addEventListener('contextmenu', e => e.preventDefault());
-  // « Ajuster » : garde l'angle de vue actuel, recadre tout le modèle
   function ajuster() { const d = cam.position.clone().sub(ctrl.target).normalize(); VUES.courante = [d.x, d.y, d.z]; cadrer(cam, ctrl, modele, 'courante'); }
   const clavier = e => { if (e.key === 'f' || e.key === 'F') ajuster(); };
   hote.tabIndex = 0; hote.addEventListener('keydown', clavier);
   ctrl.addEventListener('start', () => { hote.querySelector('.cao-aide').classList.add('vu'); fermerMenus(); });
 
-  // boucle d'affichage (s'arrête quand la visionneuse est fermée)
   const taillage = () => { const l = zone.clientWidth || 1, h = zone.clientHeight || 1; rendu.setSize(l, h, false); cam.aspect = l / h; cam.updateProjectionMatrix(); };
   const obs = new ResizeObserver(taillage); obs.observe(zone); taillage();
   function image() {
@@ -312,7 +284,6 @@ export async function visionneuse(hote, source, infos = {}) {
     ctrl.update();
     rendu.setViewport(0, 0, zone.clientWidth, zone.clientHeight); rendu.setScissorTest(false);
     rendu.render(scene, cam);
-    // trièdre
     const s = Math.min(110, zone.clientWidth * 0.22);
     axes.quaternion.copy(cam.quaternion).invert();
     camAxes.position.set(0, 0, 5); camAxes.lookAt(0, 0, 0);

@@ -2,7 +2,6 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <!-- Thème mémorisé, appliqué avant l'affichage pour éviter un flash -->
   <script>try { if (localStorage.getItem('portfolio-theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Wala Yousfi — Élève ingénieur en génie mécanique · ENSIT</title>
@@ -13,7 +12,6 @@
   <link rel="icon" href="favicon.ico" sizes="any" />
   <link rel="icon" href="assets/icons/favicon.png" type="image/png" />
   <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png" />
-  <!-- Aperçu du lien sur LinkedIn, WhatsApp, Facebook, X… -->
   <meta property="og:type" content="profile" />
   <meta property="og:site_name" content="Wala Yousfi — Portfolio" />
   <meta property="og:title" content="Wala Yousfi — Élève ingénieur en génie mécanique · ENSIT" />
@@ -31,7 +29,6 @@
   <meta name="twitter:title" content="Wala Yousfi — Élève ingénieur en génie mécanique · ENSIT" />
   <meta name="twitter:description" content="Conception CAO, simulation numérique et projets industriels. Certifié SOLIDWORKS Professional." />
   <meta name="twitter:image" content="https://waladmr.github.io/wala-s_portfolio/assets/images/og-portfolio.jpg" />
-  <!-- Données structurées pour Google -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -53,18 +50,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=79" />
-  <link rel="stylesheet" href="css/cao.css?v=1" />
+  <link rel="stylesheet" href="css/style.css?v=80" />
+  <link rel="stylesheet" href="css/cao.css?v=80" />
   <script type="importmap">{ "imports": { "three": "./js/vendor/three/build/three.module.js" } }</script>
 </head>
 <body>
-  <!-- Formes d'engrenages (animation du hero) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <symbol id="gearShape24" viewBox="-60 -60 120 120"><path d="M48.09,-6.33 L48.38,-3.43 L54.96,-2.16 L54.96,2.16 L48.38,3.43 L48.09,6.33 L47.62,9.21 L53.64,12.14 L52.53,16.31 L45.84,15.83 L44.81,18.56 L43.61,21.22 L48.67,25.61 L46.52,29.35 L40.18,27.16 L38.48,29.52 L36.63,31.79 L40.39,37.33 L37.33,40.39 L31.79,36.63 L29.52,38.48 L27.16,40.18 L29.35,46.52 L25.61,48.67 L21.22,43.61 L18.56,44.81 L15.83,45.84 L16.31,52.53 L12.14,53.64 L9.21,47.62 L6.33,48.09 L3.43,48.38 L2.16,54.96 L-2.16,54.96 L-3.43,48.38 L-6.33,48.09 L-9.21,47.62 L-12.14,53.64 L-16.31,52.53 L-15.83,45.84 L-18.56,44.81 L-21.22,43.61 L-25.61,48.67 L-29.35,46.52 L-27.16,40.18 L-29.52,38.48 L-31.79,36.63 L-37.33,40.39 L-40.39,37.33 L-36.63,31.79 L-38.48,29.52 L-40.18,27.16 L-46.52,29.35 L-48.67,25.61 L-43.61,21.22 L-44.81,18.56 L-45.84,15.83 L-52.53,16.31 L-53.64,12.14 L-47.62,9.21 L-48.09,6.33 L-48.38,3.43 L-54.96,2.16 L-54.96,-2.16 L-48.38,-3.43 L-48.09,-6.33 L-47.62,-9.21 L-53.64,-12.14 L-52.53,-16.31 L-45.84,-15.83 L-44.81,-18.56 L-43.61,-21.22 L-48.67,-25.61 L-46.52,-29.35 L-40.18,-27.16 L-38.48,-29.52 L-36.63,-31.79 L-40.39,-37.33 L-37.33,-40.39 L-31.79,-36.63 L-29.52,-38.48 L-27.16,-40.18 L-29.35,-46.52 L-25.61,-48.67 L-21.22,-43.61 L-18.56,-44.81 L-15.83,-45.84 L-16.31,-52.53 L-12.14,-53.64 L-9.21,-47.62 L-6.33,-48.09 L-3.43,-48.38 L-2.16,-54.96 L2.16,-54.96 L3.43,-48.38 L6.33,-48.09 L9.21,-47.62 L12.14,-53.64 L16.31,-52.53 L15.83,-45.84 L18.56,-44.81 L21.22,-43.61 L25.61,-48.67 L29.35,-46.52 L27.16,-40.18 L29.52,-38.48 L31.79,-36.63 L37.33,-40.39 L40.39,-37.33 L36.63,-31.79 L38.48,-29.52 L40.18,-27.16 L46.52,-29.35 L48.67,-25.61 L43.61,-21.22 L44.81,-18.56 L45.84,-15.83 L52.53,-16.31 L53.64,-12.14 L47.62,-9.21 Z"/><circle r="40"/><circle cx="32.00" cy="0.00" r="7"/><circle cx="16.00" cy="27.71" r="7"/><circle cx="-16.00" cy="27.71" r="7"/><circle cx="-32.00" cy="0.00" r="7"/><circle cx="-16.00" cy="-27.71" r="7"/><circle cx="16.00" cy="-27.71" r="7"/><circle r="14"/><circle r="6"/><path d="M-60,0 H60 M0,-60 V60" stroke-dasharray="6 3 1 3"/></symbol>
     <symbol id="gearShape12" viewBox="-60 -60 120 120"><path d="M46.85,-12.55 L48.02,-6.83 L54.83,-4.32 L54.83,4.32 L48.02,6.83 L46.85,12.55 L45.00,18.09 L49.64,23.68 L45.33,31.15 L38.17,29.93 L34.29,34.29 L29.93,38.17 L31.15,45.33 L23.68,49.64 L18.09,45.00 L12.55,46.85 L6.83,48.02 L4.32,54.83 L-4.32,54.83 L-6.83,48.02 L-12.55,46.85 L-18.09,45.00 L-23.68,49.64 L-31.15,45.33 L-29.93,38.17 L-34.29,34.29 L-38.17,29.93 L-45.33,31.15 L-49.64,23.68 L-45.00,18.09 L-46.85,12.55 L-48.02,6.83 L-54.83,4.32 L-54.83,-4.32 L-48.02,-6.83 L-46.85,-12.55 L-45.00,-18.09 L-49.64,-23.68 L-45.33,-31.15 L-38.17,-29.93 L-34.29,-34.29 L-29.93,-38.17 L-31.15,-45.33 L-23.68,-49.64 L-18.09,-45.00 L-12.55,-46.85 L-6.83,-48.02 L-4.32,-54.83 L4.32,-54.83 L6.83,-48.02 L12.55,-46.85 L18.09,-45.00 L23.68,-49.64 L31.15,-45.33 L29.93,-38.17 L34.29,-34.29 L38.17,-29.93 L45.33,-31.15 L49.64,-23.68 L45.00,-18.09 Z"/><circle r="40"/><circle cx="32.00" cy="0.00" r="6"/><circle cx="16.00" cy="27.71" r="6"/><circle cx="-16.00" cy="27.71" r="6"/><circle cx="-32.00" cy="0.00" r="6"/><circle cx="-16.00" cy="-27.71" r="6"/><circle cx="16.00" cy="-27.71" r="6"/><circle r="14"/><circle r="6"/><path d="M-60,0 H60 M0,-60 V60" stroke-dasharray="6 3 1 3"/></symbol>
   </svg>
 
-  <!-- NAV -->
   <nav class="navbar" id="navbar">
     <div class="nav-inner">
       <a href="#hero" class="nav-logo">Wala Yousfi<span>.</span></a>
@@ -86,7 +81,6 @@
     </div>
   </nav>
 
-  <!-- HERO -->
   <section class="hero" id="hero">
     <canvas id="blueprintCanvas"></canvas>
     <div class="hero-gears" aria-hidden="true">
@@ -129,7 +123,6 @@
     </a>
   </section>
 
-  <!-- BANDEAU LOGICIELS -->
   <div class="tool-band" aria-label="Logiciels maîtrisés">
     <div class="tool-track">
       <span>SOLIDWORKS</span>
@@ -155,7 +148,6 @@
     </div>
   </div>
 
-  <!-- ABOUT -->
   <section class="section" id="about">
     <div class="container">
       <div class="section-label reveal">01 — À propos</div>
@@ -226,7 +218,6 @@
     </div>
   </section>
 
-  <!-- FORMATION -->
   <section class="section section-dark" id="formation">
     <div class="container">
       <div class="section-label reveal">02 — Formation</div>
@@ -302,7 +293,6 @@
     </div>
   </section>
 
-  <!-- EXPERIENCE -->
   <section class="section" id="experience">
     <div class="container">
       <div class="section-label reveal">03 — Expériences</div>
@@ -378,7 +368,6 @@
     </div>
   </section>
 
-  <!-- COMPETENCES -->
   <section class="section section-dark" id="competences">
     <div class="container">
       <div class="section-label reveal">04 — Compétences</div>
@@ -508,14 +497,12 @@
     </div>
   </section>
 
-  <!-- PROJETS -->
   <section class="section" id="projets">
     <div class="container">
       <div class="section-label reveal">05 — Projets</div>
       <h2 class="section-title reveal">Réalisations & projets</h2>
       <div class="projects-grid">
 
-        <!-- RDM LAB — projet phare -->
         <article class="project-card project-hero reveal">
           <div class="project-hero-text">
             <div class="project-hero-tags">
@@ -551,7 +538,6 @@
           </div>
         </article>
 
-        <!-- PROJET DE FIN D'ÉTUDES — AC Rolcar -->
         <article class="project-card project-hero project-hero--reverse reveal">
           <div class="project-hero-media">
             <button type="button" class="cert-preview project-figure" data-full="assets/projets/projet-pfe-gabarit.jpg" data-title="Gabarit de soudage multi-modèles — Fiat Croma, configuration 3 (dessin d'ensemble, SOLIDWORKS)" aria-label="Agrandir le dessin d'ensemble du gabarit de soudage">
@@ -599,7 +585,6 @@
           </div>
         </article>
 
-        <!-- DIAGRAMME DE MOODY — projet personnel -->
         <article class="project-card project-hero reveal">
           <div class="project-hero-text">
             <div class="project-hero-tags">
@@ -635,8 +620,6 @@
     </div>
   </section>
 
- <!-- CERTIFICATS -->
-  <!-- MODÈLES 3D (CAO) : déposés en STEP dans Yousfi Admin, visibles en 3D par tous les visiteurs -->
   <section class="section section-dark" id="modeles-3d" hidden>
     <div class="container">
       <div class="section-label reveal">06 — Modèles 3D</div>
@@ -658,7 +641,6 @@
         <div class="cert-stat"><span class="cert-stat-num">8</span><span class="cert-stat-label">Niveau Associate</span></div>
       </div>
 
-      <!-- Filtres par catégorie -->
       <div class="cert-filters reveal">
         <button class="cert-filter active" data-filter="all">Toutes</button>
         <button class="cert-filter" data-filter="pro">Niveau Professional</button>
@@ -668,13 +650,6 @@
       </div>
 
       <div class="cert-grid">
-
-        <!-- === MODÈLE D'UNE CARTE CERTIFICAT ===
-             data-category : une ou plusieurs valeurs séparées par un espace
-                             (pro | cao | specialites | plateforme)
-             Pour un lien de vérification personnel, remplacez le href du bouton
-             « Vérifier » par l'URL de votre certificat sur cv.virtualtester.com.
-             ======================================= -->
 
         <div class="cert-card cert-card--pro reveal" data-category="pro cao">
           <div class="cert-header">
@@ -916,10 +891,9 @@
           </div>
         </div>
 
-      </div><!-- .cert-grid -->
+      </div>
       <p class="swipe-hint">← Faites glisser pour voir toutes les certifications →</p>
 
-      <!-- Agrandissement d'un certificat -->
       <div class="cert-lightbox" id="certLightbox" role="dialog" aria-modal="true" aria-label="Certificat" hidden>
         <button type="button" class="cert-lightbox-close" aria-label="Fermer">&times;</button>
         <figure>
@@ -930,7 +904,6 @@
     </div>
   </section>
 
-  <!-- YOUSFI ACADEMY — vidéos éducatives -->
   <section class="section section-dark academy" id="academie">
     <div class="container">
       <div class="section-label reveal">08 — Académie</div>
@@ -951,7 +924,6 @@
         </div>
       </header>
 
-      <!-- Slogan : hadith -->
       <figure class="academy-hadith reveal">
         <span class="hadith-ornament" aria-hidden="true">۞</span>
         <p class="hadith-intro" lang="ar" dir="rtl">عن أبي هريرة رضي الله عنه</p>
@@ -964,7 +936,6 @@
         </figcaption>
       </figure>
 
-      <!-- Vitrine : l'académie est un site à part (academy.html) -->
       <div class="academy-promo reveal">
         <ul class="academy-feats">
           <li><span>▶</span><b>Vidéos</b><em>Tutoriels courts et concrets</em></li>
@@ -978,7 +949,6 @@
     </div>
   </section>
 
-  <!-- CONTACT -->
   <section class="section" id="contact">
     <div class="container">
       <div class="section-label reveal">09 — Contact</div>
@@ -1007,7 +977,6 @@
         </div>
         <div class="contact-right reveal">
           <form class="contact-form" id="contactForm" novalidate>
-            <!-- Piège anti-robots : champ invisible, laissé vide par les humains -->
             <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" />
             <div class="form-group">
               <label for="name">Nom complet</label>
@@ -1033,7 +1002,6 @@
     </div>
   </section>
 
-  <!-- FOOTER -->
   <footer class="footer">
     <div class="container">
       <div class="footer-inner">
@@ -1053,9 +1021,9 @@
     </div>
   </footer>
 
-  <script src="js/i18n.js" data-dicts="js/i18n-dict.js?v=78"></script>
-  <script src="js/script.js?v=66"></script>
-  <script src="js/cad/portfolio-cao.js?v=1"></script>
+  <script src="js/i18n.js" data-dicts="js/i18n-dict.js?v=80"></script>
+  <script src="js/script.js?v=80"></script>
+  <script src="js/cad/portfolio-cao.js?v=80"></script>
   <script src="js/stats.js"></script>
 </body>
 </html>

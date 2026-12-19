@@ -1,4 +1,3 @@
-# Vérifie que chaque texte de l'Académie a sa traduction (anglais, espagnol, arabe).
 name: Traductions et syntaxe
 on:
   push:

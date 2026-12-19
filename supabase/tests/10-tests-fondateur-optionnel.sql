@@ -1,5 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 14 (après 13) : le fondateur se masque, un étudiant ne le peut toujours pas
 set role authenticated; set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222'; set request.jwt.claims = '{"aal":"aal2"}';
 update public.classement set visible = false where user_id = '22222222-2222-2222-2222-222222222222';
 do $$ begin

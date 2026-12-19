@@ -57,8 +57,8 @@
     <img class="logo-clair" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="141" height="48">
     <img class="logo-sombre" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="141" height="48"></a></header>
   <main id="profil"><div class="carte vide">Chargement…</div></main>
-  <script src="js/profil-public-data.js?v=1"></script>
-  <script src="js/ya-supabase.js?v=75"></script>
+  <script src="js/profil-public-data.js?v=80"></script>
+  <script src="js/ya-supabase.js?v=80"></script>
   <script>
   (function () {
     const P = window.YA_PUBLIC, zone = document.getElementById('profil');
@@ -68,7 +68,6 @@
     const nf = n => Number(n || 0).toLocaleString('fr-FR');
     const id = new URLSearchParams(location.search).get('id') || '';
     const introuvable = () => { zone.innerHTML = '<div class="carte vide"><b>Profil introuvable</b>Ce profil n’existe pas ou n’est plus public.<p style="margin-top:16px"><a href="academy.html">Découvrir Yousfi Academy</a></p></div>'; };
-    // médaille en engrenage doré (comme dans l'Académie)
     const engrenage = (() => { let d = ''; const n = 14, st = Math.PI * 2 / n;
       for (let i = 0; i < n; i++) { const a = i * st; [[a - st * .28, 41], [a - st * .16, 48], [a + st * .16, 48], [a + st * .28, 41], [a + st * .5, 41]].forEach(([g, r], k) => { d += (i === 0 && k === 0 ? 'M' : 'L') + (Math.sin(g) * r).toFixed(1) + ' ' + (-Math.cos(g) * r).toFixed(1) + ' '; }); }
       return d + 'Z'; })();

@@ -1,26 +1,3 @@
-/* =====================================================================
-   YOUSFI ACADEMY — serveur du « Professeur IA » (Cloudflare Worker)
-
-   Pourquoi un serveur ? Une clé d'accès à une IA ne doit jamais être
-   placée dans un site public : n'importe qui pourrait la copier.
-   Ce petit programme garde la clé secrète et fait le lien entre
-   l'Académie et l'IA.
-
-   MISE EN PLACE (environ 15 minutes) :
-   1. Créer une clé API sur https://console.anthropic.com
-      (l'utilisation est payante à la consommation ; une question
-       coûte une fraction de centime avec le modèle Haiku).
-   2. Créer un compte gratuit sur https://dash.cloudflare.com
-      → Workers & Pages → Create → Worker → donner un nom
-        (ex. « yousfi-prof ») → Deploy.
-   3. « Edit code » : remplacer tout le code par ce fichier → Deploy.
-   4. Settings → Variables and Secrets :
-        - ANTHROPIC_API_KEY  (type Secret) = votre clé
-        - ALLOWED_ORIGIN     (type Text)   = https://waladmr.github.io
-   5. Copier l'adresse du Worker (ex. https://yousfi-prof.xxx.workers.dev)
-      dans data/academy-data.js → config.ia.endpoint, puis republier le site.
-   ===================================================================== */
-
 const MODEL = 'claude-haiku-5-5';
 const MAX_QUESTION = 800;
 

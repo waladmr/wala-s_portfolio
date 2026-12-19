@@ -1,14 +1,7 @@
-/* =========================================
-   PORTFOLIO — AHMED BEN ALI
-   Ingénieur Génie Mécanique
-   ========================================= */
-
-/* === RESET & BASE === */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
 
-  /* Thème sombre */
   --page:         #081120;
   --surface:      #0F1C31;
   --surface-2:    #0C1729;
@@ -53,10 +46,8 @@ body {
   overflow-x: hidden;
 }
 
-/* === TYPOGRAPHY === */
 h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height: 1.2; }
 
-/* === UTILITY === */
 .container { max-width: 1320px; margin: 0 auto; padding: 0 clamp(14px, 3vw, 32px); }
 
 .section { padding: 64px 0; }
@@ -89,7 +80,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   line-height: 1.15;
 }
 
-/* === BUTTONS === */
 .btn-primary {
   display: inline-flex;
   align-items: center;
@@ -153,7 +143,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .btn-download { margin-top: 24px; }
 .btn-download svg { width: 18px; height: 18px; }
 
-/* === NAVBAR === */
 .navbar {
   position: fixed;
   top: 0; left: 0; right: 0;
@@ -236,7 +225,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .navbar:not(.scrolled) .nav-toggle span { background: #FFFFFF; }
 
-/* === HERO === */
 .hero {
   min-height: 86vh;
   background: linear-gradient(145deg, var(--blue-deep) 0%, var(--blue-steel) 50%, var(--blue-mid) 100%);
@@ -365,7 +353,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   100% { transform: scaleY(0); transform-origin: bottom; }
 }
 
-/* === ABOUT === */
 .about-grid {
   display: grid;
   grid-template-columns: 1.25fr 1fr;
@@ -436,7 +423,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 
 
-/* Colonne droite « À propos » */
 .about-visual { position: sticky; top: 84px; display: flex; flex-direction: column; gap: 14px; }
 .about-certs {
   display: flex;
@@ -461,7 +447,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .about-certs-text span { font-size: 12.5px; color: var(--text-muted); line-height: 1.45; }
 @media (max-width: 900px) { .about-visual { position: static; } }
 
-/* === TIMELINE === */
 .timeline {
   position: relative;
   padding-left: 32px;
@@ -526,7 +511,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   line-height: 1.6;
 }
 
-/* Formation en cours (ENSIT) */
 .timeline-card--logo { display: flex; align-items: center; gap: 20px; border-color: rgba(45,107,228,0.35); }
 .timeline-logo { width: 96px; height: auto; flex-shrink: 0; }
 .timeline-item--current .timeline-dot { animation: dotPulse 2s ease-out infinite; }
@@ -549,7 +533,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   .timeline-card--logo { flex-direction: column; align-items: flex-start; gap: 12px; }
 }
 
-/* === EXPERIENCE === */
 .experience-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
@@ -601,7 +584,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   border: 1px solid var(--border);
 }
 
-/* === COMPETENCES === */
 .skills-wrapper {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -653,7 +635,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .soft-skills span:hover { border-color: var(--blue-accent); color: var(--blue-accent); background: var(--blue-light); }
 
-/* === PROJETS === */
 .projects-grid {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
@@ -729,7 +710,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .project-links { display: flex; gap: 10px; flex-wrap: wrap; }
 
-/* === PUBLICATIONS === */
 .publications-list { display: flex; flex-direction: column; gap: 14px; }
 .pub-item {
   display: flex;
@@ -767,7 +747,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .pub-content p { font-size: 14px; color: var(--text-body); line-height: 1.65; margin-bottom: 14px; }
 
-/* === CONTACT === */
 .contact-wrapper {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -816,7 +795,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   box-shadow: 0 0 0 3px rgba(45,107,228,0.1);
 }
 .form-group input::placeholder, .form-group textarea::placeholder { color: var(--text-muted); }
-/* === CERTIFICATS === */
 .cert-filters {
   display: flex;
   flex-wrap: wrap;
@@ -876,7 +854,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   margin-bottom: 16px;
 }
  
-/* Logos colorés par organisme */
 .cert-logo {
   width: 44px;
   height: 44px;
@@ -964,7 +941,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .cert-verify { flex-shrink: 0; }
 
-/* Introduction + chiffres clés */
 .cert-intro {
   max-width: 680px;
   font-size: 15px;
@@ -1000,7 +976,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   color: var(--text-body);
 }
 
-/* Badge officiel dans le carré */
 .cert-logo--badge {
   width: 72px;
   height: 72px;
@@ -1019,7 +994,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .cert-card:hover .cert-logo--badge img { transform: scale(1.08) rotate(-4deg); }
 .cert-meta .cert-id { font-size: 10.5px; margin-top: 2px; }
 
-/* Aperçu du certificat */
 .cert-card { display: flex; flex-direction: column; }
 .cert-card p { flex: 1; }
 .cert-preview {
@@ -1059,7 +1033,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .cert-preview:focus-visible .cert-preview-hint { opacity: 1; }
 .cert-preview:focus-visible { outline: 2px solid var(--blue-accent); outline-offset: 2px; }
 
-/* Agrandissement plein écran */
 .cert-lightbox {
   position: fixed;
   inset: 0;
@@ -1103,10 +1076,8 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .cert-lightbox-close:hover { background: rgba(255,255,255,0.25); }
 
-/* Logo plateforme 3DEXPERIENCE */
 .cert-logo--3ds { background: linear-gradient(135deg, #1E3A5F, #0A1628); }
 
-/* Niveau de certification */
 .cert-level {
   font-family: var(--font-display);
   font-size: 11px;
@@ -1119,7 +1090,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .cert-level--pro   { background: var(--blue-accent); color: var(--white); }
 .cert-level--assoc { background: var(--blue-light); color: var(--accent-text); }
 
-/* Cartes niveau Professional mises en avant */
 .cert-card--pro { border-color: rgba(45,107,228,0.35); }
 .cert-card--pro::before { transform: scaleX(1); }
  
@@ -1129,7 +1099,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   .cert-filter { font-size: 12px; padding: 6px 14px; }
 }
 
-/* === LOGICIELS (Compétences) === */
 .sw-group { margin-bottom: 26px; }
 .sw-group:last-child { margin-bottom: 0; }
 .sw-group .skills-cat-title { margin-bottom: 12px; font-size: 12.5px; }
@@ -1179,7 +1148,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 .sw-tile:hover .sw-icon { transform: rotate(-8deg) scale(1.06); }
 
-/* Logo officiel du logiciel (bandeau en haut de la carte) */
 .sw-tile { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px 14px; }
 .sw-logo {
   height: 28px;
@@ -1267,7 +1235,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   color: var(--accent-text);
 }
 
-/* === BANDEAU LOGICIELS === */
 .tool-band {
   background: var(--blue-deep);
   border-top: 1px solid rgba(77,142,255,0.25);
@@ -1304,7 +1271,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 }
 @keyframes toolScroll { to { transform: translateX(-50%); } }
 
-/* === ENGRENAGES (hero) === */
 .hero-gears { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
 .gear {
   position: absolute;
@@ -1318,7 +1284,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 @keyframes gearCCW { from { transform: rotate(15deg); } to { transform: rotate(-705deg); } }
 @media (max-width: 700px) { .hero-gears { opacity: 0.5; } }
 
-/* === FOOTER === */
 .footer {
   background: var(--blue-deep);
   padding: 22px 0;
@@ -1334,7 +1299,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .footer .footer-socials { display: flex; gap: 12px; }
 .footer .social-icon { background: rgba(255,255,255,0.08); }
 
-/* === REVEAL ANIMATIONS === */
 .reveal {
   opacity: 0;
   transform: translateY(28px);
@@ -1345,7 +1309,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   transform: translateY(0);
 }
 
-/* Stagger delays */
 .timeline-item.reveal:nth-child(1) { transition-delay: 0s; }
 .timeline-item.reveal:nth-child(2) { transition-delay: 0.1s; }
 .timeline-item.reveal:nth-child(3) { transition-delay: 0.2s; }
@@ -1362,7 +1325,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
 .project-card.reveal:nth-child(4) { transition-delay: 0.1s; }
 .project-card.reveal:nth-child(5) { transition-delay: 0.2s; }
 
-/* === RESPONSIVE === */
 @media (max-width: 1080px) {
   .nav-links { display: none; flex-direction: column; position: absolute; top: 100%; left: 0; right: 0; background: rgba(8,17,32,0.98); backdrop-filter: blur(12px); padding: 16px 24px 24px; box-shadow: var(--shadow-md); gap: 0; }
   .nav-links.open { display: flex; }
@@ -1404,9 +1366,6 @@ h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 600; line-height
   .reveal { opacity: 1; transform: none; }
 }
 
-/* =========================================
-   THÈME SOMBRE — ajustements
-   ========================================= */
 html { color-scheme: dark; }
 .section-dark { background: var(--blue-frost); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .footer { border-top: 1px solid var(--border); }
@@ -1415,12 +1374,10 @@ html { color-scheme: dark; }
 .nav-links a:hover { color: var(--accent-text); }
 .blueprint-card { background: linear-gradient(160deg, #0B1A30, #071020); }
 
-/* Cartes : léger dégradé + bord lumineux au survol */
 .sw-tile, .cert-card, .exp-card, .project-card:not(.project-featured), .timeline-card, .pub-item, .about-certs {
   background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
 }
 
-/* Logos : plaque claire pour garder les logos sombres lisibles */
 .sw-logo {
   border-bottom: none;
   padding: 6px 10px;
@@ -1429,24 +1386,20 @@ html { color-scheme: dark; }
 }
 .timeline-logo { background: #FFFFFF; padding: 6px 8px; border-radius: 8px; }
 
-/* Formulaire */
 .form-group input, .form-group textarea { background: var(--surface-2); }
 .form-group input:focus, .form-group textarea:focus { background: var(--surface); }
 
-/* Aperçu des certificats et badges */
 .cert-preview { border-color: rgba(130,165,220,0.25); }
 .cert-filter { color: var(--text-body); }
 .btn-ghost { color: var(--accent-text); border-color: var(--accent-text); }
 .btn-ghost:hover { background: var(--blue-accent); border-color: var(--blue-accent); color: #FFFFFF; }
 .btn-outline { color: var(--accent-text); border-color: var(--blue-accent); }
 
-/* Barre de défilement */
 ::-webkit-scrollbar { width: 10px; }
 ::-webkit-scrollbar-track { background: var(--page); }
 ::-webkit-scrollbar-thumb { background: #1E3354; border-radius: 10px; border: 2px solid var(--page); }
 ::selection { background: rgba(77,142,255,0.35); color: #FFFFFF; }
 
-/* === À PROPOS — Établissements & entreprises === */
 .about-orgs {
   padding: 16px 18px 18px;
   background: linear-gradient(180deg, var(--surface) 0%, var(--surface-2) 100%);
@@ -1484,9 +1437,6 @@ html { color-scheme: dark; }
 .org-logo--text b { font-family: var(--font-display); font-size: 18px; font-weight: 700; letter-spacing: 0.08em; color: #12345E; }
 .org-logo--text small { font-family: var(--font-display); font-size: 9px; font-weight: 600; letter-spacing: 0.3em; color: #C8102E; margin-top: 3px; }
 
-/* =========================================
-   LOGOS EN BLANC (mode sombre) — remplace les plaques blanches
-   ========================================= */
 .sw-logo {
   background: transparent;
   border-radius: 0;
@@ -1519,7 +1469,6 @@ html { color-scheme: dark; }
 .org:hover .org-link { opacity: 1; }
 .org:focus-visible { outline: 2px solid var(--blue-accent); outline-offset: 3px; }
 
-/* Logos dans le parcours académique */
 .timeline-logo {
   background: none;
   padding: 0 18px 0 0;
@@ -1537,10 +1486,6 @@ html { color-scheme: dark; }
   .timeline-logo { border-right: none; padding: 0; }
 }
 
-/* =========================================
-   LOGOS EN COULEURS OFFICIELLES (fond transparent)
-   Aucun contour ni halo : logos nets
-   ========================================= */
 .sw-logo img, .org-logo img, .timeline-logo {
   opacity: 1;
   filter: none;
@@ -1551,7 +1496,6 @@ html { color-scheme: dark; }
   filter: none;
 }
 
-/* === PROJET PHARE : RDM LAB === */
 .project-hero {
   grid-column: span 12;
   display: grid;
@@ -1626,7 +1570,6 @@ html { color-scheme: dark; }
   .project-hero-media { order: -1; }
 }
 
-/* === EXPÉRIENCES (liste avec logos) === */
 .exp-list { display: flex; flex-direction: column; gap: 14px; position: relative; }
 .exp-item {
   display: grid;
@@ -1704,7 +1647,6 @@ html { color-scheme: dark; }
   .exp-body .exp-header { flex-direction: column; gap: 8px; }
 }
 
-/* Projet de fin d'études : image à gauche */
 .project-hero--reverse { grid-template-columns: 1fr 1.1fr; }
 .project-hero--reverse::after {
   -webkit-mask-image: linear-gradient(270deg, transparent 40%, #000);
@@ -1717,7 +1659,6 @@ html { color-scheme: dark; }
 .project-features li strong { color: var(--heading); font-weight: 600; }
 @media (max-width: 900px) { .project-hero--reverse { grid-template-columns: 1fr; } }
 
-/* Capture d'écran cliquable (projet Moody) */
 .project-shot {
   position: relative;
   display: block;
@@ -1730,7 +1671,6 @@ html { color-scheme: dark; }
 .project-shot:hover img { transform: scale(1.03); }
 .project-shot:hover .cert-preview-hint, .project-shot:focus-visible .cert-preview-hint { opacity: 1; }
 
-/* Extraits du rapport de PFE */
 .report-pages { margin-top: 8px; }
 .report-pages-title {
   font-family: var(--font-display);
@@ -1766,20 +1706,15 @@ html { color-scheme: dark; }
   background: linear-gradient(180deg, transparent, rgba(8,17,32,0.9));
 }
 .report-page .cert-preview-hint { display: none; }
-/* La fenêtre d'agrandissement s'adapte aux pages en portrait */
 .cert-lightbox figure { max-width: min(1000px, 100%); }
 .cert-lightbox img { width: auto; max-width: 100%; max-height: 82vh; margin: 0 auto; display: block; }
 
-/* =========================================
-   AFFICHAGE TÉLÉPHONE — version compacte
-   ========================================= */
 .swipe-hint { display: none; }
 
 @media (max-width: 600px) {
   .section { padding: 40px 0; }
   .section-title { font-size: 24px; margin-bottom: 18px; }
 
-  /* Accueil */
   .hero { min-height: auto; }
   .hero-content { padding: 88px 16px 48px; gap: 22px; }
   .hero-photo-wrap { width: 132px; height: 132px; }
@@ -1792,7 +1727,6 @@ html { color-scheme: dark; }
   .tool-band { padding: 9px 0; }
   .tool-track span { font-size: 11.5px; padding: 0 18px; gap: 18px; }
 
-  /* À propos : chiffres clés en grille 2 × 2 */
   .about-text p { font-size: 14px; }
   .about-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; flex-direction: initial; }
   .stat-num { font-size: 28px; }
@@ -1802,7 +1736,6 @@ html { color-scheme: dark; }
   .about-certs { padding: 12px 14px; }
   .about-certs-badges img { width: 52px; height: 52px; }
 
-  /* Parcours académique : petit logo à gauche du texte */
   .timeline { padding-left: 24px; }
   .timeline-dot { left: -21px; }
   .timeline-card { padding: 14px 14px; }
@@ -1812,13 +1745,11 @@ html { color-scheme: dark; }
   .timeline-card h3 { font-size: 15px; }
   .timeline-card p { font-size: 13px; }
 
-  /* Expériences */
   .exp-item { padding: 16px; gap: 10px; }
   .exp-logo { width: 120px; height: 52px; }
   .exp-body .exp-header h3 { font-size: 16px; }
   .exp-body > p { font-size: 13.5px; }
 
-  /* Logiciels : 2 cartes par ligne, description masquée */
   .sw-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .sw-tile { padding: 10px 11px; gap: 6px; }
   .sw-logo { height: 22px; padding-bottom: 6px; }
@@ -1829,7 +1760,6 @@ html { color-scheme: dark; }
   .sw-level span { font-size: 9.5px; margin-left: 4px; }
   .soft-skills span { font-size: 12px; padding: 6px 12px; }
 
-  /* Projets */
   .project-hero { padding: 16px; gap: 16px; }
   .project-hero h3 { font-size: 18px; }
   .project-features li { font-size: 13px; }
@@ -1838,7 +1768,6 @@ html { color-scheme: dark; }
   .project-links .btn-small { flex: 1; justify-content: center; }
   .report-pages-grid { gap: 8px; }
 
-  /* Certificats : carrousel horizontal à faire glisser */
   .cert-stats { flex-wrap: nowrap; gap: 8px; }
   .cert-stat { flex: 1; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 10px; }
   .cert-stat-num { font-size: 22px; }
@@ -1873,18 +1802,15 @@ html { color-scheme: dark; }
     text-align: center;
   }
 
-  /* Contact & pied de page */
   .contact-wrapper { gap: 28px; }
   .footer p { font-size: 12.5px; }
 }
 
-/* Tablette */
 @media (min-width: 601px) and (max-width: 900px) {
   .sw-grid { grid-template-columns: repeat(2, 1fr); }
   .about-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 }
 
-/* ---------- COMPTEUR DE VISITES ---------- */
 .visit-counter {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 6px 14px; border-radius: 999px;
@@ -1895,16 +1821,12 @@ html { color-scheme: dark; }
 .visit-counter svg { width: 16px; height: 16px; }
 .visit-num { font-family: 'Space Grotesk', sans-serif; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums; }
 .visit-label { color: rgba(255,255,255,0.55); }
-/* compteur placé dans « À propos » */
 .about-text .visit-counter { margin-top: 22px; padding: 9px 18px; font-size: 14.5px; }
 .visit-counter .visit-num { font-size: 18px; }
 .visit-dot { width: 8px; height: 8px; border-radius: 50%; background: #4ADE80; box-shadow: 0 0 0 0 rgba(74,222,128,.6); animation: visitPulse 2s infinite; }
 @keyframes visitPulse { 0% { box-shadow: 0 0 0 0 rgba(74,222,128,.55); } 70% { box-shadow: 0 0 0 9px rgba(74,222,128,0); } 100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); } }
 @media (prefers-reduced-motion: reduce) { .visit-dot { animation: none; } }
 
-/* =========================================
-   YOUSFI ACADEMY — vidéos éducatives
-   ========================================= */
 .academy { position: relative; overflow: hidden; }
 .academy::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
@@ -1941,7 +1863,6 @@ html { color-scheme: dark; }
 }
 .academy-sub { color: var(--text-body); font-size: 15px; max-width: 620px; }
 
-/* Hadith */
 .academy-hadith {
   position: relative; margin: 0 auto 36px; max-width: 920px;
   padding: 34px clamp(18px, 4vw, 48px) 26px;
@@ -1981,7 +1902,6 @@ html { color-scheme: dark; }
 .hadith-fr { font-size: 14px; font-style: italic; color: var(--text-muted); max-width: 680px; line-height: 1.7; }
 .hadith-fr em { color: #E6CF9F; font-style: italic; }
 
-/* Grille */
 .academy-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -2049,7 +1969,6 @@ html { color-scheme: dark; }
 .academy-body h3 { font-size: 17px; color: var(--heading); line-height: 1.35; }
 .academy-body p { font-size: 14px; color: var(--text-body); line-height: 1.6; }
 
-/* Lecteur */
 .academy-player {
   position: fixed; inset: 0; z-index: 2000;
   display: grid; place-items: center; padding: 24px;
@@ -2074,9 +1993,6 @@ html { color-scheme: dark; }
 @media (prefers-reduced-motion: reduce) { .academy-mark svg { animation: none; } }
 .academy-mark b { width: 56%; height: 56%; display: grid; place-items: center; border-radius: 50%; background: var(--blue-frost); box-shadow: 0 0 0 1px rgba(212,175,106,0.5); }
 
-/* =========================================
-   SÉLECTEUR DE LANGUE
-   ========================================= */
 .nav-logo { order: 1; }
 .nav-links { order: 2; margin-inline-start: auto; }
 .lang-switch { order: 3; position: relative; }
@@ -2115,30 +2031,23 @@ html { color-scheme: dark; }
   .lang-switch { margin-inline-start: auto; }
 }
 
-/* =========================================
-   ARABE — police & sens de lecture (RTL)
-   ========================================= */
 html[lang="ar"] {
   --font-display: 'Cairo', 'Space Grotesk', sans-serif;
   --font-body:    'Cairo', 'Inter', sans-serif;
 }
-/* L'espacement des lettres casse la liaison des lettres arabes */
 html[lang="ar"] body *:not(.lang-btn):not(.lang-option b) { letter-spacing: 0 !important; }
 html[lang="ar"] .section-label,
 html[lang="ar"] .academy-tag,
 html[lang="ar"] .project-badge { text-transform: none; }
 html[lang="ar"] body { line-height: 1.8; }
 
-/* Éléments qui doivent rester de gauche à droite */
 html[dir="rtl"] .tool-band,
 html[dir="rtl"] .contact-link,
 html[dir="rtl"] input[type="email"] { direction: ltr; }
 html[dir="rtl"] .contact-link { justify-content: flex-end; }
 
-/* La traduction française du hadith est inutile en arabe */
 html[lang="ar"] .hadith-fr { display: none; }
 
-/* Miroir des éléments positionnés à gauche */
 html[dir="rtl"] .timeline { padding-left: 0; padding-right: 32px; }
 html[dir="rtl"] .timeline::before { left: auto; right: 8px; }
 html[dir="rtl"] .timeline-dot { left: auto; right: -28px; }
@@ -2163,7 +2072,6 @@ html[dir="rtl"] .nav-logo,
 html[dir="rtl"] .stat-num,
 html[dir="rtl"] .cert-stat-num { direction: ltr; unicode-bidi: isolate; }
 
-/* Yousfi Academy — couverture & logo */
 .academy-cover {
   position: relative; border-radius: var(--radius-lg); overflow: hidden;
   border: 1px solid rgba(212,175,106,0.28);
@@ -2205,7 +2113,6 @@ html[dir="rtl"] .cert-stat-num { direction: ltr; unicode-bidi: isolate; }
 }
 .academy-head { margin-bottom: 44px; }
 
-/* Yousfi Academy — vitrine vers academy.html */
 .academy-promo { display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .academy-feats { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 14px; width: 100%; }
 .academy-feats li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 20px 12px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--border); transition: transform .35s ease, border-color .35s; }
@@ -2218,7 +2125,6 @@ html[dir="rtl"] .cert-stat-num { direction: ltr; unicode-bidi: isolate; }
 @media (max-width: 900px) { .academy-feats { grid-template-columns: repeat(2, minmax(0,1fr)); } .academy-feats li:last-child { grid-column: 1 / -1; } }
 .academy-cover { display: block; transition: transform .4s ease, box-shadow .4s; } .academy-cover:hover { transform: translateY(-4px); box-shadow: 0 28px 70px rgba(0,0,0,.6), 0 0 0 1px rgba(212,175,106,.4); }
 
-/* Formulaire de contact : état d'envoi */
 .hp { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; margin: -1px !important; overflow: hidden !important; clip: rect(0 0 0 0) !important; clip-path: inset(50%) !important; border: 0 !important; white-space: nowrap; }
 .form-status { min-height: 1.4em; font-size: 14.5px; line-height: 1.5; color: var(--text-body); }
 .form-status.is-sending { color: var(--accent-text); }
@@ -2228,10 +2134,6 @@ html[dir="rtl"] .cert-stat-num { direction: ltr; unicode-bidi: isolate; }
 .contact-form button[disabled] { opacity: .7; cursor: wait; }
 
 
-/* =========================================
-   THÈME CLAIR (bouton ☀/☾ dans la barre de navigation)
-   Le bandeau d'accueil (hero) garde son bleu nuit dans les deux thèmes.
-   ========================================= */
 html[data-theme="light"] {
   --page:         #F4F7FC;
   --surface:      #FFFFFF;
@@ -2254,7 +2156,6 @@ html[data-theme="light"] .navbar.scrolled { background: rgba(255,255,255,0.92); 
 @media (max-width: 1080px) { html[data-theme="light"] .nav-links { background: rgba(255,255,255,0.98); } }
 html[data-theme="light"] .footer .social-icon { background: rgba(15,35,70,0.06); }
 html[data-theme="light"] .form-group input, html[data-theme="light"] .form-group textarea { background: #F7F9FD; }
-/* Ors plus foncés pour rester lisibles sur fond clair */
 html[data-theme="light"] .academy-title span { background: linear-gradient(90deg, #9A7430, #B8903F); -webkit-background-clip: text; background-clip: text; }
 html[data-theme="light"] .hadith-text mark, html[data-theme="light"] .hadith-fr em, html[data-theme="light"] .academy-feats span { color: #8A6A2C; }
 html[data-theme="light"] .hadith-intro, html[data-theme="light"] .hadith-source { color: #8A6A2C; }
@@ -2267,7 +2168,6 @@ html[data-theme="light"] .form-status.is-error, html[data-theme="light"] .form-s
 html[data-theme="light"] .project-badge--live { color: #15803D; }
 html[data-theme="light"] .project-badge--org { color: #B45309; }
 
-/* Bouton de thème */
 .theme-btn { display: inline-grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; border: 1.5px solid var(--border); background: transparent; color: var(--text-primary); cursor: pointer; transition: var(--transition); order: 3; }
 .theme-btn:hover { border-color: var(--blue-accent); color: var(--accent-text); transform: rotate(-15deg); }
 .theme-btn svg { width: 18px; height: 18px; }

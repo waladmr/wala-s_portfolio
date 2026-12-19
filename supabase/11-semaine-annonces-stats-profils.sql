@@ -1,14 +1,3 @@
--- =====================================================================
---  Yousfi Academy — à exécuter une fois, après 10
---  1. Classement de la semaine et du mois (historique quotidien de l'XP) + « Champion de la semaine »
---  2. Annonces du fondateur (notifications dans l'Académie et sur le téléphone)
---  3. Statistiques pour Yousfi Admin (étudiants actifs, inscriptions, vidéos vues, questions de quiz ratées)
---  4. Profil public à partager (LinkedIn…), activé par l'étudiant lui-même
---  5. Notifications de l'application Android (clé secrète par téléphone, lecture de quelques nombres seulement)
---  Ne supprime aucune donnée existante.
--- =====================================================================
-
--- ---------- 1. Historique de l'XP (une valeur par compte et par jour, heure de Tunis) ----------
 create table if not exists public.xp_historique (
   user_id  uuid not null references auth.users (id) on delete cascade,
   jour     date not null,
@@ -16,7 +5,7 @@ create table if not exists public.xp_historique (
   primary key (user_id, jour)
 );
 alter table public.xp_historique enable row level security;
-revoke all on public.xp_historique from anon, authenticated;          -- lu seulement par les fonctions ci-dessous
+revoke all on public.xp_historique from anon, authenticated;
 
 create or replace function public.aujourdhui_tunis() returns date
 language sql stable set search_path = '' as $$ select (now() at time zone 'Africa/Tunis')::date $$;
@@ -34,7 +23,6 @@ create trigger historique after insert or update of xp on public.classement for 
 insert into public.xp_historique (user_id, jour, xp) select user_id, public.aujourdhui_tunis(), xp from public.classement
 on conflict (user_id, jour) do update set xp = greatest(public.xp_historique.xp, excluded.xp);
 
--- XP gagnée entre deux dates : XP à la fin − XP juste avant le début (sinon la première valeur connue de la période)
 create or replace function public.xp_gagnee(u uuid, debut date, fin date) returns integer
 language sql stable security definer set search_path = '' as $$
   select greatest(0,
@@ -44,7 +32,6 @@ language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function public.xp_gagnee(uuid, date, date) from public, anon, authenticated;
 
--- classement de la période en cours : « semaine » (depuis lundi) ou « mois »
 create or replace function public.classement_periode(periode text) returns table (user_id uuid, nom text, photo text, niveau smallint, badges text[], fondateur boolean, xp integer, gain integer)
 language sql stable security definer set search_path = '' as $$
   with p as (select case when periode = 'mois' then date_trunc('month', public.aujourdhui_tunis())::date
@@ -57,7 +44,6 @@ $$;
 revoke all on function public.classement_periode(text) from public, anon;
 grant execute on function public.classement_periode(text) to authenticated;
 
--- champions des semaines terminées (le plus d'XP gagnée, au moins 1)
 create or replace function public.champions_semaines() returns table (semaine date, user_id uuid, nom text, photo text, gain integer)
 language sql stable security definer set search_path = '' as $$
   with semaines as (
@@ -74,7 +60,6 @@ $$;
 revoke all on function public.champions_semaines() from public, anon;
 grant execute on function public.champions_semaines() to authenticated;
 
--- ---------- 2. Annonces du fondateur ----------
 create table if not exists public.annonces (
   id       bigint generated always as identity primary key,
   titre    text not null check (char_length(titre) between 1 and 120),
@@ -90,8 +75,6 @@ create policy "annonces : admin"   on public.annonces for all to authenticated u
 revoke all on public.annonces from anon;
 grant select, insert, update, delete on public.annonces to authenticated;
 
--- ---------- 3. Statistiques ----------
--- jours d'activité (un compte actif = au moins une donnée d'étude ou une vidéo terminée ce jour-là)
 create table if not exists public.activite (
   user_id  uuid not null references auth.users (id) on delete cascade,
   jour     date not null,
@@ -112,7 +95,6 @@ drop trigger if exists activite on public.progression_videos;
 create trigger activite after insert on public.progression_videos for each row execute function public.noter_activite();
 insert into public.activite (user_id, jour) select user_id, public.aujourdhui_tunis() from public.classement where xp > 0 on conflict do nothing;
 
--- réponses aux questions de quiz (juste ou fausse) : pour repérer ce qu'il faut mieux expliquer
 create table if not exists public.reponses_quiz (
   id        bigint generated always as identity primary key,
   user_id   uuid not null references auth.users (id) on delete cascade default auth.uid(),
@@ -130,7 +112,6 @@ create policy "réponses : enregistrer" on public.reponses_quiz for insert to au
 create policy "réponses : admin"       on public.reponses_quiz for select to authenticated using (public.est_admin());
 revoke all on public.reponses_quiz from anon;
 grant insert, select on public.reponses_quiz to authenticated;
--- au plus 300 réponses par compte et par jour (pas de remplissage abusif)
 create or replace function public.reponses_limite() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
@@ -167,7 +148,6 @@ $$;
 revoke all on function public.stats_admin() from public, anon;
 grant execute on function public.stats_admin() to authenticated;
 
--- ---------- 4. Profil public (activé par l'étudiant) ----------
 alter table public.profils add column if not exists public boolean not null default false;
 create or replace function public.profil_public(id uuid) returns json
 language sql stable security definer set search_path = '' as $$
@@ -186,8 +166,6 @@ $$;
 revoke all on function public.profil_public(uuid) from public;
 grant execute on function public.profil_public(uuid) to anon, authenticated;
 
--- ---------- 5. Notifications du téléphone ----------
--- une clé secrète par compte, gardée dans l'application ; elle ne permet de lire que ces quelques informations
 create table if not exists public.notif_appareils (
   user_id  uuid primary key references auth.users (id) on delete cascade,
   cle      uuid not null unique default gen_random_uuid(),

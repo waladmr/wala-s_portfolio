@@ -1,6 +1,4 @@
 \set ON_ERROR_STOP 1
--- Tests de 11-semaine-annonces-stats-profils.sql (après 07-tests-classement-pour-tous.sql)
--- historique : Karim (5555) gagne 500 XP cette semaine, Asma (1111) avait déjà son XP avant
 insert into public.xp_historique (user_id, jour, xp) values
   ('11111111-1111-1111-1111-111111111111', public.aujourdhui_tunis() - 30, 1500),
   ('55555555-5555-5555-5555-555555555555', public.aujourdhui_tunis() - 30, 100)
@@ -15,7 +13,6 @@ do $$ declare g int; begin
   raise notice 'OK  classement de la semaine : XP gagnée depuis lundi (Karim +900, en tête)';
   begin perform count(*) from public.xp_historique; raise exception 'ÉCHEC : historique lisible';
   exception when insufficient_privilege then raise notice 'OK  historique brut illisible par les étudiants'; end;
-  -- annonces
   if (select count(*) from public.annonces) <> 0 then null; end if;
   begin insert into public.annonces (titre) values ('Piratée'); raise exception 'ÉCHEC : étudiant publie une annonce';
   exception when insufficient_privilege then raise notice 'OK  étudiant : ne peut pas publier d''annonce'; end;
@@ -40,7 +37,6 @@ do $$ declare s json; begin
 end $$;
 reset role; reset request.jwt.claim.sub; reset request.jwt.claims;
 
--- profil public : invisible tant que l'étudiant ne l'active pas
 set role anon;
 do $$ begin
   if public.profil_public('11111111-1111-1111-1111-111111111111') is not null then raise exception 'ÉCHEC : profil public sans accord'; end if;
@@ -62,7 +58,6 @@ do $$ declare p json; begin
   raise notice 'OK  visiteur : profil partagé visible (nom, niveau, badges, % certificat)', json_array_length(p -> 'certificats');
 end $$;
 reset role;
--- notifications du téléphone
 do $$ declare k uuid; n json; begin
   select cle into k from public.notif_appareils where user_id = '11111111-1111-1111-1111-111111111111';
   set local role anon;

@@ -1,20 +1,12 @@
-/* =====================================================================
-   YOUSFI ACADEMY — Espace pratique
-   Exercices générés · Défi du jour · Révision intelligente · Carte mentale
-   (le laboratoire virtuel est dans js/academy/academy-sim.js, les pièces 3D ici,
-    le professeur IA dans js/academy/academy-ai.js)
-   ===================================================================== */
 window.YA_PLUGINS = window.YA_PLUGINS || [];
 window.YA_PLUGINS.push(function (Y) {
   const { A, T, t, esc, store, lang } = Y;
 
-  /* ---------- Outils numériques ---------- */
   const PI = Math.PI, G = 9.81;
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
   const hash = s => Array.from(String(s)).reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
   const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
   const between = (r, a, b, step) => { const n = Math.round((b - a) / step); return +(a + Math.floor(r() * (n + 1)) * step).toFixed(6); };
-  // affichage : 3 à 4 chiffres significatifs, virgule décimale sauf en anglais
   const f = (x, sig) => {
     if (!isFinite(x)) return '—';
     const d = Math.max(0, (sig || 4) - 1 - Math.floor(Math.log10(Math.abs(x) || 1)));
@@ -24,8 +16,6 @@ window.YA_PLUGINS.push(function (Y) {
   const num = v => parseFloat(String(v).replace(/\s/g, '').replace(',', '.'));
   const colebrook = (Re, rr) => { let fr = 0.02; for (let i = 0; i < 60; i++) fr = Math.pow(-2 * Math.log10(rr / 3.7 + 2.51 / (Re * Math.sqrt(fr))), -2); return fr; };
 
-  /* ---------- Générateurs d'exercices ----------
-     Chaque générateur renvoie : énoncé, réponses attendues (avec tolérance) et correction pas à pas. */
   const GENS = [
     { id: 'traction', cat: 'rdm', titre: 'Traction d\'une tige', make(r) {
       const d = pick(r, [8, 10, 12, 14, 16, 20]), N = between(r, 5, 40, 1), L = between(r, 0.5, 3, 0.1), mat = pick(r, [['acier', 210], ['aluminium', 70]]);
@@ -85,7 +75,6 @@ window.YA_PLUGINS.push(function (Y) {
   ];
   const gen = id => GENS.find(g => g.id === id);
 
-  /* ---------- Composant exercice (réutilisé par le défi du jour) ---------- */
   function exoHTML(g, seed, opts) {
     const ex = g.make(rng(seed)), c = Y.cat(g.cat);
     return `<div class="exo" data-gen="${g.id}" data-seed="${seed}" ${opts && opts.defi ? 'data-defi="1"' : ''}>
@@ -128,7 +117,6 @@ window.YA_PLUGINS.push(function (Y) {
     Y.checkBadges();
   };
 
-  /* ---------- Page Exercices ---------- */
   let exoCat = 'all';
   Y.view('exercices', () => {
     const list = GENS.filter(g => exoCat === 'all' || g.cat === exoCat);
@@ -142,7 +130,6 @@ window.YA_PLUGINS.push(function (Y) {
     root.querySelectorAll('.exo').forEach(el => mountExo(el, exoSolved));
   } });
 
-  /* ---------- Défi du jour (le même pour tous, chaque jour) ---------- */
   const todayK = () => Y.dayKey(new Date());
   function defiOf(day) { const h = hash('defi-' + day); return { g: GENS[Math.abs(h) % GENS.length], seed: Math.abs(h * 7919) % 1e9 }; }
   const defis = () => store.get('ya-defis', {});
@@ -157,13 +144,12 @@ window.YA_PLUGINS.push(function (Y) {
     </div></section>`;
   }
   const defiDone = (ok) => {
-    const m = defis(), day = todayK(); if (m[day]) return;   // une seule tentative comptée par jour
+    const m = defis(), day = todayK(); if (m[day]) return;
     m[day] = ok ? 'ok' : 'ko'; store.set('ya-defis', m);
     if (ok) { Y.toast(t('Défi du jour réussi ! +40 XP')); Y.checkBadges(); }
     setTimeout(() => Y.render(true), ok ? 1400 : 1800);
   };
   Y.home(() => defiHTML());
-  /* Exercices liés à une vidéo : sous le lecteur, d'après les notions de la carte mentale (NODES) */
   Y.onMount('video', (root, vId) => {
     const box = root.querySelector('#vexos'); if (!box) return;
     const ids = [...new Set(NODES.filter(n => (n[5].video || []).includes(vId)).flatMap(n => n[5].exo || []))].filter(gen);
@@ -180,8 +166,7 @@ window.YA_PLUGINS.push(function (Y) {
   });
   Y.onMount('accueil', root => { const el = root.querySelector('.defi .exo'); if (el) mountExo(el, (ok) => defiDone(ok)); });
 
-  /* ---------- Révision intelligente ---------- */
-  let rev = null;   // séance en cours
+  let rev = null;
   const bankMap = () => { const m = {}; Y.bank().forEach(b => { m[b.key] = b; }); return m; };
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
   function startRev(keys) {
@@ -218,7 +203,7 @@ window.YA_PLUGINS.push(function (Y) {
         ${due.length ? `<button type="button" class="btn btn--gold btn--lg" data-rs="due">▶ ${T('Commencer la révision')}</button>` : `<button type="button" class="btn btn--glass btn--lg" data-rs="any"${keys.length ? '' : ' disabled'}>${T("S'entraîner quand même")}</button>`}</section>
       <section class="block rv"><h2>${T('Vos boîtes de révision')}</h2>
         <div class="boxes">${boxes.map((n, i) => `<div class="bx"><span class="bx-bar"><span style="height:${n / maxB * 100}%"></span></span><b>${n}</b><em>${T('Boîte')} ${i + 1}<br>${[1, 3, 7, 14, 30][i]} ${T(i ? 'jours' : 'jour')}</em></div>`).join('')}</div>
-        ${keys.length ? '' : `<p class="empty">${T('Aucune question suivie pour le moment. Répondez à un quiz ou passez le mode examen : les questions arriveront ici automatiquement.')}</p>`}</section></div>`;
+        ${keys.length ? '' : `<p class="empty">${T('Aucune question suivie pour le moment.')}</p>`}</section></div>`;
   }, { title: 'Révision intelligente', mount: root => {
     root.querySelectorAll('[data-rs]').forEach(b => b.addEventListener('click', () => { startRev(b.dataset.rs === 'due' ? Y.srsDue() : Object.keys(Y.srsAll())); Y.render(true); window.scrollTo(0, 0); }));
     root.querySelectorAll('[data-rp]').forEach(b => b.addEventListener('click', () => {
@@ -228,9 +213,7 @@ window.YA_PLUGINS.push(function (Y) {
     const nb = root.querySelector('[data-rn]'); if (nb) nb.addEventListener('click', () => { rev.cur++; if (rev.cur >= rev.items.length) Y.checkBadges(); Y.render(true); });
   } });
 
-  /* ---------- Carte mentale des notions ---------- */
   const NODES = [
-    // id, libellé, thème, x, y, ressources
     ['hooke', 'Loi de Hooke', 'rdm', 120, 80, { note: 'traction-compression' }],
     ['traction', 'Traction / compression', 'rdm', 120, 190, { note: 'traction-compression', exo: ['traction'], video: ['rdm-ch2-traction', 'rdm-ch2-dimensionnement'] }],
     ['inertie', 'Moment quadratique', 'rdm', 330, 80, { note: 'flexion-simple', exo: ['flexion'] }],
@@ -280,7 +263,7 @@ window.YA_PLUGINS.push(function (Y) {
       </svg></div>
       ${sel ? (() => { const r = sel[5], m = mastery(r), c = Y.cat(sel[2]); return `<section class="mcard rv" style="--c:${esc(c.couleur)}">
         <span class="tag" style="--c:${esc(c.couleur)}">${T(c.titre)}</span><h2>${T(sel[1])}</h2>
-        <p class="vmeta">${T(['Pas encore vue', 'Commencée', 'Maîtrisée'][m])}${m < 2 ? ' — ' + T('Pour la maîtriser : réussir le quiz de la note (75 %) ou 3 exercices de cette notion.') : ''}</p>
+        <p class="vmeta">${T(['Pas encore vue', 'Commencée', 'Maîtrisée'][m])}</p>
         <div class="btns">${r.note ? `<a class="btn btn--glass" href="#note-${esc(r.note)}">${Y.ico('note')}${T('Note de cours')}</a>` : ''}
           ${(r.video || []).map(v => Y.vid(v) ? `<a class="btn btn--glass" href="#video-${esc(v)}">▶ ${T(Y.vid(v).titre)}</a>` : '').join('')}
           ${(r.exo || []).length ? `<a class="btn btn--gold" href="#exercices">∑ ${T('Exercices')}</a>` : ''}
@@ -293,7 +276,6 @@ window.YA_PLUGINS.push(function (Y) {
     });
   } });
 
-  /* ---------- Pièces 3D et réalité augmentée ---------- */
   const MODELS = [
     { id: 'engrenage', file: 'assets/modeles-3d/modele-engrenage-z20.glb', titre: 'Engrenage droit Z = 20', desc: 'Module m = 4 mm, diamètre primitif 80 mm, alésage Ø 20 mm, largeur 20 mm.', lab: 'engrenages' },
     { id: 'ipe', file: 'assets/modeles-3d/modele-poutre-ipe160.glb', titre: 'Poutre IPE 160', desc: 'Profilé en I : h = 160 mm, b = 82 mm, âme 5 mm, semelles 7,4 mm, longueur 400 mm.', note: 'flexion-simple' },
@@ -326,7 +308,6 @@ window.YA_PLUGINS.push(function (Y) {
   const bumpLab = id => { const l = store.get('ya-labs', []); if (!l.includes(id)) { l.push(id); store.set('ya-labs', l); Y.checkBadges(); } };
   window.YA_bumpLab = bumpLab;
 
-  /* ---------- Espace pratique (page d'accueil des outils) ---------- */
   Y.view('pratique', () => {
     const due = Y.srsDue().length, st = defis()[todayK()];
     const tiles = [
@@ -343,7 +324,6 @@ window.YA_PLUGINS.push(function (Y) {
       <div class="ptiles">${tiles.map(([h, ic, ti, sub, col]) => `<a class="ptile rv ptile--${col}" href="${h}"><span class="pt-ico" aria-hidden="true">${Y.ico(ic)}</span><b>${T(ti)}</b><span>${sub}</span>${h === '#revision' && due ? `<i class="pt-badge">${due}</i>` : ''}</a>`).join('')}</div></div>`;
   }, { title: 'Espace pratique' });
 
-  /* ---------- XP et badges des nouvelles activités ---------- */
   Y.xp(() => [
     { k: 'Exercices réussis', ico: 'caliper', v: Math.min(store.get('ya-exos-ok', 0), 500) * 20, rule: '+20 ' + t('par exercice') },
     { k: 'Défis du jour', ico: 'gauge', v: Object.values(defis()).filter(x => x === 'ok').length * 40, rule: '+40 ' + t('par défi réussi') },
