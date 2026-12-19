@@ -132,7 +132,22 @@ async function academie(contexte) {
       }
       await auditer(page, 'Outils d’étude');
       await page.evaluate(() => window.YAOutils.ouvrir('board'));
-      await page.waitForFunction(() => !!window.YATableauUI && !!document.querySelector('[class*="wb-"]'), null, { timeout: 10000 }).catch(() => echec(nom, 'tableau blanc non ouvert'));
+      await page.waitForFunction(() => !!document.querySelector('.wb-overlay .wb-groupe'), null, { timeout: 10000 }).catch(() => echec(nom, 'tableau blanc non ouvert'));
+      const groupes = await page.locator('.wb-overlay .wb-groupe').count();
+      if (groupes !== 7) echec(nom, `tableau blanc : ${groupes} groupes au lieu de 7`);
+      await page.locator('.wb-overlay [data-tool="pen"]').hover();
+      await pause(200);
+      const info = await page.evaluate(() => { const b = document.querySelector('.wb-info'); return b && !b.hidden ? b.innerText : ''; });
+      if (!/\bP\b/.test(info)) echec(nom, `bulle d'aide du stylo absente (${info})`);
+      await page.locator('.wb-overlay [data-plier="couleurs"]').click();
+      if (!(await page.evaluate(() => document.getElementById('wbg-couleurs').hidden))) echec(nom, 'groupe Couleurs non réductible');
+      await page.locator('.wb-overlay [data-plier="couleurs"]').click();
+      await page.locator('.wb-overlay [data-pop="maths"]').click();
+      await pause(300);
+      if (!(await page.locator('.wb-pop .wb-fen-tete .wb-x').count())) echec(nom, 'fenêtre Maths sans en-tête harmonisé');
+      await auditer(page, 'Tableau blanc');
+      await page.locator('.wb-pop .wb-x').click();
+      await page.keyboard.press('Escape');
     }
     await page.close();
   }
@@ -192,6 +207,15 @@ async function autresPages(contexte) {
     await page.goto(`${BASE}/academy.html#accueil`, { waitUntil: 'load' });
     await pause(1500);
     await entrerSansCompte(page);
+    await page.evaluate(() => { document.documentElement.classList.remove('verrou'); });
+    await page.waitForFunction(() => !!window.YAOutils, null, { timeout: 8000 }).catch(() => {});
+    await page.evaluate(() => window.YAOutils && window.YAOutils.ouvrir('board'));
+    await page.waitForSelector('.wb-overlay .wb-groupes', { timeout: 10000 }).catch(() => echec('Académie (téléphone)', 'tableau blanc non ouvert'));
+    const enBas = await page.evaluate(() => { const g = document.querySelector('.wb-overlay .wb-groupes'); return !!g && g.getBoundingClientRect().top > innerHeight * 0.7; });
+    if (!enBas) echec('Académie (téléphone)', 'barre d’outils du tableau blanc pas en bas de l’écran');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => { const o = document.querySelector('.wb-overlay'); if (o) o.querySelector('[data-act="full"]').click(); });
+    await pause(300);
     const deborde = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
     if (deborde) echec('Académie (téléphone)', 'la page déborde horizontalement');
     await auditer(page, 'Académie (téléphone)');

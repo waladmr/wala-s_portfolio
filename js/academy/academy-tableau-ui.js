@@ -251,12 +251,17 @@ window.YATableauUI = function (ctx) {
     son: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>'
   };
 
-  const btn = (attrs, label, inner, cls = 'wb-t') => `<button type="button" class="${cls}" ${attrs} title="${T(label)}" aria-label="${T(label)}">${inner}</button>`;
+  const bulle = label => { const x = T(label), m = x.match(/^(.*?)\s*\(([^()]{1,14})\)\s*(?::.*)?$/); return m ? [m[1], m[2]] : [x.split(' : ')[0], '']; };
+  const btn = (attrs, label, inner, cls = 'wb-t') => { const [n, k] = bulle(label); return `<button type="button" class="${cls}" ${attrs} aria-label="${T(label)}" data-bulle="${n}"${k ? ` data-touche="${k}"` : ''}>${inner}</button>`; };
+  const GROUPES_FERMES = () => get('ya-wb-groupes', []) || [];
+  const groupe = (id, titre, corps) => { const ferme = GROUPES_FERMES().includes(id); return `<section class="wb-groupe${ferme ? ' ferme' : ''}" data-groupe="${id}">
+      <h3 class="wb-gt"><button type="button" data-plier="${id}" aria-expanded="${!ferme}" aria-controls="wbg-${id}"><span>${T(titre)}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></h3>
+      <div class="wb-gc" id="wbg-${id}"${ferme ? ' hidden' : ''}>${corps}</div></section>`; };
   const pastille = (col, on, cls = '') => `<button type="button" class="wb-c${cls}${on ? ' on' : ''}" data-color="${col}" style="--c:${col}" title="${col}" aria-label="${col}"></button>`;
   function boardUI(isFull) {
     const c = bcfg(), fluo = OUTILS_FLUO.includes(c.tool), courante = fluo ? c.fluo : c.color;
     const notes = c.tool === 'note' || (sel.length && sel.every(o => o.type === 'note'));
-    const outils = OUTILS.filter(([id]) => id !== 'hand' || c.zoom > 1).map(([id, n, ic]) => {
+    const outilsDe = ids => OUTILS.filter(([id]) => ids.includes(id) && (id !== 'hand' || c.zoom > 1)).map(([id, n, ic]) => {
       const svg = SVG(id === 'shape' ? FORMES_INFO[c.shape][1] : ic);
       return btn(`data-tool="${id}" aria-pressed="${c.tool === id}"`, n, svg + (id === 'shape' || id === 'table' ? '<i class="wb-car" aria-hidden="true"></i>' : ''), 'wb-t' + (c.tool === id ? ' on' : ''));
     }).join('');
@@ -273,43 +278,43 @@ window.YATableauUI = function (ctx) {
         ${btn('data-act="presenter"', 'Quitter le mode présentation (Échap)', SVG('<path d="M6 6l12 12M18 6 6 18"/>'))}</div>` : '';
     return `<div class="wb${isFull ? ' wb--full' : ''}${presentation ? ' wb--present' : ''}">
       <div class="wb-outils">
-      <div class="wb-bar">
-        <div class="wb-tools" role="toolbar" aria-label="${T('Outils')}">${outils}</div>
-        <div class="wb-tools">
+        <div class="wb-tete">
+          ${btn('data-act="undo"', 'Annuler (Ctrl+Z)', SVG('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'))}
+          ${btn('data-act="redo"', 'Rétablir (Ctrl+Y)', SVG('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'))}
+          ${btn('data-act="full"', 'Fermer le tableau (Échap)', SVG('<path d="M6 6l12 12M18 6 6 18"/>'), 'wb-t wb-full')}
+        </div>
+        <div class="wb-groupes">
+        ${groupe('dessin', 'Dessin', `<div class="wb-tools" role="toolbar" aria-label="${T('Dessin')}">${outilsDe(['select', 'pen', 'highlighter', 'neon', 'laser', 'eraser', 'magic', 'hand'])}</div>`)}
+        ${groupe('formes', 'Formes', `<div class="wb-tools" role="toolbar" aria-label="${T('Formes')}">${outilsDe(['shape', 'table', 'note', 'cote', 'compas', 'text'])}</div>`)}
+        ${groupe('inserer', 'Insérer', `<div class="wb-tools" role="toolbar" aria-label="${T('Insérer')}">
           ${btn('data-pop="inserer"', 'Insérer : image, capture d’écran, photo, PDF', SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>') + '<i class="wb-car"></i>', 'wb-t' + (pop === 'inserer' ? ' on' : ''))}
           ${btn('data-pop="maths"', 'Maths : symboles, formules, courbes, calculatrice', SVG('<path d="M4 6h7M7.5 2.5v7M4 17.5h7M14 4l6 6M20 4l-6 6M14 15h6M14 19h6"/>') + '<i class="wb-car"></i>', 'wb-t' + (pop === 'maths' ? ' on' : ''))}
           ${btn('data-pop="instr"', 'Règle, rapporteur et aimant', SVG(IC.instr) + '<i class="wb-car"></i>', 'wb-t' + (pop === 'instr' || regle || rapporteur ? ' on' : ''))}
-          ${btn('data-act="calc"', 'Calculatrice scientifique', ICON.calc, 'wb-t' + (calcOuverte ? ' on' : ''))}
-        </div>
-        <div class="wb-acts">
-          ${btn('data-act="undo"', 'Annuler (Ctrl+Z)', SVG('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'))}
-          ${btn('data-act="redo"', 'Rétablir (Ctrl+Y)', SVG('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'))}
+          ${btn('data-act="calc"', 'Calculatrice scientifique', ICON.calc, 'wb-t' + (calcOuverte ? ' on' : ''))}</div>`)}
+        ${groupe('couleurs', 'Couleurs', `<div class="wb-colors" role="group" aria-label="${T(notes ? 'Couleur de la note' : fluo ? 'Couleurs fluo' : 'Couleurs')}">${fluo && !notes ? `<span class="wb-lab">${T('Fluo')}</span>` : ''}${notes ? `<span class="wb-lab">${T('Note')}</span>` : ''}${couleurs}${recents}
+          ${notes ? '' : `<label class="wb-c wb-c--perso" data-bulle="${T('Autre couleur')}" style="--c:${courante}"><input type="color" value="${courante.length === 7 ? courante : '#ffffff'}" aria-label="${T('Autre couleur')}"><span aria-hidden="true">+</span></label>`}</div>`)}
+        ${groupe('epaisseur', 'Épaisseur', `<div class="wb-sizes" role="group" aria-label="${T('Taille')}">${tailles}</div>
+          <div class="wb-curseur"><input type="range" min="1" max="40" step="1" value="${c.size}" class="wb-range" aria-label="${T('Taille du trait')}"><output class="wb-out">${c.size}</output></div>
+          ${c.tool === 'pen' ? `<button type="button" class="wb-bascule${c.auto ? ' on' : ''}" data-act="auto" aria-pressed="${c.auto}">${SVG(IC.auto)}<span>${T('Formes auto')}</span></button>` : ''}
+          ${c.aimant ? `<button type="button" class="wb-bascule on" data-act="aimant" aria-pressed="true"><span>⌗ ${T('Aimant')}</span></button>` : ''}`)}
+        ${groupe('pages', 'Pages', '<div class="wb-pages"></div>')}
+        ${groupe('affichage', 'Affichage', `<div class="wb-tools" role="toolbar" aria-label="${T('Affichage')}">
           ${btn('data-pop="fond"', 'Fond et quadrillage', SVG('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'), 'wb-t' + (pop === 'fond' ? ' on' : ''))}
           ${btn('data-act="presenter"', 'Mode présentation', SVG(IC.present))}
           ${btn('data-pop="export"', 'Télécharger, copier ou enregistrer une vidéo', SVG('<path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/>'), 'wb-t' + (pop === 'export' ? ' on' : ''))}
-          ${btn('data-act="clear"', 'Effacer la page', ICON.del)}
-          ${btn('data-act="full"', 'Fermer le tableau (Échap)', SVG('<path d="M6 6l12 12M18 6 6 18"/>'), 'wb-t wb-full')}
+          ${btn('data-act="clear"', 'Effacer la page', ICON.del)}</div>`)}
         </div>
-      </div>
-      <div class="wb-style">
-        <div class="wb-colors" role="group" aria-label="${T(notes ? 'Couleur de la note' : fluo ? 'Couleurs fluo' : 'Couleurs')}">${fluo && !notes ? `<span class="wb-lab">${T('Fluo')}</span>` : ''}${notes ? `<span class="wb-lab">${T('Note')}</span>` : ''}${couleurs}${recents}
-          ${notes ? '' : `<label class="wb-c wb-c--perso" title="${T('Autre couleur')}" style="--c:${courante}"><input type="color" value="${courante.length === 7 ? courante : '#ffffff'}" aria-label="${T('Autre couleur')}"><span aria-hidden="true">+</span></label>`}</div>
-        <div class="wb-sizes" role="group" aria-label="${T('Taille')}">${tailles}<input type="range" min="1" max="40" step="1" value="${c.size}" class="wb-range" aria-label="${T('Taille du trait')}"><output class="wb-out">${c.size}</output></div>
-        ${c.tool === 'pen' ? `<button type="button" class="wb-bascule${c.auto ? ' on' : ''}" data-act="auto" aria-pressed="${c.auto}" title="${T('Les lignes, cercles, rectangles et triangles dessinés à main levée sont redressés')}">${SVG(IC.auto)}<span>${T('Formes auto')}</span></button>` : ''}
-        ${c.aimant ? `<button type="button" class="wb-bascule on" data-act="aimant" aria-pressed="true" title="${T('Les formes s’accrochent au quadrillage')}"><span>⌗ ${T('Aimant')}</span></button>` : ''}
-      </div>
-      <div class="wb-pages"></div>
-      <div class="wb-confirm wb-confirm-p" hidden><span>${T('Supprimer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="delpage-yes">${T('Oui, supprimer')}</button><button type="button" class="tbtn" data-act="delpage-no">${T('Annuler')}</button></div>
-      <div class="wb-confirm wb-confirm-c" hidden><span>${T('Effacer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="clear-yes">${T('Oui, effacer')}</button><button type="button" class="tbtn" data-act="clear-no">${T('Annuler')}</button></div>
+        <div class="wb-confirm wb-confirm-p" hidden><span>${T('Supprimer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="delpage-yes">${T('Oui, supprimer')}</button><button type="button" class="tbtn" data-act="delpage-no">${T('Annuler')}</button></div>
+        <div class="wb-confirm wb-confirm-c" hidden><span>${T('Effacer cette page ?')}</span><button type="button" class="tbtn tbtn--gold" data-act="clear-yes">${T('Oui, effacer')}</button><button type="button" class="tbtn" data-act="clear-no">${T('Annuler')}</button></div>
       </div>
       <div class="wb-zone">
         <div class="wb-float" hidden></div>
         <div class="wb-rec" ${video ? '' : 'hidden'}><i></i><b class="wb-rec-t">${video ? mmssSec(Math.round((Date.now() - video.debut) / 1000)) : '0:00'}</b><button type="button" class="tbtn" data-act="video">${T('Arrêter')}</button></div>
-        ${pop ? `<div class="wb-pop" role="dialog" aria-label="${T(TITRES_POP[pop] || '')}"><header><b>${T(TITRES_POP[pop] || '')}</b><button type="button" class="wb-x" data-act="pop-close" aria-label="${T('Fermer')}">×</button></header><div class="wb-pop-body">${vuePop(pop, c)}</div></div>` : ''}
+        ${pop ? `<div class="wb-pop" role="dialog" aria-label="${T(TITRES_POP[pop] || '')}"><header class="wb-fen-tete"><b>${T(TITRES_POP[pop] || '')}</b><button type="button" class="wb-x" data-act="pop-close" aria-label="${T('Fermer')}">${SVG('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header><div class="wb-pop-body">${vuePop(pop, c)}</div></div>` : ''}
         ${isFull && !presentation ? `<p class="wb-tourner">${T('↻ Tournez le téléphone pour un tableau plus grand.')}</p>` : ''}
         <div class="wb-stage wb-tool-${c.tool}${c.zoom > 1 ? ' wb-zoomed' : ''}"><div class="wb-paper" style="width:${c.zoom * 100}%"><canvas class="wb-view" width="${BW}" height="${BH}"></canvas></div></div>
         ${dock}
-        ${calcOuverte ? `<div class="wb-calcfen" role="dialog" aria-label="${T('Calculatrice scientifique')}" style="${calcPos ? `left:${calcPos[0]}px;top:${calcPos[1]}px` : ''}"><header class="wb-calcfen-tete"><b>${T('Calculatrice')}</b><button type="button" class="wb-x" data-act="calc" aria-label="${T('Fermer')}">×</button></header><div class="wb-calc-box"></div></div>` : ''}
+        ${calcOuverte ? `<div class="wb-calcfen" role="dialog" aria-label="${T('Calculatrice scientifique')}" style="${calcPos ? `left:${calcPos[0]}px;top:${calcPos[1]}px` : ''}"><header class="wb-calcfen-tete wb-fen-tete"><b>${T('Calculatrice')}</b><button type="button" class="wb-x" data-act="calc" aria-label="${T('Fermer')}">${SVG('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header><div class="wb-calc-box"></div></div>` : ''}
       </div>
     </div>`;
   }
@@ -322,20 +327,20 @@ window.YATableauUI = function (ctx) {
   const urlAudio = a => { if (!urlsAudio.has(a.id)) urlsAudio.set(a.id, URL.createObjectURL(a.blob)); return urlsAudio.get(a.id); };
   function vuePop(p, c) {
     if (p === 'inserer') return `<div class="wb-menu">
-        <label class="wb-item">${SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}<span><b>${T('Image ou capture enregistrée')}</b><small>${T('PNG, JPG, WebP… depuis l’appareil')}</small></span><input type="file" accept="image/*" data-file="image" hidden></label>
-        ${peutCapturer() ? `<button type="button" class="wb-item" data-act="capture">${SVG('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h3M7 8v3M17 13h-3M17 13v-3"/>')}<span><b>${T('Capture d’écran')}</b><small>${T('Un écran, une fenêtre ou un onglet, puis rognez la zone utile')}</small></span></button>` : ''}
-        <button type="button" class="wb-item" data-act="paste">${SVG('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>')}<span><b>${T('Coller')}</b><small>${T('Une capture copiée (Ctrl+V fonctionne aussi)')}</small></span></button>
-        ${tactile() ? `<label class="wb-item">${SVG('<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>')}<span><b>${T('Photo')}</b><small>${T('Prendre une photo avec l’appareil')}</small></span><input type="file" accept="image/*" capture="environment" data-file="image" hidden></label>` : ''}
-        <label class="wb-item">${SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h4"/>')}<span><b>${T('PDF')}</b><small>${T('Chaque page du PDF devient une page du tableau, prête à annoter')}</small></span><input type="file" accept="application/pdf,.pdf" data-file="pdf" hidden></label>
-        <button type="button" class="wb-item" data-act="formule">${SVG('<path d="M4 18c2 0 2-12 4-12M3 12h6M13 8l6 8M19 8l-6 8"/>')}<span><b>${T('Formule ou courbe')}</b><small>${T('Ouvre les outils de maths')}</small></span></button>
+        <label class="wb-item">${SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>')}<span><b>${T('Image ou capture enregistrée')}</b></span><input type="file" accept="image/*" data-file="image" hidden></label>
+        ${peutCapturer() ? `<button type="button" class="wb-item" data-act="capture">${SVG('<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 8h3M7 8v3M17 13h-3M17 13v-3"/>')}<span><b>${T('Capture d’écran')}</b></span></button>` : ''}
+        <button type="button" class="wb-item" data-act="paste">${SVG('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1M9 11h6M9 15h4"/>')}<span><b>${T('Coller')}</b></span></button>
+        ${tactile() ? `<label class="wb-item">${SVG('<path d="M4 8h3l2-3h6l2 3h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>')}<span><b>${T('Photo')}</b></span><input type="file" accept="image/*" capture="environment" data-file="image" hidden></label>` : ''}
+        <label class="wb-item">${SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 14h6M9 18h4"/>')}<span><b>${T('PDF')}</b></span><input type="file" accept="application/pdf,.pdf" data-file="pdf" hidden></label>
+        <button type="button" class="wb-item" data-act="formule">${SVG('<path d="M4 18c2 0 2-12 4-12M3 12h6M13 8l6 8M19 8l-6 8"/>')}<span><b>${T('Formule ou courbe')}</b></span></button>
       </div>`;
     if (p === 'fond') return `<p class="wb-lab2">${T('Couleur du fond')}</p><div class="wb-choix">${Object.keys(YT.FONDS).map(k => `<button type="button" class="wb-fond${c.bg === k ? ' on' : ''}" data-bg="${k}"><i style="background:${YT.FONDS[k].coul}"></i>${T(NOMS_FONDS[k])}</button>`).join('')}</div>
       <p class="wb-lab2">${T('Motif')}</p><div class="wb-choix">${MOTIFS.map(([k, n]) => `<button type="button" class="wb-fond${c.motif === k ? ' on' : ''}" data-motif="${k}"><i class="wb-motif wb-motif--${k}"></i>${T(n)}</button>`).join('')}</div>`;
     if (p === 'export') return `<div class="wb-menu">
         <button type="button" class="wb-item" data-act="save">${SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M12 11v7m0 0-3-3m3 3 3-3"/>')}<span><b>${T('Télécharger en PDF')}</b><small>${T('Toutes les pages')} (${ordre ? ordre.length : 1})</small></span></button>
         <button type="button" class="wb-item" data-act="png">${SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8v7m0 0-3-3m3 3 3-3"/>')}<span><b>${T('Télécharger la page en image')}</b><small>PNG · ${T('page')} ${cur + 1}</small></span></button>
-        ${navigator.clipboard && window.ClipboardItem ? `<button type="button" class="wb-item" data-act="copy">${SVG('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>')}<span><b>${T('Copier la page')}</b><small>${T('Pour la coller dans un message ou un document')}</small></span></button>` : ''}
-        ${peutVideo() ? `<button type="button" class="wb-item" data-act="video">${SVG(IC.video)}<span><b>${T(video ? 'Arrêter la vidéo' : 'Enregistrer une vidéo du tableau')}</b><small>${T('Le tableau et votre voix, pour un cours ou un Short. Fichier vidéo à la fin.')}</small></span></button>` : ''}
+        ${navigator.clipboard && window.ClipboardItem ? `<button type="button" class="wb-item" data-act="copy">${SVG('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>')}<span><b>${T('Copier la page')}</b></span></button>` : ''}
+        ${peutVideo() ? `<button type="button" class="wb-item" data-act="video">${SVG(IC.video)}<span><b>${T(video ? 'Arrêter la vidéo' : 'Enregistrer une vidéo du tableau')}</b></span></button>` : ''}
       </div>`;
     if (p === 'forme') return `<div class="wb-grille-formes">${YT.FORMES.map(f => `<button type="button" class="wb-forme${c.shape === f ? ' on' : ''}" data-shape="${f}" title="${T(FORMES_INFO[f][0])}">${SVG(FORMES_INFO[f][1])}<span>${T(FORMES_INFO[f][0])}</span></button>`).join('')}</div>
       <p class="wb-lab2">${T('Remplissage')}</p><div class="wb-choix">${[['none', 'Contour'], ['semi', 'Transparent'], ['plein', 'Plein']].map(([k, n]) => `<button type="button" class="wb-fond${c.fill === k ? ' on' : ''}" data-fill="${k}"><i class="wb-rempl wb-rempl--${k}"></i>${T(n)}</button>`).join('')}</div>
@@ -372,7 +377,7 @@ window.YATableauUI = function (ctx) {
     }
     if (p === 'maths') {
       const o = maths.onglet;
-      const onglets = [['sym', 'Symboles'], ['formule', 'Formule'], ['fonction', 'Courbe'], ['points', 'Points'], ['calc', 'Calculatrice']].map(([k, n]) => `<button type="button" class="wb-onglet${o === k ? ' on' : ''}" data-monglet="${k}">${T(n)}</button>`).join('');
+      const onglets = [['sym', 'Symboles'], ['formule', 'Formule'], ['fonction', 'Courbe'], ['points', 'Points'], ['calc', 'Calculatrice']].map(([k, n]) => `<button type="button" role="tab" aria-selected="${o === k}" class="wb-onglet${o === k ? ' on' : ''}" data-monglet="${k}">${T(n)}</button>`).join('');
       let corps = '';
       if (o === 'sym') corps = SYMS.map(([n, s]) => `<p class="wb-lab2">${T(n)}</p><div class="wb-syms">${s.split(' ').map(x => `<button type="button" data-sym="${esc(x)}">${x === '⃗' ? 'v⃗' : esc(x)}</button>`).join('')}</div>`).join('') + ``;
       if (o === 'formule') corps = `<div class="wb-modeles">${MODELES.map(([n, m]) => `<button type="button" class="tbtn" data-modele="${esc(m)}">${T(n)}</button>`).join('')}</div>
@@ -922,8 +927,8 @@ window.YATableauUI = function (ctx) {
     scene.addEventListener('dragleave', () => scene.classList.remove('wb-drop'));
     scene.addEventListener('drop', e => { e.preventDefault(); scene.classList.remove('wb-drop'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) ouvrirFichier(f, pt(e)); });
 
-    root.querySelectorAll('.wb-bar [data-tool], .wb-dock [data-tool]').forEach(b => b.addEventListener('click', () => choisirOutil(b.dataset.tool)));
-    root.querySelectorAll('.wb-style [data-color], .wb-dock [data-color]').forEach(b => b.addEventListener('click', () => choisirCouleur(b.dataset.color)));
+    root.querySelectorAll('.wb-outils [data-tool], .wb-dock [data-tool]').forEach(b => b.addEventListener('click', () => choisirOutil(b.dataset.tool)));
+    root.querySelectorAll('.wb-outils [data-color], .wb-dock [data-color]').forEach(b => b.addEventListener('click', () => choisirCouleur(b.dataset.color)));
     root.querySelectorAll('[data-notecol]').forEach(b => b.addEventListener('click', () => {
       const c = bcfg(); c.noteCol = b.dataset.notecol; saveCfg(c);
       const notes = sel.filter(o => o.type === 'note'); if (notes.length) { snap(); notes.forEach(o => { o.couleur = c.noteCol; }); persist(); }
@@ -932,15 +937,23 @@ window.YATableauUI = function (ctx) {
     const perso = root.querySelector('.wb-c--perso input');
     if (perso) { perso.addEventListener('input', () => { const c = bcfg(); c[OUTILS_FLUO.includes(c.tool) ? 'fluo' : 'color'] = perso.value.toUpperCase(); saveCfg(c); perso.parentNode.style.setProperty('--c', perso.value); if (editeur && editeur.o.type !== 'note') editeur.el.style.color = perso.value; });
       perso.addEventListener('change', () => choisirCouleur(perso.value.toUpperCase(), true)); }
-    root.querySelectorAll('.wb-style [data-size]').forEach(b => b.addEventListener('click', () => { const c = bcfg(); c.size = +b.dataset.size; saveCfg(c); appliquerStyle('taille'); refresh(); }));
+    root.querySelectorAll('.wb-outils [data-size]').forEach(b => b.addEventListener('click', () => { const c = bcfg(); c.size = +b.dataset.size; saveCfg(c); appliquerStyle('taille'); refresh(); }));
     const rg = root.querySelector('.wb-range');
     if (rg) {
       rg.addEventListener('input', () => { const c = bcfg(); c.size = +rg.value; saveCfg(c); root.querySelector('.wb-out').textContent = rg.value; root.querySelectorAll('.wb-s').forEach(s => s.classList.toggle('on', +s.dataset.size === c.size)); demander(); });
       rg.addEventListener('change', () => { if (appliquerStyle('taille')) demander(); });
     }
-    root.querySelectorAll('.wb-bar [data-act], .wb-style [data-act], .wb-confirm [data-act], .wb-pop [data-act], .wb-dock [data-act], .wb-rec [data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
-    root.querySelectorAll('.wb-bar [data-pop]').forEach(b => b.addEventListener('click', () => ouvrirPop(b.dataset.pop)));
+    root.querySelectorAll('.wb-outils [data-act], .wb-confirm [data-act], .wb-pop [data-act], .wb-dock [data-act], .wb-rec [data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+    root.querySelectorAll('.wb-outils [data-pop]').forEach(b => b.addEventListener('click', () => ouvrirPop(b.dataset.pop)));
     const pe = root.querySelector('.wb-pop'); if (pe) monterPop(pe);
+    root.querySelectorAll('[data-plier]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.plier, l = GROUPES_FERMES().filter(x => x !== id), ferme = b.getAttribute('aria-expanded') === 'true';
+      if (ferme) l.push(id);
+      set('ya-wb-groupes', l);
+      b.setAttribute('aria-expanded', String(!ferme));
+      const g = b.closest('.wb-groupe'); g.classList.toggle('ferme', ferme); g.querySelector('.wb-gc').hidden = ferme;
+    }));
+    monterBulles(root);
     const fen = root.querySelector('.wb-calcfen');
     if (fen) {
       monterCalc(fen.querySelector('.wb-calc-box'), insererCalc);
@@ -994,7 +1007,7 @@ window.YATableauUI = function (ctx) {
     if (['eraser', 'magic', 'laser', 'select', 'hand'].includes(c.tool)) c.tool = 'pen';
     saveCfg(c); refresh();
   }
-  function majOutils() { if (!racine) return; const c = bcfg(); racine.querySelectorAll('.wb-bar [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === c.tool); b.setAttribute('aria-pressed', String(b.dataset.tool === c.tool)); }); if (scene) scene.className = scene.className.replace(/wb-tool-\S+/, 'wb-tool-' + c.tool); }
+  function majOutils() { if (!racine) return; const c = bcfg(); racine.querySelectorAll('.wb-outils [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === c.tool); b.setAttribute('aria-pressed', String(b.dataset.tool === c.tool)); }); if (scene) scene.className = scene.className.replace(/wb-tool-\S+/, 'wb-tool-' + c.tool); }
   function ouvrirPop(p) { pop = pop === p ? null : p; refresh(); }
   function fermerPopLeger() {
     if (pop === 'pdf' && pdfEtat && !pdfEtat.occupe) { pdfEtat.doc.fermer(); pdfEtat = null; }
@@ -1009,6 +1022,27 @@ window.YATableauUI = function (ctx) {
   }
 
   let modeleIci = false;
+  function monterBulles(root) {
+    let b = null, cible = null;
+    const cacher = () => { if (b) b.hidden = true; cible = null; };
+    const montrer = el => {
+      if (!el || el === cible || el.closest('.wb-dock')) return;
+      cible = el;
+      if (!b || !b.isConnected) { b = document.createElement('div'); b.className = 'wb-info'; b.setAttribute('role', 'tooltip'); b.setAttribute('aria-hidden', 'true'); root.appendChild(b); }
+      const k = el.dataset.touche;
+      b.innerHTML = `<span>${esc(el.dataset.bulle)}</span>${k ? `<kbd>${esc(k)}</kbd>` : ''}`;
+      b.hidden = false;
+      const r = el.getBoundingClientRect(), rr = root.getBoundingClientRect(), bw = b.offsetWidth, bh = b.offsetHeight, rtl = document.documentElement.dir === 'rtl';
+      let x = rtl ? r.left - rr.left - bw - 8 : r.right - rr.left + 8, y = r.top - rr.top + (r.height - bh) / 2;
+      if (x + bw > rr.width - 4 || x < 4) { x = Math.min(Math.max(4, r.left - rr.left + (r.width - bw) / 2), rr.width - bw - 4); y = r.top - rr.top - bh - 8; if (y < 4) y = r.bottom - rr.top + 8; }
+      b.style.left = x + 'px'; b.style.top = y + 'px';
+    };
+    root.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-bulle]'); if (el && root.contains(el)) montrer(el); else cacher(); });
+    root.addEventListener('pointerleave', cacher);
+    root.addEventListener('focusin', e => { const el = e.target.closest('[data-bulle]'); if (el) montrer(el); else cacher(); });
+    root.addEventListener('focusout', cacher);
+    root.addEventListener('pointerdown', cacher);
+  }
   function monterPop(pe) {
     const c = bcfg();
     pe.querySelectorAll('[data-file]').forEach(inp => inp.addEventListener('change', () => { const f = inp.files && inp.files[0]; inp.value = ''; if (f) ouvrirFichier(f); }));

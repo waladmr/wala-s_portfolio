@@ -1636,4 +1636,6 @@ Object.assign(window.I18N_DICT, {
   "Quitter le mode concentration": ["Exit focus mode", "Salir del modo concentración", "الخروج من وضع التركيز"],
   "Ajouter le moment de la vidéo": ["Add the video timestamp", "Añadir el momento del vídeo", "إضافة توقيت الفيديو"],
   "Rechercher une leçon, une note, un outil, une page…": ["Search a lesson, a note, a tool, a page…", "Busca una lección, un apunte, una herramienta, una página…", "ابحث عن درس أو ملخّص أو أداة أو صفحة…"],
+  "Dessin": ["Drawing", "Dibujo", "الرسم"],
+  "Épaisseur": ["Thickness", "Grosor", "السُّمك"],
 });
