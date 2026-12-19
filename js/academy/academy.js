@@ -1153,7 +1153,7 @@
       ${l.length ? `<ul class="liste">${l.join('')}</ul>` : `<div class="empty"><b>${T('Votre liste est vide')}</b><a class="btn btn--primary" href="#playlists">${T('Parcourir les formations')}</a></div>`}</div>`;
   };
 
-  const btnConcentration = () => `<button type="button" class="btn btn--ghost" data-concentration aria-pressed="${document.documentElement.hasAttribute('data-concentration')}">${ico('focus')}<span>${T('Mode concentration')}</span></button>`;
+  const btnConcentration = () => `<button type="button" class="btn btn--ghost" data-concentration aria-label="${T('Mode concentration')}" aria-pressed="${document.documentElement.hasAttribute('data-concentration')}">${ico('focus')}<span>${T('Concentration')}</span></button>`;
   function concentration(on) {
     const h = document.documentElement;
     on = on == null ? !h.hasAttribute('data-concentration') : on;
@@ -1498,12 +1498,6 @@
       </section>
       <div class="block rv"><h2>${T('Résultats par thème')}</h2>
         <div class="exam-themes">${per.map(r => `<div><span>${T(r.c.titre)}</span><span class="mbar"><span style="width:${r.ok / r.n * 100}%;background:${esc(r.c.couleur)}"></span></span><b>${r.ok}/${r.n}</b></div>`).join('')}</div></div>
-      <div class="block rv"><h2>${T('Corrigé')}</h2>
-        <ol class="exam-review" lang="fr" dir="ltr">${exam.qs.map(x => { const ok = x.pick === x.q.bonne; return `<li class="${ok ? 'is-ok' : 'is-ko'}">
-          <p class="qq">${ok ? '✓' : '✗'} ${esc(x.q.q)}</p>
-          ${!ok ? `<p class="er-you">${T('Votre réponse')} : <b>${x.pick == null ? T('aucune') : esc(x.q.choix[x.pick])}</b></p>` : ''}
-          <p class="er-ok">${T('Bonne réponse')} : <b>${esc(x.q.choix[x.q.bonne])}</b></p>
-          <p class="qexp">${esc(x.q.explication || '')} <a href="#note-${esc(x.n.id)}">${T('Revoir la note')} →</a></p></li>`; }).join('')}</ol></div>
     </div>`;
   };
 
@@ -2171,19 +2165,19 @@
     });
   }
 
+  const melanger = l => { const o = l.slice(); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   function quizHTML(n) {
     if (!n || !n.quiz || !n.quiz.length) return '';
     const best = qBest(n), N = n.quiz.length;
-    const ordre = q => { const o = q.choix.map((_, j) => j); if (n.video) for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
     return `<section class="quiz rv" data-quiz="${esc(n.id)}">
       <div class="qhead"><span class="qbadge" aria-hidden="true">${ico('quiz')}</span><div>
         <span class="kicker">${T(n.video ? 'Quiz de la vidéo' : 'Quiz de la leçon')}</span><h2>${T(n.video ? 'Vérifiez ce que vous avez retenu' : 'Testez vos connaissances')}</h2>
         <span class="vmeta">${N} ${T('questions')}${best != null ? ` · ${T('Meilleur score')} : ${best}/${N}` : ''}${lang() !== 'fr' ? ` · <span class="fr-only">${T('Contenu en français')}</span>` : ''}</span></div></div>
       <div class="qbar"><span></span></div>
-      <ol class="qlist" lang="fr" dir="ltr">${n.quiz.map((q, i) => `<li class="qitem">
-        <p class="qq"><b>${i + 1}.</b> ${esc(q.q)}</p>
-        <div class="qopts">${ordre(q).map((j, k) => `<button type="button" class="qopt" data-j="${j}"><i>${String.fromCharCode(65 + k)}</i><span>${esc(q.choix[j])}</span></button>`).join('')}</div>
-        <p class="qexp" hidden></p></li>`).join('')}</ol>
+      <ol class="qlist" lang="fr" dir="ltr">${melanger(n.quiz.map((q, i) => [q, i])).map(([q, i], k) => `<li class="qitem" data-i="${i}">
+        <p class="qq" id="qq-${esc(n.id)}-${i}"><b>${k + 1}.</b> ${esc(q.q)}</p>
+        <div class="qopts" role="group" aria-labelledby="qq-${esc(n.id)}-${i}">${melanger(q.choix.map((_, x) => x)).map((x, y) => `<button type="button" class="qopt" data-j="${x}" aria-pressed="false"><i>${String.fromCharCode(65 + y)}</i><span>${esc(q.choix[x])}</span></button>`).join('')}</div></li>`).join('')}</ol>
+      <div class="qvalider"><button type="button" class="btn btn--primary qvalide" disabled>${ico('checkc')}${T('Valider mes réponses')}</button><span class="qreste" aria-live="polite">0 / ${N}</span></div>
       <div class="qfoot" hidden><div><b class="qscore"></b><span class="qmsg"></span></div><span class="qfoot-btns"><button type="button" class="btn btn--ghost qreset">${ico('rotate')}${T('Recommencer')}</button>${n.video ? '' : `<a class="btn btn--primary" href="#examen">${ico('timer')}${T('Mode examen')}</a>`}</span></div>
     </section>`;
   }
@@ -2199,36 +2193,33 @@
   }
   function mountQuiz(el) {
     const n = quizDe(el.dataset.quiz); if (!n) return;
-    const N = n.quiz.length, got = [];
-    const bar = el.querySelector('.qbar span');
-    el.querySelectorAll('.qitem').forEach((li, i) => {
-      const q = n.quiz[i];
+    const N = n.quiz.length, choix = {};
+    const bar = el.querySelector('.qbar span'), valider = el.querySelector('.qvalide'), reste = el.querySelector('.qreste');
+    const maj = () => { const k = Object.keys(choix).length; bar.style.width = (k / N * 100) + '%'; reste.textContent = k + ' / ' + N; valider.disabled = k < N; };
+    el.querySelectorAll('.qitem').forEach(li => {
+      const i = +li.dataset.i;
       li.querySelectorAll('.qopt').forEach(b => b.addEventListener('click', () => {
-        if (got[i] != null) return;
-        const j = +b.dataset.j, ok = j === q.bonne;
-        got[i] = ok;
-        srsRecord(n.id + '-' + i, ok);
-        noterReponse(n, i, ok);
-        li.querySelectorAll('.qopt').forEach(x => { x.disabled = true; if (+x.dataset.j === q.bonne) x.classList.add('ok'); });
-        if (!ok) b.classList.add('ko');
-        li.classList.add(ok ? 'is-ok' : 'is-ko');
-        const ex = li.querySelector('.qexp');
-        ex.hidden = false; ex.textContent = '';
-        const v = document.createElement('b'); v.textContent = (ok ? '✓ ' + t('Bonne réponse !') : '✗ ' + t('Pas tout à fait.')) + ' ';
-        ex.append(v, q.explication || '');
-        const done = got.filter(x => x != null).length;
-        bar.style.width = (done / N * 100) + '%';
-        if (done === N) {
-          const score = got.filter(Boolean).length;
-          qSave(n, score); if (!n.video) logH('quiz', n.id);
-          checkBadges();
-          el.dispatchEvent(new CustomEvent('quizfini', { bubbles: true, detail: { score, total: N } }));
-          const f = el.querySelector('.qfoot'); f.hidden = false;
-          f.querySelector('.qscore').textContent = t('Votre score') + ' : ' + score + ' / ' + N;
-          f.querySelector('.qmsg').textContent = ' — ' + t(score === N ? 'Parfait, leçon maîtrisée !' : score >= N / 2 ? 'Bien joué ! Relisez les explications pour progresser.' : n.video ? 'Revoyez la vidéo puis réessayez.' : 'Relisez la note puis réessayez.');
-          f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        }
+        if (el.classList.contains('fini')) return;
+        choix[i] = +b.dataset.j;
+        li.querySelectorAll('.qopt').forEach(x => { const on = x === b; x.classList.toggle('choisi', on); x.setAttribute('aria-pressed', String(on)); });
+        li.classList.add('repondu');
+        maj();
       }));
+    });
+    valider.addEventListener('click', () => {
+      if (Object.keys(choix).length < N || el.classList.contains('fini')) return;
+      el.classList.add('fini');
+      let score = 0;
+      n.quiz.forEach((q, i) => { const ok = choix[i] === q.bonne; if (ok) score++; srsRecord(n.id + '-' + i, ok); noterReponse(n, i, ok); });
+      el.querySelectorAll('.qopt').forEach(x => { x.disabled = true; });
+      el.querySelector('.qvalider').hidden = true;
+      qSave(n, score); if (!n.video) logH('quiz', n.id);
+      checkBadges();
+      el.dispatchEvent(new CustomEvent('quizfini', { bubbles: true, detail: { score, total: N } }));
+      const f = el.querySelector('.qfoot'); f.hidden = false;
+      f.querySelector('.qscore').textContent = t('Votre score') + ' : ' + score + ' / ' + N;
+      f.querySelector('.qmsg').textContent = ' — ' + t(score === N ? 'Parfait, leçon maîtrisée !' : score >= N / 2 ? 'Bien joué ! Recommencez pour viser le sans-faute.' : n.video ? 'Revoyez la vidéo puis réessayez.' : 'Relisez la note puis réessayez.');
+      f.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     el.querySelector('.qreset').addEventListener('click', () => {
       const fresh = document.createElement('div'); fresh.innerHTML = quizHTML(n);

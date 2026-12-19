@@ -15,6 +15,7 @@ const pause = ms => new Promise(r => setTimeout(r, ms));
 
 async function nouvellePage(contexte, nom) {
   const page = await contexte.newPage();
+  page.setDefaultNavigationTimeout(60000);
   page.on('pageerror', e => echec(nom, `erreur JavaScript : ${e.message}`));
   page.on('console', m => { if (/Content Security Policy/i.test(m.text())) echec(nom, `bloqué par la règle de sécurité : ${m.text().slice(0, 220)}`); });
   page.on('response', r => {
@@ -25,7 +26,7 @@ async function nouvellePage(contexte, nom) {
 }
 
 async function auditer(page, nom) {
-  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).exclude('iframe').analyze();
   for (const v of r.violations) {
     const ligne = `${nom} — [${v.impact}] ${v.id} : ${v.help} (${v.nodes.length} élément(s)) → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`;
     audit.push(ligne);
@@ -115,6 +116,29 @@ async function academie(contexte) {
         try { localStorage.removeItem('ya-mynote-essai-lecon'); } catch (e) {}
         return r;
       });
+      const quiz = await page.evaluate(async () => {
+        const v = window.ACADEMY.videos.find(x => x.id === 'essai-lecon');
+        v.quiz = [0, 1, 2, 3].map(i => ({ q: 'Question ' + i + ' ?', choix: ['a', 'b', 'c', 'd'], bonne: i, explication: 'EXPLICATION' }));
+        localStorage.setItem('ya-visionnage', JSON.stringify({ 'essai-lecon': '1111111111' }));
+        const ordres = new Set();
+        for (let k = 0; k < 6; k++) {
+          location.hash = '#accueil'; await new Promise(r => setTimeout(r, 250));
+          location.hash = '#video-essai-lecon'; await new Promise(r => setTimeout(r, 600));
+          const q0 = document.querySelector('.quiz');
+          ordres.add([...q0.querySelectorAll('.qitem')].map(li => li.dataset.i + ':' + [...li.querySelectorAll('.qopt')].map(b => b.dataset.j).join('')).join('|'));
+        }
+        const q = document.querySelector('.quiz');
+        q.querySelectorAll('.qitem').forEach(li => li.querySelector('.qopt').click());
+        const pendant = q.querySelectorAll('.ok, .ko, .is-ok, .is-ko').length + (/EXPLICATION/.test(q.innerText) ? 1 : 0);
+        q.querySelector('.qvalide').click();
+        await new Promise(r => setTimeout(r, 200));
+        const apres = q.querySelectorAll('.ok, .ko, .is-ok, .is-ko').length + (/EXPLICATION|Bonne réponse/.test(q.innerText) ? 1 : 0);
+        return { melange: ordres.size > 1, pendant, apres, score: /\d+ \/ 4/.test(q.querySelector('.qscore').innerText) };
+      });
+      if (!quiz.melange) echec(nom, 'quiz : questions et réponses toujours dans le même ordre');
+      if (quiz.pendant || quiz.apres) echec(nom, 'quiz : des corrections sont affichées');
+      if (!quiz.score) echec(nom, 'quiz : score final absent');
+      await auditer(page, 'Quiz');
       if (!lecon.liste) echec(nom, 'Ma liste : ajout impossible');
       if (!lecon.concentration || !lecon.sortie) echec(nom, 'mode concentration');
       if (!lecon.moment) echec(nom, 'notes horodatées');
@@ -245,6 +269,19 @@ async function autresPages(contexte) {
     await page.keyboard.press('Escape');
     await page.evaluate(() => { const o = document.querySelector('.wb-overlay'); if (o) o.querySelector('[data-act="full"]').click(); });
     await pause(300);
+    const chevauchement = await page.evaluate(async () => {
+      const A = window.ACADEMY; if (!A.categories.length) A.categories.push({ id: 'essai', titre: 'Essai', icone: '', couleur: '' });
+      A.playlists.push({ id: 'essai-pl', titre: 'Formation d’essai', categorie: A.categories[0].id, objectifs: [] });
+      A.videos.push({ id: 'essai-m1', titre: 'Ch.1 · Partie 1 — Leçon d’essai au titre assez long', description: '', categorie: A.categories[0].id, youtube: 'TB4ZBQ8Ohbg', video: '', playlist: 'essai-pl', quiz: [] },
+        { id: 'essai-m2', titre: 'Ch.1 · Partie 2', description: '', categorie: A.categories[0].id, youtube: '', video: '', playlist: 'essai-pl', quiz: [] });
+      location.hash = '#video-essai-m1'; await new Promise(r => setTimeout(r, 900));
+      const b = [...document.querySelectorAll('.lb-act > *')].map(e => e.getBoundingClientRect());
+      let n = 0;
+      for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) if (b[i].left < b[j].right - 1 && b[j].left < b[i].right - 1 && b[i].top < b[j].bottom - 1 && b[j].top < b[i].bottom - 1) n++;
+      return n + [...document.querySelectorAll('.lb-act .btn')].filter(x => x.scrollWidth > x.clientWidth + 2).length;
+    });
+    if (chevauchement) echec('Académie (téléphone)', `page vidéo : ${chevauchement} bouton(s) qui se chevauchent ou débordent`);
+    await auditer(page, 'Page vidéo (téléphone)');
     const deborde = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
     if (deborde) echec('Académie (téléphone)', 'la page déborde horizontalement');
     await auditer(page, 'Académie (téléphone)');

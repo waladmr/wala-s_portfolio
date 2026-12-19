@@ -1638,4 +1638,6 @@ Object.assign(window.I18N_DICT, {
   "Rechercher une leçon, une note, un outil, une page…": ["Search a lesson, a note, a tool, a page…", "Busca una lección, un apunte, una herramienta, una página…", "ابحث عن درس أو ملخّص أو أداة أو صفحة…"],
   "Dessin": ["Drawing", "Dibujo", "الرسم"],
   "Épaisseur": ["Thickness", "Grosor", "السُّمك"],
+  "Valider mes réponses": ["Submit my answers", "Enviar mis respuestas", "تأكيد إجاباتي"],
+  "Bien joué ! Recommencez pour viser le sans-faute.": ["Well done! Try again to aim for a perfect score.", "¡Bien hecho! Vuelve a intentarlo para lograr la puntuación perfecta.", "أحسنت! أعد المحاولة لتحصل على العلامة الكاملة."],
 });
