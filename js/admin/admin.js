@@ -88,9 +88,10 @@
         { cle: 'annee', label: 'Année du cycle ingénieur', type: 'annee', demi: true },
         { cle: 'module', label: 'Code du module (ex. GM12-21)', type: 'text', demi: true },
         { cle: 'description', label: 'Description', type: 'textarea' },
-        { cle: 'objectifs', label: 'Objectifs (ce que l’élève saura faire)', type: 'liste' }
+        { cle: 'objectifs', label: 'Objectifs (ce que l’élève saura faire)', type: 'liste' },
+        { cle: 'youtube_liste', label: 'Playlist YouTube (lien)', type: 'text' }
       ],
-      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [] }),
+      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [], youtube_liste: '' }),
       references: p => etat.A.videos.filter(v => v.playlist === p.id).map(v => 'la vidéo « ' + v.titre + ' »')
     },
     reels: {
@@ -423,6 +424,9 @@
         <ul class="historique" id="listeAnnonces"></ul></div>
       <div class="carte"><h2>Certificats délivrés</h2>
         <ul class="historique" id="listeCertificats"><li><small>Chargement…</small></li></ul></div>
+      <div class="carte" id="carteYoutube"><h2>Vidéos YouTube</h2>
+        <ul class="historique" id="listeYoutube"><li><small>Chargement…</small></li></ul>
+        <button type="button" class="btn" id="synchroYoutube">Synchroniser maintenant</button></div>
       <div class="carte" id="carteCao"><h2>Modèles 3D du portfolio</h2>
         <form id="formCao" class="pile">
           <label>Fichier STEP <input type="file" name="fichier" accept=".step,.stp,.STEP,.STP" required></label>
@@ -467,9 +471,27 @@
     afficherCertificats();
     afficherErreurs();
     lierCao();
+    afficherYoutube();
     const mig = $('migrerFiches');
     if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
     $('sauvegarde').onclick = sauvegarder;
+  }
+
+  async function afficherYoutube() {
+    const sb = etat.sb, ul = $('listeYoutube'), A = etat.A;
+    const pls = (A.playlists || []).filter(p => p.youtube_liste);
+    const { data } = await sb.from('youtube_synchro').select('*');
+    ul.innerHTML = pls.map(p => { const s = (data || []).find(x => x.playlist_id === p.id), nb = A.videos.filter(v => v.playlist === p.id && v.youtube).length;
+      return `<li>${s && s.statut === 'ok' ? '✓' : s ? '⚠️' : '•'} <b>${echap(p.titre)}</b> <small>${nb} vidéo(s) YouTube${s ? ' · ' + new Date(s.derniere).toLocaleString('fr-FR') + (s.statut === 'ok' ? '' : ' · ' + echap(s.statut)) : ''}</small></li>`; }).join('')
+      || '<li><small>Aucune formation reliée à une playlist YouTube.</small></li>';
+    $('synchroYoutube').onclick = async () => {
+      const b = $('synchroYoutube'); b.disabled = true; b.textContent = 'Synchronisation…';
+      const { data: n, error } = await sb.rpc('synchroniser_youtube_maintenant');
+      b.disabled = false; b.textContent = 'Synchroniser maintenant';
+      if (error) { alert('Synchronisation impossible : ' + messageErreur(error)); return; }
+      alert(n ? n + ' vidéo(s) ajoutée(s) à l’Académie.' : 'Aucune nouvelle vidéo.');
+      location.reload();
+    };
   }
 
   async function lierCao() {

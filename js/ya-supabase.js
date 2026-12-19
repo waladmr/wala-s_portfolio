@@ -56,7 +56,7 @@
     return {
       config,
       categories: cats.map(c => ({ id: c.id, titre: c.titre, icone: vide(c.icone), couleur: vide(c.couleur) })),
-      playlists: pls.filter(p => p.publie).map(p => ({ id: p.id, titre: p.titre, categorie: p.categorie_id, annee: p.annee, module: vide(p.module), description: vide(p.description), objectifs: p.objectifs || [] })),
+      playlists: pls.filter(p => p.publie).map(p => ({ id: p.id, titre: p.titre, categorie: p.categorie_id, annee: p.annee, module: vide(p.module), description: vide(p.description), objectifs: p.objectifs || [], youtube_liste: vide(p.youtube_liste) })),
       videos: videosTriees.filter(v => v.publie).map(v => {
         const x = fr[v.id] || {};
         const o = { id: v.id, titre: vide(x.titre), categorie: v.categorie_id, playlist: vide(v.playlist_id), niveau: vide(v.niveau), duree: vide(v.duree),
@@ -86,7 +86,7 @@
   const nul = v => (v === '' || v == null ? null : v);
   const LIGNES = {
     categories: (c, i) => ({ id: c.id, titre: c.titre, icone: nul(c.icone), couleur: nul(c.couleur), ordre: i }),
-    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], ordre: i, publie: true }),
+    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), ordre: i, publie: true }),
     documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), ordre: i, publie: true }),
     notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, publie: true }),
     reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, publie: true })
