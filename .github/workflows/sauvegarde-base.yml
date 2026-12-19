@@ -40,6 +40,8 @@ jobs:
           PHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
+          DB=$(printf '%s' "$DB" | tr -d '\r\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+          PHRASE=$(printf '%s' "$PHRASE" | tr -d '\r\n')
           D=$(date -u +%Y-%m-%d)
           mkdir -p sauvegarde
           PGD=/usr/lib/postgresql/17/bin/pg_dump
