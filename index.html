@@ -53,7 +53,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=79" />
   <link rel="stylesheet" href="css/cao.css?v=1" />
   <script type="importmap">{ "imports": { "three": "./js/vendor/three/build/three.module.js" } }</script>
 </head>
@@ -559,12 +559,6 @@
               <span class="cert-preview-hint">Agrandir</span>
             </button>
             <span class="project-media-caption">Dessin d'ensemble du gabarit de soudage multi-modèles (SOLIDWORKS)</span>
-            <!-- Modèle 3D : placer le fichier STL exporté depuis SOLIDWORKS à la racine du site
-                 avec ce nom. Le bouton n'apparaît que si le fichier existe. -->
-            <button type="button" class="btn-3d" data-model="modele-gabarit-soudage.stl" data-title="Gabarit de soudage multi-modèles — Fiat Croma" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5M12 12v10"/></svg>
-              Voir en 3D
-            </button>
             <div class="report-pages">
               <div class="report-pages-title">Extraits du rapport de stage <span>· 97 pages + 288 pages d'annexes</span></div>
               <div class="report-pages-grid">
@@ -1061,7 +1055,6 @@
 
   <script src="js/i18n.js" data-dicts="js/i18n-dict.js?v=78"></script>
   <script src="js/script.js?v=66"></script>
-  <script src="js/stl-viewer.js"></script>
   <script src="js/cad/portfolio-cao.js?v=1"></script>
   <script src="js/stats.js"></script>
 </body>

@@ -2227,27 +2227,6 @@ html[dir="rtl"] .cert-stat-num { direction: ltr; unicode-bidi: isolate; }
 .form-status a { color: inherit; font-weight: 600; text-decoration: underline; }
 .contact-form button[disabled] { opacity: .7; cursor: wait; }
 
-/* Visionneuse 3D */
-.btn-3d { display: inline-flex; align-items: center; gap: 8px; align-self: center; margin-top: 4px; padding: 10px 18px; border-radius: 999px; cursor: pointer; font: 600 14px var(--font-display); color: #1B1405; border: 0; background: linear-gradient(135deg, #F3D9A4, #D4AF6A 55%, #B8903F); box-shadow: 0 8px 22px rgba(212,175,106,.3); transition: transform .25s, box-shadow .25s; }
-.btn-3d[hidden] { display: none; }
-.btn-3d svg { width: 18px; height: 18px; }
-.btn-3d:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(212,175,106,.45); }
-.v3d { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 18px; background: rgba(4,9,18,.9); backdrop-filter: blur(6px); }
-.v3d[hidden] { display: none; }
-.v3d-box { width: min(1100px, 100%); height: min(780px, 92vh); display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid rgba(212,175,106,.35); box-shadow: 0 30px 90px rgba(0,0,0,.6); }
-.v3d-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 14px 12px 18px; border-bottom: 1px solid var(--border); }
-.v3d-title { font: 700 16px var(--font-display); color: var(--heading); margin-inline-end: auto; }
-.v3d-info { font-size: 12.5px; color: var(--text-muted); width: 100%; order: 5; }
-.v3d-btn { height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-primary); font: 600 13px var(--font-display); cursor: pointer; }
-.v3d-btn:hover { border-color: #D4AF6A; color: #F3D9A4; }
-.v3d-close { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 24px; line-height: 1; cursor: pointer; }
-.v3d-stage { position: relative; flex: 1; background: radial-gradient(ellipse at 50% 35%, #1B3157, #081120 72%); }
-.v3d-stage::before { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(77,142,255,.07) 1px, transparent 1px) 0 0/32px 32px, linear-gradient(90deg, rgba(77,142,255,.07) 1px, transparent 1px) 0 0/32px 32px; pointer-events: none; }
-.v3d canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
-.v3d canvas:active { cursor: grabbing; }
-.v3d-msg { position: absolute; inset: 0; display: grid; place-items: center; color: var(--text-body); font-size: 15px; text-align: center; padding: 20px; }
-.v3d-msg[hidden] { display: none; }
-.v3d-hint { padding: 10px 18px; font-size: 12.5px; color: var(--text-muted); text-align: center; border-top: 1px solid var(--border); }
 
 /* =========================================
    THÈME CLAIR (bouton ☀/☾ dans la barre de navigation)
