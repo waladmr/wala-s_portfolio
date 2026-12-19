@@ -1,7 +1,7 @@
-const VERSION = 'ya-v81';
+const VERSION = 'ya-v82';
 const CORE = [
-  'academy.html', 'css/academy.css', 'css/academy-doux.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-tableau.js', 'js/academy/academy-tableau-ui.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'js/academy/academy-compte.js', 'js/academy/academy-questions.js', 'js/vendor/supabase-2.120.0.js', 'js/ya-supabase.js', 'js/ya-fichiers.js', 'data/academy-data.js', 'js/academy/academy-dict.js',
-  'js/i18n.js', 'js/i18n-dict.js', 'js/stats.js', 'manifest.webmanifest',
+  'academy.html', 'css/academy.css', 'css/academy-doux.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-tableau.js', 'js/academy/academy-tableau-ui.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'js/academy/academy-compte.js', 'js/academy/academy-questions.js', 'js/vendor/supabase-2.120.0.js', 'js/ya-supabase.js', 'js/ya-fichiers.js', 'data/academy-data.js',
+  'js/i18n.js', 'js/stats.js', 'manifest.webmanifest',
   'assets/images/academy-logo.jpg', 'assets/images/academy-logo-mini.jpg', 'assets/images/academy-couverture.jpg', 'assets/images/academy-couverture-mini.jpg',
   'assets/icons/academy-icon-192.png', 'assets/icons/academy-icon-512.png', 'assets/projets/projet-rdm-lab.jpg',
   'assets/branding/logo-horizontal-fond-clair.svg', 'assets/branding/logo-horizontal-fond-sombre.svg', 'assets/branding/logo-institutionnel-fond-clair.svg', 'assets/branding/logo-institutionnel-fond-sombre.svg', 'assets/images/formateur.webp', 'assets/modeles-3d/modele-engrenage-z20.glb', 'assets/modeles-3d/modele-ecrou-m20.glb', 'assets/modeles-3d/modele-poutre-ipe160.glb'

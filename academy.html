@@ -43,8 +43,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/academy.css?v=80" />
-  <link rel="stylesheet" href="css/academy-doux.css?v=80" />
+  <link rel="stylesheet" href="css/academy.css?v=82" />
+  <link rel="stylesheet" href="css/academy-doux.css?v=82" />
   <link rel="preconnect" href="https://wqgnwbhwopzlwxnydgti.supabase.co" crossorigin />
   <link rel="preload" href="js/vendor/supabase-2.120.0.js" as="script" />
 </head>
@@ -119,17 +119,21 @@
     <a href="#tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></a>
   </nav>
 
-  <script src="data/academy-data.js"></script>
-  <script src="js/i18n.js" data-dicts="js/i18n-dict.js js/academy/academy-dict.js" data-selecteur="non"></script>
-  <script src="js/academy/academy-lab.js"></script>
-  <script src="js/academy/academy-sim.js"></script>
-  <script src="js/academy/academy-ai.js"></script>
-  <script src="js/ya-fichiers.js"></script>
-  <script src="js/ya-supabase.js?v=81"></script>
-  <script src="js/academy/academy-compte.js?v=80"></script>
-  <script src="js/academy/academy-questions.js?v=80"></script>
-  <script src="js/academy/academy.js?v=80"></script>
-  <script src="js/academy/academy-tools.js"></script>
-  <script src="js/stats.js"></script>
+  <script src="data/academy-data.js?v=82"></script>
+  <script src="js/i18n.js?v=82" data-dicts="js/i18n-dict.js?v=82 js/academy/academy-dict.js?v=82" data-selecteur="non"></script>
+  <script src="js/academy/academy-lab.js?v=82"></script>
+  <script src="js/academy/academy-sim.js?v=82"></script>
+  <script src="js/academy/academy-ai.js?v=82"></script>
+  <script src="js/ya-supabase.js?v=82"></script>
+  <script src="js/academy/academy-compte.js?v=82"></script>
+  <script src="js/academy/academy-questions.js?v=82"></script>
+  <script src="js/academy/academy.js?v=82"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const charger = () => ['js/ya-fichiers.js?v=82', 'js/academy/academy-tools.js?v=82'].forEach(src => { const e = document.createElement('script'); e.src = src; e.async = false; document.body.appendChild(e); });
+      'requestIdleCallback' in window ? requestIdleCallback(charger, { timeout: 1500 }) : setTimeout(charger, 300);
+    });
+  </script>
+  <script src="js/stats.js?v=82"></script>
 </body>
 </html>

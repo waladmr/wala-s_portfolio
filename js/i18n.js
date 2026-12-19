@@ -1,18 +1,24 @@
 (function () {
   const LANGS = ['fr', 'en', 'es', 'ar'];
   const IDX   = { en: 0, es: 1, ar: 2 };
-  let DICT    = window.I18N_DICT || {};
+  window.I18N_DICT = window.I18N_DICT || {};
+  let DICT    = window.I18N_DICT;
   const SOURCES = ((document.currentScript && document.currentScript.dataset.dicts) || '').split(/\s+/).filter(Boolean);
   const AVEC_SELECTEUR = !(document.currentScript && document.currentScript.dataset.selecteur === 'non');
-  let dictPret = SOURCES.length ? null : Promise.resolve();
-  function chargerDicts() {
-    if (dictPret) return dictPret;
-    dictPret = SOURCES.reduce((p, src) => p.then(() => new Promise(res => {
-      const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = res; document.head.appendChild(s);
-    })), Promise.resolve()).then(() => { DICT = window.I18N_DICT || {}; dictCharge = true; });
-    return dictPret;
+  const charges = {};
+  const script = src => new Promise(res => {
+    const s = document.createElement('script'); s.src = src; s.onload = () => res(true); s.onerror = () => { s.remove(); res(false); }; document.head.appendChild(s);
+  });
+  function chargerDicts(lang) {
+    if (!SOURCES.length || lang === 'fr') return Promise.resolve();
+    if (charges[lang]) return charges[lang];
+    charges[lang] = SOURCES.reduce((p, src) => p.then(async () => {
+      if (!(await script(src.replace(/\.js(\?|$)/, '.' + lang + '.js$1')))) await script(src);
+    }), Promise.resolve()).then(() => { DICT = window.I18N_DICT || {}; pret[lang] = true; });
+    return charges[lang];
   }
-  let dictCharge = !SOURCES.length;
+  const pret = { fr: true };
+  const dictPour = lang => !SOURCES.length || pret[lang];
   const ATTRS = ['alt', 'aria-label', 'placeholder', 'title', 'data-title'];
 
   const PATTERNS = [
@@ -30,6 +36,8 @@
     lang = lang || current;
     if (lang === 'fr' || !fr) return fr;
     const key = norm(fr);
+    const L = window.I18N_LANGS && window.I18N_LANGS[lang];
+    if (L && L[key]) return L[key];
     const row = DICT[key];
     if (row && row[IDX[lang]]) return row[IDX[lang]];
     for (const p of PATTERNS) {
@@ -68,7 +76,7 @@
 
   function apply(lang) {
     if (!LANGS.includes(lang)) lang = 'fr';
-    if (lang !== 'fr' && !dictCharge) { chargerDicts().then(() => apply(lang)); return; }
+    if (!dictPour(lang)) { chargerDicts(lang).then(() => apply(lang)); return; }
     current = lang;
     const html = document.documentElement;
     html.lang = lang;
@@ -145,12 +153,12 @@
       if (saved && LANGS.includes(saved)) start = saved;
     } catch (e) {}
   }
-  if (start !== 'fr' && !dictCharge) {
+  if (!dictPour(start)) {
     const html = document.documentElement; html.style.visibility = 'hidden';
     html.lang = start; html.dir = start === 'ar' ? 'rtl' : 'ltr';
     const montrer = () => { html.style.visibility = ''; };
     setTimeout(montrer, 2000);
-    chargerDicts().then(() => { apply(start); montrer(); });
+    chargerDicts(start).then(() => { apply(start); montrer(); });
   } else apply(start);
 
   window.i18n = { t: fr => t(fr), set: apply, get lang() { return current; } };
