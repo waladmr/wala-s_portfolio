@@ -16,3 +16,8 @@ from (values
 on conflict (id) do nothing;
 
 select id, titre, youtube, ordre from public.reels order by date_publication desc, ordre desc limit 8;
+
+-- 19/12/2026 : ordre inversé à la demande du fondateur (Strength of Materials en premier, Speed en dernier)
+with r as (select id, ordre from public.reels where date_publication = date '2026-12-19'),
+     b as (select min(ordre) + max(ordre) as s from r)
+update public.reels p set ordre = b.s - r.ordre from r, b where p.id = r.id;
