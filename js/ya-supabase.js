@@ -198,6 +198,7 @@
   }
   window.addEventListener('error', e => { if (e.message) signalerErreur(e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ':' + (e.colno || '')); });
   window.addEventListener('unhandledrejection', e => { const r = e.reason; signalerErreur(r && (r.message || String(r)), r && r.stack ? String(r.stack).split('\n')[1] : 'promesse'); });
+  document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce') signalerErreur('Bloqué par la règle de sécurité : ' + e.effectiveDirective + ' ' + (e.blockedURI || ''), e.sourceFile || 'csp'); });
 
   window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, signalerErreur, PREFIXE_PRIVE };
 })();
