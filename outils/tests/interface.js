@@ -82,6 +82,47 @@ async function academie(contexte) {
       await page.evaluate(() => { location.hash = '#accueil'; });
       await pause(500);
       if (!(await page.locator('[data-objectif]').count())) echec(nom, 'objectif du jour absent de l’accueil');
+      await page.keyboard.press('Control+k');
+      await pause(300);
+      if (!(await page.evaluate(() => { const d = document.getElementById('dlgPalette'); return !!(d && d.open && d.querySelectorAll('.pal-el').length > 5); }))) echec(nom, 'recherche rapide (Ctrl+K) absente');
+      else {
+        await auditer(page, 'Recherche rapide');
+        await page.keyboard.type('classement');
+        await page.keyboard.press('Enter');
+        await pause(500);
+        if ((await page.evaluate(() => location.hash)) !== '#classement') echec(nom, 'recherche rapide : Entrée ne mène pas à la page');
+      }
+      const lecon = await page.evaluate(async () => {
+        const A = window.ACADEMY; if (!A.categories.length) A.categories.push({ id: 'essai', titre: 'Essai', icone: '', couleur: '' });
+        A.videos.push({ id: 'essai-lecon', titre: 'Leçon d’essai', description: 'Essai', categorie: A.categories[0].id, video: 'assets/projets/projet-rdm-lab-presentation.mp4', youtube: '', playlist: null, niveau: 'Débutant', quiz: [] });
+        location.hash = '#video-essai-lecon';
+        await new Promise(r => setTimeout(r, 900));
+        const r = {};
+        document.querySelector('[data-liste="video:essai-lecon"]').click();
+        r.liste = /essai-lecon/.test(localStorage.getItem('ya-liste') || '');
+        document.querySelector('button[data-concentration]').click();
+        r.concentration = document.documentElement.hasAttribute('data-concentration') && getComputedStyle(document.querySelector('.navbar')).display === 'none';
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        r.sortie = !document.documentElement.hasAttribute('data-concentration');
+        const vd = document.querySelector('.player video');
+        Object.defineProperty(vd, 'currentTime', { get: () => 75, set: v => { window.__allerA = v; }, configurable: true });
+        document.querySelector('#tab-notes').click();
+        document.querySelector('[data-moment]').click();
+        await new Promise(r2 => setTimeout(r2, 200));
+        document.querySelector('[data-aller]').click();
+        r.moment = /\[1:15\]/.test(document.querySelector('#myNote').value) && window.__allerA === 75;
+        try { localStorage.removeItem('ya-mynote-essai-lecon'); } catch (e) {}
+        return r;
+      });
+      if (!lecon.liste) echec(nom, 'Ma liste : ajout impossible');
+      if (!lecon.concentration || !lecon.sortie) echec(nom, 'mode concentration');
+      if (!lecon.moment) echec(nom, 'notes horodatées');
+      await auditer(page, 'Leçon');
+      await page.evaluate(() => { location.hash = '#liste'; });
+      await pause(500);
+      if (!(await page.locator('.liste-el').count())) echec(nom, 'page Ma liste vide après ajout');
+      await auditer(page, 'Ma liste');
+      await page.evaluate(() => { document.querySelector('.liste-el [data-liste]').click(); });
       await page.waitForFunction(() => !!window.YAOutils, null, { timeout: 8000 }).catch(() => echec(nom, 'outils non chargés'));
       for (const o of OUTILS) {
         await page.evaluate(o => window.YAOutils.ouvrir(o), o);

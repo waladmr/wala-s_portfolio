@@ -794,20 +794,23 @@
     };
     const vd = el.querySelector('video');
     if (vd) {
+      lecteurActif = { temps: () => vd.currentTime || 0, aller: s2 => { vd.currentTime = s2; vd.play().catch(() => {}); } };
       vd.defaultPlaybackRate = p.vitesse; vd.playbackRate = p.vitesse;
       const jeu = () => { lectureEnCours = !vd.paused; derniereAction = Date.now(); };
       vd.addEventListener('ended', suite); vd.addEventListener('play', jeu); vd.addEventListener('pause', jeu);
-      return () => { lectureEnCours = false; vd.removeEventListener('ended', suite); vd.removeEventListener('play', jeu); vd.removeEventListener('pause', jeu); };
+      return () => { lectureEnCours = false; lecteurActif = null; vd.removeEventListener('ended', suite); vd.removeEventListener('play', jeu); vd.removeEventListener('pause', jeu); };
     }
     const fr = el.querySelector('iframe[data-suivi]'); if (!fr) return () => {};
-    let vitesseOk = p.vitesse === 1, fini = false;
+    let vitesseOk = p.vitesse === 1, fini = false, tempsYt = 0;
+    lecteurActif = { temps: () => tempsYt, aller: s2 => { ytCommande(fr, 'seekTo', [s2, true]); ytCommande(fr, 'playVideo'); } };
     const arret = ecouterYouTube(fr, info => {
+      if (info.currentTime != null) tempsYt = info.currentTime;
       if (info.playerState == null) return;
       lectureEnCours = info.playerState === 1; if (lectureEnCours) derniereAction = Date.now();
       if (info.playerState === 1) { fini = false; if (!vitesseOk) { vitesseOk = true; ytCommande(fr, 'setPlaybackRate', [p.vitesse]); } }
       if (info.playerState === 0 && !fini) { fini = true; suite(); }
     });
-    return () => { lectureEnCours = false; arret(); };
+    return () => { lectureEnCours = false; lecteurActif = null; arret(); };
   }
   function suivreLecteur(root, pas, depart, surMaj) {
     const t2 = suiveur(pas, depart, surMaj);
@@ -825,7 +828,7 @@
       : !ready(v) ? '' : !assezVu(v.id) ? `<span class="vstat" title="${T('Regardez au moins 80 % de la vidéo pour terminer la leçon')}"><span class="pbar"><span style="width:${pct}%"></span></span> ${T('Vue à')} ${pct} %</span>`
       : vq ? `<a class="vstat todo" href="#vquiz" data-vers-quiz>${ico('quiz')}${T('Quiz à faire')}</a>` : '';
     const nextLock = next && verrou(next) === v;
-    return `${prev ? `<a class="btn btn--ghost btn--icon" href="#video-${esc(prev.id)}" aria-label="${T('Leçon précédente')}" title="${T('Leçon précédente')}">${ico('arrowL', 'flip')}</a>` : ''}
+    return `${btnListe('video', v.id)}${btnConcentration()}${prev ? `<a class="btn btn--ghost btn--icon" href="#video-${esc(prev.id)}" aria-label="${T('Leçon précédente')}" title="${T('Leçon précédente')}">${ico('arrowL', 'flip')}</a>` : ''}
       ${etatTxt}
       ${estAdmin() ? `<button type="button" class="btn ${isSeen(v.id) ? 'btn--done' : 'btn--ghost'}" data-toggle-seen="${esc(v.id)}" aria-pressed="${isSeen(v.id)}" title="${T('Réservé à l’admin')}">${ico(isSeen(v.id) ? 'checkc' : 'circle')}${T(isSeen(v.id) ? 'Terminée' : 'Marquer comme terminée')}</button>` : ''}
       ${next ? (nextLock ? `<button type="button" class="btn btn--ghost" disabled title="${T('Terminez cette leçon pour ouvrir la suivante')}">${ico('lock')}${T('Leçon suivante')}</button>`
@@ -900,6 +903,7 @@
           <section class="tpan" id="pan-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
             <label class="mynote"><span>${T('Vos notes personnelles sur cette leçon')}</span>
               <textarea id="myNote" rows="8" maxlength="5000" placeholder="${T('Formules à retenir, questions à poser, points à revoir…')}">${esc(myNote ? myNote.txt : '')}</textarea></label>
+            ${ready(v) ? `<div class="moments"><button type="button" class="btn btn--ghost btn--sm" data-moment>${ico('clock')}${T('Ajouter le moment de la vidéo')}</button><div data-moments>${momentsHTML(myNote ? myNote.txt : '')}</div></div>` : ''}
             <p class="vmeta" id="myNoteSt">${myNote && myNote.ts ? T('Enregistré') + ' · ' + esc(new Date(myNote.ts).toLocaleString(LOC())) : T('Enregistrement automatique sur cet appareil.')}</p>
           </section>
           ${n && n.quiz ? `<section class="tpan" id="pan-quiz" role="tabpanel" aria-labelledby="tab-quiz" hidden>${quizHTML(n)}</section>` : ''}
@@ -927,6 +931,17 @@
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const j = (i + dir + l.length) % l.length; l[j].focus(); show(l[j].dataset.tab); }
     });
     const ta = root.querySelector('#myNote'), st = root.querySelector('#myNoteSt'); let tm;
+    const mo = root.querySelector('[data-moments]');
+    if (ta && mo) ta.addEventListener('input', () => { mo.innerHTML = momentsHTML(ta.value); });
+    const bm = root.querySelector('[data-moment]');
+    if (bm && ta) bm.addEventListener('click', () => {
+      const s2 = lecteurActif ? lecteurActif.temps() : 0, txt = '[' + fmtMoment(s2) + '] ', a = ta.selectionStart ?? ta.value.length;
+      const avant = ta.value.slice(0, a), deb = avant && !avant.endsWith('\n') ? '\n' : '';
+      ta.value = avant + deb + txt + ta.value.slice(ta.selectionEnd ?? a);
+      const pos = (avant + deb + txt).length; ta.focus(); ta.setSelectionRange(pos, pos);
+      ta.dispatchEvent(new Event('input'));
+    });
+    if (mo) mo.addEventListener('click', e => { const b = e.target.closest('[data-aller]'); if (b && lecteurActif) { lecteurActif.aller(+b.dataset.aller); root.querySelector('.player').scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
     if (ta) ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => {
       const txt = ta.value.trim();
       if (txt) store.set('ya-mynote-' + id, { txt: ta.value, ts: Date.now() }); else { try { localStorage.removeItem('ya-mynote-' + id); } catch (e) {} }
@@ -996,6 +1011,7 @@
         ${crumbs([['#documents', T('Ressources')], ['#notes', T('Notes de cours')], ['', T(n.titre)]])}
         <span class="eyebrow">${T(c.titre)} · ${n.lecture || 3} ${T('min de lecture')}</span>
         <h1>${T(n.titre)}</h1>
+        <div class="note-act">${btnListe('note', n.id)}${btnConcentration()}</div>
         <p class="lead">${T(n.resume)}</p>
         ${lang() !== 'fr' ? `<span class="fr-only">${T('Contenu en français')}</span>` : ''}
         <div class="note-body" lang="fr" dir="ltr">${n.html}</div>
@@ -1112,6 +1128,126 @@
       <span class="obj-serie">${ico('flame')}<b>${st}</b><span>${T(st > 1 ? 'jours' : 'jour')}</span></span></a>`;
   }
 
+  const maListe = () => { const l = store.get('ya-liste', []); return Array.isArray(l) ? l : []; };
+  const dansListe = (ty, id) => maListe().some(x => x.t === ty && x.id === id);
+  const btnListe = (ty, id) => { const on = dansListe(ty, id); return `<button type="button" class="btn btn--ghost btn-liste${on ? ' on' : ''}" data-liste="${ty}:${esc(id)}" aria-pressed="${on}">${ico('bookmark')}<span>${T(on ? 'Dans ma liste' : 'Ma liste')}</span></button>`; };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-liste]'); if (!b) return;
+    const i = b.dataset.liste.indexOf(':'), ty = b.dataset.liste.slice(0, i), id = b.dataset.liste.slice(i + 1);
+    let l = maListe(); const on = dansListe(ty, id);
+    l = on ? l.filter(x => !(x.t === ty && x.id === id)) : [{ t: ty, id, ts: Date.now() }, ...l];
+    store.set('ya-liste', l.slice(0, 300));
+    document.querySelectorAll(`[data-liste="${CSS.escape(b.dataset.liste)}"]`).forEach(x => { x.outerHTML = btnListe(ty, id); });
+    toast(t(on ? 'Retiré de ma liste' : 'Ajouté à ma liste'));
+    if (parse().view === 'liste') render(true);
+  });
+  const elementListe = x => {
+    const m = { video: [vid(x.id), 'play', '#video-', 'Vidéo'], note: [note(x.id), 'note', '#note-', 'Note de cours'], playlist: [plist(x.id), 'list', '#playlist-', 'Formation'] }[x.t];
+    if (!m || !m[0]) return '';
+    return `<li class="liste-el"><span class="liste-ico">${ico(m[1])}</span><a href="${m[2]}${esc(x.id)}"><b>${T(m[0].titre)}</b><span>${T(m[3])}</span></a>
+      <button type="button" class="btn btn--ghost btn--sm btn--icon" data-liste="${x.t}:${esc(x.id)}" aria-label="${T('Retirer de ma liste')} : ${T(m[0].titre)}">${ico('x')}</button></li>`;
+  };
+  V.liste = () => {
+    const l = maListe().map(elementListe).filter(Boolean);
+    return `<div class="wrap page narrow">${crumbs([['#tableau', T('Profil')], ['', T('Ma liste')]])}${head('Profil', 'Ma liste')}
+      ${l.length ? `<ul class="liste">${l.join('')}</ul>` : `<div class="empty"><b>${T('Votre liste est vide')}</b><a class="btn btn--primary" href="#playlists">${T('Parcourir les formations')}</a></div>`}</div>`;
+  };
+
+  const btnConcentration = () => `<button type="button" class="btn btn--ghost" data-concentration aria-pressed="${document.documentElement.hasAttribute('data-concentration')}">${ico('focus')}<span>${T('Mode concentration')}</span></button>`;
+  function concentration(on) {
+    const h = document.documentElement;
+    on = on == null ? !h.hasAttribute('data-concentration') : on;
+    h.toggleAttribute('data-concentration', on);
+    document.querySelectorAll('button[data-concentration]').forEach(b => b.setAttribute('aria-pressed', String(on)));
+    h.removeAttribute('aria-pressed');
+    let s2 = document.getElementById('sortieConcentration');
+    if (on && !s2) {
+      s2 = document.createElement('button'); s2.type = 'button'; s2.id = 'sortieConcentration'; s2.className = 'sortie-conc';
+      s2.innerHTML = `${ico('x')}<span>${T('Quitter le mode concentration')}</span>`;
+      s2.addEventListener('click', () => concentration(false));
+      document.body.appendChild(s2);
+    } else if (!on && s2) s2.remove();
+  }
+  document.addEventListener('click', e => { if (e.target.closest('button[data-concentration]')) concentration(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.hasAttribute('data-concentration') && !document.querySelector('dialog[open]')) concentration(false); });
+
+  let lecteurActif = null;
+  const fmtMoment = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0'); };
+  const MOMENT = /\[(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\]/g;
+  function momentsHTML(txt) {
+    const l = []; let m; MOMENT.lastIndex = 0;
+    while ((m = MOMENT.exec(txt || '')) && l.length < 60) {
+      const sec = (+(m[1] || 0)) * 3600 + (+m[2]) * 60 + (+m[3]);
+      const suite = (txt.slice(m.index + m[0].length).split('\n')[0] || '').replace(/\[(?:\d{1,2}:)?\d{1,2}:\d{2}\]/g, '').trim().slice(0, 80);
+      l.push(`<li><button type="button" class="moment" data-aller="${sec}"><b>${fmtMoment(sec)}</b><span>${esc(suite)}</span></button></li>`);
+    }
+    return l.length ? `<ul class="moments-liste">${l.join('')}</ul>` : '';
+  }
+
+  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Playlists', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb']];
+  const OUTILS_PALETTE = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['ing', 'Ingénieur'], ['rev', 'Révision'], ['board', 'Tableau blanc']];
+  const sansAccents = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  function resultatsPalette(q) {
+    const mots = sansAccents(q).trim().split(/\s+/).filter(Boolean);
+    const score = (...xs) => { if (!mots.length) return 1; const c = xs.map(sansAccents).join(' '); if (!mots.every(w => c.includes(w))) return 0; return xs.some(x => sansAccents(x).startsWith(mots[0])) ? 2 : 1; };
+    const r = [];
+    const vues = new Set(Object.keys(V));
+    const pages = [...PAGES_PALETTE, ...Object.entries(TITLES).filter(([k, v]) => v && vues.has(k) && !PAGES_PALETTE.some(p => p[0] === k)).map(([k, v]) => [k, v, 'spark'])];
+    pages.forEach(([k, n, ic]) => { const sc = score(n, t(n)); if (sc) r.push({ g: 'Pages', ic, titre: t(n), href: '#' + k, sc }); });
+    OUTILS_PALETTE.forEach(([k, n]) => { const sc = score(n, t(n)); if (sc) r.push({ g: 'Outils', ic: 'clock', titre: t(n), outil: [k], sc }); });
+    if (mots.length) {
+      A.playlists.forEach(p => { const sc = score(p.titre, t(p.titre)); if (sc) r.push({ g: 'Formations', ic: 'list', titre: t(p.titre), href: '#playlist-' + p.id, sc }); });
+      A.videos.forEach(v => { const sc = score(v.titre, t(v.titre)); if (sc) r.push({ g: 'Leçons', ic: 'play', titre: t(v.titre), href: '#video-' + v.id, sc }); });
+      A.notes.forEach(n => { const sc = score(n.titre, t(n.titre)); if (sc) r.push({ g: 'Notes de cours', ic: 'note', titre: t(n.titre), href: '#note-' + n.id, sc }); });
+      if (window.YAOutils && YAOutils.chercher) (YAOutils.chercher(q) || []).slice(0, 8).forEach(o => r.push({ g: 'Outils', ic: 'clock', titre: o.titre, sous: o.genre, outil: o.ouvrir, sc: 1 }));
+    }
+    const ordre = ['Pages', 'Formations', 'Leçons', 'Notes de cours', 'Outils'];
+    return r.sort((a, b) => ordre.indexOf(a.g) - ordre.indexOf(b.g) || b.sc - a.sc).slice(0, mots.length ? 40 : 30);
+  }
+  function ouvrirPalette() {
+    let d = document.getElementById('dlgPalette');
+    if (!d) {
+      d = document.createElement('dialog'); d.id = 'dlgPalette'; d.className = 'dlg dlg-palette';
+      d.addEventListener('click', e => { if (e.target === d) d.close(); });
+      document.body.appendChild(d);
+    }
+    d.setAttribute('aria-label', t('Recherche rapide'));
+    d.innerHTML = `<div class="pal-champ">${ico('search')}<input type="text" role="combobox" aria-expanded="true" aria-controls="palListe" aria-autocomplete="list" aria-label="${T('Recherche rapide')}" placeholder="${T('Rechercher une leçon, une note, un outil, une page…')}" autocomplete="off" spellcheck="false"><kbd>${T('Échap')}</kbd></div><ul class="pal-liste" id="palListe" role="listbox" aria-label="${T('Résultats')}"></ul>`;
+    const inp = d.querySelector('input'), ul = d.querySelector('ul');
+    let res = [], sel = 0;
+    const aller = i => {
+      const x = res[i]; if (!x) return;
+      d.close();
+      if (x.href) { if (location.hash === x.href) render(); else location.hash = x.href; }
+      else if (x.outil && window.YAOutils) YAOutils.ouvrir(...x.outil);
+    };
+    const peindre = () => {
+      let g = '';
+      ul.innerHTML = res.map((x, i) => { const tete = x.g !== g ? `<li class="pal-groupe" role="presentation">${T(x.g)}</li>` : ''; g = x.g;
+        return tete + `<li role="option" id="pal-${i}" class="pal-el${i === sel ? ' on' : ''}" aria-selected="${i === sel}" data-i="${i}">${ico(x.ic)}<span><b>${esc(x.titre)}</b>${x.sous ? `<small>${esc(x.sous)}</small>` : ''}</span></li>`; }).join('')
+        || `<li class="pal-vide" role="presentation">${T('Aucun résultat')}</li>`;
+      inp.setAttribute('aria-activedescendant', res.length ? 'pal-' + sel : '');
+      const on = ul.querySelector('.pal-el.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+    };
+    const chercher = () => { res = resultatsPalette(inp.value); sel = 0; peindre(); };
+    inp.addEventListener('input', chercher);
+    inp.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(res.length - 1, sel + 1); peindre(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); peindre(); }
+      else if (e.key === 'Enter') { e.preventDefault(); aller(sel); }
+    });
+    ul.addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) aller(+li.dataset.i); });
+    chercher();
+    if (!d.open) d.showModal();
+    inp.focus();
+  }
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'k' || e.key === 'K')) {
+      if (document.querySelector('.wb-overlay')) return;
+      e.preventDefault(); ouvrirPalette();
+    }
+  });
+
   function preferences() {
     const p = prefs(), th = themeChoisi(), tx = document.documentElement.dataset.texte || '';
     const choix = (attr, val, on, lib, extra = '') => `<button type="button" class="pref-c${on ? ' on' : ''}" ${attr}="${val}" aria-pressed="${on}"${extra}>${lib}</button>`;
@@ -1194,6 +1330,7 @@
         <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1></div>
         <nav class="profil-menu" aria-label="${T('Profil')}">
           <a href="#preferences">${ico('gear')}<span><b>${T('Préférences')}</b></span>${ico('chevR', 'flip')}</a>
+          <a href="#liste">${ico('bookmark')}<span><b>${T('Ma liste')}</b><em>${maListe().length}</em></span>${ico('chevR', 'flip')}</a>
           <a href="#partage">${ico('link')}<span><b>${T('Mon profil public')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#classement">${ico('trend')}<span><b>${T('Classement')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#badges">${ico('award')}<span><b>${T('Grades et badges')}</b><em>${earned().length} / ${BADGES.length} ${T('badges')}</em></span>${ico('chevR', 'flip')}</a>
@@ -2149,8 +2286,8 @@
     draw();
   }
 
-  const NAV = { partage: 'tableau', classement: 'tableau', preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { partage: 'Mon profil public', classement: 'Classement', preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const NAV = { liste: 'tableau', partage: 'tableau', classement: 'tableau', preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
+  const TITLES = { liste: 'Ma liste', partage: 'Mon profil public', classement: 'Classement', preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   const PRATIQUE = false;
   function parse() {
@@ -2199,6 +2336,7 @@
   }
   function rendre(keepScroll) {
     appliquerPrefs();
+    if (document.documentElement.hasAttribute('data-concentration') && !/^#(video|note)-/.test(location.hash)) concentration(false);
     if (typeof reelsCleanup === 'function') reelsCleanup();
     if (typeof watchCleanup === 'function') watchCleanup();
     const r = parse();

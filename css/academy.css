@@ -1972,3 +1972,44 @@ html[data-police-aeree] .note-body, html[data-police-aeree] .lead { font-family:
   .pref-sec > h2 { padding: 16px; }
   .objectif { gap: 12px; padding-inline-end: 16px; }
 }
+
+.btn-liste.on { border-color: var(--accent); color: var(--accent); }
+.btn-liste.on .ic { fill: currentColor; }
+.note-act { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 8px; }
+.liste { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+.liste-el { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.liste-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.liste-ico .ic { width: 20px; height: 20px; }
+.liste-el > a { flex: 1; min-width: 0; display: grid; gap: 2px; color: var(--ink); text-decoration: none; }
+.liste-el > a b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.liste-el > a span { font-size: 13px; color: var(--muted); }
+.liste-el > a:hover b { color: var(--primary); }
+.moments { display: grid; gap: 8px; margin-top: 8px; justify-items: start; }
+.moments-liste { display: grid; gap: 4px; width: 100%; padding: 0; margin: 0; list-style: none; }
+.moment { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--body); font: 500 14px var(--fb); text-align: start; cursor: pointer; }
+.moment b { flex: none; min-width: 52px; padding: 2px 8px; border-radius: 6px; background: var(--primary-soft); color: var(--primary); font-variant-numeric: tabular-nums; text-align: center; }
+.moment span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment:hover { border-color: var(--line2); color: var(--ink); }
+.dlg-palette { width: min(640px, calc(100vw - 24px)); margin-top: 12vh; overflow: hidden; display: none; flex-direction: column; max-height: 70vh; }
+.dlg-palette[open] { display: flex; }
+.pal-champ { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.pal-champ .ic { flex: none; width: 20px; height: 20px; color: var(--muted); }
+.pal-champ input { flex: 1; min-width: 0; height: 40px; border: 0; background: none; color: var(--ink); font: 500 17px var(--fb); outline: none; }
+.pal-liste { flex: 1; overflow: auto; margin: 0; padding: 8px; list-style: none; }
+.pal-groupe { padding: 12px 12px 4px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pal-el { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 8px 12px; border-radius: 10px; color: var(--body); cursor: pointer; }
+.pal-el .ic { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.pal-el span { display: grid; min-width: 0; }
+.pal-el b { font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-el small { font-size: 12.5px; color: var(--muted); }
+.pal-el.on, .pal-el:hover { background: var(--primary-soft); }
+.pal-el.on .ic { color: var(--primary); }
+.pal-vide { padding: 24px; text-align: center; color: var(--muted); }
+html[data-concentration] .navbar, html[data-concentration] .tabbar, html[data-concentration] .foot, html[data-concentration] .tbubble,
+html[data-concentration] .watch-top, html[data-concentration] .wside, html[data-concentration] .note-side, html[data-concentration] .note-com,
+html[data-concentration] .crumbs, html[data-concentration] .vexos { display: none !important; }
+html[data-concentration] .watch-grid, html[data-concentration] .note-page { grid-template-columns: minmax(0, 1fr); max-width: 1040px; margin-inline: auto; }
+html[data-concentration] body { padding-bottom: 0; }
+.sortie-conc { position: fixed; top: 16px; inset-inline-end: 16px; z-index: 80; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border: 1px solid var(--line2); border-radius: 999px; background: var(--card); color: var(--ink); font: 600 14px var(--fb); box-shadow: var(--sh-pop); cursor: pointer; }
+.sortie-conc .ic { width: 18px; height: 18px; }
+@media (max-width: 600px) { .sortie-conc span { display: none; } .sortie-conc { padding: 0 12px; } }
