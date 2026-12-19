@@ -15,7 +15,8 @@ FICHIERS=(tests/00-simulation-supabase.sql 01-schema.sql 02-import-contenus.sql 
   04-quiz-videos-et-suivi.sql tests/03-tests-quiz-videos.sql 06-reels-2026-12-15.sql 07-corrections-avant-phase2.sql tests/04-tests-corrections.sql
   08-photo-de-profil.sql tests/05-tests-photo.sql 09-classement.sql tests/06-tests-classement.sql 10-classement-pour-tous.sql tests/07-tests-classement-pour-tous.sql
   11-semaine-annonces-stats-profils.sql tests/08-tests-semaine-annonces.sql 12-certificats-verifiables.sql tests/09-tests-certificats.sql
-  13-fondateur-niveau-max.sql 14-fondateur-classement-optionnel.sql tests/10-tests-fondateur-optionnel.sql 15-securite-et-erreurs.sql tests/11-tests-securite-erreurs.sql)
+  13-fondateur-niveau-max.sql 14-fondateur-classement-optionnel.sql tests/10-tests-fondateur-optionnel.sql 15-securite-et-erreurs.sql tests/11-tests-securite-erreurs.sql
+  16-modeles-cad.sql tests/12-tests-modeles-cad.sql)
 total=0
 for f in "${FICHIERS[@]}"; do
   sortie=$($PSQL -d ya_test -f "$f" 2>&1); code=$?

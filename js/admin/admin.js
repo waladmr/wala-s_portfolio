@@ -466,6 +466,23 @@
       <div class="carte"><h2>Certificats délivrés</h2>
         <p>Chaque certificat a un numéro unique et un QR code. N’importe qui peut le vérifier sur <a href="${SITE}verifier.html" target="_blank" rel="noopener">la page de vérification</a>. En cas de fraude, révoquez-le : la page l’indiquera.</p>
         <ul class="historique" id="listeCertificats"><li><small>Chargement…</small></li></ul></div>
+      <div class="carte" id="carteCao"><h2>Modèles 3D du portfolio</h2>
+        <p>Déposez un fichier <b>STEP</b> (.step / .stp, exporté de SOLIDWORKS, CATIA…). Il est converti ici, dans votre navigateur, en modèle 3D léger :
+          les visiteurs du portfolio peuvent le tourner, zoomer, le couper ou masquer ses pièces. Le fichier STEP lui-même n’est pas publié.</p>
+        <form id="formCao" class="pile">
+          <label>Fichier STEP <input type="file" name="fichier" accept=".step,.stp,.STEP,.STP" required></label>
+          <label>Titre <input name="titre" maxlength="120" required placeholder="Ex. : Réducteur à engrenages"></label>
+          <label>Description (facultatif) <textarea name="description" maxlength="600" rows="2"></textarea></label>
+          <div class="ligne-champs">
+            <label>Logiciel <select name="logiciel"><option>SOLIDWORKS</option><option>CATIA V5</option><option>CATIA 3DEXPERIENCE</option><option>Fusion 360</option><option>Inventor</option><option>FreeCAD</option><option value="">—</option></select></label>
+            <label>Finesse <select name="qualite"><option value="normale">Normale</option><option value="fine">Fine (plus lourd)</option><option value="brouillon">Légère</option></select></label>
+          </div>
+          <button class="btn btn-principal" type="submit">Convertir et prévisualiser</button>
+          <p class="erreur" id="erreurCao" hidden></p>
+        </form>
+        <div id="apercuCao" hidden><p id="infoCao"></p><div id="vueCao" class="cao-admin"></div>
+          <p><button type="button" class="btn btn-principal" id="publierCao">Publier sur le portfolio</button> <button type="button" class="btn" id="annulerCao">Annuler</button></p></div>
+        <ul class="historique" id="listeCao"></ul></div>
       <div class="carte"><h2>Erreurs récentes <span class="pastille" id="nbErreurs" hidden></span></h2>
         <p>Les erreurs rencontrées par les étudiants sur le site ou dans l’application (60 derniers jours), regroupées par message.</p>
         <ul class="historique" id="listeErreurs"><li><small>Chargement…</small></li></ul>
@@ -496,9 +513,78 @@
     afficherStats();
     afficherCertificats();
     afficherErreurs();
+    lierCao();
     const mig = $('migrerFiches');
     if (mig) mig.onclick = () => migrerFiches(aMigrer, mig);
     $('sauvegarde').onclick = sauvegarder;
+  }
+
+  /** Modèles 3D : STEP → GLB (dans le navigateur), aperçu, puis publication (stockage « medias », dossier cad/). */
+  async function lierCao() {
+    const sb = etat.sb, f = $('formCao'); if (!f) return;
+    const MEDIAS = YASupa.CFG.url + '/storage/v1/object/public/medias/';
+    let cao = null, vue = null, pret = null;
+    const charger = () => cao || (cao = import(new URL('../cad/cao.js', document.querySelector('script[src*="admin.js"]').src).href));
+    const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'modele';
+    const lister = async () => {
+      const { data } = await sb.from('modeles_cad').select('*').order('ordre').order('cree_le', { ascending: false });
+      $('listeCao').innerHTML = (data || []).map(m => `<li>${m.publie ? '✓' : '⏸'} <b>${echap(m.titre)}</b> <small>${echap(m.logiciel || '')} · ${echap(m.dimensions || '')} · ${m.nb_pieces || 1} pièce(s)</small>
+        <br><button type="button" class="btn" data-cao-publie="${echap(m.id)}" data-v="${m.publie ? '' : '1'}">${m.publie ? 'Masquer' : 'Publier'}</button>
+        <button type="button" class="btn" data-cao-suppr="${echap(m.id)}">Supprimer</button>
+        <a class="btn" href="${SITE}index.html#modeles-3d" target="_blank" rel="noopener">Voir</a></li>`).join('') || '<li><small>Aucun modèle pour le moment.</small></li>';
+      $('listeCao').querySelectorAll('[data-cao-publie]').forEach(b => b.onclick = async () => {
+        const r = await sb.from('modeles_cad').update({ publie: !!b.dataset.v }).eq('id', b.dataset.caoPublie); if (r.error) alert(messageErreur(r.error)); lister();
+      });
+      $('listeCao').querySelectorAll('[data-cao-suppr]').forEach(b => b.onclick = async () => {
+        const m = (data || []).find(x => x.id === b.dataset.caoSuppr);
+        if (!m || !confirm('Supprimer définitivement « ' + m.titre + ' » du portfolio ?')) return;
+        const r = await sb.from('modeles_cad').delete().eq('id', m.id); if (r.error) { alert(messageErreur(r.error)); return; }
+        await sb.storage.from('medias').remove([m.fichier, m.miniature].filter(Boolean));
+        lister();
+      });
+    };
+    const fermerApercu = () => { if (vue) vue.fermer(); vue = null; pret = null; $('apercuCao').hidden = true; };
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const err = $('erreurCao'); err.hidden = true;
+      const fichier = f.elements.fichier.files[0]; if (!fichier) return;
+      if (fichier.size > 150e6) { err.textContent = 'Fichier trop lourd (150 Mo au plus).'; err.hidden = false; return; }
+      const btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Conversion en cours… (le premier fichier prend quelques secondes de plus)';
+      fermerApercu();
+      try {
+        const m = await charger();
+        const r = await m.convertirStep(await fichier.arrayBuffer(), f.elements.qualite.value);
+        const glb = await m.exporterGlb(r.groupe), image = await m.miniature(r.groupe);
+        if (glb.byteLength > 30e6) throw new Error('Modèle trop lourd une fois converti (' + Math.round(glb.byteLength / 1e6) + ' Mo, 30 au plus) : choisissez la finesse « Légère ».');
+        pret = { glb, image, r, titre: f.elements.titre.value.trim(), description: f.elements.description.value.trim(), logiciel: f.elements.logiciel.value };
+        $('infoCao').textContent = `${r.nbPieces} pièce(s), ${r.nbFaces} faces · ${r.dimensions} · ${Math.round(glb.byteLength / 1024)} Ko à télécharger pour les visiteurs`;
+        $('apercuCao').hidden = false;
+        vue = await m.visionneuse($('vueCao'), URL.createObjectURL(new Blob([glb], { type: 'model/gltf-binary' })), { titre: pret.titre, dimensions: r.dimensions });
+      } catch (x) { err.textContent = 'Conversion impossible : ' + (x.message || x); err.hidden = false; }
+      btn.disabled = false; btn.textContent = 'Convertir et prévisualiser';
+    };
+    $('annulerCao').onclick = fermerApercu;
+    $('publierCao').onclick = async () => {
+      if (!pret) return;
+      const b = $('publierCao'); b.disabled = true; b.textContent = 'Publication…';
+      try {
+        const { data: existants } = await sb.from('modeles_cad').select('id,ordre');
+        let id = slug(pret.titre), n = 2; while ((existants || []).some(x => x.id === id)) id = slug(pret.titre) + '-' + n++;
+        const ext = pret.image.type === 'image/webp' ? 'webp' : 'png';
+        const u1 = await sb.storage.from('medias').upload('cad/' + id + '.glb', new Blob([pret.glb], { type: 'model/gltf-binary' }), { contentType: 'model/gltf-binary', upsert: true });
+        if (u1.error) throw u1.error;
+        const u2 = await sb.storage.from('medias').upload('cad/' + id + '.' + ext, pret.image, { contentType: pret.image.type, upsert: true });
+        if (u2.error) throw u2.error;
+        const ordre = Math.max(0, ...(existants || []).map(x => x.ordre || 0)) + 1;
+        const r = await sb.from('modeles_cad').insert({ id, titre: pret.titre, description: pret.description || null, logiciel: pret.logiciel || null, fichier: 'cad/' + id + '.glb',
+          miniature: 'cad/' + id + '.' + ext, dimensions: pret.r.dimensions, nb_pieces: pret.r.nbPieces, nb_faces: pret.r.nbFaces, ordre });
+        if (r.error) throw r.error;
+        fermerApercu(); f.reset(); lister();
+        alert('Modèle publié : il apparaît maintenant dans la section « Modèles 3D » du portfolio.');
+      } catch (x) { alert('Publication impossible : ' + messageErreur(x)); }
+      b.disabled = false; b.textContent = 'Publier sur le portfolio';
+    };
+    lister();
   }
 
   /** Erreurs du site : regroupées par message, avec le nombre, la dernière date, la page et l'appareil. */
@@ -681,7 +767,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client'];
+        'profils', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');

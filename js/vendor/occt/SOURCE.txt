@@ -1,0 +1,4 @@
+occt-import-js 0.0.23 (LGPL-2.1, OpenCascade) — fichiers non modifiés
+https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz
+intégrité npm vérifiée : sha512-RFfYQXYFX5C1mB1Aywm0ShcUKzXOr/VzTnlzhBSDJOR6YCAPt1HYCzeXWg1vwwjn/cUxwqRNhhtf1dlewoZYCQ==
+Sources : https://github.com/kovacsv/occt-import-js

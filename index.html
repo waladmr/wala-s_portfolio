@@ -54,6 +54,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/cao.css?v=1" />
+  <script type="importmap">{ "imports": { "three": "./js/vendor/three/build/three.module.js" } }</script>
 </head>
 <body>
   <!-- Formes d'engrenages (animation du hero) -->
@@ -75,6 +77,7 @@
         <li><a href="#experience">Expériences</a></li>
         <li><a href="#competences">Compétences</a></li>
         <li><a href="#projets">Projets</a></li>
+        <li data-cao-lien hidden><a href="#modeles-3d">Modèles 3D</a></li>
         <li><a href="#certificats">Certificats</a></li>
         <li><a href="#academie">Académie</a></li>
         <li><a href="#contact">Contact</a></li>
@@ -639,9 +642,19 @@
   </section>
 
  <!-- CERTIFICATS -->
+  <!-- MODÈLES 3D (CAO) : déposés en STEP dans Yousfi Admin, visibles en 3D par tous les visiteurs -->
+  <section class="section section-dark" id="modeles-3d" hidden>
+    <div class="container">
+      <div class="section-label reveal">06 — Modèles 3D</div>
+      <h2 class="section-title reveal">Mes modèles CAO en 3D</h2>
+      <p class="section-intro cao-intro reveal">Pièces et assemblages conçus sous SOLIDWORKS et CATIA. Ouvrez un modèle pour le faire tourner, zoomer, le couper ou masquer ses pièces, comme dans un logiciel de CAO.</p>
+      <div class="cao-galerie" id="caoGalerie"></div>
+    </div>
+  </section>
+
   <section class="section" id="certificats">
     <div class="container">
-      <div class="section-label reveal">06 — Certificats</div>
+      <div class="section-label reveal">07 — Certificats</div>
       <h2 class="section-title reveal">Certifications professionnelles</h2>
       <p class="cert-intro reveal">Certifications officielles délivrées par Dassault Systèmes, obtenues à l'issue d'examens pratiques chronométrés sur SOLIDWORKS et la plateforme 3DEXPERIENCE.</p>
 
@@ -926,7 +939,7 @@
   <!-- YOUSFI ACADEMY — vidéos éducatives -->
   <section class="section section-dark academy" id="academie">
     <div class="container">
-      <div class="section-label reveal">07 — Académie</div>
+      <div class="section-label reveal">08 — Académie</div>
 
       <header class="academy-head reveal">
         <a class="academy-cover" href="academy.html" aria-label="Entrer dans l'Académie →">
@@ -974,7 +987,7 @@
   <!-- CONTACT -->
   <section class="section" id="contact">
     <div class="container">
-      <div class="section-label reveal">08 — Contact</div>
+      <div class="section-label reveal">09 — Contact</div>
       <div class="contact-wrapper">
         <div class="contact-left reveal">
           <h2 class="section-title">Travaillons<br />ensemble</h2>
@@ -1046,9 +1059,10 @@
     </div>
   </footer>
 
-  <script src="js/i18n.js" data-dicts="js/i18n-dict.js"></script>
+  <script src="js/i18n.js" data-dicts="js/i18n-dict.js?v=76"></script>
   <script src="js/script.js?v=66"></script>
   <script src="js/stl-viewer.js"></script>
+  <script src="js/cad/portfolio-cao.js?v=1"></script>
   <script src="js/stats.js"></script>
 </body>
 </html>

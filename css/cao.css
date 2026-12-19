@@ -1,0 +1,65 @@
+/* =====================================================================
+   Visionneuse 3D (CAO) — fond dégradé façon logiciel de CAO, barre d'outils flottante, trièdre, coupe, arbre
+   ===================================================================== */
+.cao { position: relative; overflow: hidden; border-radius: 16px; min-height: 320px; outline: none; user-select: none;
+  background: linear-gradient(180deg, #c9d6e6 0%, #e9eef5 55%, #f7f9fc 100%); color: #14181f; font: 14px/1.4 Inter, system-ui, sans-serif; touch-action: none; }
+.cao:fullscreen { border-radius: 0; }
+.cao-scene { position: absolute; inset: 0; }
+.cao-scene canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+.cao-scene canvas:active { cursor: grabbing; }
+.cao-barre { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; gap: 2px; padding: 4px; border-radius: 14px;
+  background: rgba(255,255,255,.72); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 4px 18px rgba(16,24,40,.14); border: 1px solid rgba(255,255,255,.8); }
+.cao-barre button { width: 38px; height: 38px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: #1e2a3a; cursor: pointer; }
+.cao-barre button:hover { background: rgba(29,79,145,.1); }
+.cao-barre button.on { background: #1d4f91; color: #fff; }
+.cao-barre svg { width: 20px; height: 20px; }
+.cao-menu { position: relative; display: flex; }
+.cao-liste { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); display: grid; min-width: 170px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgba(16,24,40,.2); z-index: 4; }
+.cao-liste[hidden] { display: none; }
+.cao-liste button { width: auto; height: auto; padding: 8px 12px; text-align: left; font: 500 14px Inter, sans-serif; border-radius: 8px; display: block; }
+.cao-liste button.on { background: rgba(29,79,145,.12); color: #1d4f91; }
+.cao-info { position: absolute; top: 12px; left: 14px; z-index: 2; display: grid; gap: 2px; max-width: 40%; pointer-events: none; }
+.cao-info b { font-size: 15px; } .cao-info span { font-size: 12.5px; color: #4a5566; }
+.cao-coupe { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 12px;
+  background: rgba(255,255,255,.82); backdrop-filter: blur(10px); box-shadow: 0 4px 18px rgba(16,24,40,.14); font-weight: 600; font-size: 13px; }
+.cao-coupe[hidden] { display: none; }
+.cao-coupe button { min-width: 30px; height: 30px; border: 1px solid #cbd3de; border-radius: 8px; background: #fff; cursor: pointer; font-weight: 700; }
+.cao-coupe button.on { background: #1d4f91; color: #fff; border-color: #1d4f91; }
+.cao-coupe input { width: min(220px, 34vw); accent-color: #1d4f91; }
+.cao-arbre { position: absolute; top: 60px; left: 10px; bottom: 60px; z-index: 3; width: min(250px, 60%); overflow: auto; padding: 10px; border-radius: 12px;
+  background: rgba(255,255,255,.86); backdrop-filter: blur(10px); box-shadow: 0 4px 18px rgba(16,24,40,.14); }
+.cao-arbre[hidden] { display: none; }
+.cao-arbre b { display: block; margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: #4a5566; }
+.cao-arbre ul { list-style: none; display: grid; gap: 2px; }
+.cao-arbre li { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; font-size: 13px; }
+.cao-arbre li span { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cao-arbre li.sel { background: rgba(77,142,255,.18); color: #1d4f91; font-weight: 600; }
+.cao-arbre li span { flex: 1; }
+.cao-aide { position: absolute; bottom: 14px; right: 14px; z-index: 2; font-size: 12px; color: #4a5566; background: rgba(255,255,255,.7); padding: 5px 10px; border-radius: 999px; transition: opacity .6s; pointer-events: none; }
+.cao-aide.vu { opacity: 0; }
+@media (hover: none) { .cao-aide { display: none; } }
+.cao-charge { position: absolute; inset: 0; z-index: 5; display: grid; place-content: center; gap: 10px; text-align: center; font-weight: 600; color: #1e2a3a; background: inherit; }
+.cao-charge span { display: block; width: 0; height: 4px; margin: 0 auto; border-radius: 4px; background: #1d4f91; transition: width .2s; min-width: 12px; max-width: 220px; }
+
+/* ---------- Portfolio : galerie des modèles et fenêtre ---------- */
+.cao-intro { max-width: 760px; margin: -8px 0 28px; color: var(--text-body, #a7b5ca); }
+.cao-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 22px; }
+.cao-carte { border-radius: 18px; overflow: hidden; background: var(--surface, #0f1c31); border: 1px solid var(--border, rgba(130,165,220,.16)); box-shadow: 0 2px 8px rgba(0,0,0,.3); transition: transform .25s, box-shadow .25s; }
+.cao-carte:hover { transform: translateY(-4px); box-shadow: 0 10px 32px rgba(0,0,0,.45), 0 0 0 1px rgba(77,142,255,.25); }
+.cao-vignette { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; border: 0; padding: 0; cursor: pointer; background: linear-gradient(180deg, #c9d6e6, #f4f7fb); }
+.cao-vignette img { width: 100%; height: 100%; object-fit: contain; padding: 6%; transition: transform .4s; }
+.cao-carte:hover .cao-vignette img { transform: scale(1.04) rotate(-1deg); }
+.cao-vide { display: grid; place-items: center; height: 100%; color: #1d4f91; } .cao-vide svg { width: 64px; height: 64px; }
+.cao-ouvrir { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #1d4f91; color: #fff; font: 600 13px Inter, sans-serif; box-shadow: 0 4px 14px rgba(29,79,145,.4); }
+.cao-ouvrir svg { width: 16px; height: 16px; }
+.cao-texte { padding: 16px 18px 18px; }
+.cao-texte h3 { font-size: 18px; color: var(--heading, #f1f5fc); margin-bottom: 6px; }
+.cao-texte p { font-size: 14px; color: var(--text-body, #a7b5ca); margin-bottom: 10px; }
+.cao-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.cao-tags span { padding: 3px 10px; border-radius: 999px; font-size: 12px; color: var(--tag-text, #b9cbea); background: rgba(77,142,255,.12); border: 1px solid rgba(77,142,255,.2); }
+.cao-fenetre { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: clamp(0px, 3vw, 32px); background: rgba(4,10,20,.7); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: caoIn .25s ease-out; }
+@keyframes caoIn { from { opacity: 0; } }
+.cao-cadre { position: relative; width: min(1280px, 100%); height: min(860px, 100%); border-radius: 18px; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+.cao-hote { position: absolute; inset: 0; }
+.cao-fermer { position: absolute; top: 10px; right: 10px; z-index: 10; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(20,24,31,.75); color: #fff; font-size: 18px; cursor: pointer; }
+@media (max-width: 640px) { .cao-fenetre { padding: 0; } .cao-cadre { border-radius: 0; } .cao-barre { top: 58px; } }

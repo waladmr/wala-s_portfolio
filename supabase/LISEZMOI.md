@@ -19,6 +19,7 @@ Sauvegarde faite avant la migration : tag Git `avant-migration`.
 | `13-fondateur-niveau-max.sql` | Compte fondateur (admin) toujours au niveau 100, avec au moins l'XP du niveau 100 et tous les badges (demande du fondateur). Exécuté le 18/12/2026. |
 | `14-fondateur-classement-optionnel.sql` | Présence du fondateur dans le classement au choix (case dans la page Classement) ; les étudiants restent obligatoirement classés. Un compte masqué est exclu partout (général, semaine, mois, champions, rangs). Exécuté le 18/12/2026. |
 | `15-securite-et-erreurs.sql` | Suite de l'audit Supabase (Security Advisor) : fonctions internes non appelables de l'extérieur, `est_admin` réservée aux comptes, photos listables seulement par leur propriétaire ; registre des erreurs du site (`erreurs_client`, fonction `signaler_erreur`). Exécuté le 18/12/2026. |
+| `16-modeles-cad.sql` | Portfolio : modèles 3D (table `modeles_cad`, lisible par tous ; fichiers GLB et miniatures dans `medias/cad/`). Le STEP est converti dans Yousfi Admin (OpenCascade dans le navigateur) ; seul le modèle 3D est publié. |
 | `tests/` | Tests des règles de sécurité sur un PostgreSQL vierge (ne pas exécuter dans Supabase). Tout rejouer : `tests/lancer.sh` ; GitHub le fait automatiquement à chaque modification de `supabase/` (tâche « Tests de la base »). |
 
 Rôles : **étudiant** (tout nouveau compte) et **admin** (le fondateur). Le rôle « créateur » n'existe pas pour l'instant ; il pourra être ajouté plus tard sans rien casser.
