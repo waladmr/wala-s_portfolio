@@ -331,7 +331,7 @@
       { k: 'Badges débloqués', ico: 'wrench', v: earned().length * XPV.badge, rule: '+' + XPV.badge + ' ' + t('par badge') }
     ];
   }
-  const xpTotal = () => { const x = xpSources().reduce((s, v) => s + v.v, 0); return fondateurCompte() ? Math.max(x, lvlStart(MAXL)) : x; };
+  const xpTotal = () => { const x = Math.max(xpSources().reduce((s, v) => s + v.v, 0), store.get('ya-xp-serveur', 0) || 0); return fondateurCompte() ? Math.max(x, lvlStart(MAXL)) : x; };
   const nf = n => Number(n).toLocaleString(({ fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-TN' })[lang()] || 'fr-FR');
 
   const RANKS = ["Recrue de l'atelier", 'Soldat mécanicien', 'Caporal ajusteur', 'Caporal-chef monteur', 'Sergent tourneur',
@@ -1360,13 +1360,17 @@
     return `${n}<sup>${n === 1 ? 'er' : 'e'}</sup>`; };
   async function publierClassement() {
     const c = compte(); if (!c || !c.utilisateur()) return;
-    const xp = Math.min(xpTotal(), 1000000), niveau = levelInfo(xp).L, badges = earned().map(b => b.id);
-    const cle = xp + '|' + badges.join(',');
+    const cle = xpSources().reduce((s, v) => s + v.v, 0) + '|' + earned().map(b => b.id).join(',');
     if (cle === classementEnvoye) return;
     try {
+      if (c.synchroniser) await c.synchroniser();
       const sb = await c.client();
-      const { error } = await sb.from('classement').upsert({ user_id: c.utilisateur().id, xp, niveau, badges }, { onConflict: 'user_id' });
-      if (!error) { classementEnvoye = cle; classementQuand = 0; }
+      const { data, error } = await sb.rpc('mon_xp');
+      if (!error && data) {
+        classementEnvoye = cle; classementQuand = 0;
+        const avant = store.get('ya-xp-serveur', 0);
+        if (data.xp !== avant) { store.set('ya-xp-serveur', data.xp); updateChip(); }
+      }
     } catch (e) {}
   }
   let minuteurClassement = 0;
