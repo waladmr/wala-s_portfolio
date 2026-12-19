@@ -28,7 +28,7 @@ jobs:
           echo "json={\"erreur\":true}" >> "$GITHUB_OUTPUT"
 
       - name: Prévenir le fondateur
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         env:
           JSON: ${{ steps.base.outputs.json }}
         with:

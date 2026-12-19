@@ -322,7 +322,7 @@ html[dir="rtl"] .hero-search { padding: 6px 16px 6px 6px; }
 .fopt { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14.5px; color: var(--body); cursor: pointer; }
 .fopt input { width: 17px; height: 17px; accent-color: var(--primary); flex: none; }
 .fopt span { flex: 1; } .fopt em { font-style: normal; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.fopt.is-zero { opacity: .55; }
+.fopt.is-zero { color: var(--muted); } .fopt.is-zero input, .fopt.is-zero em { opacity: .55; }
 .fopt:hover span { color: var(--ink); }
 .ctools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
 .csearch { flex: 1; min-width: 220px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border: 1px solid var(--line2); border-radius: var(--r); background: var(--card); }
@@ -648,9 +648,9 @@ li.cur .ol-st .ic-play { fill: currentColor; stroke: none; width: 14px; }
 .ranks { list-style: none; display: grid; border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
 .ranks li { display: grid; grid-template-columns: 48px minmax(0,1fr) auto; gap: 14px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--card); }
 .ranks li:last-child { border-bottom: 0; }
-.ranks li.lock { opacity: .55; } .ranks li.lock .insig { filter: grayscale(1); }
+.ranks li.lock .insig { filter: grayscale(1); opacity: .55; } .ranks li.lock .rk-name b { color: var(--body); }
 .ranks li.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-.rk-name b { display: block; font-weight: 600; font-size: 15px; } .rk-name em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+.rk-name b { display: block; font-weight: 600; font-size: 15px; } .rk-name em { font-style: normal; font-size: 12.5px; color: var(--muted); } .ranks li.cur .rk-name em { color: var(--body); }
 .rk-pips { display: flex; gap: 4px; } .rk-pips i { font: 600 11px var(--fb); font-style: normal; width: 26px; height: 22px; display: grid; place-items: center; border-radius: 4px; background: var(--bg2); color: var(--muted); }
 .rk-pips i.on { background: var(--accent); color: #fff; }
 @media (max-width: 600px) { .ranks li { grid-template-columns: 40px minmax(0,1fr); } .rk-pips { grid-column: 1 / -1; justify-content: flex-end; } .ranks .row-ins { width: 40px; height: 40px; } }

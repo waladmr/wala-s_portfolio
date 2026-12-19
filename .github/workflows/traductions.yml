@@ -9,7 +9,7 @@ jobs:
   verifier:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Syntaxe de tous les scripts du site
         run: |
           for f in js/*.js js/academy/*.js js/admin/*.js js/cad/portfolio-cao.js; do node --check "$f" || { echo "::error file=$f::erreur de syntaxe"; exit 1; }; done

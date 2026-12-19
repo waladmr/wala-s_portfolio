@@ -18,16 +18,23 @@ jobs:
   construire:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Compacter le code et découper les traductions
         run: |
           npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/outils" esbuild@0.25.11
           NODE_PATH="$RUNNER_TEMP/outils/node_modules" node outils/publication/construire.js _site "${GITHUB_SHA::7}"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - name: Tester l'interface et l'accessibilité
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/outils" playwright@1.66.1 @axe-core/playwright@4.14.1
+          NODE_PATH="$RUNNER_TEMP/outils/node_modules" "$RUNNER_TEMP/outils/node_modules/.bin/playwright" install --with-deps chromium-headless-shell
+          (cd _site && python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2
+          NODE_PATH="$RUNNER_TEMP/outils/node_modules" node outils/tests/interface.js http://127.0.0.1:8080
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -39,4 +46,4 @@ jobs:
       url: ${{ steps.deploiement.outputs.page_url }}
     steps:
       - id: deploiement
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

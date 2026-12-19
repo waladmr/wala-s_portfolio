@@ -2031,7 +2031,7 @@
     document.querySelectorAll('.nav-links a, .me-link, .tabbar a').forEach(a => { const on = a.getAttribute('href') === '#' + sec; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     document.body.dataset.view = r.view;
     const tbR = document.getElementById('tbReprendre');
-    if (tbR) { const dv = vid(store.get('ya-derniere', '')); tbR.setAttribute('href', dv ? '#video-' + dv.id : '#playlists'); tbR.setAttribute('aria-label', dv ? T('Reprendre') + ' : ' + t(dv.titre) : T('Commencer une formation')); }
+    if (tbR) { const dv = vid(store.get('ya-derniere', '')); tbR.setAttribute('href', dv ? '#video-' + dv.id : '#playlists'); if (dv) tbR.setAttribute('aria-label', t('Reprendre') + ' : ' + t(dv.titre)); else tbR.removeAttribute('aria-label'); }
     let ttl = TITLES[r.view];
     if (r.view === 'video') ttl = (vid(r.id) || {}).titre;
     if (r.view === 'playlist') ttl = (plist(r.id) || {}).titre;

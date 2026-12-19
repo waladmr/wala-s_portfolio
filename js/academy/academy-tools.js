@@ -45,7 +45,7 @@
   const modeLen = m => cfg()[m] * 60000;
 
   const bubble = document.createElement('button');
-  bubble.type = 'button'; bubble.className = 'tbubble'; bubble.setAttribute('data-no-i18n', '');
+  bubble.type = 'button'; bubble.className = 'tbubble'; bubble.setAttribute('data-no-i18n', ''); bubble.setAttribute('aria-label', t('Outils d\'étude'));
   bubble.innerHTML = `<svg class="tb-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29"/><circle class="tb-prog" cx="32" cy="32" r="29"/></svg>
     <span class="tb-ico">${ICON.clock}</span><span class="tb-time" hidden></span><span class="tb-count" hidden></span>`;
   const panel = document.createElement('section');

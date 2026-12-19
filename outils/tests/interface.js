@@ -1,0 +1,142 @@
+'use strict';
+const { chromium } = require('playwright');
+const { default: AxeBuilder } = require('@axe-core/playwright');
+
+const BASE = (process.argv[2] || 'http://127.0.0.1:8080').replace(/\/$/, '');
+const LANGUES = ['fr', 'en', 'es', 'ar'];
+const ROUTES = ['accueil', 'catalogue', 'playlists', 'videos', 'documents', 'notes', 'tableau', 'preferences', 'proposer', 'badges', 'examen', 'recherche', 'hub', 'reels', 'classement', 'partage'];
+const OUTILS = ['clock', 'pomo', 'todo', 'cal', 'calc', 'ing', 'rev'];
+const IMPACTS_BLOQUANTS = ['serious', 'critical'];
+
+const echecs = [];
+const audit = [];
+const echec = (ou, msg) => { echecs.push(`${ou} : ${msg}`); console.log(`  ✗ ${msg}`); };
+const pause = ms => new Promise(r => setTimeout(r, ms));
+
+async function nouvellePage(contexte, nom) {
+  const page = await contexte.newPage();
+  page.on('pageerror', e => echec(nom, `erreur JavaScript : ${e.message}`));
+  page.on('response', r => {
+    const u = r.url();
+    if (u.startsWith(BASE) && r.status() >= 400 && !/favicon\.ico$/.test(u)) echec(nom, `fichier introuvable (${r.status()}) : ${u.slice(BASE.length)}`);
+  });
+  return page;
+}
+
+async function auditer(page, nom) {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  for (const v of r.violations) {
+    const ligne = `${nom} — [${v.impact}] ${v.id} : ${v.help} (${v.nodes.length} élément(s)) → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`;
+    audit.push(ligne);
+    if (IMPACTS_BLOQUANTS.includes(v.impact)) echec(nom, `accessibilité ${v.impact} : ${v.id} (${v.help}) → ${v.nodes.slice(0, 3).map(n => n.target.join(' ')).join(' | ')}`);
+  }
+}
+
+async function entrerSansCompte(page) {
+  await page.evaluate(() => { document.documentElement.classList.remove('verrou'); const p = document.getElementById('porte'); if (p) p.remove(); });
+}
+
+async function academie(contexte) {
+  for (const l of LANGUES) {
+    const nom = `Académie (${l})`;
+    console.log(`• ${nom}`);
+    const page = await nouvellePage(contexte, nom);
+    await page.goto(`${BASE}/academy.html?lang=${l}#accueil`, { waitUntil: 'load' });
+    await pause(1500);
+    if (!(await page.locator('#porte input[type=email]').count())) echec(nom, 'page de connexion absente');
+    if (l === 'fr') await auditer(page, 'Connexion');
+    await entrerSansCompte(page);
+    const attendu = l === 'ar' ? 'rtl' : 'ltr';
+    if ((await page.evaluate(() => document.documentElement.dir)) !== attendu) echec(nom, `sens d'écriture incorrect`);
+    for (const r of ROUTES) {
+      await page.evaluate(h => { location.hash = '#' + h; }, r);
+      await pause(450);
+      const n = await page.evaluate(() => (document.getElementById('view') || {}).innerText?.trim().length || 0);
+      if (n < 15) echec(nom, `page #${r} vide`);
+      if (l === 'fr' && ['accueil', 'catalogue', 'badges', 'tableau', 'preferences', 'proposer', 'hub', 'classement'].includes(r)) await auditer(page, `Académie #${r}`);
+    }
+    if (l === 'en') {
+      const reste = await page.evaluate(() => document.getElementById('view').innerText);
+      if (/Grades et badges|Mon apprentissage|Préférences/.test(reste)) echec(nom, 'texte français resté en anglais');
+    }
+    if (l === 'fr') {
+      await page.waitForFunction(() => !!window.YAOutils, null, { timeout: 8000 }).catch(() => echec(nom, 'outils non chargés'));
+      for (const o of OUTILS) {
+        await page.evaluate(o => window.YAOutils.ouvrir(o), o);
+        await pause(250);
+        const ok = await page.evaluate(() => { const p = document.querySelector('.tpanel'); return p && !p.hidden && p.innerText.trim().length > 10; });
+        if (!ok) echec(nom, `outil « ${o} » vide`);
+      }
+      await auditer(page, 'Outils d’étude');
+      await page.evaluate(() => window.YAOutils.ouvrir('board'));
+      await page.waitForFunction(() => !!window.YATableauUI && !!document.querySelector('[class*="wb-"]'), null, { timeout: 10000 }).catch(() => echec(nom, 'tableau blanc non ouvert'));
+    }
+    await page.close();
+  }
+}
+
+async function portfolio(contexte) {
+  for (const l of LANGUES) {
+    const nom = `Portfolio (${l})`;
+    console.log(`• ${nom}`);
+    const page = await nouvellePage(contexte, nom);
+    await page.goto(`${BASE}/index.html?lang=${l}`, { waitUntil: 'load' });
+    await pause(1500);
+    const h2 = await page.locator('h2').count();
+    if (h2 < 5) echec(nom, `sections manquantes (${h2} titres)`);
+    if (l === 'en' && /Parcours académique/.test(await page.evaluate(() => document.body.innerText))) echec(nom, 'texte français resté en anglais');
+    if (l === 'fr') {
+      await auditer(page, 'Portfolio');
+      await page.waitForFunction(() => !document.getElementById('modeles-3d').hidden, null, { timeout: 8000 }).catch(() => {});
+      if (await page.locator('.cao-vignette').count()) {
+        await page.locator('.cao-vignette').first().click();
+        await page.waitForSelector('.cao-fenetre canvas', { timeout: 20000 }).catch(() => echec(nom, 'visionneuse 3D non ouverte'));
+        await page.locator('.cao-fermer').click().catch(() => {});
+      }
+    }
+    await page.close();
+  }
+}
+
+async function autresPages(contexte) {
+  const pages = [
+    ['Yousfi Admin', '/admin.html', p => p.locator('#formConnexion input[type=email]').count()],
+    ['Vérifier un certificat', '/verifier.html?id=YA-0000-0000-0000', p => p.locator('#resultat .carte').count()],
+    ['Profil public', '/profil.html?id=00000000-0000-0000-0000-000000000000', p => p.locator('#profil .carte').count()],
+    ['Confidentialité', '/confidentialite.html', p => p.locator('h1').count()]
+  ];
+  for (const [nom, url, controle] of pages) {
+    console.log(`• ${nom}`);
+    const page = await nouvellePage(contexte, nom);
+    await page.goto(BASE + url, { waitUntil: 'load' });
+    await pause(2500);
+    if (!(await controle(page))) echec(nom, 'contenu attendu absent');
+    await auditer(page, nom);
+    await page.close();
+  }
+}
+
+(async () => {
+  const navigateur = await chromium.launch();
+  const contexte = await navigateur.newContext({ locale: 'fr-FR', serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
+  try {
+    await academie(contexte);
+    await portfolio(contexte);
+    await autresPages(contexte);
+    const mobile = await navigateur.newContext({ locale: 'fr-FR', serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    console.log('• Académie (téléphone)');
+    const page = await nouvellePage(mobile, 'Académie (téléphone)');
+    await page.goto(`${BASE}/academy.html#accueil`, { waitUntil: 'load' });
+    await pause(1500);
+    await entrerSansCompte(page);
+    const deborde = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 2);
+    if (deborde) echec('Académie (téléphone)', 'la page déborde horizontalement');
+    await auditer(page, 'Académie (téléphone)');
+    await mobile.close();
+  } finally {
+    await navigateur.close();
+  }
+  if (audit.length) { console.log('\nAccessibilité (tous niveaux) :'); audit.forEach(a => console.log('  ' + a)); }
+  console.log(echecs.length ? `\n✗ ${echecs.length} problème(s).` : '\n✓ Interface : tout fonctionne.');
+  process.exit(echecs.length ? 1 : 0);
+})();

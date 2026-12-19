@@ -98,6 +98,8 @@
     });
     const cur = document.querySelector('.lang-current');
     if (cur) cur.textContent = lang.toUpperCase();
+    const lb = document.querySelector('.lang-btn');
+    if (lb) lb.setAttribute('aria-label', lang.toUpperCase() + ' · Langue / Language');
 
     try { localStorage.setItem('portfolio-lang', lang); } catch (e) {}
     document.dispatchEvent(new CustomEvent('langchange', { detail: { lang } }));
