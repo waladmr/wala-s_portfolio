@@ -172,6 +172,20 @@ async function academie(contexte) {
       if (!(await page.locator('.wb-pop .wb-fen-tete .wb-x').count())) echec(nom, 'fenêtre Maths sans en-tête harmonisé');
       await auditer(page, 'Tableau blanc');
       await page.locator('.wb-pop .wb-x').click();
+      const pagesAvant = await page.evaluate(() => document.querySelectorAll('.wb-overlay .wb-num').length);
+      await page.locator('.wb-overlay .wb-pages [data-pop="modeles"]').click();
+      await pause(300);
+      if (!(await page.locator('.wb-pop [data-modele-page]').count())) echec(nom, 'tableau blanc : « Nouvelle page » n’ouvre pas le choix des pages');
+      else {
+        await page.locator('.wb-pop [data-modele-page]').first().click();
+        await pause(500);
+        const pagesApres = await page.evaluate(() => document.querySelectorAll('.wb-overlay .wb-num').length);
+        if (pagesApres !== pagesAvant + 1) echec(nom, `tableau blanc : ${pagesApres - pagesAvant} page(s) ajoutée(s) au lieu d’une`);
+        await page.locator('.wb-overlay .wb-pages [data-act="prev"]').click();
+        await pause(400);
+        const courante = await page.evaluate(() => { const b = document.querySelector('.wb-overlay .wb-num.on'); return b ? +b.dataset.goto : -1; });
+        if (courante !== pagesApres - 2) echec(nom, `tableau blanc : « Page précédente » ne recule pas d’une seule page (page ${courante + 1})`);
+      }
       await page.keyboard.press('Escape');
     }
     await page.close();

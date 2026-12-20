@@ -943,8 +943,8 @@ window.YATableauUI = function (ctx) {
       rg.addEventListener('input', () => { const c = bcfg(); c.size = +rg.value; saveCfg(c); root.querySelector('.wb-out').textContent = rg.value; root.querySelectorAll('.wb-s').forEach(s => s.classList.toggle('on', +s.dataset.size === c.size)); demander(); });
       rg.addEventListener('change', () => { if (appliquerStyle('taille')) demander(); });
     }
-    root.querySelectorAll('.wb-outils [data-act], .wb-confirm [data-act], .wb-pop [data-act], .wb-dock [data-act], .wb-rec [data-act]').forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
-    root.querySelectorAll('.wb-outils [data-pop]').forEach(b => b.addEventListener('click', () => ouvrirPop(b.dataset.pop)));
+    [...root.querySelectorAll('.wb-outils [data-act], .wb-confirm [data-act], .wb-pop [data-act], .wb-dock [data-act], .wb-rec [data-act]')].filter(b => !b.closest('.wb-pages')).forEach(b => b.addEventListener('click', () => act(b.dataset.act)));
+    [...root.querySelectorAll('.wb-outils [data-pop]')].filter(b => !b.closest('.wb-pages')).forEach(b => b.addEventListener('click', () => ouvrirPop(b.dataset.pop)));
     const pe = root.querySelector('.wb-pop'); if (pe) monterPop(pe);
     root.querySelectorAll('[data-plier]').forEach(b => b.addEventListener('click', () => {
       const id = b.dataset.plier, l = GROUPES_FERMES().filter(x => x !== id), ferme = b.getAttribute('aria-expanded') === 'true';
