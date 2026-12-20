@@ -281,6 +281,13 @@ window.YATableauUI = function (ctx) {
         <div class="wb-tete">
           ${btn('data-act="undo"', 'Annuler (Ctrl+Z)', SVG('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'))}
           ${btn('data-act="redo"', 'Rétablir (Ctrl+Y)', SVG('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'))}
+          <div class="wb-tete-pages" role="group" aria-label="${T('Pages')}">
+            ${btn(`data-act="prev" ${cur ? '' : 'disabled'}`, 'Page précédente', SVG('<path d="m15 18-6-6 6-6"/>'))}
+            <b class="wb-tete-num">${cur + 1}/${ordre ? ordre.length : 1}</b>
+            ${btn(`data-act="next" ${ordre && cur < ordre.length - 1 ? '' : 'disabled'}`, 'Page suivante', SVG('<path d="m9 18 6-6-6-6"/>'))}
+            ${btn('data-pop="modeles"', 'Nouvelle page', SVG('<path d="M12 5v14M5 12h14"/>'), 'wb-t' + (pop === 'modeles' ? ' on' : ''))}
+            ${btn(`data-act="delpage" ${ordre && ordre.length > 1 ? '' : 'disabled'}`, 'Supprimer la page', ICON.del)}
+          </div>
           ${btn('data-act="full"', 'Fermer le tableau (Échap)', SVG('<path d="M6 6l12 12M18 6 6 18"/>'), 'wb-t wb-full')}
         </div>
         <div class="wb-groupes">
@@ -419,6 +426,7 @@ window.YATableauUI = function (ctx) {
       <nav class="wb-nums" aria-label="${T('Pages')}">${nums.join('')}</nav>
       ${btn(`data-act="next" ${cur < n - 1 ? '' : 'disabled'}`, 'Page suivante', SVG('<path d="m9 18 6-6-6-6"/>'))}
       <button type="button" class="tbtn${pop === 'modeles' ? ' on' : ''}" data-pop="modeles">＋ ${T('Nouvelle page')}</button>
+      ${btn(`data-act="delpage" ${n > 1 ? '' : 'disabled'}`, 'Supprimer la page', ICON.del)}
       ${btn('data-pop="pages"', 'Toutes les pages', SVG('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'), 'wb-t' + (pop === 'pages' ? ' on' : ''))}
       <span class="wb-voix">${btn('data-act="micro"', micro ? 'Arrêter l’enregistrement' : 'Enregistrer une note vocale sur cette page', SVG(micro ? '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>' : IC.micro) + (micro ? `<b class="wb-chrono">${mmssSec(Math.round((Date.now() - micro.debut) / 1000))}</b>` : ''), 'wb-t' + (micro ? ' wb-t--rec wb-t--large' : ''))}
         ${audios.length ? btn('data-pop="audio"', 'Notes vocales de la page', SVG(IC.son) + `<b class="wb-badge">${audios.length}</b>`, 'wb-t' + (pop === 'audio' ? ' on' : '')) : ''}</span>
@@ -1331,7 +1339,12 @@ window.YATableauUI = function (ctx) {
   }
   function refresh() {
     commitText();
-    if (full) { full.innerHTML = boardUI(true); full.appendChild(toastBox); mountBoardUI(full, true); }
+    if (full) {
+      const g = full.querySelector('.wb-groupes'), o = full.querySelector('.wb-outils'), gx = g ? g.scrollLeft : 0, oy = o ? o.scrollTop : 0;
+      full.innerHTML = boardUI(true); full.appendChild(toastBox); mountBoardUI(full, true);
+      const g2 = full.querySelector('.wb-groupes'), o2 = full.querySelector('.wb-outils');
+      if (g2) g2.scrollLeft = gx; if (o2) o2.scrollTop = oy;
+    }
     else if (ctx.ongletTableau()) render();
   }
 

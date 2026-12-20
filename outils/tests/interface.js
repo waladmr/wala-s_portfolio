@@ -172,20 +172,26 @@ async function academie(contexte) {
       if (!(await page.locator('.wb-pop .wb-fen-tete .wb-x').count())) echec(nom, 'fenêtre Maths sans en-tête harmonisé');
       await auditer(page, 'Tableau blanc');
       await page.locator('.wb-pop .wb-x').click();
-      const pagesAvant = await page.evaluate(() => document.querySelectorAll('.wb-overlay .wb-num').length);
-      await page.locator('.wb-overlay .wb-pages [data-pop="modeles"]').click();
-      await pause(300);
-      if (!(await page.locator('.wb-pop [data-modele-page]').count())) echec(nom, 'tableau blanc : « Nouvelle page » n’ouvre pas le choix des pages');
-      else {
+      const totalPages = () => page.evaluate(() => +document.querySelector('.wb-overlay .wb-tete-num').textContent.split('/')[1]);
+      const pagesAvant = await totalPages();
+      for (let k = 0; k < 3; k++) {
+        await page.locator('.wb-overlay .wb-pages [data-pop="modeles"]').click();
+        await pause(300);
+        if (!(await page.locator('.wb-pop [data-modele-page]').count())) { echec(nom, 'tableau blanc : « Nouvelle page » n’ouvre pas le choix des pages'); break; }
         await page.locator('.wb-pop [data-modele-page]').first().click();
         await pause(500);
-        const pagesApres = await page.evaluate(() => document.querySelectorAll('.wb-overlay .wb-num').length);
-        if (pagesApres !== pagesAvant + 1) echec(nom, `tableau blanc : ${pagesApres - pagesAvant} page(s) ajoutée(s) au lieu d’une`);
-        await page.locator('.wb-overlay .wb-pages [data-act="prev"]').click();
-        await pause(400);
-        const courante = await page.evaluate(() => { const b = document.querySelector('.wb-overlay .wb-num.on'); return b ? +b.dataset.goto : -1; });
-        if (courante !== pagesApres - 2) echec(nom, `tableau blanc : « Page précédente » ne recule pas d’une seule page (page ${courante + 1})`);
       }
+      const pagesApres = await totalPages();
+      if (pagesApres !== pagesAvant + 3) echec(nom, `tableau blanc : ${pagesApres - pagesAvant} page(s) ajoutée(s) au lieu de 3`);
+      await page.locator('.wb-overlay .wb-pages [data-act="prev"]').click();
+      await pause(400);
+      const courante = await page.evaluate(() => +document.querySelector('.wb-overlay .wb-tete-num').textContent.split('/')[0]);
+      if (courante !== pagesApres - 1) echec(nom, `tableau blanc : « Page précédente » ne recule pas d’une seule page (page ${courante})`);
+      await page.locator('.wb-overlay .wb-pages [data-act="delpage"]').click();
+      await pause(200);
+      await page.locator('.wb-overlay .wb-confirm-p [data-act="delpage-yes"]').click();
+      await pause(500);
+      if ((await totalPages()) !== pagesApres - 1) echec(nom, 'tableau blanc : la page n’a pas été supprimée');
       await page.keyboard.press('Escape');
     }
     await page.close();
@@ -280,6 +286,19 @@ async function autresPages(contexte) {
     await page.waitForSelector('.wb-overlay .wb-groupes', { timeout: 10000 }).catch(() => echec('Académie (téléphone)', 'tableau blanc non ouvert'));
     const enBas = await page.evaluate(() => { const g = document.querySelector('.wb-overlay .wb-groupes'); return !!g && g.getBoundingClientRect().top > innerHeight * 0.7; });
     if (!enBas) echec('Académie (téléphone)', 'barre d’outils du tableau blanc pas en bas de l’écran');
+    const pagesTel = await page.evaluate(async () => {
+      const tete = () => document.querySelector('.wb-overlay .wb-tete-pages');
+      const total = () => +tete().querySelector('.wb-tete-num').textContent.split('/')[1];
+      const r = tete().querySelector('[data-pop="modeles"]').getBoundingClientRect();
+      const visible = r.width > 0 && r.left >= 0 && r.right <= innerWidth;
+      const avant = total();
+      for (let k = 0; k < 2; k++) {
+        tete().querySelector('[data-pop="modeles"]').click(); await new Promise(x => setTimeout(x, 400));
+        document.querySelector('.wb-pop [data-modele-page]').click(); await new Promise(x => setTimeout(x, 700));
+      }
+      return { visible, ajout: total() - avant };
+    });
+    if (!pagesTel.visible || pagesTel.ajout !== 2) echec('Académie (téléphone)', `tableau blanc : ajout de pages depuis la barre du haut (${JSON.stringify(pagesTel)})`);
     await page.keyboard.press('Escape');
     await page.evaluate(() => { const o = document.querySelector('.wb-overlay'); if (o) o.querySelector('[data-act="full"]').click(); });
     await pause(300);

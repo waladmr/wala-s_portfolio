@@ -662,3 +662,11 @@ html[dir="rtl"] .wb-groupe.ferme .wb-gt svg { transform: rotate(90deg); }
   .wb-pop { padding: 0 16px 16px; }
   .wb-fen-tete { margin: 0 -16px 16px; padding: 8px 8px 8px 16px; }
 }
+.wb-tete-pages { display: none; }
+@media (max-width: 600px) and (orientation: portrait) {
+  .wb--full .wb-tete { gap: 2px; }
+  .wb--full .wb-tete-pages { display: flex; align-items: center; gap: 2px; margin-inline: auto; }
+  .wb--full .wb-tete .wb-t { width: 38px; height: 40px; }
+  .wb-tete-num { min-width: 36px; font: 700 13px var(--fb); color: var(--ink); text-align: center; font-variant-numeric: tabular-nums; }
+  .wb--full .wb-tete .wb-full { margin-inline-start: 0; }
+}
