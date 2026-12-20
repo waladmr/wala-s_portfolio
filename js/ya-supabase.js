@@ -56,7 +56,7 @@
     return {
       config,
       categories: cats.map(c => ({ id: c.id, titre: c.titre, icone: vide(c.icone), couleur: vide(c.couleur) })),
-      playlists: pls.filter(p => p.publie).map(p => ({ id: p.id, titre: p.titre, categorie: p.categorie_id, annee: p.annee, module: vide(p.module), description: vide(p.description), objectifs: p.objectifs || [], youtube_liste: vide(p.youtube_liste), miniature: vide(p.miniature) })),
+      playlists: pls.filter(p => p.publie).map(p => ({ id: p.id, titre: p.titre, categorie: p.categorie_id, annee: p.annee, module: vide(p.module), description: vide(p.description), objectifs: p.objectifs || [], youtube_liste: vide(p.youtube_liste), miniature: vide(p.miniature), acces_libre: !!p.acces_libre })),
       videos: videosTriees.filter(v => v.publie).map(v => {
         const x = fr[v.id] || {};
         const o = { id: v.id, titre: vide(x.titre), categorie: v.categorie_id, playlist: vide(v.playlist_id), niveau: vide(v.niveau), duree: vide(v.duree),
@@ -66,7 +66,7 @@
         o.quiz = vqs.filter(q => q.video_id === v.id).map(q => ({ q: q.question, choix: q.choix, bonne: q.bonne, explication: vide(q.explication) }));
         return o;
       }),
-      documents: docs.filter(d => d.publie).map(d => ({ id: d.id, titre: d.titre, categorie: vide(d.categorie_id), fichier: vide(d.fichier), pages: d.pages || 1, description: vide(d.description) })),
+      documents: docs.filter(d => d.publie).map(d => ({ id: d.id, titre: d.titre, categorie: vide(d.categorie_id), fichier: vide(d.fichier), pages: d.pages || 1, description: vide(d.description), playlist: vide(d.playlist_id) })),
       reels: reels.filter(r => r.publie).map(r => ({ id: r.id, titre: r.titre, categorie: vide(r.categorie_id), date: vide(r.date_publication), duree: vide(r.duree),
         video: vide(r.fichier), miniature: vide(r.miniature), youtube: vide(r.youtube), description: vide(r.description) })),
       notes: notes.filter(n => n.publie).map(n => ({ id: n.id, titre: n.titre, categorie: vide(n.categorie_id), lecture: n.lecture, resume: vide(n.resume),
@@ -86,8 +86,8 @@
   const nul = v => (v === '' || v == null ? null : v);
   const LIGNES = {
     categories: (c, i) => ({ id: c.id, titre: c.titre, icone: nul(c.icone), couleur: nul(c.couleur), ordre: i }),
-    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), miniature: nul(p.miniature), ordre: i, publie: true }),
-    documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), ordre: i, publie: true }),
+    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), miniature: nul(p.miniature), acces_libre: p.acces_libre === true || p.acces_libre === 'true', ordre: i, publie: true }),
+    documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), playlist_id: nul(d.playlist), ordre: i, publie: true }),
     notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, publie: true }),
     reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, publie: true })
   };

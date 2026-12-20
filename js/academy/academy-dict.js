@@ -1688,4 +1688,5 @@ Object.assign(window.I18N_DICT, {
   "Le tableau de la deuxième séance de révision.": ["The whiteboard of the second review session.", "La pizarra de la segunda sesión de repaso.", "سبورة حصة المراجعة الثانية."],
   "Séance de révision (partie 1) : continuité et Navier–Stokes": ["Review session (part 1): continuity and Navier–Stokes", "Sesión de repaso (parte 1): continuidad y Navier–Stokes", "حصة مراجعة (الجزء 1): الاستمرارية ونافييه–ستوكس"],
   "Séance de révision (partie 2) : continuité et Navier–Stokes": ["Review session (part 2): continuity and Navier–Stokes", "Sesión de repaso (parte 2): continuidad y Navier–Stokes", "حصة مراجعة (الجزء 2): الاستمرارية ونافييه–ستوكس"],
+  "Fiches de la formation": ["Course sheets", "Fichas del curso", "بطاقات التكوين"],
 });

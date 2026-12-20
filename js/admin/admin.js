@@ -90,9 +90,10 @@
         { cle: 'description', label: 'Description', type: 'textarea' },
         { cle: 'objectifs', label: 'Objectifs (ce que l’élève saura faire)', type: 'liste' },
         { cle: 'youtube_liste', label: 'Playlist YouTube (lien)', type: 'text' },
+        { cle: 'acces_libre', label: 'Accès libre (toutes les vidéos ouvertes, quiz sans les 80 %)', type: 'select', options: () => [['false', 'Non : leçons dans l’ordre'], ['true', 'Oui : accès libre']] },
         { cle: 'miniature', label: 'Miniature de la formation (16:9)', type: 'image', chemin: (p, e) => 'formations/' + p.id + '-' + Date.now().toString(36) + '.' + e }
       ],
-      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [], youtube_liste: '', miniature: '' }),
+      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [], youtube_liste: '', miniature: '', acces_libre: false }),
       references: p => etat.A.videos.filter(v => v.playlist === p.id).map(v => 'la vidéo « ' + v.titre + ' »')
     },
     reels: {
@@ -140,9 +141,10 @@
         { cle: 'categorie', label: 'Thème', type: 'select', options: optCategories, demi: true },
         { cle: 'pages', label: 'Nombre de pages', type: 'number', demi: true },
         { cle: 'fichier', label: 'Fichier PDF', type: 'fichier', accept: 'application/pdf', requis: true, chemin: (d, e) => 'documents/fiches/' + d.id + '.' + e },
-        { cle: 'description', label: 'Description', type: 'textarea' }
+        { cle: 'description', label: 'Description', type: 'textarea' },
+        { cle: 'playlist', label: 'Formation (ressource de la formation)', type: 'select', options: () => [['', '— aucune —'], ...etat.A.playlists.map(p => [p.id, p.titre])] }
       ],
-      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', fichier: '', pages: 1, description: '' }),
+      nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', fichier: '', pages: 1, description: '', playlist: '' }),
       references: d => etat.A.videos.filter(v => v.document === d.id).map(v => 'la vidéo « ' + v.titre + ' »')
     },
     notes: {

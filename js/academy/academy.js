@@ -130,7 +130,7 @@
     const vs = inPl(p.id);
     const lv = [...new Set(vs.map(v => v.niveau).filter(Boolean))].sort((a, b) => LV.indexOf(a) - LV.indexOf(b));
     const notes = [...new Set(vs.map(v => v.note).filter(Boolean))].map(note).filter(Boolean);
-    const docs = [...new Set(vs.map(v => v.document).filter(Boolean))].map(doc).filter(Boolean);
+    const docs = [...new Set([...vs.map(v => v.document).filter(Boolean), ...A.documents.filter(d => d.playlist === p.id).map(d => d.id)])].map(doc).filter(Boolean);
     const done = vs.filter(v => isSeen(v.id)).length;
     const next = vs.find(v => ready(v) && !isSeen(v.id)) || vs.find(ready) || vs[0];
     const time = vs.reduce((s2, v) => s2 + (mins(v.duree) || 0), 0);
@@ -681,6 +681,7 @@
         <div class="course-main">
           ${(p.objectifs || []).length ? `<section class="box learn"><h2>${T('Ce que vous allez apprendre')}</h2>
             <ul class="ticks ticks--2">${p.objectifs.map(o => `<li>${ico('check')}${T(o)}</li>`).join('')}</ul></section>` : ''}
+          ${A.documents.some(d => d.playlist === p.id) ? `<section class="box"><h2>${T('Fiches de la formation')}</h2><div class="reslist">${A.documents.filter(d => d.playlist === p.id).map(dcard).join('')}</div></section>` : ''}
 
           <section class="syllabus"><div class="sec-head"><h2>${T('Programme')}</h2><span class="vmeta">${nl(k.vs.length)} · ${k.notes.length} ${T(k.notes.length === 1 ? 'note' : 'notes')} · ${k.docs.length} ${T('fiches PDF')} · ${k.quizN} ${T('quiz')}</span></div>
             ${k.vs.map((v, i) => { const n = v.note && note(v.note), d = v.document && doc(v.document), q = n && n.quiz && n.quiz.length ? n.quiz.length : 0, best = n ? store.get('ya-quiz-' + n.id, null) : null;
@@ -729,7 +730,8 @@
   const visAll = () => store.get('ya-visionnage', {});
   const partVue = bits => { if (!bits || !bits.length) return 0; let n = 0; for (let i = 0; i < bits.length; i++) if (bits[i] === '1') n++; return n / bits.length; };
   const visPct = id => partVue(visAll()[id]);
-  const assezVu = id => visPct(id) >= VU_MIN;
+  const libre = v => { const p = v && plist(v.playlist); return !!(p && p.acces_libre); };
+  const assezVu = id => visPct(id) >= (libre(vid(id)) ? 0 : VU_MIN);
   const pctTxt = id => Math.floor(visPct(id) * 100);
   const reelsVus = () => store.get('ya-reels-vus', []);
   const vqScores = () => store.get('ya-quiz-videos', {});
@@ -737,9 +739,9 @@
   const vqFait = v => !vquiz(v) || vqScores()[v.id] != null;
   const estAdmin = () => !!(API.compte && API.compte.estAdmin && API.compte.estAdmin());
   const precedente = v => { if (!v || !plist(v.playlist)) return null; const l = inPl(v.playlist), i = l.indexOf(v); for (let j = i - 1; j >= 0; j--) if (ready(l[j])) return l[j]; return null; };
-  const verrou = v => { if (!v || isSeen(v.id) || estAdmin()) return null; const p = precedente(v); return p && !isSeen(p.id) ? p : null; };
+  const verrou = v => { if (!v || isSeen(v.id) || estAdmin() || libre(v)) return null; const p = precedente(v); return p && !isSeen(p.id) ? p : null; };
   function verifierFin(v) {
-    if (!v || isSeen(v.id) || visPct(v.id) < VU_MIN || !vqFait(v)) return false;
+    if (!v || isSeen(v.id) || !assezVu(v.id) || !vqFait(v)) return false;
     markSeen(v.id); toast(t('Leçon terminée') + ' · +' + XPV.video + ' XP'); checkBadges();
     return true;
   }
@@ -869,7 +871,7 @@
     const v = vid(id); if (!v) return V.notfound();
     const bloque = verrou(v); if (bloque) return leconVerrouillee(v, bloque);
     const c = cat(v.categorie), p = plist(v.playlist), list = p ? inPl(p.id) : [];
-    const n = v.note && note(v.note), d = v.document && doc(v.document);
+    const n = v.note && note(v.note), d = v.document && doc(v.document), dPl = A.documents.filter(x => v.playlist && x.playlist === v.playlist && (!d || x.id !== d.id));
     const idx = list.indexOf(v), k = p && course(p);
     let player;
     if ((v.youtube || '').trim()) player = `<iframe data-suivi src="${ytSrc(v.youtube.trim(), prefs().sousTitres ? 'cc_load_policy=1&cc_lang_pref=' + lang() + '&hl=' + lang() : '')}" title="${T(v.titre)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
@@ -891,7 +893,7 @@
           </div>
           ${vquiz(v) ? `<section class="vquiz" id="vquiz">${vquizHTML(v)}</section>` : ''}
           <section class="vexos" id="vexos" data-vid="${esc(v.id)}" hidden></section>
-          <div class="tabs" role="tablist">${tabs.map(([k2, l], i) => `<button type="button" role="tab" id="tab-${k2}" aria-controls="pan-${k2}" aria-selected="${i === 0}" data-tab="${k2}">${T(l)}${k2 === 'ressources' ? ` <em>${(d ? 1 : 0) + (n ? 1 : 0)}</em>` : ''}${k2 === 'notes' && myNote && myNote.txt ? ' <em>•</em>' : ''}</button>`).join('')}</div>
+          <div class="tabs" role="tablist">${tabs.map(([k2, l], i) => `<button type="button" role="tab" id="tab-${k2}" aria-controls="pan-${k2}" aria-selected="${i === 0}" data-tab="${k2}">${T(l)}${k2 === 'ressources' ? ` <em>${(d ? 1 : 0) + (n ? 1 : 0) + dPl.length}</em>` : ''}${k2 === 'notes' && myNote && myNote.txt ? ' <em>•</em>' : ''}</button>`).join('')}</div>
           <section class="tpan" id="pan-apercu" role="tabpanel" aria-labelledby="tab-apercu">
             <p class="lead">${T(v.description)}</p>
             <dl class="facts">
@@ -903,7 +905,7 @@
             <button type="button" class="linkbtn" data-share>${ico('link')}${T('Copier le lien de la leçon')}</button>
           </section>
           <section class="tpan" id="pan-ressources" role="tabpanel" aria-labelledby="tab-ressources" hidden>
-            ${(n || d) ? `<div class="reslist">${d ? dcard(d) : ''}${n ? ncard(n) : ''}</div>` : `<p class="empty">${T('Pas encore de ressource pour cette leçon.')}</p>`}
+            ${(n || d || dPl.length) ? `<div class="reslist">${d ? dcard(d) : ''}${n ? ncard(n) : ''}${dPl.map(dcard).join('')}</div>` : `<p class="empty">${T('Pas encore de ressource pour cette leçon.')}</p>`}
           </section>
           <section class="tpan" id="pan-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
             <label class="mynote"><span>${T('Vos notes personnelles sur cette leçon')}</span>
@@ -981,6 +983,7 @@
     const arret = suivreLecteur(root.querySelector('.player'), 2, visAll()[v.id], bits => {
       enAttente = bits;
       const part = partVue(bits), pct = Math.floor(part * 100);
+      if (libre(v) && !isSeen(v.id) && part > 0 && verifierFin(v)) { clearTimeout(minuteur); minuteur = null; ecrire(); return majInterface(); }
       if (!minuteur) minuteur = setTimeout(() => { minuteur = null; ecrire(); }, 5000);
       if (pct !== affiche || (!dejaAssez && part >= VU_MIN)) {
         const passe = !dejaAssez && part >= VU_MIN; affiche = pct; if (passe) dejaAssez = true;
