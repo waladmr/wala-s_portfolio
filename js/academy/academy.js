@@ -110,6 +110,9 @@
       ${num ? `<span class="cover-num">${num}</span>` : ''}${label ? `<span class="cover-lbl">${label}</span>` : ''}</span>`;
   }
 
+  const coverPl = (p, label) => p && p.miniature
+    ? `<span class="cover cover--img"><img src="${esc(p.miniature)}" alt="" loading="lazy" decoding="async">${label ? `<span class="cover-lbl">${label}</span>` : ''}</span>`
+    : cover(p ? p.categorie : '', label);
   const LV = ['Débutant', 'Intermédiaire', 'Avancé'];
   const mins = d => { const m = String(d || '').match(/^(?:(\d+):)?(\d+):(\d{2})$/); return m ? (+(m[1] || 0)) * 60 + (+m[2]) + (+m[3]) / 60 : null; };
   function thumb(v, big) {
@@ -145,7 +148,7 @@
   function ccard(p) {
     const k = course(p), c = cat(p.categorie);
     return `<a class="ccard${k.avail ? '' : ' is-soon'}" href="#playlist-${esc(p.id)}">
-      ${cover(p.categorie, k.avail ? '' : T('Bientôt'))}
+      ${coverPl(p, k.avail ? '' : T('Bientôt'))}
       <span class="cc-body">
         <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}</span>
         <b class="cc-title">${T(p.titre)}</b>
@@ -167,7 +170,7 @@
   function rrow(it) {
     if (it.type === 'formation') {
       const k = course(it.p), c = cat(it.p.categorie);
-      return `<a class="rrow" href="#playlist-${esc(it.p.id)}">${cover(it.p.categorie)}
+      return `<a class="rrow" href="#playlist-${esc(it.p.id)}">${coverPl(it.p)}
         <span class="rr-body"><span class="eyebrow">${T('Playlist')} · ${T(c.titre)}</span>
           <b class="rr-title">${T(it.p.titre)}</b><span class="rr-desc">${T(it.p.description)}</span>
           <span class="rr-meta"><span>${esc(FMT().nom)}</span><span>${nl(k.vs.length)}</span>${k.level ? `<span>${k.level}</span>` : ''}<span>${ico('award')}${T('Certificat')}</span></span>
@@ -702,7 +705,7 @@
         </div>
 
         <aside class="course-side"><div class="enroll">
-          ${cover(p.categorie)}
+          ${coverPl(p)}
           <div class="en-body">
             ${k.done ? `<div class="en-prog"><span>${T('Votre progression')}</span><b>${k.pct} %</b></div><span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.done} / ${k.vs.length} ${T('leçons terminées')}</span>` : `<p class="en-free">${T('Gratuit')}</p>`}
             ${k.next ? `<a class="btn btn--primary btn--block" href="#video-${esc(k.next.id)}">${T(startLbl)}</a>` : ''}
@@ -1350,7 +1353,7 @@
         <div class="bstrip-medals">${BADGES.map(b => medal(b, true)).join('')}</div></section>
       ${due && PRATIQUE ? `<a class="alert" href="#revision">${ico('brain')}<span><b>${due} ${T(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}</b> ${T('La révision espacée vous fait retenir durablement.')}</span><span class="btn btn--sm btn--primary">${T('Réviser')}</span></a>` : ''}
       <section class="sec"><div class="sec-head"><h2>${T('Playlists en cours')}</h2><a class="more" href="#playlists">${T('Toutes les playlists')}${ico('arrowR')}</a></div>
-        ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${cover(k.p.categorie)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
+        ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${coverPl(k.p)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
             <span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.pct} % · ${k.done} / ${k.vs.length} ${T('leçons terminées')}${k.next && !isSeen(k.next.id) ? ' · ' + T('Suivante') + ' : ' + T(k.next.titre) : ''}</span></div>
             <a class="btn btn--primary" href="${k.next && !isSeen(k.next.id) ? '#video-' + esc(k.next.id) : '#playlist-' + esc(k.p.id)}">${T(k.done === k.vs.length ? 'Revoir' : 'Continuer')}</a></div>`).join('')}</div>`
           : `<div class="empty"><b>${T('Aucune formation commencée')}</b><a class="btn btn--primary" href="#playlists">${T('Parcourir les formations')}</a></div>`}

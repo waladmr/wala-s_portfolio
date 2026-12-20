@@ -1713,3 +1713,5 @@ html[data-concentration] body { padding-bottom: 0; }
   .lb-act > .btn--primary, .lb-act > .btn[disabled], .lb-act > .btn--done, .lb-act > [data-toggle-seen] { order: 6; flex: 1 1 100%; min-height: 48px; justify-content: center; }
 }
 .outline li.cur .ol-t em { color: var(--body); }
+.cover--img { background: #0B1628; }
+.cover--img > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
