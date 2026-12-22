@@ -60,7 +60,8 @@ begin
   vocal := coalesce(genre = 'audio', false);
   if genre in ('video', 'fichier') and n <> 1 then raise exception 'YA:fichier'; end if;
   if genre = 'video' and (coalesce(pieces -> 0 ->> 'duree', '') !~ '^[0-9]{3,6}$' or (pieces -> 0 ->> 'duree')::integer not between 500 and 185000
-                          or coalesce(pieces -> 0 ->> 'vignette', '') !~ '^(data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]{20,20000})?$') then
+                          or char_length(coalesce(pieces -> 0 ->> 'vignette', '')) > 20000
+                          or coalesce(pieces -> 0 ->> 'vignette', '') !~ '^(data:image/(webp|jpeg);base64,[A-Za-z0-9+/=]+)?$') then
     raise exception 'YA:fichier';
   end if;
   if genre = 'fichier' and btrim(coalesce(pieces -> 0 ->> 'nom', '')) = '' then raise exception 'YA:fichier'; end if;
