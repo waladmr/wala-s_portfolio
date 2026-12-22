@@ -1,5 +1,7 @@
 (function () {
   const VERSION = ((document.currentScript && document.currentScript.src) || '').split('?v=')[1] || '';
+  const FLOTTANT = /[?&]bulle=1(&|$)/.test(location.search);
+  if (FLOTTANT) document.documentElement.setAttribute('data-bulle', '');
   window.YA_PLUGINS = window.YA_PLUGINS || [];
   window.YA_PLUGINS.push(function (Y) {
     const { t, T, store } = Y;
@@ -328,6 +330,28 @@
       return frag;
     }
 
+    const pont = window.YAAndroid && typeof window.YAAndroid.bulleActive === 'function' ? window.YAAndroid : null;
+    const bulleActive = () => { try { return !!pont && !!pont.bulleActive(); } catch (e) { return false; } };
+    window.__yaBulle = ok => {
+      store.set('ya-msg-bulle-vue', true);
+      Y.toast(t(ok ? 'Bulle activée : elle apparaît quand vous quittez l’app.' : 'Bulle non activée : autorisez l’affichage par-dessus les autres applis.'), 5000);
+      const cb = document.querySelector('[data-bulle-option]'); if (cb) cb.checked = !!ok;
+      const inv = document.querySelector('.msg-invite'); if (inv) inv.remove();
+    };
+    function inviteBulle() {
+      if (!pont || FLOTTANT || bulleActive() || store.get('ya-msg-bulle-vue', false)) return null;
+      const box = el('div', 'msg-invite');
+      box.appendChild(svg('msg'));
+      box.appendChild(el('b', null, t('Gardez vos messages en bulle, même app fermée')));
+      const act = el('div', 'msg-invite-act');
+      const non = el('button', 'btn btn--ghost btn--sm', t('Plus tard')); non.type = 'button';
+      non.addEventListener('click', () => { store.set('ya-msg-bulle-vue', true); box.remove(); });
+      const oui = el('button', 'btn btn--primary btn--sm', t('Activer la bulle')); oui.type = 'button';
+      oui.addEventListener('click', () => pont.activerBulle(true));
+      act.appendChild(non); act.appendChild(oui); box.appendChild(act);
+      return box;
+    }
+
     const estVue = () => /^#messages(-|$)/.test(location.hash) && !!document.querySelector('.msg-app');
     const racine = () => document.querySelector('.msg-app');
 
@@ -379,6 +403,7 @@
       tete.appendChild(bg);
       cote.appendChild(tete);
       cote.appendChild(el('p', 'msg-etat', '')).setAttribute('role', 'status');
+      const invite = inviteBulle(); if (invite) cote.appendChild(invite);
       const lab = el('label', 'msg-recherche');
       lab.appendChild(el('span', 'msg-sr', t('Rechercher un membre')));
       const champ = el('input'); champ.type = 'search'; champ.placeholder = t('Rechercher un membre…'); champ.autocomplete = 'off'; champ.maxLength = 60; champ.value = M.recherche;
@@ -469,6 +494,13 @@
     function reglages() {
       const box = el('details', 'msg-reglages');
       box.appendChild(el('summary', null, t('Réglages de la messagerie')));
+      if (pont && !FLOTTANT) {
+        const lb = el('label', 'msg-option');
+        const cbb = el('input'); cbb.type = 'checkbox'; cbb.checked = bulleActive(); cbb.dataset.bulleOption = '';
+        cbb.addEventListener('change', () => pont.activerBulle(cbb.checked));
+        lb.appendChild(cbb); lb.appendChild(el('span', null, t('Bulle de messagerie, même quand l’app est fermée')));
+        box.appendChild(lb);
+      }
       if ('Notification' in window) {
         const lab = el('label', 'msg-option');
         const cb = el('input'); cb.type = 'checkbox'; cb.checked = store.get('ya-msg-notif', false) && Notification.permission === 'granted';

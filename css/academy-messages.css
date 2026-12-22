@@ -207,3 +207,7 @@ html[data-theme="dark"] .msg-membre-nom em { color: #E2AE4F; }
   .msg-flux { padding-inline: 10px; }
   .msg-b { max-width: 88%; }
 }
+.msg-invite { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; margin: 0 16px 10px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--primary-soft); color: var(--ink); font-size: 14px; }
+.msg-invite .msg-ic { color: var(--primary); }
+.msg-invite-act { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 6px; }
+html[data-bulle] .msg-app, html[data-bulle] .msg-app--infos { --msg-h: 100dvh; min-height: 0; margin-top: 0; border: 0; border-radius: 0; }

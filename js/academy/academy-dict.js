@@ -1815,4 +1815,10 @@ Object.assign(window.I18N_DICT, {
   "Vous n’apparaissez plus dans la recherche.": ["You no longer appear in search.", "Ya no apareces en la búsqueda.", "لم تعد تظهر في البحث."],
   "Envoyer un message": ["Send a message", "Enviar un mensaje", "إرسال رسالة"],
   "Photo HEIC illisible sur cet appareil. Réglez l’appareil photo sur JPEG, ou envoyez une capture d’écran.": ["This device can't read HEIC photos. Set the camera to JPEG, or send a screenshot.", "Este dispositivo no puede leer fotos HEIC. Configura la cámara en JPEG o envía una captura de pantalla.", "لا يستطيع هذا الجهاز قراءة صور HEIC. اضبط الكاميرا على JPEG أو أرسل لقطة شاشة."],
+  "Bulle activée : elle apparaît quand vous quittez l’app.": ["Bubble on: it appears when you leave the app.", "Burbuja activada: aparece cuando sales de la app.", "تم تفعيل الفقاعة: تظهر عند مغادرة التطبيق."],
+  "Bulle non activée : autorisez l’affichage par-dessus les autres applis.": ["Bubble off: allow display over other apps.", "Burbuja desactivada: permite mostrar sobre otras apps.", "لم تُفعَّل الفقاعة: اسمح بالعرض فوق التطبيقات الأخرى."],
+  "Gardez vos messages en bulle, même app fermée": ["Keep your messages in a bubble, even with the app closed", "Ten tus mensajes en una burbuja, incluso con la app cerrada", "أبقِ رسائلك في فقاعة حتى بعد إغلاق التطبيق"],
+  "Plus tard": ["Later", "Más tarde", "لاحقًا"],
+  "Activer la bulle": ["Turn on the bubble", "Activar la burbuja", "تفعيل الفقاعة"],
+  "Bulle de messagerie, même quand l’app est fermée": ["Message bubble, even when the app is closed", "Burbuja de mensajes, incluso con la app cerrada", "فقاعة الرسائل حتى عند إغلاق التطبيق"],
 });

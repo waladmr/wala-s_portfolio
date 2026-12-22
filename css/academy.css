@@ -1716,3 +1716,5 @@ html[data-concentration] body { padding-bottom: 0; }
 .outline li.cur .ol-t em { color: var(--body); }
 .cover--img { background: #0B1628; }
 .cover--img > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+html[data-bulle] .navbar, html[data-bulle] .tabbar, html[data-bulle] .foot, html[data-bulle] .tbubble { display: none !important; }
+html[data-bulle] body { padding-bottom: 0; }
