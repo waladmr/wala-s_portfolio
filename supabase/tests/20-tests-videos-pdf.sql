@@ -50,10 +50,12 @@ begin
   m := gen_random_uuid(); ch := public.t_piece(c, m, 'webp', 'image/webp', 6000000);
   if not public.t_echoue(format('select public.envoyer_message(%L, %L, %L, %L::jsonb)', m, c, '', jsonb_build_array(jsonb_build_object('chemin', ch))), 'YA:piece_invalide') then raise exception 'ÉCHEC : image de 6 Mo'; end if;
   raise notice 'OK  faux PDF, PDF, vidéo et image trop lourds refusés';
-  m := gen_random_uuid(); ch := public.t_piece(c, m, 'exe', 'application/pdf', 10);
-  raise exception 'ÉCHEC : extension interdite déposée';
-exception when insufficient_privilege then
-  raise notice 'OK  autre type de fichier : dépôt impossible';
+  begin
+    ch := public.t_piece(c, gen_random_uuid(), 'exe', 'application/pdf', 10);
+    raise exception 'ÉCHEC : extension interdite déposée';
+  exception when insufficient_privilege then
+    raise notice 'OK  autre type de fichier : dépôt impossible';
+  end;
 end $$;
 
 do $$
@@ -65,10 +67,19 @@ begin
   perform public.envoyer_message(m, c, '', jsonb_build_array(jsonb_build_object('chemin', ch, 'duree', 1500)));
   perform set_config('essai.vid', m::text, false); perform set_config('essai.vidch', ch, false);
   raise notice 'OK  vocaux toujours acceptés, vidéo WebM reconnue';
-  for i in 1..9 loop perform public.t_piece(c, gen_random_uuid(), 'mp4', 'video/mp4', 26000000); end loop;
-  raise exception 'ÉCHEC : plus de 200 Mo déposés en un jour';
-exception when insufficient_privilege then
-  raise notice 'OK  200 Mo par jour et par personne au plus';
+  begin
+    for i in 1..9 loop perform public.t_piece(c, gen_random_uuid(), 'mp4', 'video/mp4', 26000000); end loop;
+    raise exception 'ÉCHEC : plus de 200 Mo déposés en un jour';
+  exception when insufficient_privilege then
+    raise notice 'OK  200 Mo par jour et par personne au plus';
+  end;
+end $$;
+set request.jwt.claim.sub = 'b2b2b2b2-0000-4000-8000-000000000002';
+do $$
+begin
+  if (select count(*) from storage.objects where bucket_id = 'chat-pieces' and name in (current_setting('essai.video'), current_setting('essai.vidch'))) <> 2
+     or not exists (select 1 from public.message_pieces where mime = 'application/pdf') then raise exception 'ÉCHEC : le destinataire ne voit pas les fichiers'; end if;
+  raise notice 'OK  vidéos et PDF accessibles au destinataire';
 end $$;
 set request.jwt.claim.sub = 'c3c3c3c3-0000-4000-8000-000000000003';
 do $$
