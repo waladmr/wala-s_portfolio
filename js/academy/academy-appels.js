@@ -168,7 +168,7 @@ window.YAAppels = function (O) {
   function echec(a) {
     if (window.YASupa.signalerErreur) window.YASupa.signalerErreur('Appel : connexion impossible (relais ' + (a.relais ? 'oui' : 'non') + ')', 'appels');
     if (a.id) rpc('finir_appel', { p_appel: a.id }).catch(() => {});
-    fermer(t(a.debut ? 'Connexion perdue.' : 'Connexion impossible sur ce réseau. Essayez en Wi-Fi.'));
+    fermer(t(a.debut ? 'Connexion perdue.' : 'Connexion impossible. Mettez les deux appareils en Wi-Fi, puis rappelez.'));
   }
   async function eveil(a) { try { if (navigator.wakeLock && !a.verrou) a.verrou = await navigator.wakeLock.request('screen'); } catch (e) {} }
   document.addEventListener('visibilitychange', () => { if (A && A.etat === 'encours' && document.visibilityState === 'visible') { A.verrou = null; eveil(A); } });
@@ -216,7 +216,7 @@ window.YAAppels = function (O) {
     if (!d) return;
     if (d.srcObject !== a.distant) d.srcObject = a.distant; d.play().catch(() => {});
     const image = a.autreCamera && a.distant.getVideoTracks().length > 0 && !!a.debut;
-    boite.classList.toggle('avec-image', image);
+    boite.classList.toggle('avec-image', image); boite.classList.toggle('connecte', !!a.debut);
     if (l.srcObject !== a.flux) l.srcObject = a.flux; l.hidden = !a.camera; l.classList.toggle('miroir', a.face === 'user'); if (a.camera) l.play().catch(() => {});
     commandes();
   }
@@ -248,7 +248,8 @@ window.YAAppels = function (O) {
     if (a.sortant || a.etat !== 'sonne') { const r = bouton('msg-btn-ic msg-appel-reduire', t('Réduire l’appel'), 'reduire'); r.addEventListener('click', () => reduire(true)); c.appendChild(r); }
     const id = el('div', 'msg-appel-id'); id.appendChild(avatar(a.nom, a.photo, false, 'profil'));
     const n = el('b', null, a.nom || t('Étudiant')); n.dir = 'auto'; id.appendChild(n);
-    const s = el('span', 'msg-appel-statut', a.statut || (a.sortant ? '' : t(a.video ? 'Appel vidéo entrant' : 'Appel vocal entrant'))); s.setAttribute('role', 'status'); id.appendChild(s); c.appendChild(id);
+    const s = el('span', 'msg-appel-statut', a.statut || (a.sortant ? '' : t(a.video ? 'Appel vidéo entrant' : 'Appel vocal entrant'))); s.setAttribute('role', 'status'); id.appendChild(s);
+    id.appendChild(el('span', 'msg-appel-wifi', t('Pour le moment, les appels marchent seulement en Wi-Fi, des deux côtés.'))); c.appendChild(id);
     const l = el('video', 'msg-appel-local'); l.autoplay = true; l.muted = true; l.playsInline = true; l.hidden = true; c.appendChild(l);
     c.appendChild(el('div', 'msg-appel-actions')); boite.appendChild(c);
     document.body.appendChild(boite); vues(); reduire(!!petit);

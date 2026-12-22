@@ -1946,7 +1946,6 @@ Object.assign(window.I18N_DICT, {
   "Appel refusé.": ["Call declined.", "Llamada rechazada.", "رُفضت المكالمة."],
   "Appel terminé.": ["Call ended.", "Llamada finalizada.", "انتهت المكالمة."],
   "Connexion perdue.": ["Connection lost.", "Conexión perdida.", "انقطع الاتصال."],
-  "Connexion impossible sur ce réseau. Essayez en Wi-Fi.": ["Can't connect on this network. Try Wi-Fi.", "No se puede conectar en esta red. Prueba con Wi-Fi.", "تعذّر الاتصال على هذه الشبكة. جرّب الواي فاي."],
   "Autorisez la caméra pour l’activer.": ["Allow the camera to turn it on.", "Permite la cámara para activarla.", "اسمح بالكاميرا لتشغيلها."],
   "Caméra indisponible.": ["Camera unavailable.", "Cámara no disponible.", "الكاميرا غير متاحة."],
   "Refuser": ["Decline", "Rechazar", "رفض"],
@@ -1960,4 +1959,6 @@ Object.assign(window.I18N_DICT, {
   "Raccrocher": ["Hang up", "Colgar", "إنهاء المكالمة"],
   "Réduire l’appel": ["Minimize call", "Minimizar la llamada", "تصغير المكالمة"],
   "Revenir à l’appel": ["Return to call", "Volver a la llamada", "العودة إلى المكالمة"],
+  "Pour le moment, les appels marchent seulement en Wi-Fi, des deux côtés.": ["For now, calls only work over Wi-Fi, on both sides.", "Por ahora, las llamadas solo funcionan con Wi-Fi, en ambos lados.", "حاليًا، تعمل المكالمات عبر الواي فاي فقط لدى الطرفين."],
+  "Connexion impossible. Mettez les deux appareils en Wi-Fi, puis rappelez.": ["Can't connect. Put both devices on Wi-Fi, then call again.", "No se puede conectar. Conecta ambos dispositivos a Wi-Fi y vuelve a llamar.", "تعذّر الاتصال. صِل الجهازين بالواي فاي ثم أعد الاتصال."],
 });
