@@ -415,3 +415,7 @@ html[dir="rtl"] .msg-b-corps.fichier { padding: 8px 8px 8px 14px; }
 .msg-pdf-page canvas { display: block; width: 100%; height: auto; }
 .msg-pdf-info { margin: auto; padding: 20px; color: #fff; text-align: center; }
 @media (max-width: 400px) { .msg-saisie .msg-btn-ic { width: 40px; } }
+.msg-expire { display: flex; align-items: center; gap: 9px; font-size: 14px; font-style: italic; opacity: .82; }
+.msg-expire .msg-ic { width: 19px; height: 19px; }
+.msg-expire + .msg-texte { margin-top: 6px; }
+.msg-menu-note { margin-top: 4px; padding: 8px 14px 6px; border-top: 1px solid var(--line); color: var(--body); font-size: 12.5px; }

@@ -1913,4 +1913,11 @@ Object.assign(window.I18N_DICT, {
   "Vidéo illisible sur cet appareil.": ["This device can't read this video.", "Este dispositivo no puede leer este vídeo.", "لا يستطيع هذا الجهاز قراءة هذا الفيديو."],
   "Envoyez une seule vidéo ou un seul PDF par message, sans images.": ["Send one video or one PDF per message, without images.", "Envía un solo vídeo o un solo PDF por mensaje, sin imágenes.", "أرسل فيديو واحدًا أو ملف PDF واحدًا في كل رسالة، دون صور."],
   "Préparation du fichier en cours…": ["Preparing the file…", "Preparando el archivo…", "جارٍ تجهيز الملف…"],
+  "Photo expirée": ["Photo expired", "Foto caducada", "انتهت صلاحية الصورة"],
+  "Vocal expiré": ["Voice message expired", "Audio caducado", "انتهت صلاحية الرسالة الصوتية"],
+  "Vidéo expirée": ["Video expired", "Vídeo caducado", "انتهت صلاحية الفيديو"],
+  "PDF expiré": ["PDF expired", "PDF caducado", "انتهت صلاحية ملف PDF"],
+  "Fichier expiré": ["File expired", "Archivo caducado", "انتهت صلاحية الملف"],
+  "Photos, vidéos, vocaux et PDF sont effacés après 7 jours.": ["Photos, videos, voice messages and PDFs are deleted after 7 days.", "Las fotos, los vídeos, los audios y los PDF se eliminan a los 7 días.", "تُحذف الصور والفيديوهات والرسائل الصوتية وملفات PDF بعد 7 أيام."],
+  "Fichiers effacés après 7 jours": ["Files are deleted after 7 days", "Los archivos se eliminan a los 7 días", "تُحذف الملفات بعد 7 أيام"],
 });

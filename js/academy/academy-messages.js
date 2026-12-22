@@ -921,11 +921,18 @@
       majSaisie(cid);
     }
 
+    const expiree = m => !m._local && !m._apercus && Date.now() - new Date(m.cree_le) > 6048e5;
+    function noeudExpire(type) {
+      const n = el('div', 'msg-expire'), [ic, txt] = { image: ['image', 'Photo expirée'], audio: ['micro', 'Vocal expiré'], video: ['video', 'Vidéo expirée'], fichier: ['pdf', 'PDF expiré'] }[type] || ['pdf', 'Fichier expiré'];
+      n.appendChild(svg(ic)); n.appendChild(el('span', null, t(txt)));
+      return n;
+    }
     function presentation(c) {
       const b = el('div', 'msg-presentation'), groupe = c.type === 'groupe';
       b.appendChild(avatar(nomConv(c), c.autre_photo, groupe, 'profil'));
       const n = el('b', null, nomConv(c)); n.dir = 'auto'; b.appendChild(n);
       b.appendChild(el('span', null, groupe ? c.membres + ' ' + t(c.membres > 1 ? 'membres' : 'membre') : t('Membre de Yousfi Academy')));
+      b.appendChild(el('span', null, t('Photos, vidéos, vocaux et PDF sont effacés après 7 jours.')));
       const i = el('button', 'msg-presentation-btn', t('Voir les informations')); i.type = 'button';
       i.addEventListener('click', () => { if (!M.infos) { M.infos = true; dessiner(); } });
       b.appendChild(i);
@@ -1120,7 +1127,8 @@
       if (m.supprime_le) corps.appendChild(el('em', null, t('Message supprimé')));
       else {
         const pieces = m._apercus || m.message_pieces || [];
-        if (m.type === 'audio') { corps.classList.add('vocal'); if (pieces[0]) corps.appendChild(noeudVocal(m, pieces[0])); else corps.appendChild(el('em', null, t('Message vocal'))); }
+        if (['image', 'audio', 'video', 'fichier'].includes(m.type) && expiree(m)) corps.appendChild(noeudExpire(m.type));
+        else if (m.type === 'audio') { corps.classList.add('vocal'); if (pieces[0]) corps.appendChild(noeudVocal(m, pieces[0])); else corps.appendChild(el('em', null, t('Message vocal'))); }
         else if (m.type === 'video') { if (!m.contenu) corps.classList.add('media'); if (pieces[0]) corps.appendChild(noeudVideo(pieces[0])); else corps.appendChild(el('em', null, t('Vidéo'))); }
         else if (m.type === 'fichier') { corps.classList.add('fichier'); if (pieces[0]) corps.appendChild(noeudPdf(pieces[0])); else corps.appendChild(el('em', null, t('Document PDF'))); }
         else if (pieces.length) {
@@ -1416,6 +1424,7 @@
         [['image', 'Photo', () => fichier.click()], ['video', 'Vidéo', () => choisir('video/*')], ['pdf', 'Document PDF', () => choisir('application/pdf')], ['lien', 'Lien', () => ajouterLien(cid)]].forEach(([ic, nom, agir]) => {
           const b = bouton('msg-joindre-' + ic, '', ic, t(nom)); b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); agir(); }); menu.appendChild(b);
         });
+        menu.appendChild(el('p', 'msg-menu-note', t('Fichiers effacés après 7 jours')));
         ouvrirMenu(menu, f);
       });
       const bi = bouton('msg-btn-ic msg-btn-image', t('Ajouter des images'), 'image');
