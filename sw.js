@@ -1,6 +1,6 @@
 const VERSION = 'ya-v82';
 const CORE = [
-  'academy.html', 'css/academy.css', 'css/academy-doux.css', 'css/academy-outils.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-tableau.js', 'js/academy/academy-tableau-ui.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'js/academy/academy-compte.js', 'js/academy/academy-questions.js', 'js/vendor/supabase-2.120.0-leger.js', 'js/ya-supabase.js', 'js/ya-fichiers.js', 'data/academy-data.js',
+  'academy.html', 'css/academy.css', 'css/academy-doux.css', 'css/academy-outils.css', 'js/academy/academy.js', 'js/academy/academy-tools.js', 'js/academy/academy-tableau.js', 'js/academy/academy-tableau-ui.js', 'js/academy/academy-lab.js', 'js/academy/academy-sim.js', 'js/academy/academy-ai.js', 'js/academy/academy-compte.js', 'js/academy/academy-questions.js', 'js/academy/academy-messages.js', 'js/vendor/supabase-2.120.0-leger.js', 'js/ya-supabase.js', 'js/ya-fichiers.js', 'data/academy-data.js',
   'js/i18n.js', 'js/stats.js', 'manifest.webmanifest',
   'assets/images/academy-logo.jpg', 'assets/images/academy-logo-mini.jpg', 'assets/images/academy-couverture.jpg', 'assets/images/academy-couverture-mini.jpg',
   'assets/icons/academy-icon-192.png', 'assets/icons/academy-icon-512.png', 'assets/projets/projet-rdm-lab.jpg',
@@ -24,6 +24,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET') return;
+  if (/\.supabase\.co$/.test(url.hostname) && url.pathname.includes('/chat-pieces/')) return;
   if (/\.supabase\.co$/.test(url.hostname) && url.pathname.includes('/storage/v1/object/')) {
     e.respondWith(fetch(req).catch(() => caches.open(HORS_LIGNE).then(c => c.match(sansJeton(req.url))).then(r => r || Response.error())));
     return;

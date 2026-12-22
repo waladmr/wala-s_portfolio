@@ -1,0 +1,1057 @@
+(function () {
+  const VERSION = ((document.currentScript && document.currentScript.src) || '').split('?v=')[1] || '';
+  window.YA_PLUGINS = window.YA_PLUGINS || [];
+  window.YA_PLUGINS.push(function (Y) {
+    const { t, T, store } = Y;
+    const CFG = window.YASupa ? window.YASupa.CFG : null;
+    const BUCKET = 'chat-pieces', MAX = 2000, PAGE = 40, MAX_IMAGES = 4;
+    const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const SVG = {
+      msg: '<path d="M4 5h16v11H8l-4 4z"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      groupe: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
+      retour: '<path d="M15 5 8 12l7 7"/>',
+      infos: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+      envoyer: '<path d="M4 12 20 4l-6 16-3-7z"/>',
+      image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
+      x: '<path d="M6 6l12 12M18 6 6 18"/>',
+      plus3: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+      cloche: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9"/><path d="M10 20a2 2 0 0 0 4 0"/>'
+    };
+    const svg = n => {
+      const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false'); s.setAttribute('class', 'msg-ic');
+      s.innerHTML = SVG[n] || '';
+      return s;
+    };
+    const el = (tag, cls, texte) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texte != null) e.textContent = texte; return e; };
+    const bouton = (cls, label, icone, texte) => {
+      const b = el('button', cls); b.type = 'button';
+      if (icone) b.appendChild(svg(icone));
+      if (texte) b.appendChild(el('span', null, texte));
+      if (label) { b.setAttribute('aria-label', label); b.title = label; }
+      return b;
+    };
+    const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)));
+    const loc = () => ({ fr: 'fr-FR', en: 'en-US', es: 'es-ES', ar: 'ar-TN' }[Y.lang()] || 'fr-FR');
+    const heure = d => { try { return new Date(d).toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    const jourDe = d => { const x = new Date(d); return x.getFullYear() + '-' + x.getMonth() + '-' + x.getDate(); };
+    const libelleJour = d => {
+      const x = new Date(d), auj = new Date(), hier = new Date(Date.now() - 864e5);
+      if (jourDe(x) === jourDe(auj)) return t('Aujourd’hui');
+      if (jourDe(x) === jourDe(hier)) return t('Hier');
+      try { return x.toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { return ''; }
+    };
+    const quand = d => {
+      if (!d) return '';
+      const x = new Date(d);
+      if (jourDe(x) === jourDe(new Date())) return heure(d);
+      try { return x.toLocaleDateString(loc(), Date.now() - x < 6 * 864e5 ? { weekday: 'short' } : { day: 'numeric', month: 'short' }); } catch (e) { return ''; }
+    };
+    const urlPhoto = chemin => (chemin && CFG && /^[0-9a-f-]{36}\/[\w.-]{1,80}$/.test(chemin) ? CFG.url + '/storage/v1/object/public/avatars/' + chemin.split('/').map(encodeURIComponent).join('/') : '');
+    const initiales = nom => String(nom || '?').trim().split(/\s+/).slice(0, 2).map(m => m[0] || '').join('').toUpperCase() || '?';
+    const avatar = (nom, photo, groupe, taille) => {
+      const a = el('span', 'msg-av' + (groupe ? ' msg-av--groupe' : '') + (taille ? ' msg-av--' + taille : ''));
+      a.setAttribute('aria-hidden', 'true');
+      const u = groupe ? '' : urlPhoto(photo);
+      if (u) { const i = el('img'); i.src = u; i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.onerror = () => { i.remove(); a.textContent = initiales(nom); }; a.appendChild(i); }
+      else if (groupe) a.appendChild(svg('groupe'));
+      else a.textContent = initiales(nom);
+      return a;
+    };
+    const ERREURS = {
+      'YA:vide': 'Écrivez un message ou ajoutez une image.',
+      'YA:trop_long': 'Message trop long : 2 000 caractères au maximum.',
+      'YA:debit': 'Vous envoyez trop de messages. Patientez une minute.',
+      'YA:debit_conversations': 'Trop de nouvelles conversations en une heure. Réessayez plus tard.',
+      'YA:debit_groupes': 'Vous avez créé 5 groupes aujourd’hui. Réessayez demain.',
+      'YA:bloque': 'Impossible : l’un de vous a bloqué l’autre.',
+      'YA:desactive': 'Votre compte est suspendu : la messagerie est indisponible.',
+      'YA:destinataire': 'Ce compte n’est plus disponible.',
+      'YA:introuvable': 'Ce compte n’est plus disponible.',
+      'YA:non_membre': 'Vous ne faites plus partie de cette conversation.',
+      'YA:droits': 'Vous n’avez pas les droits pour cette action.',
+      'YA:groupe_plein': 'Un groupe compte 50 membres au maximum.',
+      'YA:membres': 'Choisissez au moins un membre.',
+      'YA:titre': 'Le nom du groupe doit compter de 1 à 60 caractères.',
+      'YA:trop_images': '4 images au maximum par message.',
+      'YA:limite_images': 'Limite d’images atteinte : 30 par heure, 100 par jour.',
+      'YA:piece_invalide': 'Image refusée. Réessayez avec une photo JPEG, PNG ou WebP.',
+      'YA:soi_meme': 'Action impossible sur votre propre compte.',
+      'YA:connexion': 'Connectez-vous pour accéder à vos messages.'
+    };
+    const erreur = e => {
+      const m = String((e && (e.message || e.error_description)) || e || '');
+      const k = Object.keys(ERREURS).find(c => m.includes(c));
+      if (k) return t(ERREURS[k]);
+      if (/fetch|network|Failed|Load failed|hors ligne/i.test(m)) return t('Connexion perdue. Vérifiez votre réseau, puis réessayez.');
+      return t('Impossible pour le moment. Réessayez.');
+    };
+
+    const M = {
+      sb: null, moi: null, jeton: null, demarre: false, rt: null, canal: null, etatRt: 'off', dejaAbonne: false,
+      liste: null, chargementListe: null, ouverte: null, fils: new Map(), membres: new Map(), urls: new Map(),
+      brouillons: new Map(), pieces: [], vue: null, recherche: '', resultats: [], groupe: null, infos: false, envoiImages: null
+    };
+
+    let cssPret = null;
+    const chargerCss = () => {
+      if (cssPret) return cssPret;
+      cssPret = new Promise(ok => {
+        const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'css/academy-messages.css' + (VERSION ? '?v=' + VERSION : '');
+        l.onload = ok; l.onerror = ok; document.head.appendChild(l);
+      });
+      return cssPret;
+    };
+    let rtPret = null;
+    const chargerRt = () => {
+      if (window.YARealtime) return Promise.resolve();
+      if (rtPret) return rtPret;
+      rtPret = new Promise((ok, ko) => {
+        const s = document.createElement('script'); s.src = 'js/vendor/supabase-realtime-2.120.0.js' + (VERSION ? '?v=' + VERSION : ''); s.async = true;
+        s.onload = ok; s.onerror = () => { rtPret = null; s.remove(); ko(new Error('temps réel')); };
+        document.head.appendChild(s);
+      });
+      return rtPret;
+    };
+
+    const btnEntete = document.getElementById('msgBtn');
+    function majBadge() {
+      const n = (M.liste || []).reduce((s, c) => s + (c.non_lus || 0), 0);
+      if (btnEntete) {
+        btnEntete.hidden = !M.moi;
+        const b = btnEntete.querySelector('.notif-n');
+        if (b) { b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n); }
+        btnEntete.setAttribute('aria-label', t('Messages') + (n ? ' (' + n + ' ' + t(n > 1 ? 'non lus' : 'non lu') + ')' : ''));
+      }
+    }
+
+    async function demarrer() {
+      if (M.demarre || !Y.compte || !CFG) return;
+      M.demarre = true;
+      try { M.sb = await Y.compte.client(); } catch (e) { M.demarre = false; return; }
+      let s = null;
+      try { s = (await M.sb.auth.getSession()).data.session; } catch (e) {}
+      if (s) ouvrirSession(s);
+      M.sb.auth.onAuthStateChange((ev, se) => {
+        if (ev === 'SIGNED_OUT' || !se) { if (M.moi) arreter(); return; }
+        if (se.user.id !== M.moi) { arreter(); ouvrirSession(se); return; }
+        M.jeton = se.access_token;
+        if (M.rt) M.rt.setAuth(se.access_token);
+      });
+    }
+    function ouvrirSession(s) {
+      M.moi = s.user.id; M.jeton = s.access_token;
+      chargerCss();
+      majBadge();
+      rafraichirListe();
+      connecterRt();
+      if (estVue()) dessiner();
+    }
+    function arreter() {
+      if (M.rt) { try { M.rt.removeAllChannels(); M.rt.disconnect(); } catch (e) {} }
+      M.rt = null; M.canal = null; M.etatRt = 'off'; M.dejaAbonne = false;
+      M.moi = null; M.jeton = null; M.liste = null; M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear();
+      viderPieces();
+      majBadge();
+      if (estVue()) dessiner();
+    }
+
+    async function connecterRt() {
+      if (M.canal || !M.moi) return;
+      try { await chargerRt(); } catch (e) { M.etatRt = 'hors'; etatConnexion(); return; }
+      if (!M.moi || M.canal) return;
+      M.rt = new window.YARealtime.RealtimeClient(CFG.url.replace(/^http/, 'ws') + '/realtime/v1', { params: { apikey: CFG.cle } });
+      M.rt.setAuth(M.jeton);
+      const canal = M.rt.channel('ya-messages-' + M.moi);
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => recu(p));
+      canal.subscribe(st => {
+        if (st === 'SUBSCRIBED') {
+          const reprise = M.dejaAbonne; M.dejaAbonne = true; M.etatRt = 'ok'; etatConnexion();
+          if (reprise) resynchroniser();
+        } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { M.etatRt = 'reco'; etatConnexion(); }
+      });
+      M.canal = canal;
+    }
+    window.addEventListener('pagehide', () => { if (M.rt) { try { M.rt.removeAllChannels(); M.rt.disconnect(); } catch (e) {} M.rt = null; M.canal = null; } });
+    window.addEventListener('pageshow', e => { if (e.persisted && M.moi) { M.dejaAbonne = true; connecterRt(); } });
+    window.addEventListener('online', () => { if (M.moi) { resynchroniser(); if (!M.canal) connecterRt(); } });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && M.ouverte && estVue()) marquerLu(M.ouverte);
+    });
+
+    let minuterieListe = null;
+    const planifierListe = () => { clearTimeout(minuterieListe); minuterieListe = setTimeout(rafraichirListe, 500); };
+    async function rafraichirListe() {
+      if (!M.sb || !M.moi) return;
+      if (M.chargementListe) return M.chargementListe;
+      M.chargementListe = (async () => {
+        const { data, error } = await M.sb.rpc('mes_conversations');
+        if (error) throw error;
+        M.liste = data || [];
+        majBadge();
+        if (estVue()) dessinerListe();
+      })().catch(e => { if (estVue() && !M.liste) etatListe(erreur(e)); }).finally(() => { M.chargementListe = null; });
+      return M.chargementListe;
+    }
+
+    const conv = id => (M.liste || []).find(c => c.id === id);
+    const nomConv = c => (c ? (c.type === 'groupe' ? c.titre : c.autre_nom) || t('Compte supprimé') : '');
+    const membreNom = (cid, uid) => { const m = (M.membres.get(cid) || new Map()).get(uid); return m ? m.nom : t('Compte supprimé'); };
+
+    function texteSysteme(contenu) {
+      let o = {}; try { o = JSON.parse(contenu || '{}'); } catch (e) {}
+      const r = (gabarit, v) => t(gabarit).replace('{a}', v.par || t('Étudiant')).replace('{b}', v.cible || '').replace('{t}', v.titre || '');
+      switch (o.a) {
+        case 'creation': return r('{a} a créé le groupe « {t} »', o);
+        case 'ajout': return r('{a} a ajouté {b}', o);
+        case 'retrait': return r('{a} a retiré {b}', o);
+        case 'depart': return r('{a} a quitté le groupe', o);
+        case 'titre': return r('{a} a renommé le groupe en « {t} »', o);
+        case 'role': return r(o.role === 'admin' ? '{a} a nommé {b} administrateur' : '{a} a retiré le rôle d’administrateur à {b}', o);
+        default: return '';
+      }
+    }
+    function apercu(c) {
+      if (!c.dernier_id) return t('Nouvelle conversation');
+      if (c.dernier_supprime) return t('Message supprimé');
+      if (c.dernier_type === 'systeme') return texteSysteme(c.dernier_contenu);
+      const txt = c.dernier_type === 'image' ? (c.dernier_contenu || t('Image')) : c.dernier_contenu;
+      const qui = c.dernier_auteur_id === M.moi ? t('Vous') : c.type === 'groupe' ? (c.dernier_auteur || t('Étudiant')).split(' ')[0] : '';
+      return (qui ? qui + ' : ' : '') + (c.dernier_type === 'image' ? '🖼 ' : '') + txt.replace(/\s+/g, ' ');
+    }
+
+    async function chargerFil(cid, plusAnciens) {
+      const fil = M.fils.get(cid) || { items: [], fin: false, charge: false, enCours: false, erreur: null };
+      M.fils.set(cid, fil);
+      if (fil.enCours) return;
+      fil.enCours = true;
+      try {
+        let q = M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,largeur,hauteur)')
+          .eq('conversation_id', cid).order('cree_le', { ascending: false }).limit(PAGE);
+        const premier = fil.items.find(m => !m._local);
+        if (plusAnciens && premier) q = q.lt('cree_le', premier.cree_le);
+        const [r, mb] = await Promise.all([q, (!M.membres.has(cid) || !plusAnciens) ? M.sb.rpc('membres_conversation', { p_conversation: cid }) : Promise.resolve(null)]);
+        if (r.error) throw r.error;
+        if (mb && !mb.error) M.membres.set(cid, new Map((mb.data || []).map(x => [x.user_id, x])));
+        const recus = (r.data || []).reverse();
+        if (!plusAnciens || !fil.charge) fil.fin = recus.length < PAGE;
+        else if (recus.length < PAGE) fil.fin = true;
+        recus.forEach(m => integrer(fil, m));
+        fil.charge = true; fil.erreur = null;
+      } catch (e) { fil.erreur = erreur(e); }
+      fil.enCours = false;
+    }
+    function integrer(fil, m) {
+      const i = fil.items.findIndex(x => x.id === m.id);
+      if (i >= 0) { const avant = fil.items[i]; fil.items[i] = Object.assign({}, m, { message_pieces: m.message_pieces || avant.message_pieces, _apercus: avant._apercus }); return; }
+      fil.items.push(m);
+      fil.items.sort((a, b) => (a.cree_le < b.cree_le ? -1 : a.cree_le > b.cree_le ? 1 : 0));
+    }
+    async function resynchroniser() {
+      if (!M.sb || !M.moi) return;
+      planifierListe();
+      for (const [cid, fil] of M.fils) {
+        const dernier = [...fil.items].reverse().find(m => !m._local);
+        if (!dernier) continue;
+        const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,largeur,hauteur)')
+          .eq('conversation_id', cid).gt('cree_le', dernier.cree_le).order('cree_le', { ascending: true }).limit(100);
+        (data || []).forEach(m => integrer(fil, m));
+      }
+      if (estVue() && M.ouverte) { dessinerFil(true); if (document.visibilityState === 'visible') marquerLu(M.ouverte); }
+    }
+
+    async function recu(p) {
+      const m = p.new; if (!m || !m.id || !m.conversation_id) return;
+      const fil = M.fils.get(m.conversation_id);
+      if (fil && fil.charge) {
+        if (m.type === 'image' && !m.supprime_le) {
+          const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,largeur,hauteur)').eq('id', m.id).maybeSingle();
+          integrer(fil, data || m);
+        } else integrer(fil, Object.assign({}, m, { message_pieces: m.supprime_le ? [] : undefined }));
+        if (m.type === 'systeme') M.membres.delete(m.conversation_id);
+      }
+      const visible = estVue() && M.ouverte === m.conversation_id && document.visibilityState === 'visible';
+      if (visible) { if (m.type === 'systeme') await chargerFil(m.conversation_id); dessinerFil(true); if (m.auteur_id !== M.moi) marquerLu(m.conversation_id); }
+      if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi && !visible) notifier(m);
+      planifierListe();
+    }
+    function notifier(m) {
+      const c = conv(m.conversation_id);
+      const qui = c ? (c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
+      const corps = m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
+      if (document.visibilityState === 'visible') { Y.toast(t('Nouveau message') + ' — ' + (qui || '')); return; }
+      if (store.get('ya-msg-notif', false) && 'Notification' in window && Notification.permission === 'granted') {
+        try { const n = new Notification(qui || 'Yousfi Academy', { body: corps, tag: 'ya-' + m.conversation_id, icon: 'assets/icons/academy-icon-192.png' }); n.onclick = () => { window.focus(); location.hash = 'messages-' + m.conversation_id; n.close(); }; } catch (e) {}
+      }
+    }
+    let minuterieLu = null;
+    function marquerLu(cid) {
+      const c = conv(cid);
+      if (c && c.non_lus) { c.non_lus = 0; majBadge(); if (estVue()) dessinerListe(); }
+      clearTimeout(minuterieLu);
+      minuterieLu = setTimeout(() => { if (M.sb) M.sb.rpc('marquer_lu', { p_conversation: cid }).then(() => {}, () => {}); }, 300);
+    }
+
+    async function urlsSignees(chemins) {
+      const maintenant = Date.now();
+      const manquants = chemins.filter(c => { const u = M.urls.get(c); return !u || u.expire - maintenant < 30000; });
+      if (manquants.length) {
+        const { data } = await M.sb.storage.from(BUCKET).createSignedUrls(manquants, 300);
+        (data || []).forEach((r, i) => { if (r && r.signedUrl) M.urls.set(manquants[i], { url: r.signedUrl, expire: maintenant + 290000 }); });
+      }
+      return chemins.map(c => (M.urls.get(c) || {}).url || '');
+    }
+
+    function liensDans(texte) {
+      const frag = document.createDocumentFragment();
+      const re = /\bhttps?:\/\/[^\s<>"'`]+/gi;
+      let i = 0, m;
+      while ((m = re.exec(texte))) {
+        let brut = m[0];
+        const fin = brut.match(/[.,;:!?)\]}»”’]+$/);
+        if (fin) brut = brut.slice(0, -fin[0].length);
+        let u = null;
+        try { u = new URL(brut); } catch (e) {}
+        if (!u || !/^https?:$/.test(u.protocol)) continue;
+        if (m.index > i) frag.appendChild(document.createTextNode(texte.slice(i, m.index)));
+        const a = el('a', 'msg-lien', brut);
+        a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow ugc'; a.title = u.hostname;
+        a.addEventListener('click', ev => {
+          if (u.origin === location.origin || !store.get('ya-msg-confirmer-liens', true)) return;
+          if (!window.confirm(t('Vous allez quitter Yousfi Academy pour ouvrir :') + '\n' + u.hostname)) ev.preventDefault();
+        });
+        frag.appendChild(a);
+        i = m.index + brut.length;
+      }
+      if (i < texte.length) frag.appendChild(document.createTextNode(texte.slice(i)));
+      return frag;
+    }
+
+    const estVue = () => /^#messages(-|$)/.test(location.hash) && !!document.querySelector('.msg-app');
+    const racine = () => document.querySelector('.msg-app');
+
+    Y.view('messages', () => `<div class="msg-page"><section class="msg-app" data-vue="liste" aria-label="${T('Messages')}"></section></div>`, {
+      nav: 'messages', title: 'Messages',
+      mount: (main, id) => { monter(id); }
+    });
+
+    async function monter(id) {
+      await chargerCss();
+      if (!M.demarre) await demarrer();
+      if (id && id.startsWith('u-') && UUID.test(id.slice(2))) {
+        if (!M.moi) { dessiner(); return; }
+        try { const { data, error } = await M.sb.rpc('conversation_directe', { p_autre: id.slice(2) }); if (error) throw error; history.replaceState(history.state, '', '#messages-' + data); id = data; }
+        catch (e) { Y.toast(erreur(e)); history.replaceState(history.state, '', '#messages'); id = null; }
+      }
+      M.ouverte = id && UUID.test(id) ? id : null;
+      M.infos = false;
+      dessiner();
+      if (!M.moi) return;
+      if (!M.liste) await rafraichirListe();
+      if (M.ouverte) {
+        const fil = M.fils.get(M.ouverte);
+        if (!fil || !fil.charge) { await chargerFil(M.ouverte); }
+        if (estVue() && M.ouverte === id) { dessinerFil(true); marquerLu(M.ouverte); }
+        if (!conv(M.ouverte)) await rafraichirListe();
+      }
+    }
+
+    function dessiner() {
+      const app = racine(); if (!app) return;
+      app.textContent = '';
+      if (!M.moi) {
+        const b = el('div', 'msg-porte');
+        b.appendChild(svg('msg'));
+        b.appendChild(el('h1', null, t('Messages')));
+        b.appendChild(el('p', null, M.demarre ? t('Connectez-vous pour accéder à vos messages.') : t('Chargement…')));
+        if (M.demarre) { const a = el('a', 'btn btn--primary', t('Se connecter')); a.href = '#tableau'; b.appendChild(a); }
+        app.appendChild(b); app.dataset.vue = 'porte';
+        return;
+      }
+      app.dataset.vue = M.ouverte || M.groupe ? 'fil' : 'liste';
+      app.classList.toggle('msg-app--infos', !!(M.infos && M.ouverte));
+      const cote = el('aside', 'msg-cote'); cote.setAttribute('aria-label', t('Conversations'));
+      const tete = el('div', 'msg-cote-tete');
+      tete.appendChild(el('h1', null, t('Messages')));
+      const bg = bouton('msg-btn-ic', t('Nouveau groupe'), 'groupe');
+      bg.addEventListener('click', () => { M.groupe = { titre: '', membres: [] }; M.ouverte = null; if (location.hash !== '#messages') history.replaceState(history.state, '', '#messages'); dessiner(); });
+      tete.appendChild(bg);
+      cote.appendChild(tete);
+      cote.appendChild(el('p', 'msg-etat', '')).setAttribute('role', 'status');
+      const lab = el('label', 'msg-recherche');
+      lab.appendChild(el('span', 'msg-sr', t('Rechercher un membre')));
+      const champ = el('input'); champ.type = 'search'; champ.placeholder = t('Rechercher un membre…'); champ.autocomplete = 'off'; champ.maxLength = 60; champ.value = M.recherche;
+      lab.appendChild(champ); cote.appendChild(lab);
+      const res = el('ul', 'msg-resultats'); res.hidden = true; cote.appendChild(res);
+      brancherRecherche(champ, res, u => ouvrirDirecte(u.id));
+      const ul = el('ul', 'msg-liste'); cote.appendChild(ul);
+      cote.appendChild(reglages());
+      app.appendChild(cote);
+      const fil = el('section', 'msg-fil'); fil.setAttribute('aria-label', t('Conversation'));
+      app.appendChild(fil);
+      if (M.infos && M.ouverte) app.appendChild(el('aside', 'msg-infos'));
+      dessinerListe(); etatConnexion();
+      if (M.groupe) dessinerCreationGroupe(); else dessinerFil(true);
+    }
+
+    function etatConnexion() {
+      const p = document.querySelector('.msg-etat'); if (!p) return;
+      const txt = M.etatRt === 'reco' ? t('Connexion perdue. Reconnexion…') : M.etatRt === 'hors' ? t('Mode hors ligne : les nouveaux messages arriveront au retour du réseau.') : '';
+      p.textContent = txt; p.hidden = !txt;
+    }
+    function etatListe(txt) { const ul = document.querySelector('.msg-liste'); if (!ul) return; ul.textContent = ''; ul.appendChild(el('li', 'msg-liste-info', txt)); }
+
+    function dessinerListe() {
+      const ul = document.querySelector('.msg-liste'); if (!ul) return;
+      ul.textContent = '';
+      if (!M.liste) { for (let i = 0; i < 5; i++) ul.appendChild(el('li', 'msg-squelette')); return; }
+      if (!M.liste.length) {
+        const li = el('li', 'msg-vide');
+        li.appendChild(svg('msg'));
+        li.appendChild(el('b', null, t('Aucune conversation pour le moment')));
+        li.appendChild(el('span', null, t('Recherchez un membre par son nom pour lui écrire, ou créez un groupe de révision.')));
+        ul.appendChild(li); return;
+      }
+      M.liste.forEach(c => {
+        const li = el('li');
+        const a = el('a', 'msg-item' + (c.id === M.ouverte ? ' on' : '') + (c.non_lus ? ' non-lu' : ''));
+        a.href = '#messages-' + c.id;
+        if (c.id === M.ouverte) a.setAttribute('aria-current', 'true');
+        a.appendChild(avatar(c.type === 'groupe' ? c.titre : c.autre_nom, c.autre_photo, c.type === 'groupe'));
+        const corps = el('span', 'msg-item-corps');
+        const l1 = el('span', 'msg-item-l1');
+        const nom = el('b', null, nomConv(c)); nom.dir = 'auto'; l1.appendChild(nom);
+        l1.appendChild(el('time', null, quand(c.dernier_le)));
+        const l2 = el('span', 'msg-item-l2');
+        const ap = el('span', null, apercu(c)); ap.dir = 'auto'; l2.appendChild(ap);
+        if (c.non_lus) { const n = el('em', 'msg-nl', c.non_lus > 99 ? '99+' : String(c.non_lus)); n.setAttribute('aria-label', c.non_lus + ' ' + t(c.non_lus > 1 ? 'non lus' : 'non lu')); l2.appendChild(n); }
+        corps.appendChild(l1); corps.appendChild(l2); a.appendChild(corps);
+        li.appendChild(a); ul.appendChild(li);
+      });
+    }
+
+    function brancherRecherche(champ, res, choisir, exclure) {
+      let minuterie = null, jeton = 0;
+      const vider = () => { res.textContent = ''; res.hidden = true; };
+      champ.addEventListener('input', () => {
+        clearTimeout(minuterie);
+        const q = champ.value.trim();
+        if (res.classList.contains('msg-resultats')) M.recherche = champ.value;
+        if (q.length < 2) { vider(); return; }
+        minuterie = setTimeout(async () => {
+          const n = ++jeton;
+          const { data, error } = await M.sb.rpc('chercher_membres', { p_q: q });
+          if (n !== jeton) return;
+          res.textContent = ''; res.hidden = false;
+          const liste = (data || []).filter(u => !exclure || !exclure().includes(u.id));
+          if (error || !liste.length) { res.appendChild(el('li', 'msg-liste-info', error ? erreur(error) : t('Aucun membre trouvé.'))); return; }
+          liste.forEach(u => {
+            const li = el('li'); const b = el('button', 'msg-res'); b.type = 'button';
+            b.appendChild(avatar(u.nom, u.photo));
+            const s = el('span', null, u.nom); s.dir = 'auto'; b.appendChild(s);
+            b.addEventListener('click', () => { champ.value = ''; if (res.classList.contains('msg-resultats')) M.recherche = ''; vider(); choisir(u); });
+            li.appendChild(b); res.appendChild(li);
+          });
+        }, 300);
+      });
+      champ.addEventListener('keydown', e => { if (e.key === 'Escape') { champ.value = ''; vider(); } });
+    }
+    async function ouvrirDirecte(uid) {
+      try {
+        const { data, error } = await M.sb.rpc('conversation_directe', { p_autre: uid });
+        if (error) throw error;
+        await rafraichirListe();
+        location.hash = 'messages-' + data;
+      } catch (e) { Y.toast(erreur(e)); }
+    }
+
+    function reglages() {
+      const box = el('details', 'msg-reglages');
+      box.appendChild(el('summary', null, t('Réglages de la messagerie')));
+      if ('Notification' in window) {
+        const lab = el('label', 'msg-option');
+        const cb = el('input'); cb.type = 'checkbox'; cb.checked = store.get('ya-msg-notif', false) && Notification.permission === 'granted';
+        cb.addEventListener('change', async () => {
+          if (cb.checked && Notification.permission !== 'granted') {
+            const r = await Notification.requestPermission().catch(() => 'denied');
+            if (r !== 'granted') { cb.checked = false; Y.toast(t('Notifications refusées par le navigateur.')); return; }
+          }
+          store.set('ya-msg-notif', cb.checked);
+        });
+        lab.appendChild(cb); lab.appendChild(el('span', null, t('Me notifier quand l’onglet est en arrière-plan')));
+        box.appendChild(lab);
+      }
+      const lab2 = el('label', 'msg-option');
+      const cb2 = el('input'); cb2.type = 'checkbox'; cb2.checked = store.get('ya-msg-confirmer-liens', true);
+      cb2.addEventListener('change', () => store.set('ya-msg-confirmer-liens', cb2.checked));
+      lab2.appendChild(cb2); lab2.appendChild(el('span', null, t('Confirmer avant d’ouvrir un lien externe')));
+      box.appendChild(lab2);
+      const lab3 = el('label', 'msg-option');
+      const cb3 = el('input'); cb3.type = 'checkbox'; cb3.disabled = true;
+      M.sb.from('profils').select('messagerie_cachee').eq('id', M.moi).maybeSingle().then(({ data }) => { if (data) { cb3.checked = !data.messagerie_cachee; cb3.disabled = false; } });
+      cb3.addEventListener('change', async () => {
+        cb3.disabled = true;
+        const { error } = await M.sb.from('profils').update({ messagerie_cachee: !cb3.checked }).eq('id', M.moi);
+        cb3.disabled = false;
+        if (error) { cb3.checked = !cb3.checked; Y.toast(erreur(error)); } else Y.toast(t(cb3.checked ? 'Les membres peuvent vous trouver.' : 'Vous n’apparaissez plus dans la recherche.'));
+      });
+      lab3.appendChild(cb3); lab3.appendChild(el('span', null, t('Apparaître dans la recherche des membres')));
+      box.appendChild(lab3);
+      const bb = el('button', 'msg-lien-btn', t('Comptes bloqués')); bb.type = 'button';
+      const ulb = el('ul', 'msg-bloques'); ulb.hidden = true;
+      bb.addEventListener('click', async () => {
+        ulb.hidden = !ulb.hidden; if (ulb.hidden) return;
+        ulb.textContent = '';
+        const { data } = await M.sb.rpc('mes_blocages');
+        if (!data || !data.length) { ulb.appendChild(el('li', 'msg-liste-info', t('Aucun compte bloqué.'))); return; }
+        data.forEach(u => {
+          const li = el('li'); const s = el('span', null, u.nom); s.dir = 'auto'; li.appendChild(s);
+          const d = el('button', 'btn btn--ghost btn--sm', t('Débloquer')); d.type = 'button';
+          d.addEventListener('click', async () => { const { error } = await M.sb.from('blocages').delete().eq('bloqueur_id', M.moi).eq('bloque_id', u.id); if (error) Y.toast(erreur(error)); else { li.remove(); planifierListe(); } });
+          li.appendChild(d); ulb.appendChild(li);
+        });
+      });
+      box.appendChild(bb); box.appendChild(ulb);
+      return box;
+    }
+
+    function dessinerCreationGroupe() {
+      const zone = document.querySelector('.msg-fil'); if (!zone) return;
+      zone.textContent = '';
+      const g = M.groupe;
+      const tete = el('header', 'msg-fil-tete');
+      const r = bouton('msg-btn-ic msg-retour', t('Retour'), 'retour');
+      r.addEventListener('click', () => { M.groupe = null; dessiner(); });
+      tete.appendChild(r); tete.appendChild(el('h2', null, t('Nouveau groupe')));
+      zone.appendChild(tete);
+      const f = el('form', 'msg-groupe');
+      const l1 = el('label', 'msg-champ'); l1.appendChild(el('span', null, t('Nom du groupe')));
+      const ti = el('input'); ti.required = true; ti.maxLength = 60; ti.value = g.titre; ti.placeholder = t('Ex. Révisions RDM — chapitre 3');
+      ti.addEventListener('input', () => { g.titre = ti.value; });
+      l1.appendChild(ti); f.appendChild(l1);
+      const l2 = el('label', 'msg-champ'); l2.appendChild(el('span', null, t('Ajouter des membres')));
+      const rc = el('input'); rc.type = 'search'; rc.autocomplete = 'off'; rc.placeholder = t('Rechercher un membre…');
+      l2.appendChild(rc); f.appendChild(l2);
+      const res = el('ul', 'msg-choix'); res.hidden = true; f.appendChild(res);
+      const puces = el('ul', 'msg-puces'); f.appendChild(puces);
+      const majPuces = () => {
+        puces.textContent = '';
+        g.membres.forEach(u => {
+          const li = el('li'); const s = el('span', null, u.nom); s.dir = 'auto'; li.appendChild(s);
+          const x = bouton('msg-puce-x', t('Retirer') + ' ' + u.nom, 'x');
+          x.addEventListener('click', () => { g.membres = g.membres.filter(m => m.id !== u.id); majPuces(); });
+          li.appendChild(x); puces.appendChild(li);
+        });
+        compteur.textContent = (g.membres.length + 1) + ' / 50 ' + t('membres');
+      };
+      const compteur = el('p', 'msg-aide');
+      brancherRecherche(rc, res, u => { if (g.membres.length < 49 && !g.membres.some(m => m.id === u.id)) g.membres.push(u); majPuces(); }, () => g.membres.map(m => m.id));
+      f.appendChild(compteur);
+      const msg = el('p', 'msg-erreur'); msg.setAttribute('role', 'alert'); f.appendChild(msg);
+      const ok = el('button', 'btn btn--primary', t('Créer le groupe')); ok.type = 'submit'; f.appendChild(ok);
+      f.addEventListener('submit', async e => {
+        e.preventDefault(); msg.textContent = '';
+        if (!g.titre.trim()) { msg.textContent = t(ERREURS['YA:titre']); return; }
+        if (!g.membres.length) { msg.textContent = t(ERREURS['YA:membres']); return; }
+        ok.disabled = true;
+        const { data, error } = await M.sb.rpc('creer_groupe', { p_titre: g.titre, p_membres: g.membres.map(m => m.id) });
+        ok.disabled = false;
+        if (error) { msg.textContent = erreur(error); return; }
+        M.groupe = null;
+        await rafraichirListe();
+        location.hash = 'messages-' + data;
+      });
+      zone.appendChild(f);
+      majPuces();
+      ti.focus();
+    }
+
+    function dessinerFil(defiler) {
+      const zone = document.querySelector('.msg-fil'); if (!zone || M.groupe) return;
+      const cid = M.ouverte;
+      const flux0 = zone.querySelector('.msg-flux');
+      const basAvant = flux0 ? flux0.scrollHeight - flux0.scrollTop - flux0.clientHeight < 80 : true;
+      const hautAvant = flux0 ? flux0.scrollHeight - flux0.scrollTop : 0;
+      if (!cid) {
+        zone.textContent = '';
+        const v = el('div', 'msg-accueil');
+        v.appendChild(svg('msg'));
+        v.appendChild(el('h2', null, t('Vos conversations')));
+        v.appendChild(el('p', null, t('Choisissez une conversation, ou recherchez un membre pour lui écrire.')));
+        zone.appendChild(v);
+        return;
+      }
+      const c = conv(cid);
+      const fil = M.fils.get(cid);
+      let tete = zone.querySelector('.msg-fil-tete');
+      if (!tete || tete.dataset.cid !== cid) {
+        zone.textContent = '';
+        tete = el('header', 'msg-fil-tete'); tete.dataset.cid = cid;
+        zone.appendChild(tete);
+        const flux = el('div', 'msg-flux'); flux.setAttribute('role', 'log'); flux.setAttribute('aria-live', 'polite'); flux.tabIndex = 0;
+        flux.setAttribute('aria-label', t('Messages'));
+        zone.appendChild(flux);
+        zone.appendChild(saisie(cid));
+        brancherDepot(zone, cid);
+      }
+      tete.textContent = '';
+      const r = bouton('msg-btn-ic msg-retour', t('Retour aux conversations'), 'retour');
+      r.addEventListener('click', () => { location.hash = 'messages'; });
+      tete.appendChild(r);
+      tete.appendChild(avatar(c ? nomConv(c) : '', c && c.autre_photo, c && c.type === 'groupe'));
+      const tt = el('div', 'msg-fil-titre');
+      const h = el('h2', null, c ? nomConv(c) : t('Conversation')); h.dir = 'auto'; tt.appendChild(h);
+      let sous = '';
+      if (c && c.type === 'groupe') sous = c.membres + ' ' + t(c.membres > 1 ? 'membres' : 'membre');
+      else if (c && c.bloque) sous = t('Échanges bloqués');
+      else if (c && c.autre_inactif) sous = t('Compte indisponible');
+      if (sous) tt.appendChild(el('span', null, sous));
+      tete.appendChild(tt);
+      const bi = bouton('msg-btn-ic', t('Informations sur la conversation'), 'infos');
+      bi.setAttribute('aria-expanded', String(!!M.infos));
+      bi.addEventListener('click', () => { M.infos = !M.infos; dessiner(); });
+      tete.appendChild(bi);
+
+      const flux = zone.querySelector('.msg-flux');
+      flux.textContent = '';
+      if (!fil || (!fil.charge && !fil.erreur)) { for (let i = 0; i < 4; i++) flux.appendChild(el('div', 'msg-squelette msg-squelette--bulle' + (i % 2 ? ' moi' : ''))); }
+      else if (fil.erreur && !fil.items.length) {
+        const p = el('div', 'msg-flux-info'); p.appendChild(el('span', null, fil.erreur));
+        const b = el('button', 'btn btn--ghost', t('Réessayer')); b.type = 'button';
+        b.addEventListener('click', async () => { fil.erreur = null; dessinerFil(); await chargerFil(cid); dessinerFil(true); });
+        p.appendChild(b); flux.appendChild(p);
+      } else {
+        if (!fil.fin) {
+          const b = el('button', 'msg-plus', t('Afficher les messages précédents')); b.type = 'button';
+          b.addEventListener('click', async () => { b.disabled = true; await chargerFil(cid, true); dessinerFil(false); });
+          flux.appendChild(b);
+        } else if (fil.items.length) flux.appendChild(el('p', 'msg-debut', t('Début de la conversation')));
+        if (!fil.items.length) flux.appendChild(el('p', 'msg-flux-info', t('Écrivez le premier message.')));
+        let jour = '', precedent = null;
+        const aCharger = [];
+        fil.items.forEach(m => {
+          const j = jourDe(m.cree_le);
+          if (j !== jour) { jour = j; const s = el('div', 'msg-jour'); s.appendChild(el('span', null, libelleJour(m.cree_le))); flux.appendChild(s); precedent = null; }
+          if (m.type === 'systeme') { flux.appendChild(el('p', 'msg-systeme', texteSysteme(m.contenu))); precedent = null; return; }
+          const suite = precedent && precedent.auteur_id === m.auteur_id && new Date(m.cree_le) - new Date(precedent.cree_le) < 300000;
+          flux.appendChild(bulle(m, c, suite, aCharger));
+          precedent = m;
+        });
+        if (aCharger.length) chargerImages(aCharger);
+      }
+      if (defiler || basAvant) flux.scrollTop = flux.scrollHeight;
+      else flux.scrollTop = flux.scrollHeight - hautAvant;
+      const infos = document.querySelector('.msg-infos');
+      if (infos) dessinerInfos(infos, cid);
+      majSaisie(cid);
+    }
+
+    function bulle(m, c, suite, aCharger) {
+      const moi = m.auteur_id === M.moi;
+      const b = el('div', 'msg-b' + (moi ? ' moi' : '') + (suite ? ' suite' : '') + (m.supprime_le ? ' supprime' : '') + (m._etat === 'echec' ? ' echec' : ''));
+      b.dataset.id = m.id;
+      if (!moi && c && c.type === 'groupe' && !suite) { const n = el('span', 'msg-b-nom', membreNom(m.conversation_id, m.auteur_id)); n.dir = 'auto'; b.appendChild(n); }
+      const corps = el('div', 'msg-b-corps');
+      if (m.supprime_le) corps.appendChild(el('em', null, t('Message supprimé')));
+      else {
+        const pieces = m._apercus || m.message_pieces || [];
+        if (pieces.length) {
+          const g = el('div', 'msg-images n' + Math.min(pieces.length, 4));
+          pieces.forEach((p, i) => {
+            const bt = el('button', 'msg-img'); bt.type = 'button';
+            bt.setAttribute('aria-label', t('Agrandir l’image') + ' ' + (i + 1));
+            const im = el('img'); im.alt = t('Image envoyée par') + ' ' + (moi ? t('vous') : membreNom(m.conversation_id, m.auteur_id));
+            if (p.largeur && p.hauteur) { im.width = p.largeur; im.height = p.hauteur; bt.style.aspectRatio = p.largeur + ' / ' + p.hauteur; }
+            if (p.apercu) im.src = p.apercu; else { im.dataset.chemin = p.chemin; aCharger.push(im); }
+            bt.appendChild(im);
+            bt.addEventListener('click', () => visionneuse(pieces, i, im.alt));
+            g.appendChild(bt);
+          });
+          corps.appendChild(g);
+          if (m._progression != null && m._etat === 'envoi') { const pr = el('progress', 'msg-prog'); pr.max = 100; pr.value = m._progression; pr.setAttribute('aria-label', t('Envoi des images')); corps.appendChild(pr); }
+        }
+        if (m.contenu) { const p = el('p', 'msg-texte'); p.dir = 'auto'; p.appendChild(liensDans(m.contenu)); corps.appendChild(p); }
+      }
+      b.appendChild(corps);
+      const pied = el('div', 'msg-b-pied');
+      const tm = el('time', null, heure(m.cree_le)); tm.dateTime = m.cree_le; pied.appendChild(tm);
+      if (m.modifie_le && !m.supprime_le) pied.appendChild(el('span', null, t('modifié')));
+      if (m._etat === 'envoi') pied.appendChild(el('span', 'msg-statut', t('Envoi…')));
+      else if (m._etat === 'echec') {
+        pied.appendChild(el('span', 'msg-statut ko', m._erreur || t('Échec de l’envoi')));
+        const re = el('button', 'msg-lien-btn', t('Réessayer')); re.type = 'button'; re.addEventListener('click', () => renvoyer(m)); pied.appendChild(re);
+        const an = el('button', 'msg-lien-btn', t('Annuler')); an.type = 'button'; an.addEventListener('click', () => abandonner(m)); pied.appendChild(an);
+      } else if (moi && !m.supprime_le) pied.appendChild(el('span', 'msg-statut ok', t('Envoyé')));
+      b.appendChild(pied);
+      if (!m._local && !m.supprime_le) {
+        const act = bouton('msg-b-act', t('Actions sur le message'), 'plus3');
+        act.addEventListener('click', ev => { ev.stopPropagation(); menuMessage(act, m, moi); });
+        b.appendChild(act);
+      }
+      return b;
+    }
+    async function chargerImages(imgs) {
+      try {
+        const urls = await urlsSignees(imgs.map(i => i.dataset.chemin));
+        imgs.forEach((im, i) => { if (urls[i]) im.src = urls[i]; else im.closest('.msg-img').classList.add('indispo'); });
+      } catch (e) {}
+    }
+    function visionneuse(pieces, i0, alt) {
+      const d = el('dialog', 'msg-visio');
+      const fermer = bouton('msg-btn-ic msg-visio-x', t('Fermer'), 'x');
+      const im = el('img'); im.alt = alt;
+      let i = i0;
+      const montrer = async () => {
+        const p = pieces[i];
+        im.src = p.apercu || (await urlsSignees([p.chemin]))[0] || '';
+        compteur.textContent = pieces.length > 1 ? (i + 1) + ' / ' + pieces.length : '';
+      };
+      const compteur = el('span', 'msg-visio-n');
+      d.appendChild(fermer); d.appendChild(im); d.appendChild(compteur);
+      if (pieces.length > 1) {
+        const prec = bouton('msg-btn-ic msg-visio-prec', t('Image précédente'), 'retour');
+        const suiv = bouton('msg-btn-ic msg-visio-suiv', t('Image suivante'), 'retour');
+        prec.addEventListener('click', () => { i = (i + pieces.length - 1) % pieces.length; montrer(); });
+        suiv.addEventListener('click', () => { i = (i + 1) % pieces.length; montrer(); });
+        d.appendChild(prec); d.appendChild(suiv);
+        d.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { const avance = (e.key === 'ArrowRight') !== (document.documentElement.dir === 'rtl'); i = (i + (avance ? 1 : pieces.length - 1)) % pieces.length; montrer(); } });
+      }
+      fermer.addEventListener('click', () => d.close());
+      d.addEventListener('click', e => { if (e.target === d) d.close(); });
+      d.addEventListener('close', () => d.remove());
+      document.body.appendChild(d);
+      d.showModal();
+      montrer();
+    }
+
+    let menuOuvert = null;
+    const fermerMenu = () => { if (menuOuvert) { menuOuvert.remove(); menuOuvert = null; } };
+    document.addEventListener('click', e => { if (menuOuvert && !menuOuvert.contains(e.target)) fermerMenu(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerMenu(); });
+    function menuMessage(ancre, m, moi) {
+      fermerMenu();
+      const menu = el('div', 'msg-menu'); menu.setAttribute('role', 'menu');
+      const item = (txt, f, danger) => { const b = el('button', danger ? 'danger' : null, t(txt)); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); f(); }); menu.appendChild(b); };
+      if (m.contenu) item('Copier le texte', () => { try { navigator.clipboard.writeText(m.contenu); Y.toast(t('Texte copié.')); } catch (e) {} });
+      if (moi && m.type === 'texte') item('Modifier', () => editer(m));
+      if (moi) item('Supprimer', () => supprimer(m), true);
+      else item('Signaler', () => signaler(m), true);
+      ancre.parentNode.appendChild(menu);
+      menuOuvert = menu;
+      const premier = menu.querySelector('button'); if (premier) premier.focus();
+    }
+    function editer(m) {
+      const b = document.querySelector('.msg-b[data-id="' + m.id + '"] .msg-b-corps'); if (!b) return;
+      b.textContent = '';
+      const ta = el('textarea', 'msg-edition'); ta.value = m.contenu; ta.maxLength = MAX; ta.rows = 3; ta.dir = 'auto';
+      ta.setAttribute('aria-label', t('Modifier le message'));
+      const ok = el('button', 'btn btn--primary btn--sm', t('Enregistrer')); ok.type = 'button';
+      const an = el('button', 'btn btn--ghost btn--sm', t('Annuler')); an.type = 'button';
+      an.addEventListener('click', () => dessinerFil());
+      ok.addEventListener('click', async () => {
+        const v = ta.value.trim(); if (!v || v === m.contenu) { dessinerFil(); return; }
+        ok.disabled = true;
+        const { error } = await M.sb.rpc('modifier_message', { p_id: m.id, p_contenu: v });
+        if (error) { ok.disabled = false; Y.toast(erreur(error)); return; }
+        m.contenu = v; m.modifie_le = new Date().toISOString(); dessinerFil(); planifierListe();
+      });
+      ta.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); dessinerFil(); } else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ok.click(); } });
+      const act = el('div', 'msg-edition-act'); act.appendChild(an); act.appendChild(ok);
+      b.appendChild(ta); b.appendChild(act); ta.focus();
+    }
+    async function supprimer(m) {
+      if (!window.confirm(t('Supprimer ce message pour tout le monde ?'))) return;
+      const { data, error } = await M.sb.rpc('supprimer_message', { p_id: m.id });
+      if (error) { Y.toast(erreur(error)); return; }
+      m.supprime_le = new Date().toISOString(); m.contenu = ''; m.message_pieces = [];
+      if (data && data.length) M.sb.storage.from(BUCKET).remove(data).then(() => {}, () => {});
+      dessinerFil(); planifierListe();
+    }
+    function signaler(m) {
+      const d = el('dialog', 'msg-dialogue');
+      const f = el('form'); f.method = 'dialog';
+      f.appendChild(el('h2', null, t('Signaler ce message')));
+      f.appendChild(el('p', 'msg-aide', t('L’équipe de modération verra ce message et les quelques messages autour, rien d’autre.')));
+      const raisons = [['spam', 'Spam ou publicité'], ['harcelement', 'Harcèlement ou menace'], ['inapproprie', 'Contenu inapproprié'], ['autre', 'Autre raison']];
+      const fs = el('fieldset'); fs.appendChild(el('legend', 'msg-sr', t('Raison')));
+      raisons.forEach(([v, l], i) => { const lab = el('label', 'msg-option'); const r = el('input'); r.type = 'radio'; r.name = 'raison'; r.value = v; if (!i) r.checked = true; lab.appendChild(r); lab.appendChild(el('span', null, t(l))); fs.appendChild(lab); });
+      f.appendChild(fs);
+      const lab = el('label', 'msg-champ'); lab.appendChild(el('span', null, t('Précisions (facultatif)')));
+      const ta = el('textarea'); ta.maxLength = 500; ta.rows = 3; lab.appendChild(ta); f.appendChild(lab);
+      const err = el('p', 'msg-erreur'); err.setAttribute('role', 'alert'); f.appendChild(err);
+      const act = el('div', 'msg-dialogue-act');
+      const an = el('button', 'btn btn--ghost', t('Annuler')); an.type = 'button'; an.addEventListener('click', () => d.close());
+      const ok = el('button', 'btn btn--primary', t('Envoyer le signalement')); ok.type = 'submit';
+      act.appendChild(an); act.appendChild(ok); f.appendChild(act);
+      f.addEventListener('submit', async e => {
+        e.preventDefault(); ok.disabled = true;
+        const { error } = await M.sb.rpc('signaler_message', { p_message: m.id, p_raison: f.raison.value, p_details: ta.value });
+        ok.disabled = false;
+        if (error) { err.textContent = erreur(error); return; }
+        d.close(); Y.toast(t('Merci. Le message a été signalé à la modération.'));
+      });
+      d.appendChild(f);
+      d.addEventListener('close', () => d.remove());
+      document.body.appendChild(d); d.showModal();
+    }
+
+    function saisie(cid) {
+      const f = el('form', 'msg-saisie'); f.noValidate = true;
+      const ap = el('ul', 'msg-apercus'); ap.hidden = true; f.appendChild(ap);
+      const ligne = el('div', 'msg-saisie-ligne');
+      const fichier = el('input'); fichier.type = 'file'; fichier.accept = 'image/jpeg,image/png,image/webp'; fichier.multiple = true; fichier.hidden = true;
+      const bi = bouton('msg-btn-ic', t('Ajouter des images'), 'image');
+      bi.addEventListener('click', () => fichier.click());
+      fichier.addEventListener('change', () => { ajouterFichiers([...fichier.files]); fichier.value = ''; });
+      const ta = el('textarea', 'msg-champ-texte'); ta.rows = 1; ta.placeholder = t('Écrire un message…'); ta.dir = 'auto';
+      ta.setAttribute('aria-label', t('Écrire un message'));
+      ta.value = M.brouillons.get(cid) || '';
+      const env = bouton('msg-envoyer', t('Envoyer'), 'envoyer');
+      env.type = 'submit';
+      ligne.appendChild(fichier); ligne.appendChild(bi); ligne.appendChild(ta); ligne.appendChild(env);
+      f.appendChild(ligne);
+      const info = el('p', 'msg-compteur'); info.setAttribute('aria-live', 'polite'); f.appendChild(info);
+      const ajuster = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
+      ta.addEventListener('input', () => { M.brouillons.set(cid, ta.value); ajuster(); majSaisie(cid); });
+      ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); f.requestSubmit(); } });
+      ta.addEventListener('paste', e => { const imgs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(x => /^image\//.test(x.type)); if (imgs.length) { e.preventDefault(); ajouterFichiers(imgs); } });
+      f.addEventListener('submit', e => { e.preventDefault(); envoyer(cid, ta); });
+      setTimeout(ajuster, 0);
+      return f;
+    }
+    function majSaisie(cid) {
+      const f = document.querySelector('.msg-saisie'); if (!f) return;
+      const ta = f.querySelector('textarea'), env = f.querySelector('.msg-envoyer'), info = f.querySelector('.msg-compteur');
+      const c = conv(cid);
+      const bloque = c && (c.bloque || c.autre_inactif);
+      const n = ta.value.length;
+      ta.disabled = !!bloque; f.querySelector('.msg-btn-ic').disabled = !!bloque || !!M.envoiImages;
+      if (bloque) { ta.placeholder = c.bloque ? t('Échanges bloqués : débloquez ce compte pour écrire.') : t('Ce compte n’est plus disponible.'); }
+      env.disabled = !!bloque || n > MAX || (!ta.value.trim() && !M.pieces.length) || !!M.envoiImages;
+      info.textContent = n > MAX - 200 ? n + ' / ' + MAX : '';
+      info.classList.toggle('ko', n > MAX);
+      const ap = f.querySelector('.msg-apercus');
+      ap.textContent = ''; ap.hidden = !M.pieces.length;
+      M.pieces.forEach((p, i) => {
+        const li = el('li');
+        const im = el('img'); im.src = p.apercu; im.alt = t('Aperçu de l’image') + ' ' + (i + 1); li.appendChild(im);
+        if (p.etat === 'prep') li.appendChild(el('span', 'msg-apercu-prep', '…'));
+        const x = bouton('msg-puce-x', t('Retirer l’image'), 'x');
+        x.addEventListener('click', () => { URL.revokeObjectURL(p.apercu); M.pieces.splice(i, 1); majSaisie(cid); });
+        li.appendChild(x); ap.appendChild(li);
+      });
+    }
+    function viderPieces() { M.pieces.forEach(p => { try { URL.revokeObjectURL(p.apercu); } catch (e) {} }); M.pieces = []; }
+    function brancherDepot(zone, cid) {
+      zone.addEventListener('dragover', e => { if ([...(e.dataTransfer ? e.dataTransfer.types : [])].includes('Files')) { e.preventDefault(); zone.classList.add('depot'); } });
+      zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('depot'); });
+      zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('depot'); ajouterFichiers([...(e.dataTransfer ? e.dataTransfer.files : [])]); });
+    }
+    async function ajouterFichiers(fichiers) {
+      const cid = M.ouverte; if (!cid) return;
+      for (const fi of fichiers) {
+        if (M.pieces.length >= MAX_IMAGES) { Y.toast(t(ERREURS['YA:trop_images'])); break; }
+        if (!/^image\/(jpeg|png|webp)$/.test(fi.type)) { Y.toast(t('Format refusé : JPEG, PNG ou WebP uniquement.')); continue; }
+        if (fi.size > 25 * 1024 * 1024) { Y.toast(t('Image trop lourde (25 Mo au maximum avant compression).')); continue; }
+        const p = { etat: 'prep', apercu: URL.createObjectURL(fi) };
+        M.pieces.push(p); majSaisie(cid);
+        try { Object.assign(p, await compresser(fi), { etat: 'pret' }); }
+        catch (e) { M.pieces.splice(M.pieces.indexOf(p), 1); Y.toast(t('Image illisible. Choisissez une photo JPEG, PNG ou WebP.')); }
+        if (M.ouverte === cid) majSaisie(cid);
+      }
+    }
+    async function compresser(fi) {
+      let src, w, h, fermer = () => {};
+      try { src = await createImageBitmap(fi, { imageOrientation: 'from-image' }); w = src.width; h = src.height; fermer = () => src.close(); }
+      catch (e) {
+        const u = URL.createObjectURL(fi);
+        src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
+        w = src.naturalWidth; h = src.naturalHeight; fermer = () => URL.revokeObjectURL(u);
+      }
+      if (!w || !h) throw new Error('image');
+      const k = Math.min(1, 1600 / Math.max(w, h));
+      const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cw, ch); cx.drawImage(src, 0, 0, cw, ch); fermer();
+      const blob = (type, q) => new Promise(ok => cv.toBlob(ok, type, q));
+      let b = await blob('image/webp', 0.8), mime = 'image/webp', ext = 'webp';
+      if (!b || b.type !== 'image/webp') { b = await blob('image/jpeg', 0.82); mime = 'image/jpeg'; ext = 'jpg'; }
+      if (b && b.size > 900 * 1024) b = await blob(mime, 0.65);
+      if (!b || b.size > 5 * 1024 * 1024) throw new Error('lourd');
+      return { blob: b, mime, ext, largeur: cw, hauteur: ch, apercu: URL.createObjectURL(b) };
+    }
+    function televerser(chemin, p, progres) {
+      return new Promise((ok, ko) => {
+        const x = new XMLHttpRequest();
+        x.open('POST', CFG.url + '/storage/v1/object/' + BUCKET + '/' + chemin.split('/').map(encodeURIComponent).join('/'));
+        x.setRequestHeader('Authorization', 'Bearer ' + M.jeton);
+        x.setRequestHeader('apikey', CFG.cle);
+        x.setRequestHeader('Content-Type', p.mime);
+        x.setRequestHeader('x-upsert', 'false');
+        x.setRequestHeader('cache-control', 'max-age=300');
+        x.upload.onprogress = e => { if (e.lengthComputable) progres(e.loaded / e.total); };
+        x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : ko(new Error('YA:piece_invalide')));
+        x.onerror = () => ko(new Error('Failed to fetch'));
+        x.onabort = () => ko(new Error('annule'));
+        x.send(p.blob);
+        if (M.envoiImages) M.envoiImages.xhr.push(x);
+      });
+    }
+
+    async function envoyer(cid, ta) {
+      const texte = ta.value.trim();
+      const pieces = M.pieces.filter(p => p.etat === 'pret');
+      if (M.pieces.some(p => p.etat === 'prep')) { Y.toast(t('Préparation des images en cours…')); return; }
+      if (!texte && !pieces.length) return;
+      if (texte.length > MAX) { Y.toast(t(ERREURS['YA:trop_long'])); return; }
+      const m = { id: uuid(), conversation_id: cid, auteur_id: M.moi, type: pieces.length ? 'image' : 'texte', contenu: texte, cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: cid };
+      if (pieces.length) { m._pieces = pieces; m._apercus = pieces.map(p => ({ apercu: p.apercu, largeur: p.largeur, hauteur: p.hauteur })); m._progression = 0; }
+      const fil = M.fils.get(cid) || { items: [], fin: true, charge: true };
+      M.fils.set(cid, fil);
+      fil.items.push(m);
+      ta.value = ''; M.brouillons.delete(cid); M.pieces = [];
+      ta.style.height = 'auto';
+      dessinerFil(true);
+      ta.focus();
+      await transmettre(m);
+    }
+    async function transmettre(m) {
+      const fil = M.fils.get(m._cid);
+      try {
+        let charge = [];
+        if (m._pieces && m._pieces.length) {
+          M.envoiImages = { xhr: [] };
+          m._chemins = m._chemins || m._pieces.map(p => m._cid + '/' + m.id + '/' + uuid() + '.' + p.ext);
+          const parts = m._pieces.map(() => 0);
+          for (let i = 0; i < m._pieces.length; i++) {
+            if (m._envoyees && m._envoyees[i]) { parts[i] = 1; continue; }
+            await televerser(m._chemins[i], m._pieces[i], f => { parts[i] = f; m._progression = Math.round(parts.reduce((a, b) => a + b, 0) / parts.length * 100); const pr = document.querySelector('.msg-b[data-id="' + m.id + '"] progress'); if (pr) pr.value = m._progression; });
+            (m._envoyees = m._envoyees || [])[i] = true; parts[i] = 1;
+          }
+          M.envoiImages = null;
+          charge = m._pieces.map((p, i) => ({ chemin: m._chemins[i], largeur: p.largeur, hauteur: p.hauteur }));
+        }
+        const { data, error } = await M.sb.rpc('envoyer_message', { p_id: m.id, p_conversation: m._cid, p_contenu: m.contenu, p_pieces: charge });
+        if (error) throw error;
+        m._local = false; m._etat = null; m.cree_le = data.cree_le;
+        if (m._pieces) m.message_pieces = m._pieces.map((p, i) => ({ chemin: m._chemins[i], largeur: p.largeur, hauteur: p.hauteur }));
+        if (fil) integrer(fil, m);
+        planifierListe();
+      } catch (e) {
+        M.envoiImages = null;
+        m._etat = 'echec'; m._erreur = erreur(e);
+      }
+      if (estVue() && M.ouverte === m._cid) dessinerFil();
+    }
+    function renvoyer(m) { m._etat = 'envoi'; m._erreur = null; dessinerFil(); transmettre(m); }
+    function abandonner(m) {
+      const fil = M.fils.get(m._cid);
+      if (fil) fil.items = fil.items.filter(x => x !== m);
+      const deja = (m._chemins || []).filter((c, i) => m._envoyees && m._envoyees[i]);
+      if (deja.length) M.sb.storage.from(BUCKET).remove(deja).then(() => {}, () => {});
+      (m._pieces || []).forEach(p => { try { URL.revokeObjectURL(p.apercu); } catch (e) {} });
+      dessinerFil();
+    }
+
+    async function dessinerInfos(box, cid) {
+      const c = conv(cid); box.textContent = '';
+      const tete = el('header', 'msg-infos-tete');
+      tete.appendChild(el('h2', null, t('Informations')));
+      const x = bouton('msg-btn-ic', t('Fermer'), 'x'); x.addEventListener('click', () => { M.infos = false; dessiner(); });
+      tete.appendChild(x); box.appendChild(tete);
+      if (!c) return;
+      if (!M.membres.has(cid)) {
+        const { data } = await M.sb.rpc('membres_conversation', { p_conversation: cid });
+        M.membres.set(cid, new Map((data || []).map(m => [m.user_id, m])));
+        if (!box.isConnected) return;
+      }
+      const membres = [...M.membres.get(cid).values()].filter(m => m.actif);
+      if (c.type === 'direct') {
+        const autre = membres.find(m => m.user_id !== M.moi);
+        const fiche = el('div', 'msg-infos-fiche');
+        fiche.appendChild(avatar(c.autre_nom, c.autre_photo, false, 'grand'));
+        const n = el('b', null, c.autre_nom || t('Compte supprimé')); n.dir = 'auto'; fiche.appendChild(n);
+        box.appendChild(fiche);
+        if (autre) {
+          const { data } = await M.sb.from('blocages').select('bloque_id').eq('bloqueur_id', M.moi).eq('bloque_id', autre.user_id).maybeSingle();
+          if (!box.isConnected) return;
+          const b = el('button', 'btn btn--ghost msg-danger', t(data ? 'Débloquer ce compte' : 'Bloquer ce compte')); b.type = 'button';
+          b.addEventListener('click', async () => {
+            if (!data && !window.confirm(t('Bloquer ce compte ? Vous ne pourrez plus vous écrire, et il ne vous trouvera plus dans la recherche.'))) return;
+            const r = data ? await M.sb.from('blocages').delete().eq('bloqueur_id', M.moi).eq('bloque_id', autre.user_id)
+                           : await M.sb.from('blocages').insert({ bloqueur_id: M.moi, bloque_id: autre.user_id });
+            if (r.error) { Y.toast(erreur(r.error)); return; }
+            Y.toast(t(data ? 'Compte débloqué.' : 'Compte bloqué.'));
+            await rafraichirListe(); dessinerFil();
+          });
+          box.appendChild(b);
+        }
+        return;
+      }
+      const moiRole = c.role;
+      const gerer = moiRole === 'proprietaire' || moiRole === 'admin';
+      if (gerer) {
+        const f = el('form', 'msg-infos-titre');
+        const lab = el('label', 'msg-champ'); lab.appendChild(el('span', null, t('Nom du groupe')));
+        const ti = el('input'); ti.maxLength = 60; ti.value = c.titre; ti.required = true; lab.appendChild(ti); f.appendChild(lab);
+        const ok = el('button', 'btn btn--ghost btn--sm', t('Renommer')); ok.type = 'submit'; f.appendChild(ok);
+        f.addEventListener('submit', async e => { e.preventDefault(); const { error } = await M.sb.rpc('renommer_groupe', { p_conversation: cid, p_titre: ti.value }); if (error) Y.toast(erreur(error)); else { await rafraichirListe(); dessinerFil(); } });
+        box.appendChild(f);
+      }
+      box.appendChild(el('h3', null, membres.length + ' ' + t(membres.length > 1 ? 'membres' : 'membre')));
+      if (gerer && membres.length < 50) {
+        const lab = el('label', 'msg-champ'); lab.appendChild(el('span', 'msg-sr', t('Ajouter un membre')));
+        const rc = el('input'); rc.type = 'search'; rc.placeholder = t('Ajouter un membre…'); rc.autocomplete = 'off'; lab.appendChild(rc); box.appendChild(lab);
+        const res = el('ul', 'msg-choix'); res.hidden = true; box.appendChild(res);
+        brancherRecherche(rc, res, async u => {
+          const { error } = await M.sb.rpc('ajouter_membres', { p_conversation: cid, p_membres: [u.id] });
+          if (error) { Y.toast(erreur(error)); return; }
+          M.membres.delete(cid); await rafraichirListe(); dessinerFil();
+        }, () => membres.map(m => m.user_id));
+      }
+      const ul = el('ul', 'msg-membres');
+      const ROLES = { proprietaire: 'Propriétaire', admin: 'Administrateur' };
+      membres.forEach(m => {
+        const li = el('li');
+        li.appendChild(avatar(m.nom, m.photo));
+        const s = el('span', 'msg-membre-nom'); const n = el('b', null, m.user_id === M.moi ? m.nom + ' (' + t('vous') + ')' : m.nom); n.dir = 'auto'; s.appendChild(n);
+        if (ROLES[m.role]) s.appendChild(el('em', null, t(ROLES[m.role])));
+        li.appendChild(s);
+        if (m.user_id !== M.moi && m.role !== 'proprietaire') {
+          if (moiRole === 'proprietaire') {
+            const r = el('button', 'msg-lien-btn', t(m.role === 'admin' ? 'Retirer admin' : 'Nommer admin')); r.type = 'button';
+            r.addEventListener('click', async () => { const { error } = await M.sb.rpc('changer_role', { p_conversation: cid, p_membre: m.user_id, p_role: m.role === 'admin' ? 'membre' : 'admin' }); if (error) Y.toast(erreur(error)); else { M.membres.delete(cid); dessinerFil(); } });
+            li.appendChild(r);
+          }
+          if (gerer && (m.role === 'membre' || moiRole === 'proprietaire')) {
+            const r = el('button', 'msg-lien-btn danger', t('Retirer')); r.type = 'button';
+            r.addEventListener('click', async () => {
+              if (!window.confirm(t('Retirer ce membre du groupe ?'))) return;
+              const { error } = await M.sb.rpc('retirer_membre', { p_conversation: cid, p_membre: m.user_id });
+              if (error) Y.toast(erreur(error)); else { M.membres.delete(cid); await rafraichirListe(); dessinerFil(); }
+            });
+            li.appendChild(r);
+          }
+        }
+        ul.appendChild(li);
+      });
+      box.appendChild(ul);
+      const q = el('button', 'btn btn--ghost msg-danger', t('Quitter le groupe')); q.type = 'button';
+      q.addEventListener('click', async () => {
+        if (!window.confirm(t('Quitter ce groupe ? Vous n’aurez plus accès à ses messages.'))) return;
+        const { error } = await M.sb.rpc('quitter_groupe', { p_conversation: cid });
+        if (error) { Y.toast(erreur(error)); return; }
+        M.fils.delete(cid); M.membres.delete(cid); M.infos = false;
+        await rafraichirListe(); location.hash = 'messages';
+      });
+      box.appendChild(q);
+    }
+
+    window.addEventListener('hashchange', () => { if (!/^#messages(-|$)/.test(location.hash)) { M.ouverte = null; M.groupe = null; fermerMenu(); } });
+    const lancer = () => { if (!M.demarre) demarrer(); };
+    if (document.readyState === 'complete') setTimeout(lancer, 1500);
+    else window.addEventListener('load', () => setTimeout(lancer, 1500));
+    document.addEventListener('ya-compte', lancer);
+  });
+})();

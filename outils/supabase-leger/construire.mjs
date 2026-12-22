@@ -8,3 +8,7 @@ await esbuild.build({
   platform: 'browser', target: 'es2020', legalComments: 'none', outfile: path.join(ici, '../../js/vendor/supabase-2.120.0-leger.js'),
   plugins: [{ name: 'cales', setup(b) { b.onResolve({ filter: /^@supabase\/(realtime|functions)-js$/ }, a => ({ path: cales[a.path] })); } }]
 });
+await esbuild.build({
+  entryPoints: [path.join(ici, 'node_modules/@supabase/realtime-js/dist/module/index.js')], bundle: true, minify: true, format: 'iife', globalName: 'YARealtime',
+  platform: 'browser', target: 'es2020', legalComments: 'none', outfile: path.join(ici, '../../js/vendor/supabase-realtime-2.120.0.js')
+});

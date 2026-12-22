@@ -1535,6 +1535,7 @@ img.cpt-av { object-fit: cover; border: 2px solid var(--line); }
 .cl-fiche-grade { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .cl-fiche-ins { width: 28px; height: 28px; }
 .cl-fiche-xp { font: 800 18px var(--fb); color: var(--accent); }
+.cl-fiche-msg { margin-top: 18px; display: inline-flex; gap: 8px; align-items: center; }
 .cl-fiche h3 { font-size: 16px; margin-bottom: 10px; }
 .cl-fiche h3 small { color: var(--muted); font-weight: 500; }
 .cl-fiche-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 8px; }

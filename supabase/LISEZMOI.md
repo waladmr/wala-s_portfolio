@@ -142,6 +142,18 @@ n'est lisible qu'avec la phrase secrète.
 `gpg -d yousfi-academy-AAAA-MM-JJ.tar.gz.gpg > sauvegarde.tar.gz && tar -xzf sauvegarde.tar.gz`
 (la phrase secrète est demandée). On obtient `public.sql` (toute la plateforme), `comptes.sql` et `fichiers.sql`.
 
+## Messagerie privée (depuis le 22/12/2026)
+
+Script `27-messagerie.sql` (annulation : `27-messagerie-annulation.sql`, qui efface toutes les conversations). Tests : `tests/16-tests-messagerie.sql` (35 tests, lancés par la CI).
+
+- **Tables** : `conversations` (directe ou groupe), `conversation_membres` (rôle propriétaire / admin / membre, arrivée, départ, dernière lecture), `messages` (texte, image ou système), `message_pieces` (images), `message_signalements`, `blocages`, `journal_moderation`. Deux colonnes ajoutées à `profils` : `desactive_le` (compte suspendu, réservé à l'admin) et `messagerie_cachee` (ne pas apparaître dans la recherche).
+- **Écriture uniquement par fonctions** : `conversation_directe`, `creer_groupe`, `ajouter_membres`, `retirer_membre`, `quitter_groupe`, `renommer_groupe`, `changer_role`, `envoyer_message`, `modifier_message`, `supprimer_message`, `marquer_lu`, `signaler_message`. Le site ne peut écrire directement dans aucune table, sauf `blocages` (ses propres lignes).
+- **Lecture** : chacun ne voit que ses conversations ; un nouveau membre d'un groupe ne voit pas les messages d'avant son arrivée ; un membre parti ou retiré ne voit plus rien. L'admin **ne lit pas** les messages : `admin_contexte_signalement` montre seulement le message signalé et 5 messages avant et après, et chaque consultation est écrite dans `journal_moderation`.
+- **Limites anti-abus** (dans la base) : 20 messages par minute et 300 par heure, 2 000 caractères, 4 images par message, 30 images par heure et 100 par jour, 20 nouvelles conversations par heure, 5 groupes par jour, 50 membres par groupe, 20 signalements par jour.
+- **Images** : bucket privé `chat-pieces` (5 Mo, JPEG, PNG ou WebP). Chemin imposé `conversation/message/fichier`. Les photos sont réduites à 1 600 px et réencodées sur l'appareil (les données GPS disparaissent), puis affichées par des liens signés de 5 minutes. Les fichiers d'un message supprimé sont effacés par le site de son auteur ; une base ne peut pas effacer elle-même un fichier du stockage.
+- **Temps réel** : la table `messages` est ajoutée à la publication `supabase_realtime`. Un seul canal par personne connectée (fichier `js/vendor/supabase-realtime-2.120.0.js`, chargé seulement pour les comptes connectés).
+- **Offre gratuite** : 200 connexions temps réel simultanées, 2 millions de messages temps réel par mois, 500 Mo de base, 1 Go de stockage (environ 3 000 photos compressées, en plus des fiches PDF) et 5 Go de sortie par mois, la limite la plus proche.
+
 ## Nettoyage prévu
 
 Le schéma `sauvegarde_20261218` (copies faites avant les scripts 07 à 11) pourra être supprimé à partir du **15/01/2027**,
@@ -150,3 +162,4 @@ La table `public.sauvegarde_fonctions_20261219` (fonctions avant le retrait des 
 La table `public.sauvegarde_classement_20261219` (classement avant le calcul par le serveur) aussi : `drop table public.sauvegarde_classement_20261219;`
 La table `public.sauvegarde_regles_20261219` (règles d'accès avant l'optimisation) aussi : `drop table public.sauvegarde_regles_20261219;`
 Les tables `public.sauvegarde_videos_20261220`, `public.sauvegarde_versions_20261220` et `public.sauvegarde_playlists_20261220` (avant la synchronisation YouTube) aussi.
+La table `public.sauvegarde_profils_20261222` (profils avant la messagerie) aussi : `drop table public.sauvegarde_profils_20261222;`

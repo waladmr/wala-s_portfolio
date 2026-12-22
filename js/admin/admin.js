@@ -450,7 +450,8 @@
         <button type="button" class="btn" id="viderErreurs" hidden>Tout effacer (corrigé)</button></div>
       <div class="carte" id="carteStats"><h2>Statistiques</h2><div id="zoneStats"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Questions des étudiants <span class="pastille" id="nbSansReponse" hidden></span></h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
-      <div class="carte" id="carteSignalements" hidden><h2>Messages signalés</h2><ul class="historique" id="signalements"></ul></div>
+      <div class="carte" id="carteSignalements" hidden><h2>Questions signalées</h2><ul class="historique" id="signalements"></ul></div>
+      <div class="carte" id="carteSigMsg" hidden><h2>Messagerie : signalements <span class="pastille" id="nbSigMsg" hidden></span></h2><ul class="historique" id="sigMsg"></ul></div>
       <div class="carte" id="carte2fa"><h2>Vérification en deux étapes</h2><div id="zone2fa"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Sauvegarde</h2>
         <button type="button" class="btn" id="sauvegarde">Télécharger une sauvegarde</button></div>
@@ -468,6 +469,7 @@
       if (count) { $('nbSansReponse').textContent = count + ' sans réponse'; $('nbSansReponse').hidden = false; }
     } catch (e) {}
     afficherSignalements();
+    afficherSigMsg();
     afficher2fa();
     lierAnnonces();
     afficherStats();
@@ -677,6 +679,46 @@
     $('signalements').querySelectorAll('[data-sig-ignorer]').forEach(b => b.onclick = async () => {
       const r = await sb.from('signalements').delete().eq('id', b.dataset.sigIgnorer);
       if (r.error) alert(messageErreur(r.error)); afficherSignalements();
+    });
+  }
+
+  const RAISONS_MSG = { spam: 'Spam ou publicité', harcelement: 'Harcèlement ou menace', inapproprie: 'Contenu inapproprié', autre: 'Autre raison' };
+  const STATUTS_MSG = { ouvert: 'À traiter', traite: 'Traité', rejete: 'Rejeté' };
+  async function afficherSigMsg() {
+    const sb = etat.sb;
+    const { data, error } = await sb.rpc('admin_signalements_messages');
+    if (error || !data || !data.length) { $('carteSigMsg').hidden = true; return; }
+    $('carteSigMsg').hidden = false;
+    const ouverts = data.filter(s => s.statut === 'ouvert').length;
+    $('nbSigMsg').hidden = !ouverts; $('nbSigMsg').textContent = ouverts;
+    $('sigMsg').innerHTML = data.map(s => `<li data-sig="${s.id}"><b>${echap(RAISONS_MSG[s.raison] || s.raison)}</b> · ${echap(STATUTS_MSG[s.statut] || s.statut)}
+      <br><small>Auteur : ${echap(s.auteur)}${s.auteur_desactive ? ' (compte suspendu)' : ''} · signalé par ${echap(s.signale_par)} · ${new Date(s.cree_le).toLocaleString('fr-FR')}${s.message_supprime ? ' · message supprimé par son auteur' : ''}</small>
+      ${s.details ? `<br><small>Précisions : ${echap(s.details)}</small>` : ''}
+      <div class="sig-contexte" hidden></div>
+      <br><button type="button" class="btn" data-sig-voir="${s.id}">Voir le message</button>
+      ${s.statut === 'ouvert' ? `<button type="button" class="btn" data-sig-statut="traite" data-id="${s.id}">Marquer traité</button> <button type="button" class="btn" data-sig-statut="rejete" data-id="${s.id}">Rejeter</button>` : `<button type="button" class="btn" data-sig-statut="ouvert" data-id="${s.id}">Rouvrir</button>`}
+      ${s.auteur_id ? `<button type="button" class="btn" data-sig-compte="${s.auteur_id}" data-desactiver="${s.auteur_desactive ? '0' : '1'}">${s.auteur_desactive ? 'Réactiver le compte' : 'Suspendre le compte'}</button>` : ''}</li>`).join('');
+    $('sigMsg').querySelectorAll('[data-sig-voir]').forEach(b => b.onclick = async () => {
+      const zone = b.closest('li').querySelector('.sig-contexte');
+      if (!zone.hidden) { zone.hidden = true; zone.textContent = ''; return; }
+      b.disabled = true;
+      const { data: r, error: e } = await sb.rpc('admin_contexte_signalement', { p_signalement: Number(b.dataset.sigVoir) });
+      b.disabled = false;
+      if (e) { alert(messageErreur(e)); return; }
+      let liens = [];
+      if (r.pieces && r.pieces.length) { const u = await sb.storage.from('chat-pieces').createSignedUrls(r.pieces, 120); liens = (u.data || []).map(x => x.signedUrl).filter(Boolean); }
+      zone.innerHTML = `<ol class="historique">${(r.contexte || []).map(m => `<li${m.signale ? ' class="sig-cible"' : ''}><small>${new Date(m.cree_le).toLocaleString('fr-FR')} · <b>${echap(m.type === 'systeme' ? 'Système' : (m.auteur || 'Compte supprimé'))}</b></small><br>${m.supprime ? '<i>Message supprimé</i>' : echap(m.type === 'systeme' ? '' : m.contenu)}${m.signale && liens.length ? '<br>' + liens.map((l, i) => `<a href="${echap(l)}" target="_blank" rel="noopener noreferrer">Image ${i + 1}</a>`).join(' · ') : ''}</li>`).join('')}</ol>`;
+      zone.hidden = false;
+    });
+    $('sigMsg').querySelectorAll('[data-sig-statut]').forEach(b => b.onclick = async () => {
+      const r = await sb.rpc('admin_traiter_signalement', { p_signalement: Number(b.dataset.id), p_statut: b.dataset.sigStatut });
+      if (r.error) alert(messageErreur(r.error)); afficherSigMsg();
+    });
+    $('sigMsg').querySelectorAll('[data-sig-compte]').forEach(b => b.onclick = async () => {
+      const desactiver = b.dataset.desactiver === '1';
+      if (!confirm(desactiver ? 'Suspendre ce compte ? Il ne pourra plus utiliser la messagerie et disparaîtra de la recherche.' : 'Réactiver ce compte ?')) return;
+      const r = await sb.rpc('admin_desactiver_compte', { p_user: b.dataset.sigCompte, p_desactiver: desactiver });
+      if (r.error) alert(messageErreur(r.error)); afficherSigMsg();
     });
   }
 
