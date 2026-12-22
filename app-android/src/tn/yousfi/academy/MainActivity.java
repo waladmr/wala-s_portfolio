@@ -15,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.util.Base64;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import java.io.OutputStream;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +30,9 @@ public class MainActivity extends Activity {
     String accueil = SITE + "academy.html";
     static final int CHOIX_FICHIER = 42;
     static final int ENREGISTRER = 43;
+    static final int MICRO = 78;
+    static final String AUDIO = "android.permission.RECORD_AUDIO";
+    PermissionRequest demandeMicro;
     byte[] aEnregistrer;
     ValueCallback<Uri[]> retourFichiers;
     String outilEnAttente;
@@ -136,6 +140,16 @@ public class MainActivity extends Activity {
 
         chrome = new WebChromeClient() {
             @Override
+            public void onPermissionRequest(final PermissionRequest demande) {
+                runOnUiThread(new Runnable() { public void run() { demanderMicro(demande); } });
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest demande) {
+                if (demandeMicro == demande) demandeMicro = null;
+            }
+
+            @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> retour, FileChooserParams params) {
                 if (retourFichiers != null) retourFichiers.onReceiveValue(null);
                 retourFichiers = retour;
@@ -169,6 +183,27 @@ public class MainActivity extends Activity {
 
         if (etat != null) web.restoreState(etat);
         else web.loadUrl(accueil);
+    }
+
+    void demanderMicro(PermissionRequest demande) {
+        String[] r = demande.getResources();
+        Uri site = Uri.parse(SITE), o = demande.getOrigin();
+        if (r.length != 1 || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r[0]) || o == null
+                || !site.getScheme().equals(o.getScheme()) || !site.getHost().equals(o.getHost())) { demande.deny(); return; }
+        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(AUDIO) == PackageManager.PERMISSION_GRANTED) { demande.grant(r); return; }
+        if (demandeMicro != null) demandeMicro.deny();
+        demandeMicro = demande;
+        requestPermissions(new String[] { AUDIO }, MICRO);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] noms, int[] reponses) {
+        super.onRequestPermissionsResult(code, noms, reponses);
+        if (code != MICRO || demandeMicro == null) return;
+        PermissionRequest d = demandeMicro;
+        demandeMicro = null;
+        if (reponses.length > 0 && reponses[0] == PackageManager.PERMISSION_GRANTED) d.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        else d.deny();
     }
 
     static boolean dansLApplication(String adresse) {
@@ -236,6 +271,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void desactiverNotifications() { Notifications.desactiver(getApplicationContext()); }
+
+        @JavascriptInterface
+        public boolean microphone() { return true; }
 
         @JavascriptInterface
         public boolean bulleActive() { return BulleService.active(getApplicationContext()); }
