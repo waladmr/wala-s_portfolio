@@ -419,3 +419,46 @@ html[dir="rtl"] .msg-b-corps.fichier { padding: 8px 8px 8px 14px; }
 .msg-expire .msg-ic { width: 19px; height: 19px; }
 .msg-expire + .msg-texte { margin-top: 6px; }
 .msg-menu-note { margin-top: 4px; padding: 8px 14px 6px; border-top: 1px solid var(--line); color: var(--body); font-size: 12.5px; }
+
+.msg-btn-appel { color: var(--ink); }
+.msg-btn-appel .msg-ic { width: 22px; height: 22px; }
+.msg-appel-ligne { align-self: center; display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 9px 16px; border-radius: 20px; background: var(--msg-recu); color: var(--ink); font-size: 14px; }
+.msg-appel-ligne.manque > .msg-ic, .msg-appel-ligne.manque > span { color: #DC2626; }
+html[data-theme="dark"] .msg-appel-ligne.manque > .msg-ic, html[data-theme="dark"] .msg-appel-ligne.manque > span { color: #FCA5A5; }
+.msg-appel-ligne small { margin-inline-start: 8px; color: var(--body); font-size: 12px; }
+.msg-fil[data-fond] .msg-appel-ligne { background: var(--card); }
+.msg-appel { position: fixed; inset: 0; z-index: 400; background: radial-gradient(ellipse at 50% 30%, #1B2E4F, #0B1322 60%, #060A12); color: #fff; }
+.msg-appel-ouvert { overflow: hidden; }
+.msg-appel-distant { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.msg-appel.avec-image .msg-appel-distant { opacity: 1; }
+@media (min-width: 800px) { .msg-appel-distant { object-fit: contain; } }
+.msg-appel-cadre { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: calc(20px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom)); }
+.msg-appel-reduire { position: absolute; top: calc(12px + env(safe-area-inset-top)); inset-inline-start: 12px; background: rgba(8, 16, 30, .5); color: #fff; }
+.msg-appel-reduire:hover { background: rgba(8, 16, 30, .75); color: #fff; }
+.msg-appel-id { display: grid; justify-items: center; gap: 8px; margin-top: 9vh; text-align: center; }
+.msg-appel-id b { font: 700 26px/1.2 var(--fb); }
+.msg-appel-id .msg-appel-statut { min-height: 24px; color: #D7DEE9; font-size: 16px; font-variant-numeric: tabular-nums; }
+.msg-appel-id .msg-av { background: #24406B; color: #fff; }
+.msg-appel.avec-image .msg-appel-id { margin-top: 0; gap: 0; padding: 7px 18px; border-radius: 20px; background: rgba(8, 16, 30, .55); }
+.msg-appel.avec-image .msg-appel-id .msg-av { display: none; }
+.msg-appel.avec-image .msg-appel-id b { font-size: 16px; }
+.msg-appel.avec-image .msg-appel-id .msg-appel-statut { font-size: 13px; min-height: 18px; }
+.msg-appel-local { position: absolute; bottom: calc(132px + env(safe-area-inset-bottom)); inset-inline-end: 16px; width: min(28vw, 200px); max-height: 34vh; border-radius: 16px; background: #000; object-fit: cover; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.msg-appel-local.miroir { transform: scaleX(-1); }
+.msg-appel-actions { display: flex; justify-content: center; align-items: flex-start; gap: clamp(14px, 5vw, 28px); }
+.msg-appel-cmd { display: grid; justify-items: center; gap: 8px; }
+.msg-appel-cmd small { font: 500 13px var(--fb); }
+.msg-appel-btn { display: grid; place-items: center; width: 62px; height: 62px; border: 0; border-radius: 50%; background: rgba(255,255,255,.2); color: #fff; cursor: pointer; }
+.msg-appel-btn .msg-ic { width: 27px; height: 27px; }
+.msg-appel-btn.off { background: #fff; color: #0B1322; }
+.msg-appel-btn.msg-appel-fin { background: #DC2626; }
+.msg-appel-btn.msg-appel-oui { background: #15803D; animation: msgSonne 1.1s ease-in-out infinite alternate; }
+@keyframes msgSonne { to { box-shadow: 0 0 0 12px rgba(34,197,94,.25); } }
+.msg-appel-btn:focus-visible, .msg-appel-pastille:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.msg-appel-pastille { display: none; }
+.msg-appel.reduit { inset: auto; top: calc(136px + env(safe-area-inset-top)); inset-inline-end: 12px; background: transparent; }
+.msg-appel.reduit .msg-appel-cadre { display: none; }
+.msg-appel.reduit .msg-appel-distant { width: 1px; height: 1px; opacity: 0; }
+.msg-appel.reduit .msg-appel-pastille { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 23px; background: #15803D; color: #fff; font: 700 15px var(--fb); font-variant-numeric: tabular-nums; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; }
+@media (max-width: 400px) { .msg-fil-tete { gap: 5px; } .msg-fil-tete .msg-btn-ic { width: 38px; } }
+@media (prefers-reduced-motion: reduce) { .msg-appel-btn.msg-appel-oui { animation: none; } }

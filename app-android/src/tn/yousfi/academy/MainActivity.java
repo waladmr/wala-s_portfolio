@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     static final int ENREGISTRER = 43;
     static final int MICRO = 78;
     static final String AUDIO = "android.permission.RECORD_AUDIO";
+    static final String CAMERA = "android.permission.CAMERA";
     PermissionRequest demandeMicro;
     byte[] aEnregistrer;
     ValueCallback<Uri[]> retourFichiers;
@@ -188,12 +189,18 @@ public class MainActivity extends Activity {
     void demanderMicro(PermissionRequest demande) {
         String[] r = demande.getResources();
         Uri site = Uri.parse(SITE), o = demande.getOrigin();
-        if (r.length != 1 || !PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r[0]) || o == null
-                || !site.getScheme().equals(o.getScheme()) || !site.getHost().equals(o.getHost())) { demande.deny(); return; }
-        if (Build.VERSION.SDK_INT < 23 || checkSelfPermission(AUDIO) == PackageManager.PERMISSION_GRANTED) { demande.grant(r); return; }
+        java.util.ArrayList<String> droits = new java.util.ArrayList<String>();
+        boolean ok = r.length > 0 && o != null && site.getScheme().equals(o.getScheme()) && site.getHost().equals(o.getHost());
+        for (String x : r) {
+            String p = PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(x) ? AUDIO : PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x) ? CAMERA : null;
+            if (p == null) ok = false;
+            else if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) droits.add(p);
+        }
+        if (!ok) { demande.deny(); return; }
+        if (droits.isEmpty()) { demande.grant(r); return; }
         if (demandeMicro != null) demandeMicro.deny();
         demandeMicro = demande;
-        requestPermissions(new String[] { AUDIO }, MICRO);
+        requestPermissions(droits.toArray(new String[0]), MICRO);
     }
 
     @Override
@@ -202,8 +209,9 @@ public class MainActivity extends Activity {
         if (code != MICRO || demandeMicro == null) return;
         PermissionRequest d = demandeMicro;
         demandeMicro = null;
-        if (reponses.length > 0 && reponses[0] == PackageManager.PERMISSION_GRANTED) d.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
-        else d.deny();
+        boolean ok = reponses.length > 0;
+        for (int x : reponses) if (x != PackageManager.PERMISSION_GRANTED) ok = false;
+        if (ok) d.grant(d.getResources()); else d.deny();
     }
 
     static boolean dansLApplication(String adresse) {
@@ -274,6 +282,9 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public boolean microphone() { return true; }
+
+        @JavascriptInterface
+        public boolean camera() { return true; }
 
         @JavascriptInterface
         public boolean bulleActive() { return BulleService.active(getApplicationContext()); }

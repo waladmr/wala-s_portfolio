@@ -23,6 +23,12 @@
       pdf: '<path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5M9 13h6M9 17h4"/>',
       lien: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/>',
       charger: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.500-4.500M5 20h14"/>',
+      telephone: '<path d="M6.5 3.500h3l1.500 4.500-2 1.500a12 12 0 0 0 5.500 5.500l1.500-2 4.500 1.500v3a2 2 0 0 1-2.200 2A17 17 0 0 1 4.500 5.700a2 2 0 0 1 2-2.200z"/>',
+      raccrocher: '<path d="M3 14.500c5-5 13-5 18 0l-2 2.800-4-1.600v-2.400a11 11 0 0 0-6 0v2.400l-4 1.600z" fill="currentColor"/>',
+      microOff: '<path d="M9 5.800A3 3 0 0 1 15 6v5M9 9v2a3 3 0 0 0 4.500 2.600M5.500 11.500a6.500 6.500 0 0 0 10.500 5M18.500 11.500a6 6 0 0 1-.4 2.200M12 18v3M4 4l16 16"/>',
+      videoOff: '<path d="M10 6h3a2.500 2.500 0 0 1 2.500 2.500V11l5.500-4v10M15 16.500a2.500 2.500 0 0 1-2 1H5.500A2.500 2.500 0 0 1 3 15V8.500A2.500 2.500 0 0 1 4.500 6.200M4 4l16 16"/>',
+      tourner: '<path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.500"/>',
+      reduire: '<path d="M9 4v5H4M15 20v-5h5M9 9 4 4M15 15l5 5"/>',
       micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
       lire: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
       pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
@@ -79,6 +85,10 @@
       'YA:limite_videos': 'Limite de vidéos atteinte : 10 par heure, 30 par jour.',
       'YA:limite_fichiers': 'Limite de PDF atteinte : 20 par heure, 60 par jour.',
       'YA:fichier': 'Fichier refusé : format, poids ou limite du jour dépassée.',
+      'YA:occupe': 'Cette personne est déjà en appel.',
+      'YA:deja_appel': 'Vous êtes déjà en appel sur un autre appareil.',
+      'YA:debit_appels': 'Trop d’appels. Réessayez dans quelques minutes.',
+      'YA:appel_groupe': 'Les appels ne sont possibles qu’à deux.',
       'YA:vide': 'Écrivez un message ou ajoutez une image.',
       'YA:trop_long': 'Message trop long : 2 000 caractères au maximum.',
       'YA:debit': 'Vous envoyez trop de messages. Patientez une minute.',
@@ -208,6 +218,7 @@
       if (M.rt) { try { M.rt.removeAllChannels(); M.rt.disconnect(); } catch (e) {} }
       M.rt = null; M.canal = null; M.etatRt = 'off'; M.dejaAbonne = false;
       M.moi = null; M.jeton = null; M.liste = null; M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear();
+      if (moteur && moteur.enCours()) moteur.raccrocher();
       viderPieces(); annulerVocal(); arreterLecture(); VOCAUX.forEach(u => URL.revokeObjectURL(u)); VOCAUX.clear();
       majBadge();
       if (estVue()) dessiner();
@@ -222,10 +233,13 @@
       const canal = M.rt.channel('ya-messages-' + M.moi);
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => recu(p));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => reactionRecue(p.new));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'appels' }, p => appelRecu(p.new));
+      canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'appel_signaux' }, p => { if (moteur && p.new) moteur.recevoir(p.new); });
       canal.subscribe(st => {
         if (st === 'SUBSCRIBED') {
           const reprise = M.dejaAbonne; M.dejaAbonne = true; M.etatRt = 'ok'; etatConnexion();
           if (reprise) resynchroniser();
+          chercherAppel();
         } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { M.etatRt = 'reco'; etatConnexion(); }
       });
       M.canal = canal;
@@ -236,6 +250,50 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && M.ouverte && estVue()) marquerLu(M.ouverte);
     });
+
+    let moteur = null, moteurPret = null;
+    function chargerMoteur() {
+      if (moteur) return Promise.resolve(moteur);
+      if (!moteurPret) moteurPret = chargerCss().then(() => new Promise((ok, ko) => {
+        const s = document.createElement('script'); s.src = 'js/academy/academy-appels.js' + (VERSION ? '?v=' + VERSION : ''); s.async = true;
+        s.onload = ok; s.onerror = () => { s.remove(); ko(new Error('hors ligne')); }; document.head.appendChild(s);
+      })).then(() => {
+        moteur = window.YAAppels({ M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, conv, rafraichir: rafraichirListe,
+          avant: () => { annulerVocal(); arreterLecture(); },
+          fini: () => { planifierListe(); if (estVue() && M.ouverte) majSaisie(M.ouverte); },
+          notifier: a => {
+            if (document.visibilityState === 'visible' || !store.get('ya-msg-notif', false) || !('Notification' in window) || Notification.permission !== 'granted') return;
+            try { a.notif = new Notification(a.nom, { body: t(a.video ? 'Appel vidéo entrant' : 'Appel vocal entrant'), tag: 'ya-appel', requireInteraction: true, icon: 'assets/icons/academy-icon-192.png' }); a.notif.onclick = () => window.focus(); } catch (e) {}
+          } });
+        return moteur;
+      }).catch(e => { moteurPret = null; throw e; });
+      return moteurPret;
+    }
+    function appelRecu(l) {
+      if (!l || !l.id || !M.moi) return;
+      if (moteur) moteur.maj(l);
+      else if (l.etat === 'sonne' && l.appele_id === M.moi) chargerMoteur().then(x => x.maj(l)).catch(() => {});
+    }
+    async function chercherAppel() {
+      if (!M.sb || !M.moi) return;
+      const { data } = await M.sb.from('appels').select('*').eq('appele_id', M.moi).eq('etat', 'sonne').order('cree_le', { ascending: false }).limit(1);
+      if (data && data[0]) appelRecu(data[0]);
+    }
+    const lancerAppel = (c, video) => chargerMoteur().then(x => x.appeler(c, video)).catch(e => Y.toast(erreur(e)));
+    const infoAppel = m => { if (m.type !== 'appel' && m.type !== 'systeme') return null; try { const o = JSON.parse(m.contenu || '{}'); return o.a === 'appel' ? o : null; } catch (e) { return null; } };
+    function texteAppel(o) {
+      const sortant = o.u === M.moi;
+      if (o.e === 'manque') return t(sortant ? 'Pas de réponse' : o.v ? 'Appel vidéo manqué' : 'Appel vocal manqué');
+      if (o.e === 'refuse') return t('Appel refusé');
+      return t(o.v ? 'Appel vidéo' : 'Appel vocal') + ' · ' + mmss((o.d || 0) * 1000);
+    }
+    function noeudAppel(o, m, c) {
+      const b = el('div', 'msg-appel-ligne' + (o.e === 'manque' && o.u !== M.moi ? ' manque' : ''));
+      b.appendChild(svg(o.v ? 'video' : 'telephone'));
+      const x = el('span', null, texteAppel(o)); x.appendChild(el('small', null, heure(m.cree_le))); b.appendChild(x);
+      if (c && c.type === 'direct' && !c.bloque && !c.autre_inactif) { const r = el('button', 'msg-lien-btn', t('Rappeler')); r.type = 'button'; r.addEventListener('click', () => lancerAppel(c, !!o.v)); b.appendChild(r); }
+      return b;
+    }
 
     let minuterieListe = null;
     const planifierListe = () => { clearTimeout(minuterieListe); minuterieListe = setTimeout(rafraichirListe, 500); };
@@ -272,6 +330,7 @@
     function apercu(c) {
       if (!c.dernier_id) return t('Nouvelle conversation');
       if (c.dernier_supprime) return t('Message supprimé');
+      const ap = infoAppel({ type: c.dernier_type, contenu: c.dernier_contenu }); if (ap) return (ap.v ? '🎥 ' : '📞 ') + texteAppel(ap);
       if (c.dernier_type === 'systeme') return texteSysteme(c.dernier_contenu);
       if (c.dernier_type === 'audio') return (c.dernier_auteur_id === M.moi ? t('Vous') + ' : ' : c.type === 'groupe' ? (c.dernier_auteur || t('Étudiant')).split(' ')[0] + ' : ' : '') + '🎤 ' + t('Message vocal');
       const AUTRES = { video: ['🎬 ', 'Vidéo'], fichier: ['📄 ', 'Document PDF'] }[c.dernier_type];
@@ -425,7 +484,7 @@
     function notifier(m) {
       const c = conv(m.conversation_id);
       const qui = c ? (c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
-      const corps = m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
+      const ap = infoAppel(m), corps = ap ? texteAppel(ap) : m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
       if (document.visibilityState === 'visible') { Y.toast(t('Nouveau message') + ' — ' + (qui || '')); return; }
       if (store.get('ya-msg-notif', false) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(qui || 'Yousfi Academy', { body: corps, tag: 'ya-' + m.conversation_id, icon: 'assets/icons/academy-icon-192.png' }); n.onclick = () => { window.focus(); location.hash = 'messages-' + m.conversation_id; n.close(); }; } catch (e) {}
@@ -881,6 +940,9 @@
       else if (c && c.autre_inactif) sous = t('Compte indisponible');
       if (sous) tt.appendChild(el('span', null, sous));
       tete.appendChild(tt);
+      if (c && c.type === 'direct' && !c.bloque && !c.autre_inactif && window.RTCPeerConnection) [['telephone', 'Appel vocal', false], ['video', 'Appel vidéo', true]].forEach(([ic, nom, v]) => {
+        const b = bouton('msg-btn-ic msg-btn-appel', t(nom), ic); b.addEventListener('click', () => lancerAppel(c, v)); tete.appendChild(b);
+      });
       const bi = bouton('msg-btn-ic', t('Informations sur la conversation'), 'infos');
       bi.setAttribute('aria-expanded', String(!!M.infos));
       bi.addEventListener('click', () => { M.infos = !M.infos; dessiner(); });
@@ -906,9 +968,10 @@
         fil.items.forEach((m, i) => {
           if (coupe(avant, m)) { const s = el('div', 'msg-jour'); s.appendChild(el('span', null, libelleJour(m.cree_le) + ' ' + heure(m.cree_le))); flux.appendChild(s); precedent = null; }
           avant = m;
+          const ap = infoAppel(m); if (ap) { flux.appendChild(noeudAppel(ap, m, c)); precedent = null; return; }
           if (m.type === 'systeme') { flux.appendChild(el('p', 'msg-systeme', texteSysteme(m.contenu))); precedent = null; return; }
           const suite = precedent && precedent.auteur_id === m.auteur_id, suivant = fil.items[i + 1];
-          const finSerie = !suivant || suivant.type === 'systeme' || suivant.auteur_id !== m.auteur_id || coupe(m, suivant);
+          const finSerie = !suivant || suivant.type === 'systeme' || suivant.type === 'appel' || suivant.auteur_id !== m.auteur_id || coupe(m, suivant);
           flux.appendChild(bulle(m, c, suite, aCharger, finSerie, !suivant));
           precedent = m;
         });
@@ -1035,7 +1098,7 @@
 
     const typeVocal = () => ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(x => MediaRecorder.isTypeSupported(x)) || '';
     async function demarrerVocal(cid) {
-      if (M.rec || M.envoiImages) return;
+      if (M.rec || M.envoiImages || (moteur && moteur.enCours())) return;
       if (pont && typeof pont.microphone !== 'function') { Y.toast(t('Installez la dernière version de l’app pour envoyer des vocaux.'), 6000); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) { Y.toast(t('Ce navigateur ne permet pas d’enregistrer des vocaux.')); return; }
       arreterLecture();
