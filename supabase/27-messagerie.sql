@@ -127,6 +127,11 @@ begin
 end;
 $$;
 
+create or replace function public.msg_est_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.roles_utilisateurs r where r.user_id = auth.uid() and r.role = 'admin')
+$$;
+
 create or replace function public.msg_nom(u uuid) returns text
 language sql stable security definer set search_path = '' as $$
   select coalesce((select nullif(btrim(p.nom), '') from public.profils p where p.id = u), 'Étudiant')
@@ -158,7 +163,7 @@ begin
   cle := least(moi, p_autre)::text || ':' || greatest(moi, p_autre)::text;
   select c.id into cid from public.conversations c where c.cle_directe = cle;
   if cid is null then
-    if (select count(*) from public.conversations c where c.cree_par = moi and c.cree_le > clock_timestamp() - interval '1 hour') >= 20 then
+    if not public.msg_est_admin() and (select count(*) from public.conversations c where c.cree_par = moi and c.cree_le > clock_timestamp() - interval '1 hour') >= 20 then
       raise exception 'YA:debit_conversations';
     end if;
     insert into public.conversations (type, cree_par, cle_directe) values ('direct', moi, cle)
@@ -417,7 +422,7 @@ language sql stable security definer set search_path = '' as $$
   where auth.uid() is not null
     and char_length(btrim(coalesce(p_q, ''))) between 2 and 60
     and not exists (select 1 from public.profils me where me.id = auth.uid() and me.desactive_le is not null)
-    and p.id <> auth.uid() and p.desactive_le is null and not p.messagerie_cachee and nullif(btrim(p.nom), '') is not null
+    and p.id <> auth.uid() and p.desactive_le is null and (not p.messagerie_cachee or public.msg_est_admin()) and nullif(btrim(p.nom), '') is not null
     and p.nom ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
     and not public.bloque_entre(auth.uid(), p.id)
   order by p.nom
@@ -623,7 +628,7 @@ declare f record;
 begin
   for f in select p.oid::regprocedure as sig, p.proname from pg_proc p
            where p.pronamespace = 'public'::regnamespace and p.proname in (
-             'uuid_sur', 'est_participant', 'peut_voir_message', 'bloque_entre', 'msg_moi', 'msg_nom', 'msg_systeme', 'msg_role',
+             'uuid_sur', 'est_participant', 'peut_voir_message', 'bloque_entre', 'msg_moi', 'msg_est_admin', 'msg_nom', 'msg_systeme', 'msg_role',
              'conversation_directe', 'creer_groupe', 'ajouter_membres', 'retirer_membre', 'quitter_groupe', 'renommer_groupe', 'changer_role',
              'envoyer_message', 'modifier_message', 'supprimer_message', 'marquer_lu', 'messages_non_lus', 'mes_conversations',
              'membres_conversation', 'chercher_membres', 'mes_blocages', 'signaler_message', 'admin_signalements_messages',
@@ -632,7 +637,7 @@ begin
              'profils_garde_messagerie', 'messages_garde')
   loop
     execute format('revoke all on function %s from public, anon, authenticated', f.sig);
-    if f.proname not in ('msg_moi', 'msg_nom', 'msg_systeme', 'msg_role', 'profils_garde_messagerie', 'messages_garde') then
+    if f.proname not in ('msg_moi', 'msg_est_admin', 'msg_nom', 'msg_systeme', 'msg_role', 'profils_garde_messagerie', 'messages_garde') then
       execute format('grant execute on function %s to authenticated', f.sig);
     end if;
   end loop;

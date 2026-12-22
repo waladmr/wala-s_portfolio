@@ -119,6 +119,20 @@ begin
   raise notice 'OK  « Ne pas apparaître dans la recherche » respecté';
 end $$;
 
+set request.jwt.claim.sub = 'f6f6f6f6-0000-4000-8000-000000000006';
+do $$
+begin
+  if not exists (select 1 from public.chercher_membres('bilel')) then raise exception 'ÉCHEC : l''admin ne trouve pas un compte caché'; end if;
+  raise notice 'OK  admin : trouve aussi les comptes qui ne veulent pas apparaître dans la recherche';
+end $$;
+
+set request.jwt.claim.sub = 'c3c3c3c3-0000-4000-8000-000000000003';
+do $$
+begin
+  if public.t_echoue('select public.msg_est_admin()', '42501') = false then raise exception 'ÉCHEC : fonction interne appelable'; end if;
+  raise notice 'OK  la vérification du rôle admin n''est pas appelable par un étudiant';
+end $$;
+
 set request.jwt.claim.sub = 'b2b2b2b2-0000-4000-8000-000000000002';
 update public.profils set messagerie_cachee = false where id = auth.uid();
 

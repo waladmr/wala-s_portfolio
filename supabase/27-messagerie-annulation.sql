@@ -19,7 +19,7 @@ drop function if exists public.admin_piece_signalee(text), public.peut_supprimer
   public.modifier_message(uuid, text), public.envoyer_message(uuid, uuid, text, jsonb), public.changer_role(uuid, uuid, text),
   public.renommer_groupe(uuid, text), public.quitter_groupe(uuid), public.retirer_membre(uuid, uuid), public.ajouter_membres(uuid, uuid[]),
   public.creer_groupe(text, uuid[]), public.conversation_directe(uuid), public.msg_role(uuid, uuid), public.msg_systeme(uuid, jsonb),
-  public.msg_nom(uuid), public.msg_moi(), public.bloque_entre(uuid, uuid), public.peut_voir_message(uuid, timestamptz),
+  public.msg_nom(uuid), public.msg_est_admin(), public.msg_moi(), public.bloque_entre(uuid, uuid), public.peut_voir_message(uuid, timestamptz),
   public.est_participant(uuid), public.uuid_sur(text), public.profils_garde_messagerie(), public.messages_garde();
 
 drop table if exists public.journal_moderation, public.blocages, public.message_signalements, public.message_pieces,
