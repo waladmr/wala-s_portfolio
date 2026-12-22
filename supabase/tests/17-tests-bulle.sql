@@ -5,6 +5,7 @@ declare c record;
 begin
   for c in select id from public.mes_conversations() loop perform public.marquer_lu(c.id); end loop;
   perform set_config('essai.cle_a', public.ma_cle_notifications()::text, false);
+  perform set_config('essai.ab', public.conversation_directe('b2b2b2b2-0000-4000-8000-000000000002')::text, false);
 end $$;
 reset role; reset request.jwt.claim.sub;
 

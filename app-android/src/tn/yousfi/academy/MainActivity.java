@@ -4,7 +4,9 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -56,6 +58,18 @@ public class MainActivity extends Activity {
     View pleinEcran;
     WebChromeClient.CustomViewCallback finPleinEcran;
     WebChromeClient chrome;
+    boolean attendBulle;
+
+    boolean flottante() { return false; }
+
+    void poser() {
+        getWindow().setStatusBarColor(Color.parseColor("#060D1A"));
+        getWindow().setNavigationBarColor(Color.parseColor("#060D1A"));
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        racine.setBackgroundColor(Color.parseColor("#060D1A"));
+        racine.addView(web, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
 
     @Override
     protected void onCreate(Bundle etat) {
@@ -66,15 +80,9 @@ public class MainActivity extends Activity {
         } catch (PackageManager.NameNotFoundException ignore) { }
         outilEnAttente = getIntent() != null ? getIntent().getStringExtra("outil") : null;
         pageEnAttente = getIntent() != null ? getIntent().getStringExtra("page") : null;
-        getWindow().setStatusBarColor(Color.parseColor("#060D1A"));
-        getWindow().setNavigationBarColor(Color.parseColor("#060D1A"));
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-
         racine = new FrameLayout(this);
-        racine.setBackgroundColor(Color.parseColor("#060D1A"));
         web = new WebView(this);
-        racine.addView(web, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        poser();
         setContentView(racine);
 
         WebSettings s = web.getSettings();
@@ -221,13 +229,30 @@ public class MainActivity extends Activity {
             if (cle == null || !cle.matches("[0-9a-f-]{36}") || url == null || !url.startsWith("https://")) return;
             Notifications.activer(getApplicationContext(), cle, url, apikey);
             runOnUiThread(new Runnable() { public void run() {
-                if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
                     requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 77);
             }});
         }
 
         @JavascriptInterface
         public void desactiverNotifications() { Notifications.desactiver(getApplicationContext()); }
+
+        @JavascriptInterface
+        public boolean bulleActive() { return BulleService.active(getApplicationContext()); }
+
+        @JavascriptInterface
+        public void activerBulle(final boolean oui) {
+            runOnUiThread(new Runnable() { public void run() {
+                if (!oui) { BulleService.regler(getApplicationContext(), false); return; }
+                if (BulleService.autorise(MainActivity.this)) { BulleService.regler(getApplicationContext(), true); reponseBulle(true); return; }
+                attendBulle = true;
+                try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception e) {
+                    try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)); }
+                    catch (Exception x) { attendBulle = false; reponseBulle(false); }
+                }
+            }});
+        }
 
         @JavascriptInterface
         public void majWidgets(String json) {
@@ -259,6 +284,31 @@ public class MainActivity extends Activity {
             return;
         }
         super.onActivityResult(code, resultat, donnees);
+    }
+
+    void reponseBulle(boolean ok) { web.evaluateJavascript("window.__yaBulle && window.__yaBulle(" + ok + ")", null); }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        if (flottante()) BulleService.visibilite(BulleService.appVisible, true); else BulleService.visibilite(true, BulleService.panneauVisible);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (attendBulle) {
+            attendBulle = false;
+            boolean ok = BulleService.autorise(this);
+            if (ok) BulleService.regler(getApplicationContext(), true);
+            reponseBulle(ok);
+        } else BulleService.demarrer(getApplicationContext());
+    }
+
+    @Override
+    protected void onStop() {
+        if (flottante()) BulleService.visibilite(BulleService.appVisible, false); else BulleService.visibilite(false, BulleService.panneauVisible);
+        super.onStop();
     }
 
     @Override

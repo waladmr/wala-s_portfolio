@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="tn.yousfi.academy"
-    android:versionCode="9"
-    android:versionName="2.6">
+    android:versionCode="10"
+    android:versionName="2.7">
 
-    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="34" />
+    <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:label="Yousfi Academy"
@@ -26,6 +28,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity
+            android:name="tn.yousfi.academy.BulleActivity"
+            android:exported="false"
+            android:theme="@style/Bulle"
+            android:label="Messagerie Yousfi Academy"
+            android:launchMode="singleTask"
+            android:taskAffinity="tn.yousfi.academy.bulle"
+            android:excludeFromRecents="true"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|smallestScreenSize">
+            <meta-data android:name="page" android:value="academy.html?bulle=1#messages" />
+        </activity>
+        <service android:name="tn.yousfi.academy.BulleService" android:exported="false" />
         <receiver android:name="tn.yousfi.academy.Notifications" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

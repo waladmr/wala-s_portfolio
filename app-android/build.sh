@@ -60,7 +60,7 @@ aapt package -f -m -J "$B/gen" --custom-package tn.yousfi.academy -M "$MANIFESTE
 echo "3/6 Compilation Java…"
 "$JAVAC" -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$B/classes" \
   $(find "$B/gen" -name R.java) "$ICI"/src/tn/yousfi/academy/*.java 2>&1 | grep -v "warning" || true
-for k in MainActivity Notifications WidgetDonnees Verre; do [ -f "$B/classes/tn/yousfi/academy/$k.class" ] || { echo "Échec de la compilation ($k)"; exit 1; }; done
+for k in MainActivity Notifications BulleService BulleActivity WidgetDonnees Verre; do [ -f "$B/classes/tn/yousfi/academy/$k.class" ] || { echo "Échec de la compilation ($k)"; exit 1; }; done
 echo "4/6 Conversion pour Android (dex)…"
 dalvik-exchange --dex --output="$B/classes.dex" "$B/classes"
 echo "5/6 Assemblage…"

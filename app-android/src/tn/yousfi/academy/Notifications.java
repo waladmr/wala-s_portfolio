@@ -25,7 +25,7 @@ public class Notifications extends BroadcastReceiver {
 
     @Override
     public void onReceive(final Context c, Intent i) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()) || "android.intent.action.MY_PACKAGE_REPLACED".equals(i.getAction())) { planifier(c); return; }
+        if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction()) || "android.intent.action.MY_PACKAGE_REPLACED".equals(i.getAction())) { planifier(c); BulleService.demarrer(c); return; }
         final PendingResult fin = goAsync();
         new Thread(new Runnable() { public void run() {
             try { verifier(c.getApplicationContext(), false); } catch (Exception ignore) { } finally { fin.finish(); }
@@ -37,6 +37,7 @@ public class Notifications extends BroadcastReceiver {
         boolean nouveau = !cle.equals(p.getString("cle", ""));
         p.edit().putString("cle", cle).putString("url", url).putString("apikey", apikey).apply();
         planifier(c);
+        BulleService.demarrer(c);
         if (nouveau) {
             final Context ctx = c.getApplicationContext();
             new Thread(new Runnable() { public void run() { try { verifier(ctx, true); } catch (Exception ignore) { } } }).start();
@@ -47,6 +48,21 @@ public class Notifications extends BroadcastReceiver {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am != null) am.cancel(reveil(c));
+        BulleService.arreter(c);
+    }
+
+    static String appeler(Context c, String fonction) throws Exception {
+        SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String cle = p.getString("cle", ""), url = p.getString("url", ""), apikey = p.getString("apikey", "");
+        if (cle.isEmpty() || !url.startsWith("https://")) return null;
+        HttpURLConnection h = (HttpURLConnection) new URL(url + "/rest/v1/rpc/" + fonction).openConnection();
+        h.setRequestMethod("POST"); h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setDoOutput(true);
+        h.setRequestProperty("apikey", apikey); h.setRequestProperty("Content-Type", "application/json");
+        OutputStream o = h.getOutputStream(); o.write(new JSONObject().put("cle", cle).toString().getBytes("UTF-8")); o.close();
+        if (h.getResponseCode() != 200) return null;
+        InputStream in = h.getInputStream(); ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[4096]; int n;
+        while ((n = in.read(t)) > 0) b.write(t, 0, n); in.close();
+        return b.toString("UTF-8").trim();
     }
 
     static PendingIntent reveil(Context c) {
@@ -64,17 +80,8 @@ public class Notifications extends BroadcastReceiver {
 
     static void verifier(Context c, boolean initial) throws Exception {
         SharedPreferences p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        String cle = p.getString("cle", ""), url = p.getString("url", ""), apikey = p.getString("apikey", "");
-        if (cle.isEmpty() || !url.startsWith("https://")) return;
-        HttpURLConnection h = (HttpURLConnection) new URL(url + "/rest/v1/rpc/notifications_appareil").openConnection();
-        h.setRequestMethod("POST"); h.setConnectTimeout(15000); h.setReadTimeout(15000); h.setDoOutput(true);
-        h.setRequestProperty("apikey", apikey); h.setRequestProperty("Content-Type", "application/json");
-        OutputStream o = h.getOutputStream(); o.write(new JSONObject().put("cle", cle).toString().getBytes("UTF-8")); o.close();
-        if (h.getResponseCode() != 200) return;
-        InputStream in = h.getInputStream(); ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] t = new byte[4096]; int n;
-        while ((n = in.read(t)) > 0) b.write(t, 0, n); in.close();
-        String corps = b.toString("UTF-8").trim();
-        if (corps.isEmpty() || corps.equals("null")) return;
+        String corps = appeler(c, "notifications_appareil");
+        if (corps == null || corps.isEmpty() || corps.equals("null")) return;
         JSONObject d = new JSONObject(corps);
         SharedPreferences.Editor e = p.edit();
 
@@ -117,19 +124,25 @@ public class Notifications extends BroadcastReceiver {
         e.apply();
     }
 
+    static Notification.Builder batisseur(Context c, String id, String nom, String description, int importance) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            try {
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                Class<?> canal = Class.forName("android.app.NotificationChannel");
+                Object ch = canal.getConstructor(String.class, CharSequence.class, int.class).newInstance(id, nom, importance);
+                canal.getMethod("setDescription", String.class).invoke(ch, description);
+                canal.getMethod("setShowBadge", boolean.class).invoke(ch, importance > 2);
+                NotificationManager.class.getMethod("createNotificationChannel", canal).invoke(nm, ch);
+                return Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, id);
+            } catch (Exception ex) { }
+        }
+        return new Notification.Builder(c);
+    }
+
     static void montrer(Context c, int id, String titre, String texte, String lien) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
-        Notification.Builder b;
-        if (Build.VERSION.SDK_INT >= 26) {
-            try {
-                Class<?> canal = Class.forName("android.app.NotificationChannel");
-                Object ch = canal.getConstructor(String.class, CharSequence.class, int.class).newInstance(CANAL, "Yousfi Academy", 3);
-                canal.getMethod("setDescription", String.class).invoke(ch, "Annonces, nouvelles vidéos, classement et série d'étude");
-                NotificationManager.class.getMethod("createNotificationChannel", canal).invoke(nm, ch);
-                b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, CANAL);
-            } catch (Exception ex) { b = new Notification.Builder(c); }
-        } else b = new Notification.Builder(c);
+        Notification.Builder b = batisseur(c, CANAL, "Yousfi Academy", "Annonces, nouvelles vidéos, classement et série d'étude", 3);
         Intent i = new Intent(c, MainActivity.class).putExtra("page", lien == null || lien.isEmpty() ? "#accueil" : lien)
                 .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(c, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
