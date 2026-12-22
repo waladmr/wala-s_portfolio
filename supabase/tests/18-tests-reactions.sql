@@ -79,6 +79,7 @@ delete from public.blocages where bloque_id = 'a1a1a1a1-0000-4000-8000-000000000
 set request.jwt.claim.sub = 'a1a1a1a1-0000-4000-8000-000000000001';
 do $$
 begin
+  perform pg_sleep(0.2);
   perform public.reagir_message(current_setting('essai.m')::uuid, null);
   if (select emoji from public.message_reactions where message_id = current_setting('essai.m')::uuid) is not null then raise exception 'ÉCHEC : réaction non retirée'; end if;
   raise notice 'OK  réaction : retirée par son auteur';
