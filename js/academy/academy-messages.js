@@ -18,6 +18,11 @@
       image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
       x: '<path d="M6 6l12 12M18 6 6 18"/>',
       plus3: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
+      joindre: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+      video: '<rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="m15 10.5 6-3.5v10l-6-3.5"/>',
+      pdf: '<path d="M6 2.5h8l5 5v14H6z"/><path d="M14 2.5v5h5M9 13h6M9 17h4"/>',
+      lien: '<path d="M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500"/>',
+      charger: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.500-4.500M5 20h14"/>',
       micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
       lire: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
       pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
@@ -71,6 +76,9 @@
       'YA:reaction': 'Impossible de réagir à ce message.',
       'YA:vocal': 'Vocal refusé. Réenregistrez-le.',
       'YA:limite_vocaux': 'Limite de vocaux atteinte : 60 par heure, 200 par jour.',
+      'YA:limite_videos': 'Limite de vidéos atteinte : 10 par heure, 30 par jour.',
+      'YA:limite_fichiers': 'Limite de PDF atteinte : 20 par heure, 60 par jour.',
+      'YA:fichier': 'Fichier refusé : format, poids ou limite du jour dépassée.',
       'YA:vide': 'Écrivez un message ou ajoutez une image.',
       'YA:trop_long': 'Message trop long : 2 000 caractères au maximum.',
       'YA:debit': 'Vous envoyez trop de messages. Patientez une minute.',
@@ -266,7 +274,8 @@
       if (c.dernier_supprime) return t('Message supprimé');
       if (c.dernier_type === 'systeme') return texteSysteme(c.dernier_contenu);
       if (c.dernier_type === 'audio') return (c.dernier_auteur_id === M.moi ? t('Vous') + ' : ' : c.type === 'groupe' ? (c.dernier_auteur || t('Étudiant')).split(' ')[0] + ' : ' : '') + '🎤 ' + t('Message vocal');
-      const txt = c.dernier_type === 'image' ? (c.dernier_contenu || t('Image')) : c.dernier_contenu;
+      const AUTRES = { video: ['🎬 ', 'Vidéo'], fichier: ['📄 ', 'Document PDF'] }[c.dernier_type];
+      const txt = AUTRES ? AUTRES[0] + (c.dernier_contenu || t(AUTRES[1])) : c.dernier_type === 'image' ? (c.dernier_contenu || t('Image')) : c.dernier_contenu;
       const qui = c.dernier_auteur_id === M.moi ? t('Vous') : c.type === 'groupe' ? (c.dernier_auteur || t('Étudiant')).split(' ')[0] : '';
       return (qui ? qui + ' : ' : '') + (c.dernier_type === 'image' ? '🖼 ' : '') + txt.replace(/\s+/g, ' ');
     }
@@ -277,7 +286,7 @@
       if (fil.enCours) return;
       fil.enCours = true;
       try {
-        let q = M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,largeur,hauteur,duree,onde),message_reactions(user_id,emoji)')
+        let q = M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)')
           .eq('conversation_id', cid).order('cree_le', { ascending: false }).limit(PAGE);
         const premier = fil.items.find(m => !m._local);
         if (plusAnciens && premier) q = q.lt('cree_le', premier.cree_le);
@@ -304,7 +313,7 @@
       for (const [cid, fil] of M.fils) {
         const dernier = [...fil.items].reverse().find(m => !m._local);
         if (!dernier) continue;
-        const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,largeur,hauteur,duree,onde),message_reactions(user_id,emoji)')
+        const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)')
           .eq('conversation_id', cid).gt('cree_le', dernier.cree_le).order('cree_le', { ascending: true }).limit(100);
         (data || []).forEach(m => integrer(fil, m));
       }
@@ -315,8 +324,8 @@
       const m = p.new; if (!m || !m.id || !m.conversation_id) return;
       const fil = M.fils.get(m.conversation_id);
       if (fil && fil.charge) {
-        if ((m.type === 'image' || m.type === 'audio') && !m.supprime_le) {
-          const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,largeur,hauteur,duree,onde),message_reactions(user_id,emoji)').eq('id', m.id).maybeSingle();
+        if (['image', 'audio', 'video', 'fichier'].includes(m.type) && !m.supprime_le) {
+          const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)').eq('id', m.id).maybeSingle();
           integrer(fil, data || m);
         } else integrer(fil, Object.assign({}, m, { message_pieces: m.supprime_le ? [] : undefined }));
         if (m.type === 'systeme') M.membres.delete(m.conversation_id);
@@ -416,7 +425,7 @@
     function notifier(m) {
       const c = conv(m.conversation_id);
       const qui = c ? (c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
-      const corps = m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
+      const corps = m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
       if (document.visibilityState === 'visible') { Y.toast(t('Nouveau message') + ' — ' + (qui || '')); return; }
       if (store.get('ya-msg-notif', false) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(qui || 'Yousfi Academy', { body: corps, tag: 'ya-' + m.conversation_id, icon: 'assets/icons/academy-icon-192.png' }); n.onclick = () => { window.focus(); location.hash = 'messages-' + m.conversation_id; n.close(); }; } catch (e) {}
@@ -1112,6 +1121,8 @@
       else {
         const pieces = m._apercus || m.message_pieces || [];
         if (m.type === 'audio') { corps.classList.add('vocal'); if (pieces[0]) corps.appendChild(noeudVocal(m, pieces[0])); else corps.appendChild(el('em', null, t('Message vocal'))); }
+        else if (m.type === 'video') { if (!m.contenu) corps.classList.add('media'); if (pieces[0]) corps.appendChild(noeudVideo(pieces[0])); else corps.appendChild(el('em', null, t('Vidéo'))); }
+        else if (m.type === 'fichier') { corps.classList.add('fichier'); if (pieces[0]) corps.appendChild(noeudPdf(pieces[0])); else corps.appendChild(el('em', null, t('Document PDF'))); }
         else if (pieces.length) {
           if (!m.contenu) corps.classList.add('media');
           const g = el('div', 'msg-images n' + Math.min(pieces.length, 4));
@@ -1129,9 +1140,9 @@
             g.appendChild(bt);
           });
           corps.appendChild(g);
-          if (m._progression != null && m._etat === 'envoi') { const pr = el('progress', 'msg-prog'); pr.max = 100; pr.value = m._progression; pr.setAttribute('aria-label', t('Envoi des images')); corps.appendChild(pr); }
         }
-        if (m.contenu) { const p = el('p', 'msg-texte'); p.dir = 'auto'; p.appendChild(liensDans(m.contenu)); corps.appendChild(p); }
+        if (m._progression != null && m._etat === 'envoi') { const pr = el('progress', 'msg-prog'); pr.max = 100; pr.value = m._progression; pr.setAttribute('aria-label', t('Envoi du fichier')); corps.appendChild(pr); }
+        if (m.contenu) { const p = el('p', 'msg-texte'); p.dir = 'auto'; p.appendChild(liensDans(m.contenu)); corps.appendChild(p); const k = carteLien(m.contenu); if (k) { corps.classList.add('avec-carte'); corps.appendChild(k); } }
       }
       if (!moi && finSerie) { const mb = (M.membres.get(m.conversation_id) || new Map()).get(m.auteur_id); corps.appendChild(avatar(membreNom(m.conversation_id, m.auteur_id), mb && mb.photo, false, 'mini')); }
       b.appendChild(corps);
@@ -1164,6 +1175,123 @@
       }
       return b;
     }
+    const poids = o => (!o ? '' : o < 1048576 ? Math.max(1, Math.round(o / 1024)) + ' ' + t('Ko') : (o / 1048576).toLocaleString(loc(), { maximumFractionDigits: 1 }) + ' ' + t('Mo'));
+    const vignetteSure = v => (typeof v === 'string' && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : '');
+    function dialoguePlein(cls, label) {
+      const d = el('dialog', 'msg-visio ' + cls); d.setAttribute('aria-label', label);
+      const x = bouton('msg-btn-ic msg-visio-x', t('Fermer'), 'x'); x.addEventListener('click', () => d.close()); d.appendChild(x);
+      d.addEventListener('click', e => { if (e.target === d) d.close(); });
+      d.addEventListener('close', () => d.remove());
+      document.body.appendChild(d);
+      return d;
+    }
+    function noeudVideo(p) {
+      const b = el('button', 'msg-video'); b.type = 'button'; b.setAttribute('aria-label', t('Lire la vidéo') + ' (' + mmss(p.duree || 0) + ')');
+      const r = p.largeur && p.hauteur ? p.largeur / p.hauteur : 16 / 9; b.style.aspectRatio = String(r); b.style.setProperty('--r', r.toFixed(4));
+      const v = vignetteSure(p.vignette); if (v) { const i = el('img'); i.src = v; i.alt = ''; b.appendChild(i); }
+      const l = el('span', 'msg-video-lire'); l.appendChild(svg('lire')); b.appendChild(l);
+      b.appendChild(el('span', 'msg-video-duree', mmss(p.duree || 0)));
+      b.addEventListener('click', () => lireVideo(p));
+      return b;
+    }
+    async function lireVideo(p) {
+      arreterLecture();
+      const d = dialoguePlein('msg-visio--video', t('Vidéo')), v = el('video');
+      v.controls = true; v.playsInline = true; v.preload = 'auto'; const vi = vignetteSure(p.vignette); if (vi) v.poster = vi;
+      d.appendChild(v); d.showModal();
+      d.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); });
+      let essais = 0;
+      const charger = async pos => {
+        let u = p.apercu; if (!u) { if (essais) M.urls.delete(p.chemin); [u] = await urlsSignees([p.chemin]); }
+        if (!d.open) return; if (!u) throw new Error('indisponible');
+        v.src = u; if (pos) v.currentTime = pos; v.play().catch(() => {});
+      };
+      const rate = () => { if (d.open) { d.close(); Y.toast(t('Impossible de lire cette vidéo sur cet appareil.'), 5000); } };
+      v.addEventListener('error', () => { if (!d.open || !v.getAttribute('src')) return; if (essais++ || p.apercu) rate(); else charger(v.currentTime).catch(rate); });
+      charger(0).catch(rate);
+    }
+
+    function noeudPdf(p) {
+      const b = el('button', 'msg-pdf'); b.type = 'button';
+      const i = el('span', 'msg-pdf-ic'); i.appendChild(svg('pdf')); b.appendChild(i);
+      const x = el('span', 'msg-pdf-txt'), n = el('b', null, p.nom || t('Document PDF')); n.dir = 'auto'; x.appendChild(n); x.appendChild(el('span', null, 'PDF' + (p.taille ? ' · ' + poids(p.taille) : ''))); b.appendChild(x);
+      b.setAttribute('aria-label', t('Ouvrir le PDF') + ' : ' + (p.nom || ''));
+      b.addEventListener('click', () => ouvrirPdf(p));
+      return b;
+    }
+    let pdfjs = null;
+    const basePdf = () => new URL('js/vendor/pdfjs/', document.baseURI).href;
+    const chargerPdfjs = () => pdfjs || (pdfjs = import(basePdf() + 'pdf.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = basePdf() + 'pdf.worker.mjs'; return m; }).catch(e => { pdfjs = null; throw e; }));
+    async function ouvrirPdf(p) {
+      const d = dialoguePlein('msg-visio--pdf', p.nom || t('Document PDF'));
+      const tete = el('header', 'msg-pdf-tete'), n = el('b', null, p.nom || t('Document PDF')); n.dir = 'auto'; tete.appendChild(n);
+      const pages = el('span', 'msg-pdf-n'); tete.appendChild(pages);
+      const sauver = bouton('msg-btn-ic', t('Enregistrer le PDF'), 'charger'); sauver.disabled = true; tete.appendChild(sauver);
+      tete.appendChild(d.querySelector('.msg-visio-x'));
+      const zone = el('div', 'msg-pdf-pages'); zone.tabIndex = 0; zone.setAttribute('aria-label', t('Pages du document')); zone.appendChild(el('p', 'msg-pdf-info', t('Ouverture du PDF…')));
+      d.appendChild(tete); d.appendChild(zone); d.showModal();
+      let blob = p.blob || null, doc = null, obs = null;
+      d.addEventListener('close', () => { if (obs) obs.disconnect(); if (doc) doc.loadingTask.destroy().catch(() => {}); });
+      sauver.addEventListener('click', async () => {
+        sauver.disabled = true; let r = 'erreur';
+        const nom = /\.pdf$/i.test(p.nom || '') ? p.nom : (p.nom || 'document') + '.pdf';
+        try { if (window.YAFichiers) r = await window.YAFichiers.enregistrer(blob, nom); } catch (e) {}
+        sauver.disabled = false; if (d.open) pages.textContent = r === 'erreur' ? t('Échec de l’enregistrement') : r === 'annule' ? pages.textContent : t('PDF enregistré');
+      });
+      try {
+        if (!blob) { const [u] = await urlsSignees([p.chemin]); const r = u && await fetch(u); if (!r || !r.ok) throw new Error('indisponible'); blob = new Blob([await r.arrayBuffer()], { type: 'application/pdf' }); }
+        if (!d.open) return; sauver.disabled = false;
+        const m = await chargerPdfjs(), b = basePdf();
+        const ouvert = await m.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), cMapUrl: b + 'cmaps/', cMapPacked: true, standardFontDataUrl: b + 'standard_fonts/', wasmUrl: b + 'wasm/', iccUrl: b + 'iccs/', enableXfa: false, isEvalSupported: false }).promise;
+        if (!d.open) { ouvert.loadingTask.destroy().catch(() => {}); return; }
+        doc = ouvert; pages.textContent = doc.numPages + ' ' + t(doc.numPages > 1 ? 'pages' : 'page'); zone.textContent = '';
+        const f1 = (await doc.getPage(1)).getViewport({ scale: 1 });
+        const rendre = async (cadre, visible) => {
+          const cv0 = cadre.querySelector('canvas');
+          if (!visible) { if (cv0) { cv0.width = cv0.height = 0; cv0.remove(); } delete cadre.dataset.rendu; return; }
+          if (cadre.dataset.rendu) return; cadre.dataset.rendu = '1';
+          try {
+            const pg = await doc.getPage(Number(cadre.dataset.page)), v1 = pg.getViewport({ scale: 1 });
+            cadre.style.aspectRatio = v1.width + ' / ' + v1.height;
+            const k = Math.min(2.5, cadre.clientWidth * Math.min(2, window.devicePixelRatio || 1) / v1.width), vp = pg.getViewport({ scale: Math.max(.5, k) });
+            const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+            await pg.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+            if (cadre.dataset.rendu && cadre.isConnected && !cadre.querySelector('canvas')) cadre.appendChild(cv);
+          } catch (e) { delete cadre.dataset.rendu; }
+        };
+        obs = new IntersectionObserver(l => l.forEach(x => rendre(x.target, x.isIntersecting)), { root: zone, rootMargin: '600px 0px' });
+        for (let i = 1; i <= doc.numPages; i++) { const c = el('div', 'msg-pdf-page'); c.dataset.page = i; c.setAttribute('role', 'img'); c.setAttribute('aria-label', t('Page') + ' ' + i); c.style.aspectRatio = f1.width + ' / ' + f1.height; zone.appendChild(c); obs.observe(c); }
+      } catch (e) {
+        if (!d.open) return;
+        zone.textContent = ''; zone.appendChild(el('p', 'msg-pdf-info', t(e && e.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe : enregistrez-le pour l’ouvrir.' : 'Impossible d’afficher ce PDF ici.')));
+      }
+    }
+
+    function carteLien(texte) {
+      const m = /\bhttps?:\/\/[^\s<>"'`]+/i.exec(texte); if (!m) return null;
+      let u; try { u = new URL(m[0].replace(/[.,;:!?)\]}»”’]+$/, '')); } catch (e) { return null; }
+      const hote = u.hostname.replace(/^(www|m)\./, ''), carte = (titre, sous, image, agir) => {
+        const b = el('button', 'msg-carte'); b.type = 'button';
+        if (image) { const i = el('img'); i.src = image; i.alt = ''; i.loading = 'lazy'; i.onerror = () => i.remove(); b.appendChild(i); }
+        const x = el('span', 'msg-carte-txt'), n = el('b', null, titre); n.dir = 'auto'; x.appendChild(n); x.appendChild(el('span', null, sous)); b.appendChild(x);
+        b.addEventListener('click', agir); return b;
+      };
+      const yt = /^(youtube\.com|youtube-nocookie\.com)$/.test(hote) ? (u.searchParams.get('v') || (u.pathname.match(/^\/(?:shorts|embed|live)\/([\w-]{11})/) || [])[1]) : hote === 'youtu.be' ? u.pathname.slice(1, 12) : null;
+      if (yt && /^[\w-]{11}$/.test(yt)) return carte(t('Vidéo YouTube'), t('Toucher pour regarder ici'), 'https://i.ytimg.com/vi/' + yt + '/mqdefault.jpg', () => {
+        arreterLecture();
+        const d = dialoguePlein('msg-visio--yt', t('Vidéo YouTube')), f = el('iframe');
+        f.src = 'https://www.youtube-nocookie.com/embed/' + yt + '?autoplay=1&playsinline=1&rel=0'; f.title = t('Vidéo YouTube'); f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+        d.appendChild(f); d.showModal();
+      });
+      const A = Y.A || {};
+      if (u.hostname === location.hostname && /\/academy\.html$/.test(u.pathname)) {
+        const k = u.hash.match(/^#(video|playlist|formation|note)-([\w-]{1,80})$/); if (!k) return null;
+        const liste = { video: A.videos, playlist: A.playlists, formation: A.playlists, note: A.notes }[k[1]] || [], x = liste.find(z => z.id === k[2]);
+        return x ? carte(t(x.titre), t({ video: 'Leçon', note: 'Note de cours' }[k[1]] || 'Formation') + ' · Yousfi Academy', '', () => { location.hash = u.hash; }) : null;
+      }
+      return null;
+    }
+
     async function chargerImages(imgs) {
       try {
         const urls = await urlsSignees(imgs.map(i => i.dataset.chemin));
@@ -1279,6 +1407,17 @@
       const ap = el('ul', 'msg-apercus'); ap.hidden = true; f.appendChild(ap);
       const ligne = el('div', 'msg-saisie-ligne');
       const fichier = el('input'); fichier.type = 'file'; fichier.accept = 'image/*'; fichier.multiple = !window.YAAndroid; fichier.hidden = true;
+      const choisir = accept => { const i = el('input'); i.type = 'file'; i.accept = accept; i.hidden = true; f.appendChild(i); i.addEventListener('change', () => { ajouterFichiers([...i.files]); i.remove(); }); i.addEventListener('cancel', () => i.remove()); i.click(); };
+      const plus = bouton('msg-btn-ic msg-btn-joindre', t('Joindre'), 'joindre'); plus.setAttribute('aria-haspopup', 'menu');
+      plus.addEventListener('click', ev => {
+        ev.stopPropagation(); if (menuOuvert && menuOuvert.classList.contains('msg-menu--joindre')) { fermerMenu(); return; }
+        fermerMenu();
+        const menu = el('div', 'msg-menu msg-menu--joindre'); menu.setAttribute('role', 'menu');
+        [['image', 'Photo', () => fichier.click()], ['video', 'Vidéo', () => choisir('video/*')], ['pdf', 'Document PDF', () => choisir('application/pdf')], ['lien', 'Lien', () => ajouterLien(cid)]].forEach(([ic, nom, agir]) => {
+          const b = bouton('msg-joindre-' + ic, '', ic, t(nom)); b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); agir(); }); menu.appendChild(b);
+        });
+        ouvrirMenu(menu, f);
+      });
       const bi = bouton('msg-btn-ic msg-btn-image', t('Ajouter des images'), 'image');
       bi.addEventListener('click', () => fichier.click());
       fichier.addEventListener('change', () => { ajouterFichiers([...fichier.files]); fichier.value = ''; });
@@ -1289,13 +1428,13 @@
       env.type = 'submit';
       const mic = bouton('msg-btn-ic msg-btn-micro', t('Enregistrer un vocal'), 'micro');
       mic.addEventListener('click', () => demarrerVocal(cid));
-      ligne.appendChild(fichier); ligne.appendChild(bi); ligne.appendChild(ta); ligne.appendChild(mic); ligne.appendChild(env);
+      ligne.appendChild(fichier); ligne.appendChild(bi); ligne.appendChild(ta); ligne.appendChild(plus); ligne.appendChild(mic); ligne.appendChild(env);
       f.appendChild(ligne);
       const info = el('p', 'msg-compteur'); info.setAttribute('aria-live', 'polite'); f.appendChild(info);
       const ajuster = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
       ta.addEventListener('input', () => { M.brouillons.set(cid, ta.value); ajuster(); majSaisie(cid); });
       ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && pref('entree', !matchMedia('(pointer: coarse)').matches)) { e.preventDefault(); f.requestSubmit(); } });
-      ta.addEventListener('paste', e => { const imgs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(x => /^image\//.test(x.type)); if (imgs.length) { e.preventDefault(); ajouterFichiers(imgs); } });
+      ta.addEventListener('paste', e => { const imgs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(x => /^(image|video)\/|^application\/pdf$/.test(x.type)); if (imgs.length) { e.preventDefault(); ajouterFichiers(imgs); } });
       f.addEventListener('submit', e => { e.preventDefault(); envoyer(cid, ta); });
       setTimeout(ajuster, 0);
       if (M.rec && M.rec.cid !== cid) annulerVocal();
@@ -1308,6 +1447,7 @@
       const c = conv(cid);
       const bloque = c && (c.bloque || c.autre_inactif);
       const n = ta.value.length;
+      f.querySelector('.msg-btn-joindre').disabled = !!bloque || !!M.envoiImages;
       ta.disabled = !!bloque; f.querySelector('.msg-btn-ic').disabled = !!bloque || !!M.envoiImages;
       if (bloque) { ta.placeholder = c.bloque ? t('Échanges bloqués : débloquez ce compte pour écrire.') : t('Ce compte n’est plus disponible.'); }
       env.disabled = !!bloque || n > MAX || (!ta.value.trim() && !M.pieces.length) || !!M.envoiImages;
@@ -1319,10 +1459,12 @@
       ap.textContent = ''; ap.hidden = !M.pieces.length;
       M.pieces.forEach((p, i) => {
         const li = el('li');
-        const im = el('img'); im.src = p.apercu; im.alt = t('Aperçu de l’image') + ' ' + (i + 1); li.appendChild(im);
-        if (p.etat === 'prep') li.appendChild(el('span', 'msg-apercu-prep', '…'));
-        const x = bouton('msg-puce-x', t('Retirer l’image'), 'x');
-        x.addEventListener('click', () => { URL.revokeObjectURL(p.apercu); M.pieces.splice(i, 1); majSaisie(cid); });
+        if (p.genre === 'fichier') { li.className = 'pdf'; li.appendChild(svg('pdf')); const n = el('span', null, p.nom); n.dir = 'auto'; li.appendChild(n); }
+        else if (p.genre === 'video') { li.className = 'video'; if (p.vignette) { const im = el('img'); im.src = p.vignette; im.alt = t('Aperçu de la vidéo'); li.appendChild(im); } li.appendChild(svg('lire')); }
+        else { const im = el('img'); im.src = p.apercu; im.alt = t('Aperçu de l’image') + ' ' + (i + 1); li.appendChild(im); }
+        if (p.etat === 'prep') { const k = el('span', 'msg-apercu-prep', p.avance ? p.avance + ' %' : '…'); li.appendChild(k); p.noeud = k; }
+        const x = bouton('msg-puce-x', t(p.genre && p.genre !== 'image' ? 'Retirer le fichier' : 'Retirer l’image'), 'x');
+        x.addEventListener('click', () => { p.annule = true; if (p.apercu) URL.revokeObjectURL(p.apercu); M.pieces.splice(i, 1); majSaisie(cid); });
         li.appendChild(x); ap.appendChild(li);
       });
     }
@@ -1332,9 +1474,122 @@
       zone.addEventListener('dragleave', e => { if (!zone.contains(e.relatedTarget)) zone.classList.remove('depot'); });
       zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('depot'); ajouterFichiers([...(e.dataTransfer ? e.dataTransfer.files : [])]); });
     }
+    function ajouterLien(cid) {
+      const d = el('dialog', 'msg-dialogue'), f = el('form');
+      f.appendChild(el('h2', null, t('Ajouter un lien')));
+      const l = el('label', 'msg-champ'); l.appendChild(el('span', null, t('Adresse du lien')));
+      const i = el('input'); i.type = 'text'; i.inputMode = 'url'; i.autocomplete = 'off'; i.autocapitalize = 'off'; i.spellcheck = false; i.maxLength = 1000; i.placeholder = 'https://'; i.dir = 'ltr'; l.appendChild(i); f.appendChild(l);
+      const err = el('p', 'msg-erreur'); err.setAttribute('role', 'alert'); f.appendChild(err);
+      const act = el('div', 'msg-dialogue-act'), an = el('button', 'btn btn--ghost', t('Annuler')), ok = el('button', 'btn btn--primary', t('Ajouter'));
+      an.type = 'button'; an.addEventListener('click', () => d.close()); ok.type = 'submit'; act.appendChild(an); act.appendChild(ok); f.appendChild(act);
+      f.addEventListener('submit', e => {
+        e.preventDefault(); let v = i.value.trim(), u = null; if (v && !/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;
+        try { u = new URL(v); } catch (x) {}
+        if (!u || !/^https?:$/.test(u.protocol) || !/\.[a-z]{2,}$/i.test(u.hostname) || /\s/.test(v)) { err.textContent = t('Ce lien n’est pas valable. Exemple : https://youtube.com/…'); return; }
+        const ta = document.querySelector('.msg-champ-texte'); d.close();
+        if (!ta || M.ouverte !== cid) return;
+        ta.value = (ta.value.trim() ? ta.value.replace(/\s+$/, '') + ' ' : '') + u.href; ta.dispatchEvent(new Event('input')); ta.focus();
+      });
+      d.appendChild(f); d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal(); i.focus();
+    }
+    const VIDEO_MAX = 180, VIDEO_DIRECT = 12582912, FICHIER_MAX = 26214400;
+    function nettoyerMp4(tampon) {
+      const v = new DataView(tampon), u = new Uint8Array(tampon); let h264 = false;
+      const nom = i => String.fromCharCode(u[i], u[i + 1], u[i + 2], u[i + 3]);
+      const visiter = (a, b) => {
+        while (a + 8 <= b) {
+          let s = v.getUint32(a), h = 8; const n = nom(a + 4);
+          if (s === 1 && a + 16 <= b) { s = Number(v.getBigUint64(a + 8)); h = 16; } else if (s === 0) s = b - a;
+          if (s < h || a + s > b) return;
+          if (n === 'udta' || n === 'meta' || n === 'uuid') { u.set([102, 114, 101, 101], a + 4); u.fill(0, a + h, a + s); }
+          else if (n === 'moov' || n === 'trak' || n === 'mdia' || n === 'minf' || n === 'stbl') visiter(a + h, a + s);
+          else if (n === 'stsd') for (let i = a + h; i + 4 < a + s; i++) if (u[i] === 97 && u[i + 1] === 118 && u[i + 2] === 99 && (u[i + 3] === 49 || u[i + 3] === 51)) { h264 = true; break; }
+          a += s;
+        }
+      };
+      visiter(0, u.length);
+      return { blob: new Blob([u], { type: 'video/mp4' }), h264 };
+    }
+    async function preparerVideo(fi, p, avance) {
+      const url = URL.createObjectURL(fi), v = document.createElement('video');
+      v.playsInline = true; v.muted = true; v.preload = 'auto'; v.className = 'msg-video-travail'; document.body.appendChild(v);
+      const stop = []; const evt = (n, ms) => new Promise((ok, ko) => { const g = setTimeout(() => ko(new Error('delai ' + n)), ms); v.addEventListener(n, () => { clearTimeout(g); ok(); }, { once: true }); v.addEventListener('error', () => { clearTimeout(g); ko(new Error('decodage')); }, { once: true }); });
+      try {
+        const pret = evt('loadeddata', 20000); v.src = url; v.load(); await pret;
+        let duree = v.duration;
+        if (duree === Infinity) { const c = evt('durationchange', 4000).catch(() => {}); v.currentTime = 1e7; await c; duree = v.duration; }
+        if (!isFinite(duree) || !duree || !v.videoWidth) throw new Error('decodage');
+        if (duree > VIDEO_MAX + 2) throw new Error('longue');
+        const place = evt('seeked', 6000).catch(() => {}); v.currentTime = Math.min(.5, duree / 3); await place;
+        const cv = document.createElement('canvas'), cx = cv.getContext('2d'), W = v.videoWidth, H = v.videoHeight;
+        const kv = Math.min(1, 320 / Math.max(W, H)); cv.width = Math.round(W * kv); cv.height = Math.round(H * kv); cx.drawImage(v, 0, 0, cv.width, cv.height);
+        let vignette = ''; for (const q of [.6, .4, .2]) { vignette = cv.toDataURL('image/webp', q); if (!vignette.startsWith('data:image/webp')) vignette = cv.toDataURL('image/jpeg', q); if (vignette.length < 19000) break; }
+        if (vignette.length >= 19000) vignette = '';
+        p.vignette = vignette; avance(0);
+        const infos = { largeur: W, hauteur: H, duree: Math.max(500, Math.min(185000, Math.round(duree * 1000))), vignette };
+        let direct = null;
+        const mp4 = /mp4|quicktime|m4v/i.test(fi.type) || /\.(mp4|m4v|mov)$/i.test(fi.name || '');
+        if (fi.size <= FICHIER_MAX) {
+          if (mp4) { const n = nettoyerMp4(await fi.arrayBuffer()); direct = { blob: n.blob, mime: 'video/mp4', ext: 'mp4' }; if (fi.size <= VIDEO_DIRECT && n.h264) return Object.assign(infos, direct); }
+          else if (/webm/i.test(fi.type)) { direct = { blob: new Blob([fi], { type: 'video/webm' }), mime: 'video/webm', ext: 'webmv' }; if (fi.size <= VIDEO_DIRECT) return Object.assign(infos, direct); }
+        }
+        try {
+          const type = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/webm;codecs=vp8,opus', 'video/webm'].find(x => window.MediaRecorder && MediaRecorder.isTypeSupported(x));
+          if (!type || !cv.captureStream) throw new Error('compression');
+          const k = Math.min(1, 854 / Math.max(W, H)); cv.width = Math.round(W * k / 2) * 2; cv.height = Math.round(H * k / 2) * 2;
+          const retour = evt('seeked', 6000).catch(() => {}); v.currentTime = 0; await retour; cx.drawImage(v, 0, 0, cv.width, cv.height);
+          const flux = cv.captureStream(30); stop.push(() => flux.getTracks().forEach(x => x.stop()));
+          try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); stop.push(() => ctx.close().catch(() => {})); if (ctx.state === 'suspended') await Promise.race([ctx.resume(), new Promise(x => setTimeout(x, 800))]); const d = ctx.createMediaStreamDestination(); ctx.createMediaElementSource(v).connect(d); v.muted = false; d.stream.getAudioTracks().forEach(x => flux.addTrack(x)); } catch (e) {}
+          const mr = new MediaRecorder(flux, { mimeType: type, videoBitsPerSecond: Math.min(1300000, Math.round(20e6 * 8 / duree)), audioBitsPerSecond: 64000 }), bouts = [];
+          mr.addEventListener('dataavailable', e => { if (e.data.size) bouts.push(e.data); });
+          const fini = new Promise(ok => mr.addEventListener('stop', ok));
+          await new Promise((ok, ko) => {
+            let g = 0, dernier = -1, fige = Date.now();
+            const fin = f => { clearInterval(surv); cancelAnimationFrame(g); document.removeEventListener('visibilitychange', vis); f(); };
+            const vis = () => { if (document.hidden) { v.pause(); if (mr.state === 'recording') mr.pause(); } else { if (mr.state === 'paused') mr.resume(); v.play().catch(() => fin(() => ko(new Error('compression')))); fige = Date.now(); } };
+            const image = () => { cx.drawImage(v, 0, 0, cv.width, cv.height); g = requestAnimationFrame(image); };
+            const surv = setInterval(() => { if (p.annule) return fin(() => ko(new Error('annule'))); if (document.hidden) { fige = Date.now(); return; } if (v.currentTime !== dernier) { dernier = v.currentTime; fige = Date.now(); } else if (Date.now() - fige > 8000) return fin(() => ko(new Error('compression'))); avance(Math.min(99, Math.round(v.currentTime / duree * 100))); }, 400);
+            v.addEventListener('ended', () => fin(ok), { once: true }); document.addEventListener('visibilitychange', vis);
+            mr.start(1000); image();
+            v.play().catch(() => { v.muted = true; return v.play(); }).catch(() => fin(() => ko(new Error('compression'))));
+          });
+          mr.stop(); await fini;
+          const mime = type.split(';')[0], blob = new Blob(bouts, { type: mime });
+          if (!blob.size || blob.size > FICHIER_MAX) throw new Error('compression');
+          return Object.assign(infos, { largeur: cv.width, hauteur: cv.height, blob, mime, ext: mime === 'video/mp4' ? 'mp4' : 'webmv' });
+        } catch (e) { if (p.annule || !direct) throw e; return Object.assign(infos, direct); }
+      } finally { stop.forEach(f => f()); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url); }
+    }
+    async function ajouterAutre(fi, genre, cid) {
+      const p = { genre, etat: 'prep', nom: (fi.name || 'document.pdf').slice(0, 120), taille: fi.size };
+      if (genre === 'fichier') {
+        if (fi.size > 15728640) { Y.toast(t('PDF trop lourd : 15 Mo au maximum.')); return; }
+        const debut = new Uint8Array(await fi.slice(0, 1024).arrayBuffer()); let s = ''; debut.forEach(x => { s += String.fromCharCode(x); });
+        if (!s.includes('%PDF-')) { Y.toast(t('Ce fichier n’est pas un PDF valable.')); return; }
+        Object.assign(p, { etat: 'pret', blob: new Blob([fi], { type: 'application/pdf' }), mime: 'application/pdf', ext: 'pdf' });
+        M.pieces.push(p); majSaisie(cid); return;
+      }
+      M.pieces.push(p); majSaisie(cid);
+      try {
+        const r = await preparerVideo(fi, p, n => { p.avance = n; if (n && p.noeud && p.noeud.isConnected) p.noeud.textContent = n + ' %'; else if (M.ouverte === cid) majSaisie(cid); });
+        if (p.annule) return;
+        Object.assign(p, r, { etat: 'pret', taille: r.blob.size, apercu: URL.createObjectURL(r.blob) });
+      } catch (e) {
+        const i = M.pieces.indexOf(p); if (i >= 0) M.pieces.splice(i, 1);
+        if (!p.annule) {
+          const m = (e && e.message) || '';
+          Y.toast(t(m === 'longue' ? 'Vidéo trop longue : 3 minutes au maximum.' : m === 'compression' ? 'Vidéo trop lourde pour être préparée sur cet appareil. Choisissez-en une plus courte.' : 'Vidéo illisible sur cet appareil.'), 6000);
+          if (m !== 'longue' && window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : vidéo non préparée (' + (fi.type || 'type inconnu') + ', ' + Math.round(fi.size / 1024) + ' Ko) ' + m, 'messagerie');
+        }
+      }
+      if (M.ouverte === cid) majSaisie(cid);
+    }
     async function ajouterFichiers(fichiers) {
       const cid = M.ouverte; if (!cid) return;
       for (const fi of fichiers) {
+        const genre = /^application\/pdf$/i.test(fi.type) || /\.pdf$/i.test(fi.name || '') ? 'fichier' : /^video\//i.test(fi.type) || /\.(mp4|mov|m4v|webm)$/i.test(fi.name || '') ? 'video' : 'image';
+        if (M.pieces.length && (genre !== 'image' || M.pieces.some(p => p.genre && p.genre !== 'image'))) { Y.toast(t('Envoyez une seule vidéo ou un seul PDF par message, sans images.'), 5000); break; }
+        if (genre !== 'image') { await ajouterAutre(fi, genre, cid); continue; }
         if (M.pieces.length >= MAX_IMAGES) { Y.toast(t(ERREURS['YA:trop_images'])); break; }
         if (/svg/i.test(fi.type) || /\.svgz?$/i.test(fi.name || '') || (fi.type && !/^image\/|^application\/octet-stream$/i.test(fi.type))) { Y.toast(t('Format refusé : JPEG, PNG ou WebP uniquement.')); continue; }
         if (fi.size > 25 * 1024 * 1024) { Y.toast(t('Image trop lourde (25 Mo au maximum avant compression).')); continue; }
@@ -1384,12 +1639,12 @@
         x.setRequestHeader('x-upsert', 'false');
         x.setRequestHeader('cache-control', 'max-age=300');
         x.upload.onprogress = e => { if (e.lengthComputable) progres(e.loaded / e.total); };
-        x.timeout = 120000;
+        x.timeout = p.blob.size > 6e6 ? 900000 : 180000;
         x.onload = () => {
           const rep = String(x.responseText || '');
           if ((x.status >= 200 && x.status < 300) || x.status === 409 || /Duplicate|already exists/i.test(rep)) return ok();
-          if (window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : envoi d’image refusé ' + x.status + ' ' + rep.slice(0, 200), 'messagerie');
-          ko(new Error('YA:piece_invalide'));
+          if (window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : envoi de fichier refusé ' + x.status + ' ' + rep.slice(0, 200), 'messagerie');
+          ko(new Error(p.mime === 'application/pdf' || /^video/.test(p.mime) ? 'YA:fichier' : 'YA:piece_invalide'));
         };
         x.onerror = () => ko(new Error('Failed to fetch'));
         x.ontimeout = () => ko(new Error('Failed to fetch'));
@@ -1402,11 +1657,11 @@
     async function envoyer(cid, ta) {
       const texte = ta.value.trim();
       const pieces = M.pieces.filter(p => p.etat === 'pret');
-      if (M.pieces.some(p => p.etat === 'prep')) { Y.toast(t('Préparation des images en cours…')); return; }
+      if (M.pieces.some(p => p.etat === 'prep')) { Y.toast(t('Préparation du fichier en cours…')); return; }
       if (!texte && !pieces.length) return;
       if (texte.length > MAX) { Y.toast(t(ERREURS['YA:trop_long'])); return; }
-      const m = { id: uuid(), conversation_id: cid, auteur_id: M.moi, type: pieces.length ? 'image' : 'texte', contenu: texte, cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: cid };
-      if (pieces.length) { m._pieces = pieces; m._apercus = pieces.map(p => ({ apercu: p.apercu, largeur: p.largeur, hauteur: p.hauteur })); m._progression = 0; }
+      const m = { id: uuid(), conversation_id: cid, auteur_id: M.moi, type: pieces.length ? pieces[0].genre || 'image' : 'texte', contenu: texte, cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: cid };
+      if (pieces.length) { m._pieces = pieces; m._apercus = pieces; m._progression = 0; }
       const fil = M.fils.get(cid) || { items: [], fin: true, charge: true };
       M.fils.set(cid, fil);
       fil.items.push(m);
@@ -1432,12 +1687,12 @@
             (m._envoyees = m._envoyees || [])[i] = true; parts[i] = 1;
           }
           M.envoiImages = null;
-          charge = m._pieces.map((p, i) => (m.type === 'audio' ? { chemin: m._chemins[i], duree: p.duree, onde: p.onde } : { chemin: m._chemins[i], largeur: p.largeur, hauteur: p.hauteur }));
+          charge = m._pieces.map((p, i) => Object.assign({ chemin: m._chemins[i] }, { audio: { duree: p.duree, onde: p.onde }, video: { duree: p.duree, vignette: p.vignette || '', largeur: p.largeur, hauteur: p.hauteur }, fichier: { nom: p.nom } }[m.type] || { largeur: p.largeur, hauteur: p.hauteur }));
         }
         const { data, error } = await M.sb.rpc('envoyer_message', { p_id: m.id, p_conversation: m._cid, p_contenu: m.contenu, p_pieces: charge });
         if (error) throw error;
         m._local = false; m._etat = null; m.cree_le = data.cree_le;
-        if (m._pieces) m.message_pieces = m._pieces.map((p, i) => ({ chemin: m._chemins[i], mime: p.mime, largeur: p.largeur, hauteur: p.hauteur, duree: p.duree, onde: p.onde }));
+        if (m._pieces) m.message_pieces = m._pieces.map((p, i) => ({ chemin: m._chemins[i], mime: p.mime, largeur: p.largeur, hauteur: p.hauteur, duree: p.duree, onde: p.onde, nom: p.nom, taille: p.taille, vignette: p.vignette }));
         if (fil) integrer(fil, m);
         planifierListe();
       } catch (e) {
