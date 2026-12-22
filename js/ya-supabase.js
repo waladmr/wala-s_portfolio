@@ -182,6 +182,22 @@
     };
   }
 
+  let decodeurHeic = null;
+  async function estHeic(b) {
+    try {
+      const o = new Uint8Array(await b.slice(0, 32).arrayBuffer()), s = String.fromCharCode(...o);
+      return s.slice(4, 8) === 'ftyp' && /hei[cxms]|hev[cxms]|mif1|msf1/.test(s.slice(8));
+    } catch (e) { return false; }
+  }
+  async function decoderHeic(b) {
+    if (!decodeurHeic) decodeurHeic = import(new URL('js/vendor/heic/heic-to-1.6.7.min.js', document.baseURI).href).catch(e => { decodeurHeic = null; throw e; });
+    const m = await decodeurHeic;
+    return new Promise((ok, ko) => {
+      const g = setTimeout(() => ko(new Error('délai HEIC')), 60000);
+      m.heicTo({ blob: b, type: 'bitmap' }).then(x => { clearTimeout(g); ok(x); }, e => { clearTimeout(g); ko(e instanceof Error ? e : new Error(String(e || 'HEIC'))); });
+    });
+  }
+
   const deja = new Set(); let envoyees = 0;
   function signalerErreur(message, source) {
     message = String(message || '').slice(0, 500);
@@ -198,7 +214,7 @@
   }
   window.addEventListener('error', e => { if (e.message) signalerErreur(e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ':' + (e.colno || '')); });
   window.addEventListener('unhandledrejection', e => { const r = e.reason; signalerErreur(r && (r.message || String(r)), r && r.stack ? String(r.stack).split('\n')[1] : 'promesse'); });
-  document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce') signalerErreur('Bloqué par la règle de sécurité : ' + e.effectiveDirective + ' ' + (e.blockedURI || ''), e.sourceFile || 'csp'); });
+  document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && !(/^blob/.test(e.blockedURI || '') && !e.sourceFile) && !/^https:\/\/connect\.facebook\.net\/|^(chrome|moz|safari-web)-extension/.test(e.blockedURI || '')) signalerErreur('Bloqué par la règle de sécurité : ' + e.effectiveDirective + ' ' + (e.blockedURI || ''), e.sourceFile || 'csp'); });
 
-  window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, signalerErreur, PREFIXE_PRIVE };
+  window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, signalerErreur, estHeic, decoderHeic, PREFIXE_PRIVE };
 })();

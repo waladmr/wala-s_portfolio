@@ -120,7 +120,16 @@ window.YA_PLUGINS.push(function (Y) {
   const urlPhoto = chemin => (chemin ? window.YASupa.CFG.url + '/storage/v1/object/public/avatars/' + chemin.split('/').map(encodeURIComponent).join('/') : '');
   Y.urlPhoto = urlPhoto;
   const ATTENTE = 'yaPhotoAttente';
-  function reduirePhoto(fichier) {
+  async function reduirePhoto(fichier) {
+    let heic = null;
+    if (fichier && fichier.size <= 15e6 && window.YASupa.estHeic && await window.YASupa.estHeic(fichier)) {
+      try {
+        const b = await window.YASupa.decoderHeic(fichier), k = Math.min(1, 1000 / Math.min(b.width, b.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(b.width * k); cv.height = Math.round(b.height * k); cv.getContext('2d').drawImage(b, 0, 0, cv.width, cv.height); b.close();
+        heic = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', 0.92));
+      } catch (e) {}
+      if (heic) fichier = heic;
+    }
     return new Promise((ok, ko) => {
       if (!fichier || !/^image\//.test(fichier.type)) return ko(new Error('format'));
       if (fichier.size > 15e6) return ko(new Error('taille'));

@@ -1461,7 +1461,7 @@
         const li = el('li');
         if (p.genre === 'fichier') { li.className = 'pdf'; li.appendChild(svg('pdf')); const n = el('span', null, p.nom); n.dir = 'auto'; li.appendChild(n); }
         else if (p.genre === 'video') { li.className = 'video'; if (p.vignette) { const im = el('img'); im.src = p.vignette; im.alt = t('Aperçu de la vidéo'); li.appendChild(im); } li.appendChild(svg('lire')); }
-        else { const im = el('img'); im.src = p.apercu; im.alt = t('Aperçu de l’image') + ' ' + (i + 1); li.appendChild(im); }
+        else { const im = el('img'); im.src = p.apercu; im.alt = t('Aperçu de l’image') + ' ' + (i + 1); im.onerror = () => { im.hidden = true; }; li.appendChild(im); }
         if (p.etat === 'prep') { const k = el('span', 'msg-apercu-prep', p.avance ? p.avance + ' %' : '…'); li.appendChild(k); p.noeud = k; }
         const x = bouton('msg-puce-x', t(p.genre && p.genre !== 'image' ? 'Retirer le fichier' : 'Retirer l’image'), 'x');
         x.addEventListener('click', () => { p.annule = true; if (p.apercu) URL.revokeObjectURL(p.apercu); M.pieces.splice(i, 1); majSaisie(cid); });
@@ -1615,7 +1615,8 @@
         w = src.naturalWidth; h = src.naturalHeight; fermer = () => URL.revokeObjectURL(u);
       } catch (e) {
         URL.revokeObjectURL(u);
-        src = await createImageBitmap(fi); w = src.width; h = src.height; fermer = () => src.close();
+        src = window.YASupa.estHeic && await window.YASupa.estHeic(fi) ? await window.YASupa.decoderHeic(fi) : await createImageBitmap(fi);
+        w = src.width; h = src.height; fermer = () => src.close();
       }
       if (!w || !h) throw new Error('image');
       const k = Math.min(1, 1600 / Math.max(w, h));

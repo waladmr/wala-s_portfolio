@@ -462,11 +462,12 @@
       const { data, error } = await sb.from('questions').select('auteur,texte,reponse,video_id,cree_le').order('cree_le', { ascending: false }).limit(8);
       if (error) throw error;
       const titre = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
+      if (!$('questionsRecentes')) return;
       $('questionsRecentes').innerHTML = data.length ? data.map(q => `<li>${q.reponse ? '✓' : '•'} <b>${echap(q.auteur || 'Étudiant')}</b> : ${echap(q.texte.slice(0, 140))}<br><small><a href="${SITE}academy.html#video-${encodeURIComponent(q.video_id)}" target="_blank" rel="noopener">${echap(titre(q.video_id))}</a> · ${new Date(q.cree_le).toLocaleString('fr-FR')}${q.reponse ? ' · répondu' : ' · à répondre (depuis la page de la vidéo)'}</small></li>`).join('') : '<li><small>Aucune question pour le moment.</small></li>';
-    } catch (e) { $('questionsRecentes').innerHTML = '<li><small>Questions indisponibles.</small></li>'; }
+    } catch (e) { if (!$('questionsRecentes')) return; $('questionsRecentes').innerHTML = '<li><small>Questions indisponibles.</small></li>'; }
     try {
       const { count } = await sb.from('questions').select('id', { count: 'exact', head: true }).is('reponse', null);
-      if (count) { $('nbSansReponse').textContent = count + ' sans réponse'; $('nbSansReponse').hidden = false; }
+      if (count && $('nbSansReponse')) { $('nbSansReponse').textContent = count + ' sans réponse'; $('nbSansReponse').hidden = false; }
     } catch (e) {}
     afficherSignalements();
     afficherSigMsg();
@@ -486,6 +487,7 @@
     const sb = etat.sb, ul = $('listeYoutube'), A = etat.A;
     const pls = (A.playlists || []).filter(p => p.youtube_liste);
     const { data } = await sb.from('youtube_synchro').select('*');
+    if (!ul || !ul.isConnected) return;
     ul.innerHTML = pls.map(p => { const s = (data || []).find(x => x.playlist_id === p.id), nb = A.videos.filter(v => v.playlist === p.id && v.youtube).length;
       return `<li>${s && s.statut === 'ok' ? '✓' : s ? '⚠️' : '•'} <b>${echap(p.titre)}</b> <small>${nb} vidéo(s) YouTube${s ? ' · ' + new Date(s.derniere).toLocaleString('fr-FR') + (s.statut === 'ok' ? '' : ' · ' + echap(s.statut)) : ''}</small></li>`; }).join('')
       || '<li><small>Aucune formation reliée à une playlist YouTube.</small></li>';
@@ -507,6 +509,7 @@
     const slug = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'modele';
     const lister = async () => {
       const { data } = await sb.from('modeles_cad').select('*').order('ordre').order('cree_le', { ascending: false });
+      if (!$('listeCao')) return;
       $('listeCao').innerHTML = (data || []).map(m => `<li>${m.publie ? '✓' : '⏸'} <b>${echap(m.titre)}</b> <small>${echap(m.logiciel || '')} · ${echap(m.dimensions || '')} · ${m.nb_pieces || 1} pièce(s)</small>
         <br><button type="button" class="btn" data-cao-publie="${echap(m.id)}" data-v="${m.publie ? '' : '1'}">${m.publie ? 'Masquer' : 'Publier'}</button>
         <button type="button" class="btn" data-cao-suppr="${echap(m.id)}">Supprimer</button>
@@ -574,6 +577,7 @@
     (data || []).forEach(e => { const g = groupes[e.message] = groupes[e.message] || { n: 0, comptes: new Set(), dernier: e }; g.n++; if (e.user_id) g.comptes.add(e.user_id); });
     const liste = Object.entries(groupes).sort((a, b) => b[1].n - a[1].n);
     const app = ua => /YousfiAcademyApp/.test(ua) ? 'application Android' : /Android/.test(ua) ? 'Android (navigateur)' : /iPhone|iPad/.test(ua) ? 'iPhone' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : 'autre';
+    if (!ul.isConnected) return;
     if (liste.length) { $('nbErreurs').textContent = data.length; $('nbErreurs').hidden = false; $('viderErreurs').hidden = false; }
     ul.innerHTML = liste.map(([m, g]) => `<li><b>${echap(m)}</b> <small>× ${g.n}${g.comptes.size ? ' · ' + g.comptes.size + ' compte(s)' : ''}</small>
       <br><small>${echap(g.dernier.source || '')} · page ${echap(g.dernier.page || '')} · ${app(g.dernier.appareil || '')} · version ${echap(g.dernier.version || '?')} · ${new Date(g.dernier.cree_le).toLocaleString('fr-FR')}</small></li>`).join('')
@@ -606,6 +610,7 @@
     f.elements.lien.onchange = () => { f.elements.autre.hidden = f.elements.lien.value !== 'autre'; };
     const lister = async () => {
       const { data } = await sb.from('annonces').select('*').order('id', { ascending: false }).limit(10);
+      if (!$('listeAnnonces')) return;
       $('listeAnnonces').innerHTML = (data || []).map(a => `<li><b>${echap(a.titre)}</b>${a.texte ? ' — ' + echap(a.texte.slice(0, 120)) : ''}<br><small>${new Date(a.cree_le).toLocaleString('fr-FR')}${a.lien ? ' · ' + echap(a.lien) : ''}</small>
         <button type="button" class="btn" data-annonce-suppr="${a.id}">Supprimer</button></li>`).join('') || '<li><small>Aucune notification envoyée.</small></li>';
       $('listeAnnonces').querySelectorAll('[data-annonce-suppr]').forEach(b => b.onclick = async () => {
@@ -665,6 +670,7 @@
   async function afficherSignalements() {
     const sb = etat.sb;
     const { data, error } = await sb.from('signalements').select('id,raison,cree_le,question_id,questions(id,auteur,texte,video_id)').order('cree_le', { ascending: false }).limit(50);
+    if (!$('carteSignalements')) return;
     if (error || !data || !data.length) { $('carteSignalements').hidden = true; return; }
     const titre = id => (etat.A.videos.find(v => v.id === id) || { titre: id }).titre;
     $('carteSignalements').hidden = false;
@@ -687,6 +693,7 @@
   async function afficherSigMsg() {
     const sb = etat.sb;
     const { data, error } = await sb.rpc('admin_signalements_messages');
+    if (!$('carteSigMsg')) return;
     if (error || !data || !data.length) { $('carteSigMsg').hidden = true; return; }
     $('carteSigMsg').hidden = false;
     const ouverts = data.filter(s => s.statut === 'ouvert').length;
