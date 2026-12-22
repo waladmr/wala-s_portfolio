@@ -1814,4 +1814,5 @@ Object.assign(window.I18N_DICT, {
   "Les membres peuvent vous trouver.": ["Members can find you.", "Los miembros pueden encontrarte.", "يمكن للأعضاء العثور عليك."],
   "Vous n’apparaissez plus dans la recherche.": ["You no longer appear in search.", "Ya no apareces en la búsqueda.", "لم تعد تظهر في البحث."],
   "Envoyer un message": ["Send a message", "Enviar un mensaje", "إرسال رسالة"],
+  "Photo HEIC illisible sur cet appareil. Réglez l’appareil photo sur JPEG, ou envoyez une capture d’écran.": ["This device can't read HEIC photos. Set the camera to JPEG, or send a screenshot.", "Este dispositivo no puede leer fotos HEIC. Configura la cámara en JPEG o envía una captura de pantalla.", "لا يستطيع هذا الجهاز قراءة صور HEIC. اضبط الكاميرا على JPEG أو أرسل لقطة شاشة."],
 });

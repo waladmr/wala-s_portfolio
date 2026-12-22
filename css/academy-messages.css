@@ -115,21 +115,24 @@ html[dir="rtl"] .msg-visio-suiv .msg-ic { transform: none; }
 .msg-edition-act { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }
 
 .msg-images { display: grid; gap: 4px; grid-template-columns: 1fr 1fr; width: min(360px, 60vw); }
-.msg-images.n1 { grid-template-columns: 1fr; }
+.msg-images.n1 { grid-template-columns: auto; width: auto; justify-content: start; }
+.msg-images.n1 .msg-img { width: min(60vw, 360px, calc(360px * var(--r, 1.3333))); max-height: none; }
 .msg-images.n3 .msg-img:first-child { grid-column: span 2; }
 .msg-img { display: block; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgba(127,127,127,.18); cursor: zoom-in; max-height: 360px; aspect-ratio: 4 / 3; }
 .msg-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .msg-img.indispo { cursor: default; }
 .msg-prog { width: 100%; height: 6px; margin-top: 6px; accent-color: #E2AE4F; }
-.msg-visio { max-width: 96vw; max-height: 96vh; padding: 0; border: 0; background: transparent; overflow: visible; }
-.msg-visio::backdrop { background: rgba(3, 10, 20, .88); }
-.msg-visio img { display: block; max-width: 92vw; max-height: 86vh; border-radius: 8px; object-fit: contain; }
+.msg-visio { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(3, 10, 20, .94); overflow: hidden; }
+.msg-visio[open] { display: grid; place-items: center; }
+.msg-visio::backdrop { background: transparent; }
+.msg-visio img { display: block; width: auto; height: auto; max-width: calc(100vw - 24px); max-height: calc(100dvh - 136px); border-radius: 8px; object-fit: contain; }
 .msg-visio .msg-btn-ic { position: fixed; background: rgba(255,255,255,.14); color: #fff; }
 .msg-visio .msg-btn-ic:hover { background: rgba(255,255,255,.26); }
-.msg-visio-x { top: 16px; inset-inline-end: 16px; }
-.msg-visio-prec { top: 50%; inset-inline-start: 16px; }
-.msg-visio-suiv { top: 50%; inset-inline-end: 16px; }
-.msg-visio-n { position: fixed; bottom: 18px; inset-inline: 0; text-align: center; color: #fff; font: 600 13px var(--fb); }
+.msg-visio .msg-btn-ic { width: 46px; height: 46px; }
+.msg-visio-x { top: calc(12px + env(safe-area-inset-top)); inset-inline-end: 12px; }
+.msg-visio-prec { top: calc(50% - 23px); inset-inline-start: 12px; }
+.msg-visio-suiv { top: calc(50% - 23px); inset-inline-end: 12px; }
+.msg-visio-n { position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); inset-inline: 0; text-align: center; color: #fff; font: 600 13px var(--fb); }
 
 .msg-saisie { padding: 10px 12px 12px; border-top: 1px solid var(--line); background: var(--card); }
 .msg-saisie-ligne { display: flex; align-items: flex-end; gap: 6px; }
@@ -175,7 +178,7 @@ html[data-theme="dark"] .msg-membre-nom em { color: #E2AE4F; }
 .msg-danger { color: #DC2626; border-color: rgba(220,38,38,.35); }
 .btn--sm { height: 34px; padding: 0 12px; font-size: 13.5px; }
 
-.msg-dialogue { width: min(440px, 92vw); padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); color: var(--ink); box-shadow: var(--sh-pop); }
+.msg-dialogue { width: min(440px, 92vw); max-height: calc(100% - 40px); margin: auto; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); color: var(--ink); box-shadow: var(--sh-pop); }
 .msg-dialogue::backdrop { background: rgba(3, 10, 20, .55); }
 .msg-dialogue form { display: grid; gap: 12px; }
 .msg-dialogue h2 { font: 700 18px var(--fs); }

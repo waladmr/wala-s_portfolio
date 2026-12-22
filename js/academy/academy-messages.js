@@ -662,7 +662,10 @@
             const bt = el('button', 'msg-img'); bt.type = 'button';
             bt.setAttribute('aria-label', t('Agrandir l’image') + ' ' + (i + 1));
             const im = el('img'); im.alt = t('Image envoyée par') + ' ' + (moi ? t('vous') : membreNom(m.conversation_id, m.auteur_id));
-            if (p.largeur && p.hauteur) { im.width = p.largeur; im.height = p.hauteur; bt.style.aspectRatio = p.largeur + ' / ' + p.hauteur; }
+            if (p.largeur && p.hauteur) {
+              im.width = p.largeur; im.height = p.hauteur;
+              if (pieces.length === 1) { bt.style.aspectRatio = p.largeur + ' / ' + p.hauteur; bt.style.setProperty('--r', (p.largeur / p.hauteur).toFixed(4)); }
+            }
             if (p.apercu) im.src = p.apercu; else { im.dataset.chemin = p.chemin; aCharger.push(im); }
             bt.appendChild(im);
             bt.addEventListener('click', () => visionneuse(pieces, i, im.alt));
@@ -800,7 +803,7 @@
       const f = el('form', 'msg-saisie'); f.noValidate = true;
       const ap = el('ul', 'msg-apercus'); ap.hidden = true; f.appendChild(ap);
       const ligne = el('div', 'msg-saisie-ligne');
-      const fichier = el('input'); fichier.type = 'file'; fichier.accept = 'image/jpeg,image/png,image/webp'; fichier.multiple = true; fichier.hidden = true;
+      const fichier = el('input'); fichier.type = 'file'; fichier.accept = 'image/*'; fichier.multiple = !window.YAAndroid; fichier.hidden = true;
       const bi = bouton('msg-btn-ic', t('Ajouter des images'), 'image');
       bi.addEventListener('click', () => fichier.click());
       fichier.addEventListener('change', () => { ajouterFichiers([...fichier.files]); fichier.value = ''; });
@@ -852,22 +855,31 @@
       const cid = M.ouverte; if (!cid) return;
       for (const fi of fichiers) {
         if (M.pieces.length >= MAX_IMAGES) { Y.toast(t(ERREURS['YA:trop_images'])); break; }
-        if (!/^image\/(jpeg|png|webp)$/.test(fi.type)) { Y.toast(t('Format refusé : JPEG, PNG ou WebP uniquement.')); continue; }
+        if (/svg/i.test(fi.type) || /\.svgz?$/i.test(fi.name || '') || (fi.type && !/^image\/|^application\/octet-stream$/i.test(fi.type))) { Y.toast(t('Format refusé : JPEG, PNG ou WebP uniquement.')); continue; }
         if (fi.size > 25 * 1024 * 1024) { Y.toast(t('Image trop lourde (25 Mo au maximum avant compression).')); continue; }
-        const p = { etat: 'prep', apercu: URL.createObjectURL(fi) };
+        const brut = URL.createObjectURL(fi);
+        const p = { etat: 'prep', apercu: brut };
         M.pieces.push(p); majSaisie(cid);
-        try { Object.assign(p, await compresser(fi), { etat: 'pret' }); }
-        catch (e) { M.pieces.splice(M.pieces.indexOf(p), 1); Y.toast(t('Image illisible. Choisissez une photo JPEG, PNG ou WebP.')); }
+        try { Object.assign(p, await compresser(fi), { etat: 'pret' }); URL.revokeObjectURL(brut); }
+        catch (e) {
+          const i = M.pieces.indexOf(p); if (i >= 0) M.pieces.splice(i, 1);
+          URL.revokeObjectURL(brut);
+          const heic = /hei[cf]/i.test(fi.type) || /\.hei[cf]$/i.test(fi.name || '');
+          Y.toast(t(heic ? 'Photo HEIC illisible sur cet appareil. Réglez l’appareil photo sur JPEG, ou envoyez une capture d’écran.' : 'Image illisible. Choisissez une photo JPEG, PNG ou WebP.'), 6000);
+          if (window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : image illisible (' + (fi.type || 'type inconnu') + ', ' + Math.round(fi.size / 1024) + ' Ko) ' + ((e && e.message) || ''), 'messagerie');
+        }
         if (M.ouverte === cid) majSaisie(cid);
       }
     }
     async function compresser(fi) {
       let src, w, h, fermer = () => {};
-      try { src = await createImageBitmap(fi, { imageOrientation: 'from-image' }); w = src.width; h = src.height; fermer = () => src.close(); }
-      catch (e) {
-        const u = URL.createObjectURL(fi);
-        src = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = u; });
+      const u = URL.createObjectURL(fi);
+      try {
+        src = await new Promise((ok, ko) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => ko(new Error('decodage')); i.src = u; });
         w = src.naturalWidth; h = src.naturalHeight; fermer = () => URL.revokeObjectURL(u);
+      } catch (e) {
+        URL.revokeObjectURL(u);
+        src = await createImageBitmap(fi); w = src.width; h = src.height; fermer = () => src.close();
       }
       if (!w || !h) throw new Error('image');
       const k = Math.min(1, 1600 / Math.max(w, h));
@@ -891,8 +903,15 @@
         x.setRequestHeader('x-upsert', 'false');
         x.setRequestHeader('cache-control', 'max-age=300');
         x.upload.onprogress = e => { if (e.lengthComputable) progres(e.loaded / e.total); };
-        x.onload = () => (x.status >= 200 && x.status < 300 ? ok() : ko(new Error('YA:piece_invalide')));
+        x.timeout = 120000;
+        x.onload = () => {
+          const rep = String(x.responseText || '');
+          if ((x.status >= 200 && x.status < 300) || x.status === 409 || /Duplicate|already exists/i.test(rep)) return ok();
+          if (window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : envoi d’image refusé ' + x.status + ' ' + rep.slice(0, 200), 'messagerie');
+          ko(new Error('YA:piece_invalide'));
+        };
         x.onerror = () => ko(new Error('Failed to fetch'));
+        x.ontimeout = () => ko(new Error('Failed to fetch'));
         x.onabort = () => ko(new Error('annule'));
         x.send(p.blob);
         if (M.envoiImages) M.envoiImages.xhr.push(x);
@@ -922,6 +941,8 @@
         let charge = [];
         if (m._pieces && m._pieces.length) {
           M.envoiImages = { xhr: [] };
+          const { data: ses } = await M.sb.auth.getSession();
+          if (ses && ses.session) M.jeton = ses.session.access_token;
           m._chemins = m._chemins || m._pieces.map(p => m._cid + '/' + m.id + '/' + uuid() + '.' + p.ext);
           const parts = m._pieces.map(() => 0);
           for (let i = 0; i < m._pieces.length; i++) {
@@ -1048,7 +1069,7 @@
       box.appendChild(q);
     }
 
-    window.addEventListener('hashchange', () => { if (!/^#messages(-|$)/.test(location.hash)) { M.ouverte = null; M.groupe = null; fermerMenu(); } });
+    window.addEventListener('hashchange', () => { if (!/^#messages(-|$)/.test(location.hash)) { M.ouverte = null; M.groupe = null; fermerMenu(); } document.querySelectorAll('dialog.msg-visio[open], dialog.msg-dialogue[open]').forEach(d => d.close()); });
     const lancer = () => { if (!M.demarre) demarrer(); };
     if (document.readyState === 'complete') setTimeout(lancer, 1500);
     else window.addEventListener('load', () => setTimeout(lancer, 1500));
