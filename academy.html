@@ -134,7 +134,7 @@
         const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'css/academy-outils.css?v=82'; document.head.appendChild(css);
         script('js/academy/academy-lab.js?v=82'); script('js/academy/academy-sim.js?v=82');
         script('js/academy/academy-ai.js?v=82', () => { if (window.__yaPluginsCharges) window.__yaPluginsCharges(); });
-        script('js/ya-fichiers.js?v=82'); script('js/academy/academy-tools.js?v=82');
+        script('js/ya-fichiers.js?v=82'); if (!/[?&]fenetre=1/.test(location.search)) script('js/academy/academy-tools.js?v=82');
       };
       'requestIdleCallback' in window ? requestIdleCallback(charger, { timeout: 1500 }) : setTimeout(charger, 300);
     });

@@ -62,7 +62,7 @@ const regle = (empreintes, evalAutorise) => [
   `img-src 'self' data: blob: https://i.ytimg.com https://${SUPA} https://*.goatcounter.com`,
   `media-src 'self' blob: https://${SUPA}`,
   `connect-src 'self' data: blob: https://${SUPA} wss://${SUPA} https://formsubmit.co https://abacus.jasoncameron.dev https://fonts.googleapis.com https://fonts.gstatic.com https://*.workers.dev https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com https://*.goatcounter.com https://challenges.cloudflare.com`,
-  'frame-src https://www.youtube-nocookie.com https://www.youtube.com https://challenges.cloudflare.com https://giscus.app',
+  "frame-src 'self' https://www.youtube-nocookie.com https://www.youtube.com https://challenges.cloudflare.com https://giscus.app",
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

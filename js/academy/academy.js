@@ -1117,7 +1117,7 @@
   let derniereAction = Date.now(), lectureEnCours = false, tempsAccu = 0;
   ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { derniereAction = Date.now(); }, { passive: true }));
   setInterval(() => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible' || /[?&]fenetre=1/.test(location.search)) return;
     if (!lectureEnCours && Date.now() - derniereAction > 120000) return;
     tempsAccu += 15;
     if (tempsAccu < 60) return;

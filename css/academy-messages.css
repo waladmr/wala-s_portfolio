@@ -593,3 +593,22 @@ html[data-theme="dark"] .msg-reu-encours { color: #4ADE80 !important; }
 .msg-suppr-choix { display: grid; gap: 8px; margin-top: 16px; }
 .msg-suppr-choix .btn { width: 100%; justify-content: center; }
 .msg-item { -webkit-touch-callout: none; }
+html[data-fenetre] .msg-fil-tete { display: none; }
+.msg-dock { position: fixed; z-index: 80; inset-inline-end: 16px; bottom: 0; display: flex; align-items: flex-end; gap: 12px; pointer-events: none; }
+.msg-dock[hidden], .msg-fen[hidden], .msg-dock-rond[hidden] { display: none; }
+.msg-dock-fenetres { display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 12px; }
+.msg-fen { width: 328px; height: min(460px, calc(100vh - 90px)); display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-bottom: 0; border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--card); box-shadow: var(--sh-pop); pointer-events: auto; }
+.msg-fen iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: var(--bg); }
+.msg-fen-tete { display: flex; align-items: center; gap: 2px; padding: 6px 6px 6px 10px; border-bottom: 1px solid var(--line); }
+.msg-fen-nom { flex: 1; min-width: 0; display: flex; align-items: center; gap: 9px; padding: 0; border: 0; background: none; color: var(--ink); font: 600 14px var(--fb); text-align: start; cursor: pointer; }
+.msg-fen-nom span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.msg-fen-nom .msg-av { width: 30px; height: 30px; font-size: 11px; }
+.msg-fen-tete .msg-btn-ic { width: 32px; height: 32px; }
+.msg-dock-ronds { display: grid; gap: 10px; padding-bottom: 18px; }
+.msg-dock-rond { position: relative; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--sh-pop); cursor: pointer; pointer-events: auto; }
+.msg-dock-rond .msg-av { width: 52px; height: 52px; }
+.msg-dock-rond .msg-nl { position: absolute; top: -4px; inset-inline-end: -4px; }
+.msg-dock-rond:focus-visible, .msg-fen-nom:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+html[data-concentration] .msg-dock { display: none; }
+@media (max-width: 960px) { .msg-dock { display: none; } }
+html[data-fenetre] .msg-saisie textarea::placeholder { white-space: nowrap; }

@@ -2,6 +2,9 @@
   const VERSION = ((document.currentScript && document.currentScript.src) || '').split('?v=')[1] || '';
   const FLOTTANT = /[?&]bulle=1(&|$)/.test(location.search);
   if (FLOTTANT) document.documentElement.setAttribute('data-bulle', '');
+  const FENETRE = FLOTTANT && /[?&]fenetre=1(&|$)/.test(location.search) && window.parent !== window;
+  const FENETRE_CID = FENETRE ? location.hash.slice(10) : null;
+  if (FENETRE) document.documentElement.setAttribute('data-fenetre', '');
   window.YA_PLUGINS = window.YA_PLUGINS || [];
   window.YA_PLUGINS.push(function (Y) {
     const { t, T, store } = Y;
@@ -36,6 +39,8 @@
       micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
       lire: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
       pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
+      bulle: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-2.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M9.5 14.5l5-5M11 9.5h3.5V13"/>',
+      reduire: '<path d="M6 12h12"/>',
       corbeille: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5"/>',
       smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.5M15 9.5v.5"/>',
       reglages: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
@@ -135,7 +140,7 @@
     const M = {
       sb: null, moi: null, jeton: null, demarre: false, rt: null, canal: null, etatRt: 'off', dejaAbonne: false,
       liste: null, chargementListe: null, ouverte: null, fils: new Map(), membres: new Map(), urls: new Map(),
-      brouillons: new Map(), pieces: [], vue: null, recherche: '', resultats: [], groupe: null, infos: false, envoiImages: null
+      brouillons: new Map(), places: new Map(), pieces: [], vue: null, recherche: '', resultats: [], groupe: null, infos: false, envoiImages: null
     };
 
     const RAPIDES = ['❤️', '😂', '😮', '😢', '😡', '👍'];
@@ -162,7 +167,7 @@
     const rhabiller = () => M.groupe || habiller(document.querySelector('.msg-fil'), M.ouverte);
     let audio = null;
     function sonner() {
-      if (!pref('son', false)) return;
+      if (FENETRE || !pref('son', false)) return;
       try {
         audio = audio || new (window.AudioContext || window.webkitAudioContext)();
         if (audio.state === 'suspended') audio.resume();
@@ -198,6 +203,7 @@
 
     const btnEntete = document.getElementById('msgBtn');
     function majBadge() {
+      majFenetres();
       const n = (M.liste || []).reduce((s, c) => s + (c.non_lus || 0), 0) + (M.invits || []).filter(i => i.recue).length;
       if (btnEntete) {
         btnEntete.hidden = !M.moi;
@@ -232,7 +238,7 @@
     function arreter() {
       if (M.rt) { try { M.rt.removeAllChannels(); M.rt.disconnect(); } catch (e) {} }
       M.rt = null; M.canal = null; M.etatRt = 'off'; M.dejaAbonne = false;
-      M.moi = null; M.jeton = null; M.liste = null; M.invits = []; M.accuses = new Map(); M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear();
+      M.moi = null; M.jeton = null; M.liste = null; M.invits = []; M.accuses = new Map(); M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear(); M.places.clear();
       if (moteur && moteur.enCours()) moteur.raccrocher();
       if (salle && salle.enCours()) salle.fermer();
       M.reunions = new Map();
@@ -241,18 +247,27 @@
       if (estVue()) dessiner();
     }
 
+    const RELAIS = new Set(), page = () => document.visibilityState === 'visible' && !window.__yaCachee;
+    const GESTES = { messages: p => recu(p), message_reactions: p => reactionRecue(p.new), accuses: p => accuseRecu(p.new), effacements: p => effacementRecu(p.new), reprise: () => resynchroniser() };
+    const relayer = (table, p) => RELAIS.forEach(f => { try { f(table, p); } catch (e) { RELAIS.delete(f); } });
     async function connecterRt() {
+      if (FENETRE) {
+        let r = null; try { r = window.parent.__yaRelais; } catch (e) {}
+        if (!r || M.canal || !M.moi) return;
+        const f = (table, p) => { if (M.moi && GESTES[table]) GESTES[table](p); };
+        r.ajouter(f); M.canal = {}; M.etatRt = 'ok'; window.addEventListener('pagehide', () => r.retirer(f)); return;
+      }
       if (M.canal || !M.moi) return;
       try { await chargerRt(); } catch (e) { M.etatRt = 'hors'; etatConnexion(); return; }
       if (!M.moi || M.canal) return;
       M.rt = new window.YARealtime.RealtimeClient(CFG.url.replace(/^http/, 'ws') + '/realtime/v1', { params: { apikey: CFG.cle } });
       M.rt.setAuth(M.jeton);
       const canal = M.rt.channel('ya-messages-' + M.moi);
-      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => recu(p));
-      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => reactionRecue(p.new));
-      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'accuses' }, p => accuseRecu(p.new));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => { recu(p); relayer('messages', p); });
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => { reactionRecue(p.new); relayer('message_reactions', p); });
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'accuses' }, p => { accuseRecu(p.new); relayer('accuses', p); });
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'invitations' }, p => invitationRecue(p));
-      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'effacements' }, p => effacementRecu(p.new));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'effacements' }, p => { effacementRecu(p.new); relayer('effacements', p); });
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunions' }, p => reunionRecue(p.new));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunion_membres' }, p => { if (salle && p.new && p.new.user_id) salle.majMembre(p.new); });
       canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reunion_signaux' }, p => { if (salle && p.new) salle.recevoir(p.new); });
@@ -261,7 +276,7 @@
       canal.subscribe(st => {
         if (st === 'SUBSCRIBED') {
           const reprise = M.dejaAbonne; M.dejaAbonne = true; M.etatRt = 'ok'; etatConnexion();
-          if (reprise) resynchroniser();
+          if (reprise) { resynchroniser(); relayer('reprise'); }
           chercherAppel(); chercherReunions();
         } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { M.etatRt = 'reco'; etatConnexion(); }
       });
@@ -271,8 +286,9 @@
     window.addEventListener('pageshow', e => { if (e.persisted && M.moi) { M.dejaAbonne = true; connecterRt(); } });
     window.addEventListener('online', () => { if (M.moi) { resynchroniser(); if (!M.canal) connecterRt(); } });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && M.ouverte && estVue()) marquerLu(M.ouverte);
+      if (page() && M.ouverte && estVue()) marquerLu(M.ouverte);
     });
+    if (FENETRE) window.__yaMontrer = () => { if (M.ouverte && estVue() && document.querySelector('.msg-flux')) { dessinerFil(true); marquerLu(M.ouverte); } };
 
     let moteur = null, moteurPret = null, salle = null, sallePrete = null, partageO = null;
     const script = nom => new Promise((ok, ko) => {
@@ -293,7 +309,7 @@
       }).catch(e => { sallePrete = null; throw e; });
       return sallePrete;
     }
-    const ouvrirReunion = c => chargerSalle().then(x => x.ouvrir({ id: c.id, titre: nomConv(c) })).catch(e => Y.toast(erreur(e)));
+    const ouvrirReunion = c => FENETRE ? versParent(c) : chargerSalle().then(x => x.ouvrir({ id: c.id, titre: nomConv(c) })).catch(e => Y.toast(erreur(e)));
     const reunionDe = cid => (M.reunions || new Map()).get(cid);
     function reunionRecue(r) {
       if (!r || !r.id) return; if (!M.reunions) M.reunions = new Map(); const x = M.reunions.get(r.conversation_id);
@@ -339,7 +355,8 @@
       const { data } = await M.sb.from('appels').select('*').eq('appele_id', M.moi).eq('etat', 'sonne').order('cree_le', { ascending: false }).limit(1);
       if (data && data[0]) appelRecu(data[0]);
     }
-    const lancerAppel = (c, video) => chargerMoteur().then(x => x.appeler(c, video)).catch(e => Y.toast(erreur(e)));
+    const versParent = c => { window.parent.location.hash = 'messages-' + c.id; };
+    const lancerAppel = (c, video) => FENETRE ? versParent(c) : chargerMoteur().then(x => x.appeler(c, video)).catch(e => Y.toast(erreur(e)));
     const infoAppel = m => { if (m.type !== 'appel' && m.type !== 'systeme') return null; try { const o = JSON.parse(m.contenu || '{}'); return o.a === 'appel' ? o : null; } catch (e) { return null; } };
     function texteAppel(o) {
       const sortant = o.u === M.moi;
@@ -364,6 +381,7 @@
         const [{ data, error }, inv] = await Promise.all([M.sb.rpc('mes_conversations'), M.sb.rpc('mes_invitations').then(x => x, () => ({}))]);
         if (error) throw error;
         M.liste = data || []; if (!inv.error) M.invits = inv.data || [];
+        rouvrirFenetres();
         if (M.liste.some(c => c.type === 'direct' && c.non_lus)) accuserReception();
         majBadge();
         if (estVue()) dessinerListe();
@@ -472,7 +490,7 @@
           .eq('conversation_id', cid).gt('cree_le', dernier.cree_le).order('cree_le', { ascending: true }).limit(100);
         (data || []).forEach(m => integrer(fil, m));
       }
-      if (estVue() && M.ouverte) { await chargerFil(M.ouverte); dessinerFil(false); if (document.visibilityState === 'visible') marquerLu(M.ouverte); }
+      if (estVue() && M.ouverte) { await chargerFil(M.ouverte); dessinerFil(false); if (page()) marquerLu(M.ouverte); }
     }
 
     async function recu(p) {
@@ -485,10 +503,10 @@
         } else integrer(fil, Object.assign({}, m, { message_pieces: m.supprime_le ? [] : undefined }));
         if (m.type === 'systeme') M.membres.delete(m.conversation_id);
       }
-      const visible = estVue() && M.ouverte === m.conversation_id && document.visibilityState === 'visible';
+      const visible = estVue() && M.ouverte === m.conversation_id && page();
       if (visible) { if (m.type === 'systeme') await chargerFil(m.conversation_id); dessinerFil(true); if (m.auteur_id !== M.moi) marquerLu(m.conversation_id); }
       if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi && !visible) accuserReception();
-      if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi) { sonner(); if (!visible) notifier(m); }
+      if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi) { sonner(); if (!visible && !lueEnFenetre(m.conversation_id)) notifier(m); }
       planifierListe();
     }
     function effacementRecu(e) {
@@ -589,6 +607,7 @@
       }, true);
     }
     function notifier(m) {
+      if (FENETRE) return;
       const c = conv(m.conversation_id);
       const qui = c ? (c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
       const ap = infoAppel(m), ru = infoReunion(m), corps = ru ? texteReunion(ru) : ap ? texteAppel(ap) : m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
@@ -644,11 +663,105 @@
     const bulleActive = () => { try { return !!pont && !!pont.bulleActive(); } catch (e) { return false; } };
     window.__yaBulle = ok => {
       store.set('ya-msg-bulle-vue', true);
+      if (ok && bulleVoulue) { const c = bulleVoulue; bulleVoulue = null; if (mettreEnBulle(c)) { Y.toast(t('Bulle prête : quittez l’app pour la voir.'), 4000); return; } }
+      bulleVoulue = null;
       Y.toast(t(ok ? 'Bulle activée : elle apparaît quand vous quittez l’app.' : 'Bulle non activée : autorisez l’affichage par-dessus les autres applis.'), 5000);
       const cb = document.querySelector('[data-bulle-option]'); if (cb) cb.checked = !!ok;
       const inv = document.querySelector('.msg-invite'); if (inv) inv.remove();
     };
+    const mettreEnBulle = c => { try { return !!pont && !!pont.ouvrirBulle && pont.ouvrirBulle(c.id, nomConv(c) || '', (c.type === 'direct' && c.autre_photo) || ''); } catch (e) { return false; } };
+    let bulleVoulue = null;
+    function bulleApp(c) {
+      if (mettreEnBulle(c)) { Y.toast(t('Bulle prête : quittez l’app pour la voir.'), 4000); return; }
+      bulleVoulue = c; pont.activerBulle(true);
+    }
+
+    const FEN = [], FEN_MAX = 6, largeEcran = window.matchMedia('(min-width: 961px)'), grand = () => !FLOTTANT && !pont && largeEcran.matches;
+    let dock = null, retourPage = 'accueil';
+    const garderFenetres = () => store.set('ya-msg-fenetres', FEN.map(f => f.cid));
+    const dockVisible = () => grand() && !!M.moi && !/^#messages(-|$)/.test(location.hash);
+    const lueEnFenetre = cid => dockVisible() && FEN.some(f => f.cid === cid && !f.reduite);
+    const noterPage = () => { if (location.hash && !/^#messages(-|$)/.test(location.hash)) retourPage = location.hash.slice(1); };
+    noterPage();
+    if (!FLOTTANT) window.__yaRelais = { ajouter: f => RELAIS.add(f), retirer: f => RELAIS.delete(f), partie: cid => fermerFenetre(cid) };
+    function ouvrirFenetre(c) {
+      if (!FEN.some(f => f.cid === c.id)) FEN.push({ cid: c.id, reduite: true, noeud: null, cadre: null });
+      while (FEN.length > FEN_MAX) fermerFenetre(FEN[0].cid);
+      if (/^#messages/.test(location.hash)) location.hash = retourPage;
+      deplier(c.id);
+    }
+    function deplier(cid) {
+      const f = FEN.find(x => x.cid === cid); if (!f) return;
+      f.reduite = false; f.vue = Date.now();
+      const places = Math.max(1, Math.min(3, Math.floor((window.innerWidth - 90) / 340)));
+      const autres = FEN.filter(x => !x.reduite && x !== f).sort((a, b) => a.vue - b.vue);
+      while (autres.length > places - 1) autres.shift().reduite = true;
+      garderFenetres(); majFenetres();
+    }
+    function fermerFenetre(cid) {
+      const i = FEN.findIndex(f => f.cid === cid); if (i < 0) return;
+      const f = FEN.splice(i, 1)[0]; if (f.noeud) f.noeud.remove(); if (f.rond) f.rond.remove();
+      garderFenetres(); majFenetres();
+    }
+    const reduire = f => { f.reduite = true; majFenetres(); if (f.rond) f.rond.focus(); };
+    function construireFenetre(f) {
+      f.noeud = el('section', 'msg-fen');
+      const tete = el('header', 'msg-fen-tete');
+      f.titre = el('button', 'msg-fen-nom'); f.titre.type = 'button'; f.titre.addEventListener('click', () => reduire(f)); tete.appendChild(f.titre);
+      const agr = bouton('msg-btn-ic', t('Ouvrir en grand'), 'bulle'); agr.addEventListener('click', () => { location.hash = 'messages-' + f.cid; }); tete.appendChild(agr);
+      const red = bouton('msg-btn-ic', t('Réduire'), 'reduire'); red.addEventListener('click', () => reduire(f)); tete.appendChild(red);
+      const fer = bouton('msg-btn-ic', t('Fermer'), 'x'); fer.addEventListener('click', () => fermerFenetre(f.cid)); tete.appendChild(fer);
+      f.cadre = el('iframe'); f.cadre.addEventListener('load', () => majFenetres()); f.cadre.src = location.pathname + '?bulle=1&fenetre=1#messages-' + f.cid;
+      f.noeud.appendChild(tete); f.noeud.appendChild(f.cadre); dock.firstChild.appendChild(f.noeud);
+    }
+    function majFenetres() {
+      if (FLOTTANT) return;
+      if (!M.moi) FEN.length = 0;
+      if (!FEN.length) { if (dock) { dock.remove(); dock = null; } return; }
+      if (!dock) {
+        dock = el('aside', 'msg-dock'); dock.setAttribute('aria-label', t('Discussions ouvertes')); dock.setAttribute('data-no-i18n', '');
+        dock.appendChild(el('div', 'msg-dock-fenetres')); dock.appendChild(el('div', 'msg-dock-ronds')); document.body.appendChild(dock);
+      }
+      const montre = dockVisible(); dock.hidden = !montre;
+      FEN.forEach(f => {
+        const c = conv(f.cid), nom = c ? nomConv(c) : t('Conversation'), photo = (c && c.autre_photo) || '', groupe = !!c && c.type === 'groupe', n = c ? c.non_lus : 0;
+        if (!f.reduite && !f.noeud) construireFenetre(f);
+        if (!f.rond) { f.rond = el('button', 'msg-dock-rond'); f.rond.type = 'button'; f.rond.addEventListener('click', () => deplier(f.cid)); dock.lastChild.appendChild(f.rond); }
+        const signe = [nom, photo, n].join('|');
+        if (f.signe !== signe) {
+          f.signe = signe; f.rond.textContent = ''; f.rond.appendChild(avatar(nom, photo, groupe));
+          if (n) f.rond.appendChild(el('em', 'msg-nl', n > 99 ? '99+' : String(n)));
+          f.rond.setAttribute('aria-label', nom + (n ? ', ' + n + ' ' + t(n > 1 ? 'non lus' : 'non lu') : '')); f.rond.title = nom;
+        }
+        if (f.titre && f.nomPose !== nom + photo) {
+          f.nomPose = nom + photo; f.titre.textContent = ''; f.titre.appendChild(avatar(nom, photo, groupe));
+          const s = el('span', null, nom); s.dir = 'auto'; f.titre.appendChild(s); f.noeud.setAttribute('aria-label', nom); f.cadre.title = nom;
+        }
+        f.rond.hidden = !f.reduite; if (f.noeud) f.noeud.hidden = f.reduite;
+        if (f.cadre && f.cadre.contentWindow) {
+          const w = f.cadre.contentWindow, cachee = f.reduite || !montre;
+          try { const avant = w.__yaCachee; w.__yaCachee = cachee; if (avant && !cachee && w.__yaMontrer) w.__yaMontrer(); } catch (e) {}
+        }
+      });
+    }
+    function rouvrirFenetres() {
+      if (!grand() || FEN.length) return;
+      const l = store.get('ya-msg-fenetres', []);
+      (Array.isArray(l) ? l : []).filter(x => typeof x === 'string' && UUID.test(x) && conv(x)).slice(0, FEN_MAX).forEach(cid => FEN.push({ cid, reduite: true, noeud: null, cadre: null }));
+      majFenetres();
+    }
+    if (!FLOTTANT) { window.addEventListener('hashchange', () => { noterPage(); majFenetres(); }); largeEcran.addEventListener('change', () => majFenetres()); }
+    if (FENETRE) window.addEventListener('hashchange', () => { if (location.hash !== '#messages-' + FENETRE_CID) window.parent.__yaRelais.partie(FENETRE_CID); });
+
     function inviteBulle() {
+      if (pont && !FLOTTANT && pont.veillePermise && pont.instantActif() && !pont.veillePermise() && (bulleActive() || store.get('ya-msg-bulle-vue', false)) && !store.get('ya-msg-veille-vue', false)) {
+        const box = el('div', 'msg-invite'); box.appendChild(svg('msg'));
+        box.appendChild(el('b', null, t('Recevez vos messages même écran éteint')));
+        const act = el('div', 'msg-invite-act'), non = el('button', 'btn btn--ghost btn--sm', t('Plus tard')), oui = el('button', 'btn btn--primary btn--sm', t('Autoriser'));
+        [non, oui].forEach(b => { b.type = 'button'; b.addEventListener('click', () => { store.set('ya-msg-veille-vue', true); box.remove(); }); act.appendChild(b); });
+        oui.addEventListener('click', () => pont.demanderVeille());
+        box.appendChild(act); return box;
+      }
       if (!pont || FLOTTANT || bulleActive() || store.get('ya-msg-bulle-vue', false)) return null;
       const box = el('div', 'msg-invite');
       box.appendChild(svg('msg'));
@@ -684,14 +797,20 @@
       }
       M.ouverte = id && UUID.test(id) ? id : null;
       M.infos = false;
+      const placeAvant = M.ouverte && !(conv(M.ouverte) || {}).non_lus ? M.places.get(M.ouverte) : 0;
       dessiner();
       if (!M.moi) return;
       if (!M.liste) await rafraichirListe();
       if (M.ouverte) {
         const fil = M.fils.get(M.ouverte);
         if (!fil || !fil.charge) { await chargerFil(M.ouverte); }
-        if (estVue() && M.ouverte === id) { dessinerFil(true); marquerLu(M.ouverte); }
+        if (estVue() && M.ouverte === id) {
+          dessinerFil(true);
+          if (placeAvant > 80) { const f = document.querySelector('.msg-flux'); if (f) f.scrollTop = f.scrollHeight - f.clientHeight - placeAvant; }
+          if (page()) marquerLu(M.ouverte);
+        }
         if (!conv(M.ouverte)) await rafraichirListe();
+        if (FLOTTANT && !FENETRE && conv(id) && M.ouverte === id) mettreEnBulle(conv(id));
       }
     }
 
@@ -866,6 +985,11 @@
         cbb.addEventListener('change', () => pont.activerBulle(cbb.checked));
         lb.appendChild(cbb); lb.appendChild(el('span', null, t('Bulle de messagerie, même quand l’app est fermée')));
         box.appendChild(lb);
+      }
+      if (pont && !FLOTTANT && pont.instantActif) {
+        const li = el('label', 'msg-option'), ci = el('input'); ci.type = 'checkbox'; ci.checked = pont.instantActif();
+        ci.addEventListener('change', () => { pont.activerInstant(ci.checked); if (ci.checked && !pont.veillePermise()) pont.demanderVeille(); });
+        li.appendChild(ci); li.appendChild(el('span', null, t('Notifications instantanées, même écran éteint'))); box.appendChild(li);
       }
       if ('Notification' in window) {
         const lab = el('label', 'msg-option');
@@ -1089,7 +1213,8 @@
         zone.textContent = '';
         tete = el('header', 'msg-fil-tete'); tete.dataset.cid = cid;
         zone.appendChild(tete);
-        const flux = el('div', 'msg-flux'); flux.setAttribute('role', 'log'); flux.setAttribute('aria-live', 'polite'); flux.tabIndex = 0;
+        const flux = el('div', 'msg-flux');
+        flux.addEventListener('scroll', () => { if (flux.isConnected && flux.clientHeight && M.ouverte === cid) M.places.set(cid, flux.scrollHeight - flux.scrollTop - flux.clientHeight); }, { passive: true }); flux.setAttribute('role', 'log'); flux.setAttribute('aria-live', 'polite'); flux.tabIndex = 0;
         flux.setAttribute('aria-label', t('Messages'));
         glisserHeures(flux);
         zone.appendChild(flux);
@@ -1115,6 +1240,10 @@
       if (c && c.type === 'groupe' && window.RTCPeerConnection) {
         const on = !!reunionDe(c.id), b = bouton(on ? 'msg-reu-rejoindre' : 'msg-btn-ic msg-btn-appel', t(on ? 'Rejoindre la réunion' : 'Démarrer une réunion vidéo'), 'video', on ? t('Rejoindre') : '');
         b.addEventListener('click', () => ouvrirReunion(c)); tete.appendChild(b);
+      }
+      if (c && !FLOTTANT && ((pont && pont.ouvrirBulle) || grand())) {
+        const bb = bouton('msg-btn-ic', t(grand() ? 'Ouvrir dans une fenêtre' : 'Ouvrir en bulle'), 'bulle');
+        bb.addEventListener('click', () => { if (grand()) ouvrirFenetre(c); else bulleApp(c); }); tete.appendChild(bb);
       }
       const bi = bouton('msg-btn-ic', t('Informations sur la conversation'), 'infos');
       bi.setAttribute('aria-expanded', String(!!M.infos));
@@ -1151,7 +1280,10 @@
         });
         if (aCharger.length) chargerImages(aCharger);
       }
-      if (defiler || basAvant) flux.scrollTop = flux.scrollHeight;
+      if (defiler || basAvant) {
+        flux.scrollTop = flux.scrollHeight;
+        if (!flux.clientHeight && window.ResizeObserver) { const ro = new ResizeObserver(() => { if (flux.clientHeight) { ro.disconnect(); flux.scrollTop = flux.scrollHeight; } }); ro.observe(flux); }
+      }
       else flux.scrollTop = flux.scrollHeight - hautAvant;
       const infos = document.querySelector('.msg-infos');
       if (infos) dessinerInfos(infos, cid);
