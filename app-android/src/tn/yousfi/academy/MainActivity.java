@@ -79,6 +79,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    static final java.util.Set<MainActivity> OUVERTES = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<MainActivity, Boolean>());
+    static boolean ecranPartage;
+
+    static void reglerPartage(boolean oui) {
+        ecranPartage = oui;
+        for (MainActivity a : new java.util.ArrayList<>(OUVERTES)) a.proteger();
+    }
+
+    static boolean captureLibre(String adresse) {
+        if (adresse == null || !adresse.startsWith(SITE)) return false;
+        String page = adresse.substring(SITE.length()).split("[?#]")[0];
+        return page.equals("profil.html") || page.equals("verifier.html");
+    }
+
+    void proteger() {
+        if (detruite) return;
+        boolean libre = ecranPartage || getPackageName().endsWith(".admin") || captureLibre(web != null ? web.getUrl() : null);
+        if (libre) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
     void resultatEcran(boolean ok) { if (!detruite) web.evaluateJavascript("window.__yaEcran && window.__yaEcran(" + ok + ")", null); }
 
     void lancerEcran(int resultat, Intent donnees) {
@@ -93,6 +114,7 @@ public class MainActivity extends Activity {
             }
             public void fin() {
                 partage = null;
+                reglerPartage(false);
                 if (detruite) return;
                 ((Page) web).garder = false;
                 if (!visible) web.dispatchWindowVisibilityChanged(View.GONE);
@@ -100,7 +122,8 @@ public class MainActivity extends Activity {
             }
         };
         partage = s;
-        try { EcranService.demarrer(getApplicationContext(), resultat, donnees, s); } catch (Exception e) { partage = null; resultatEcran(false); }
+        reglerPartage(true);
+        try { EcranService.demarrer(getApplicationContext(), resultat, donnees, s); } catch (Exception e) { partage = null; reglerPartage(false); resultatEcran(false); }
     }
 
     boolean visible;
@@ -127,6 +150,8 @@ public class MainActivity extends Activity {
         pageEnAttente = getIntent() != null ? getIntent().getStringExtra("page") : null;
         racine = new FrameLayout(this);
         web = new Page(this);
+        OUVERTES.add(this);
+        proteger();
         poser();
         setContentView(racine);
 
@@ -151,6 +176,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView v, String adresse, android.graphics.Bitmap icone) {
+                proteger();
                 v.evaluateJavascript(SANS_PORTFOLIO, null);
             }
 
@@ -453,7 +479,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         detruite = true;
-        if (partage != null) EcranService.arreter(getApplicationContext(), partage);
+        OUVERTES.remove(this);
+        if (partage != null) { EcranService.arreter(getApplicationContext(), partage); reglerPartage(false); }
         if (web != null) web.destroy();
         super.onDestroy();
     }

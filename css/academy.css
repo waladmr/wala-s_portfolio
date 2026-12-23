@@ -1742,3 +1742,18 @@ html[data-bulle] body { padding-bottom: 0; }
 .direct-accueil li > svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--primary); stroke-width: 1.8; }
 .direct-accueil li > a { flex: 1; min-width: 0; display: grid; gap: 2px; color: var(--ink); }
 .direct-accueil li > a span, .direct-accueil em { color: var(--body); font-size: 14px; }
+.ya-filigrane { position: fixed; inset: 0; z-index: 2900; pointer-events: none; background-repeat: repeat; }
+.ya-masque #view, .ya-masque .ya-lecteur-pages { filter: blur(22px); }
+.ya-masque body[data-view="video"] #view { filter: none; }
+.ya-masque body[data-view="video"] :is(.tpan, .note-body, .vquiz-ferme) { filter: blur(22px); }
+.ya-lecteur { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0B1322; color: #fff; overflow: hidden; }
+.ya-lecteur[open] { display: flex; flex-direction: column; }
+.ya-lecteur-tete { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px 18px; }
+.ya-lecteur-tete b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px var(--fb); }
+.ya-lecteur-tete span { flex: none; font: 500 13px var(--fb); }
+.ya-lecteur-tete button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 17px; cursor: pointer; }
+.ya-lecteur-pages { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 14px 8px calc(24px + env(safe-area-inset-bottom)); }
+.ya-lecteur-pages > p { margin: auto; padding: 20px; color: #fff; }
+.ya-lecteur-page { flex: none; width: min(100%, 900px); background: #fff; }
+.ya-lecteur-page canvas { display: block; width: 100%; height: auto; }
+@media print { .ya-protege body { display: none !important; } }
