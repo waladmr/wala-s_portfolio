@@ -42,6 +42,9 @@
       bulle: '<path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.6-2.6A7.5 7.5 0 1 1 20 11.5z"/><path d="M9.5 14.5l5-5M11 9.5h3.5V13"/>',
       reduire: '<path d="M6 12h12"/>',
       agrandir: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
+      calendrier: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.500 3v4"/>',
+      enreg: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
+      perdu: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.500v.5"/>',
       crayon: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
       corbeille: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5"/>',
       smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5v.5M15 9.5v.5"/>',
@@ -100,6 +103,8 @@
       'YA:deja_appel': 'Vous êtes déjà en appel sur un autre appareil.',
       'YA:debit_appels': 'Trop d’appels. Réessayez dans quelques minutes.',
       'YA:appel_groupe': 'Les appels ne sont possibles qu’à deux.',
+      'YA:seance': 'Vérifiez le titre, la date et la durée du cours.',
+      'YA:seances_trop': 'Trop de cours programmés ou de modifications. Réessayez plus tard.',
       'YA:reunion_appel': 'Cette personne vient d’être appelée. Réessayez dans un instant.',
       'YA:reunion_verrou': 'La réunion est verrouillée par l’organisateur.',
       'YA:reunion_pleine': 'La réunion est complète (8 personnes).',
@@ -236,6 +241,7 @@
       majBadge();
       rafraichirListe();
       connecterRt();
+      chargerSeances().then(x => { x.charger().catch(() => {}); if (estVue() && M.ouverte) dessinerFil(); }).catch(() => {});
       if (estVue()) dessiner();
     }
     function arreter() {
@@ -244,7 +250,7 @@
       M.moi = null; M.jeton = null; M.liste = null; M.invits = []; M.accuses = new Map(); M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear(); M.places.clear();
       if (moteur && moteur.enCours()) moteur.raccrocher();
       if (salle && salle.enCours()) salle.fermer();
-      M.reunions = new Map();
+      M.reunions = new Map(); if (seances) seances.vider();
       viderPieces(); annulerVocal(); arreterLecture(); VOCAUX.forEach(u => URL.revokeObjectURL(u)); VOCAUX.clear();
       majBadge();
       if (estVue()) dessiner();
@@ -300,10 +306,28 @@
       s.onload = ok; s.onerror = () => { s.remove(); ko(new Error('hors ligne')); }; document.head.appendChild(s);
     });
     const chargerPartage = async () => { if (!window.YAPartage) await script('partage'); return partageO || (partageO = window.YAPartage({ t, el, bouton, toast: Y.toast })); };
+    let seances = null, seancesPretes = null;
+    const chargerSeances = () => seancesPretes || (seancesPretes = Promise.all([chargerCss(), script('seances')]).then(() => (seances = window.YASeances({ M, t, el, bouton, svg, erreur, toast: Y.toast, loc, conv, nomConv, reunionDe, ouvrirReunion }))).catch(e => { seancesPretes = null; throw e; }));
+    async function envoyerPiece(cid, p) {
+      const m = { id: uuid(), conversation_id: cid, auteur_id: M.moi, type: p.genre, contenu: p.texte || '', cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: cid, _pieces: [p], _apercus: [p], _progression: 0 };
+      const fil = M.fils.get(cid); if (fil) fil.items.push(m); if (estVue() && M.ouverte === cid) dessinerFil(true); await transmettre(m);
+      if (m._etat === 'echec') { if (fil) fil.items = fil.items.filter(x => x !== m); if (estVue() && M.ouverte === cid) dessinerFil(); throw new Error(m._erreur || t('Envoi impossible.')); }
+    }
+    if (!FENETRE) window.YAEnvoi = {
+      pret: () => !!M.moi && (M.liste || []).some(c => c.type === 'groupe'), envoyer: envoyerPiece,
+      choisir: () => {
+        if (salle && salle.enCours()) { const r = salle._etat(); return Promise.resolve({ id: r.conv.id, nom: r.conv.titre }); }
+        return new Promise(ok => {
+          const d = el('dialog', 'msg-dialogue msg-pres-choix'); let v = null; d.setAttribute('aria-label', t('Envoyer à un groupe')); d.appendChild(el('h2', null, t('Envoyer à un groupe')));
+          const z = el('div', 'msg-choix-groupes'); (M.liste || []).filter(c => c.type === 'groupe').forEach(c => { const b = bouton('msg-pres-option', '', 'groupe', nomConv(c)); b.dir = 'auto'; b.addEventListener('click', () => { v = { id: c.id, nom: nomConv(c) }; d.close(); }); z.appendChild(b); }); d.appendChild(z);
+          const a = el('button', 'btn btn--ghost', t('Annuler')); a.type = 'button'; a.addEventListener('click', () => d.close()); d.appendChild(a); d.addEventListener('close', () => { d.remove(); ok(v); }); document.body.appendChild(d); d.showModal();
+        });
+      }
+    };
     function chargerSalle() {
       if (salle) return Promise.resolve(salle);
       if (!sallePrete) sallePrete = Promise.all([chargerCss(), script('reunion'), chargerPartage()]).then(([, , partage]) => {
-        salle = window.YAReunion({ partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
+        salle = window.YAReunion({ envoyerPiece, partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
           occupe: () => !!(moteur && moteur.enCours()),
           membre: (cid, uid) => (M.membres.get(cid) || new Map()).get(uid) || { nom: t('Étudiant'), photo: null },
           discussion: cid => { location.hash = 'messages-' + cid; },
@@ -318,14 +342,14 @@
     function reunionRecue(r) {
       if (!r || !r.id) return; if (!M.reunions) M.reunions = new Map(); const x = M.reunions.get(r.conversation_id);
       if (r.etat === 'ouverte') M.reunions.set(r.conversation_id, r); else if (x && x.id === r.id) M.reunions.delete(r.conversation_id);
-      if (salle) salle.majReunion(r);
+      if (salle) salle.majReunion(r); if (seances) setTimeout(seances.montrer, 0);
       if (moteur && r.etat === 'finie') moteur.finGroupe(r.id);
       if (!!x !== (r.etat === 'ouverte') && estVue()) { dessinerListe(); if (M.ouverte === r.conversation_id) dessinerFil(); }
     }
     async function chercherReunions() {
       if (!M.sb || !M.moi) return;
       const { data, error } = await M.sb.from('reunions').select('*').eq('etat', 'ouverte').limit(50); if (error || !M.moi) return;
-      const avant = [...(M.reunions || new Map()).values()].map(r => r.id).join(); M.reunions = new Map((data || []).map(r => [r.conversation_id, r]));
+      const avant = [...(M.reunions || new Map()).values()].map(r => r.id).join(); M.reunions = new Map((data || []).map(r => [r.conversation_id, r])); if (seances) seances.montrer();
       if (avant !== [...M.reunions.values()].map(r => r.id).join() && estVue()) { dessinerListe(); if (M.ouverte) dessinerFil(); }
     }
     const infoReunion = m => { if (m.type !== 'appel' && m.type !== 'systeme') return null; try { const o = JSON.parse(m.contenu || '{}'); return o.a === 'reunion' ? o : null; } catch (e) { return null; } };
@@ -398,7 +422,7 @@
       M.chargementListe = (async () => {
         const [{ data, error }, inv] = await Promise.all([M.sb.rpc('mes_conversations'), M.sb.rpc('mes_invitations').then(x => x, () => ({}))]);
         if (error) throw error;
-        M.liste = data || []; if (!inv.error) M.invits = inv.data || [];
+        M.liste = data || []; if (seances) seances.montrer(); if (!inv.error) M.invits = inv.data || [];
         rouvrirFenetres();
         if (M.liste.some(c => c.type === 'direct' && c.non_lus)) accuserReception();
         majBadge();
@@ -458,6 +482,7 @@
     function apercu(c) {
       if (!c.dernier_id) return t('Nouvelle conversation');
       if (c.dernier_supprime) return t('Message supprimé');
+      const se = seances && seances.info({ type: c.dernier_type, contenu: c.dernier_contenu }); if (se) return seances.texte(se);
       const ap = infoAppel({ type: c.dernier_type, contenu: c.dernier_contenu }); if (ap) return (ap.v ? '🎥 ' : '📞 ') + texteAppel(ap);
       const ru = infoReunion({ type: c.dernier_type, contenu: c.dernier_contenu }); if (ru) return '🎥 ' + texteReunion(ru);
       if (c.dernier_type === 'systeme') return texteSysteme(c.dernier_contenu);
@@ -513,6 +538,7 @@
 
     async function recu(p) {
       const m = p.new; if (!m || !m.id || !m.conversation_id) return;
+      if (seances && seances.info(m)) seances.actualiser();
       const fil = M.fils.get(m.conversation_id);
       if (fil && fil.charge) {
         if (['image', 'audio', 'video', 'fichier'].includes(m.type) && !m.supprime_le) {
@@ -627,8 +653,9 @@
     function notifier(m) {
       if (FENETRE) return;
       const c = conv(m.conversation_id);
-      const qui = c ? (c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
-      const ap = infoAppel(m), ru = infoReunion(m), corps = ru ? texteReunion(ru) : ap ? texteAppel(ap) : m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
+      const se = seances && seances.info(m); if (se && document.visibilityState === 'visible') { Y.toast(seances.texte(se), 7000); return; }
+      const qui = c ? (c.type === 'groupe' && se ? c.titre : c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
+      const ap = infoAppel(m), ru = infoReunion(m), corps = ru ? texteReunion(ru) : se ? seances.texte(se) : ap ? texteAppel(ap) : m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
       if (document.visibilityState === 'visible') { Y.toast(t(ru ? 'Réunion vidéo' : 'Nouveau message') + ' — ' + (qui || ''), ru ? 6000 : undefined); return; }
       if (store.get('ya-msg-notif', false) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(qui || 'Yousfi Academy', { body: corps, tag: 'ya-' + m.conversation_id, icon: 'assets/icons/academy-icon-192.png' }); n.onclick = () => { window.focus(); location.hash = 'messages-' + m.conversation_id; n.close(); }; } catch (e) {}
@@ -1259,6 +1286,7 @@
         const on = !!reunionDe(c.id), b = bouton(on ? 'msg-reu-rejoindre' : 'msg-btn-ic msg-btn-appel', t(on ? 'Rejoindre la réunion' : 'Démarrer une réunion vidéo'), 'video', on ? t('Rejoindre') : '');
         b.addEventListener('click', () => ouvrirReunion(c)); tete.appendChild(b);
       }
+      if (c && c.type === 'groupe') { const bc = bouton('msg-btn-ic', t('Cours programmés'), 'calendrier'); bc.addEventListener('click', () => chargerSeances().then(x => x.dialogue(c)).catch(e => Y.toast(erreur(e)))); tete.appendChild(bc); }
       if (c && !FLOTTANT && ((pont && pont.ouvrirBulle) || grand())) {
         const bb = bouton('msg-btn-ic', t(grand() ? 'Ouvrir dans une fenêtre' : 'Ouvrir en bulle'), 'bulle');
         bb.addEventListener('click', () => { if (grand()) ouvrirFenetre(c); else bulleApp(c); }); tete.appendChild(bb);
@@ -1289,6 +1317,7 @@
           if (coupe(avant, m)) { const s = el('div', 'msg-jour'); s.appendChild(el('span', null, libelleJour(m.cree_le) + ' ' + heure(m.cree_le))); flux.appendChild(s); precedent = null; }
           avant = m;
           const ru = infoReunion(m); if (ru) { flux.appendChild(noeudReunion(ru, m, c)); precedent = null; return; }
+          const se = seances && seances.info(m); if (se) { flux.appendChild(seances.noeud(se, m, c)); precedent = null; return; }
           const ap = infoAppel(m); if (ap) { flux.appendChild(noeudAppel(ap, m, c)); precedent = null; return; }
           if (m.type === 'systeme') { flux.appendChild(el('p', 'msg-systeme', texteSysteme(m.contenu))); precedent = null; return; }
           const suite = precedent && precedent.auteur_id === m.auteur_id, suivant = fil.items[i + 1];

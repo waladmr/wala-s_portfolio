@@ -345,6 +345,7 @@ window.YATableauUI = function (ctx) {
       <p class="wb-lab2">${T('Motif')}</p><div class="wb-choix">${MOTIFS.map(([k, n]) => `<button type="button" class="wb-fond${c.motif === k ? ' on' : ''}" data-motif="${k}"><i class="wb-motif wb-motif--${k}"></i>${T(n)}</button>`).join('')}</div>`;
     if (p === 'export') return `<div class="wb-menu">
         <button type="button" class="wb-item" data-act="save">${SVG('<path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M12 11v7m0 0-3-3m3 3 3-3"/>')}<span><b>${T('Télécharger en PDF')}</b><small>${T('Toutes les pages')} (${ordre ? ordre.length : 1})</small></span></button>
+        ${window.YAEnvoi && window.YAEnvoi.pret() ? `<button type="button" class="wb-item" data-act="envoyer">${SVG('<path d="M4 12 20 4l-6 16-3-7z"/>')}<span><b>${T('Envoyer à un groupe')}</b><small>PDF · ${T('Toutes les pages')} (${ordre ? ordre.length : 1})</small></span></button>` : ''}
         <button type="button" class="wb-item" data-act="png">${SVG('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 8v7m0 0-3-3m3 3 3-3"/>')}<span><b>${T('Télécharger la page en image')}</b><small>PNG · ${T('page')} ${cur + 1}</small></span></button>
         ${navigator.clipboard && window.ClipboardItem ? `<button type="button" class="wb-item" data-act="copy">${SVG('<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>')}<span><b>${T('Copier la page')}</b></span></button>` : ''}
         ${peutVideo() ? `<button type="button" class="wb-item" data-act="video">${SVG(IC.video)}<span><b>${T(video ? 'Arrêter la vidéo' : 'Enregistrer une vidéo du tableau')}</b></span></button>` : ''}
@@ -1297,6 +1298,7 @@ window.YATableauUI = function (ctx) {
     if (a === 'clear-no') confirmer('.wb-confirm-c', false);
     if (a === 'clear-yes') { annulerEdition(); tableEdit = null; majTableEdit(); snap(true); ictx.clearRect(0, 0, BW, BH); fctx.clearRect(0, 0, BW, BH); fondVide = true; fondSale = true; objets = []; sel = []; rognage = null; persist(); majFlottant(); demander(); confirmer('.wb-confirm-c', false); }
     if (a === 'save') exportBoard();
+    if (a === 'envoyer') envoyerBoard();
     if (a === 'png' || a === 'copy') exportPage(a);
     if (a === 'capture') { pop = null; refresh(); capturerEcran(); }
     if (a === 'paste') collerBouton();
@@ -1358,18 +1360,33 @@ window.YATableauUI = function (ctx) {
     return out;
   }
   let exportEnCours = false;
+  async function creerPdf(q) {
+    terminer(); clearTimeout(saveT); await garderPage();
+    const c = bcfg(), n = ordre.length, liste = [];
+    say(t('Préparation du PDF…'));
+    for (let i = 0; i < n; i++) {
+      const cv = await composerPage(i, c, n), b = await versBlob(cv, 'image/jpeg', q);
+      liste.push({ jpeg: new Uint8Array(await b.arrayBuffer()), largeur: BW, hauteur: BH });
+    }
+    return new Blob([YAFichiers.pdfPages(liste, 'Tableau — Yousfi Academy')], { type: 'application/pdf' });
+  }
+  async function envoyerBoard() {
+    if (exportEnCours || !window.YAFichiers || !window.YAEnvoi || !pret) return;
+    exportEnCours = true;
+    try {
+      const g = await window.YAEnvoi.choisir(); if (!g) return;
+      const MAX_PDF = 15728640; let blob = await creerPdf(.88); if (blob.size > MAX_PDF) blob = await creerPdf(.55);
+      if (blob.size > MAX_PDF) { say(t('PDF trop lourd : 15 Mo au maximum.')); return; }
+      say(t('Envoi…')); await window.YAEnvoi.envoyer(g.id, { genre: 'fichier', blob, mime: 'application/pdf', ext: 'pdf', nom: 'tableau-' + today() + '.pdf', taille: blob.size });
+      say(t('Tableau envoyé') + ' · ' + g.nom);
+    } catch (e) { say((e && e.message) || t('Envoi impossible.')); }
+    finally { exportEnCours = false; }
+  }
   async function exportBoard() {
     if (exportEnCours || !window.YAFichiers || !pret) return;
     exportEnCours = true;
     try {
-      terminer(); clearTimeout(saveT); await garderPage();
-      const c = bcfg(), n = ordre.length, liste = [];
-      say(t('Préparation du PDF…'));
-      for (let i = 0; i < n; i++) {
-        const cv = await composerPage(i, c, n), b = await versBlob(cv, 'image/jpeg', .92);
-        liste.push({ jpeg: new Uint8Array(await b.arrayBuffer()), largeur: BW, hauteur: BH });
-      }
-      const blob = new Blob([YAFichiers.pdfPages(liste, 'Tableau — Yousfi Academy')], { type: 'application/pdf' });
+      const n = ordre.length, blob = await creerPdf(.92);
       const r = await YAFichiers.enregistrer(blob, 'tableau-yousfi-academy-' + today() + '.pdf');
       if (r !== 'annule') say(n > 1 ? t('PDF enregistré') + ' · ' + n + ' ' + t('pages') : t('PDF enregistré'));
     } catch (e) { console.error(e); say(t('Le PDF n’a pas pu être créé.')); }
@@ -1391,7 +1408,12 @@ window.YATableauUI = function (ctx) {
     const cv = toile(1280, 800), x = cv.getContext('2d'), copier = () => { if (vue) x.drawImage(vue, 0, 0, cv.width, cv.height); };
     copier(); const piste = cv.captureStream(12).getVideoTracks()[0], g = setInterval(copier, 90); try { piste.contentHint = 'detail'; } catch (e) {}
     const d = diffusion = { finir: () => { d.arreter(); piste.dispatchEvent(new Event('ended')); }, arreter: () => { clearInterval(g); piste.stop(); if (diffusion === d) diffusion = null; } };
-    return { piste, genre: 'tableau', arreter: d.arreter };
+    const traits = new Map(), tracer = (id, pts, coul) => {
+      if (!vue || !pret) return; let a = traits.get(id); if (!a) { if (!geste) snap(); a = [pts[0], pts[1]]; if (traits.size > 40) traits.clear(); }
+      ictx.save(); ictx.lineCap = 'round'; ictx.lineJoin = 'round'; ictx.strokeStyle = coul; ictx.lineWidth = 5; ictx.beginPath(); ictx.moveTo(a[0], a[1]);
+      for (let i = 0; i < pts.length; i += 2) { ictx.lineTo(pts[i] + .1, pts[i + 1] + .1); a = [pts[i], pts[i + 1]]; } ictx.stroke(); ictx.restore(); traits.set(id, a); persist(); demander();
+    };
+    return { piste, genre: 'tableau', arreter: d.arreter, tracer };
   }
   function openFull() {
     if (full) return;
@@ -1415,7 +1437,7 @@ window.YATableauUI = function (ctx) {
   }
   const tableauActif = () => full;
   document.addEventListener('keydown', e => {
-    const root = tableauActif(); if (!root || !root._act) return;
+    const root = tableauActif(); if (!root || !root._act || document.querySelector('dialog[open]')) return;
     if (e.target.closest && e.target.closest('textarea, input, select')) return;
     const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
     if (mod && k === 'z') { e.preventDefault(); return e.shiftKey ? retablir() : annuler(); }

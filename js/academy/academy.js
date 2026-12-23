@@ -458,6 +458,7 @@
     const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready);
     const fact = (n, l, h) => `<a href="${h}"><b>${n}</b><span>${T(l)}</span></a>`;
     return `
+    <div class="wrap"><div id="annonceEpinglee" class="epinglee" hidden></div></div>
     <section class="hero">
       <div class="wrap hero-in hero-in--seul">
         <div class="hero-txt">
@@ -475,6 +476,7 @@
       </div>
     </section>
 
+    <div class="wrap"><section id="directAccueil" class="direct-accueil" hidden></section></div>
     ${last ? `<section class="resume-band"><div class="wrap">
       <a class="resume" href="#video-${esc(last.id)}">${thumb(last)}
         <span class="rs-txt"><span class="eyebrow">${T('Reprendre')}${lp ? ' · ' + T(lp.titre) : ''}</span><b>${T(last.titre)}</b>
@@ -1838,7 +1840,7 @@
       const sb = await c.client();
       const { data, error } = await sb.from('annonces').select('*').order('id', { ascending: false }).limit(20);
       if (error) return;
-      annonces = data || [];
+      annonces = data || []; montrerEpinglee();
     } catch (e) { return; }
     const vue = store.get('ya-annonce-vue', 0), non = annonces.filter(a => a.id > vue);
     notifBtn.hidden = false;
@@ -1850,6 +1852,12 @@
       pop(`<span class="pop-annonce-ico">${ico('bolt')}</span><span><span class="kicker">${T('Annonce du fondateur')}</span><b>${esc(der.titre)}</b>${der.texte ? `<span class="mdesc">${esc(der.texte.slice(0, 140))}</span>` : ''}</span>`, der.lien || '#accueil', true);
     }
   }
+  function montrerEpinglee() {
+    const z = document.getElementById('annonceEpinglee'); if (!z) return; const a = annonces.find(x => x.epinglee_jusqua && Date.parse(x.epinglee_jusqua) > Date.now()); z.hidden = !a; z.textContent = ''; if (!a) return;
+    const n = document.createElement(a.lien && a.lien !== '#accueil' ? 'a' : 'div'); if (n.tagName === 'A') { n.href = a.lien; if (/^https:/.test(a.lien)) { n.target = '_blank'; n.rel = 'noopener'; } }
+    n.innerHTML = `${ico('bolt')}<span><em>${T('Annonce du fondateur')}</em><b dir="auto">${esc(a.titre)}</b>${a.texte ? '<span dir="auto" class="epinglee-txt"></span>' : ''}</span>`; if (a.texte) n.querySelector('.epinglee-txt').textContent = a.texte; z.appendChild(n);
+  }
+  document.addEventListener('ya-rendu', montrerEpinglee);
   function ouvrirAnnonces() {
     if (notifPanneau) { fermerAnnonces(); return; }
     notifPanneau = document.createElement('div'); notifPanneau.className = 'notif-panneau'; notifPanneau.setAttribute('role', 'dialog'); notifPanneau.setAttribute('aria-label', t('Notifications'));
@@ -1870,7 +1878,7 @@
   function fermerAnnonces() { if (notifPanneau) notifPanneau.remove(); notifPanneau = null; notifBtn.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', clicDehors); }
   if (notifBtn) {
     notifBtn.addEventListener('click', ouvrirAnnonces);
-    setTimeout(lireAnnonces, 4000); setInterval(lireAnnonces, 300000);
+    setTimeout(lireAnnonces, 4000); document.addEventListener('ya-compte', () => lireAnnonces()); setInterval(lireAnnonces, 300000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) lireAnnonces(); });
   }
 
@@ -2365,7 +2373,7 @@
     try { if (!history.state || !history.state.ya) history.replaceState({ ya: ++numEntree }, '', location.href); } catch (e) {}
     const tb = document.getElementById('tabbar');
     if (tb) { const liens = [...tb.querySelectorAll('a')], i = liens.findIndex(a => a.classList.contains('active')); tb.style.setProperty('--onglet', Math.max(0, i)); tb.classList.toggle('sans-onglet', i < 0); }
-    mount();
+    mount(); document.dispatchEvent(new Event('ya-rendu'));
     if (!keepScroll && retour && positions[key] != null) requestAnimationFrame(() => window.scrollTo({ top: positions[key], behavior: 'instant' }));
     apparitions();
   }

@@ -422,6 +422,7 @@
           <label>En touchant la notification, ouvrir
             <select name="lien"><option value="">— rien —</option><option value="#accueil">l’accueil</option><option value="#playlists">les formations</option><option value="#reels">les reels</option><option value="#classement">le classement</option><option value="autre">une autre adresse (https://…)</option></select></label>
           <input name="autre" type="url" placeholder="https://…" hidden>
+          <label>Garder en haut de l’accueil <select name="epingle"><option value="0">non</option><option value="1">1 jour</option><option value="3">3 jours</option><option value="7">7 jours</option><option value="30">30 jours</option></select></label>
           <button class="btn btn-principal" type="submit">Envoyer la notification</button><p class="erreur" id="erreurAnnonce" hidden></p>
         </form>
         <ul class="historique" id="listeAnnonces"></ul></div>
@@ -608,11 +609,16 @@
   async function lierAnnonces() {
     const sb = etat.sb, f = $('formAnnonce'); if (!f) return;
     f.elements.lien.onchange = () => { f.elements.autre.hidden = f.elements.lien.value !== 'autre'; };
+    const epingle = a => !!a.epinglee_jusqua && Date.parse(a.epinglee_jusqua) > Date.now();
     const lister = async () => {
       const { data } = await sb.from('annonces').select('*').order('id', { ascending: false }).limit(10);
       if (!$('listeAnnonces')) return;
-      $('listeAnnonces').innerHTML = (data || []).map(a => `<li><b>${echap(a.titre)}</b>${a.texte ? ' — ' + echap(a.texte.slice(0, 120)) : ''}<br><small>${new Date(a.cree_le).toLocaleString('fr-FR')}${a.lien ? ' · ' + echap(a.lien) : ''}</small>
+      $('listeAnnonces').innerHTML = (data || []).map(a => `<li><b>${echap(a.titre)}</b>${a.texte ? ' — ' + echap(a.texte.slice(0, 120)) : ''}<br><small>${new Date(a.cree_le).toLocaleString('fr-FR')}${a.lien ? ' · ' + echap(a.lien) : ''}${epingle(a) ? ' · 📌 sur l’accueil jusqu’au ' + new Date(a.epinglee_jusqua).toLocaleDateString('fr-FR') : ''}</small>
+        <button type="button" class="btn" data-annonce-epingle="${a.id}">${epingle(a) ? 'Retirer de l’accueil' : 'Épingler 7 jours'}</button>
         <button type="button" class="btn" data-annonce-suppr="${a.id}">Supprimer</button></li>`).join('') || '<li><small>Aucune notification envoyée.</small></li>';
+      $('listeAnnonces').querySelectorAll('[data-annonce-epingle]').forEach(b => b.onclick = async () => {
+        const a = data.find(x => String(x.id) === b.dataset.annonceEpingle), r = await sb.from('annonces').update({ epinglee_jusqua: epingle(a) ? null : new Date(Date.now() + 7 * 864e5).toISOString() }).eq('id', a.id); if (r.error) alert(messageErreur(r.error)); lister();
+      });
       $('listeAnnonces').querySelectorAll('[data-annonce-suppr]').forEach(b => b.onclick = async () => {
         if (!confirm('Supprimer cette notification ? Elle disparaîtra de la cloche des étudiants.')) return;
         const r = await sb.from('annonces').delete().eq('id', b.dataset.annonceSuppr); if (r.error) alert(messageErreur(r.error)); lister();
@@ -624,7 +630,7 @@
       const lien = f.elements.lien.value === 'autre' ? f.elements.autre.value.trim() : f.elements.lien.value;
       if (f.elements.lien.value === 'autre' && !/^https:\/\/\S+$/.test(lien)) { err.textContent = 'L’adresse doit commencer par https://'; err.hidden = false; return; }
       if (!confirm('Envoyer cette notification à tous les étudiants ?')) return;
-      const r = await sb.from('annonces').insert({ titre: f.elements.titre.value.trim(), texte: f.elements.texte.value.trim() || null, lien: lien || null });
+      const r = await sb.from('annonces').insert({ titre: f.elements.titre.value.trim(), texte: f.elements.texte.value.trim() || null, lien: lien || null, epinglee_jusqua: Number(f.elements.epingle.value) ? new Date(Date.now() + Number(f.elements.epingle.value) * 864e5).toISOString() : null });
       if (r.error) { err.textContent = messageErreur(r.error); err.hidden = false; return; }
       f.reset(); f.elements.autre.hidden = true; lister();
     };

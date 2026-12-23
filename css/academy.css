@@ -1727,3 +1727,18 @@ html[data-bulle] body { padding-bottom: 0; }
   html.barres-cachees .exam-bar { top: 0; }
 }
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) { .navbar, .tabbar { transition: none; } }
+.epinglee { margin-block: 18px; }
+.epinglee[hidden], .direct-accueil[hidden] { display: none; }
+.epinglee > * { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--line); border-inline-start: 4px solid var(--gold, #D4AF6A); border-radius: var(--r-lg); background: var(--card); color: var(--ink); }
+.epinglee svg { flex: none; width: 24px; height: 24px; fill: none; stroke: #D4AF6A; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.epinglee > * > span { display: grid; gap: 3px; min-width: 0; }
+.epinglee em { color: var(--body); font: 500 12.5px var(--fb); }
+.epinglee b { font: 700 17px/1.35 var(--fb); }
+.epinglee-txt { color: var(--body); font-size: 15px; white-space: pre-line; overflow-wrap: anywhere; }
+.direct-accueil { padding-top: 22px; }
+.direct-accueil h2 { margin-bottom: 10px; font: 700 20px var(--fs); }
+.direct-accueil ul { display: grid; gap: 8px; list-style: none; padding: 0; }
+.direct-accueil li { display: flex; align-items: center; gap: 14px; padding: 13px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.direct-accueil li > svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--primary); stroke-width: 1.8; }
+.direct-accueil li > a { flex: 1; min-width: 0; display: grid; gap: 2px; color: var(--ink); }
+.direct-accueil li > a span, .direct-accueil em { color: var(--body); font-size: 14px; }
