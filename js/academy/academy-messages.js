@@ -327,7 +327,7 @@
     function chargerSalle() {
       if (salle) return Promise.resolve(salle);
       if (!sallePrete) sallePrete = Promise.all([chargerCss(), script('reunion'), chargerPartage()]).then(([, , partage]) => {
-        salle = window.YAReunion({ envoyerPiece, partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
+        salle = window.YAReunion({ version: VERSION, envoyerPiece, partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
           occupe: () => !!(moteur && moteur.enCours()),
           membre: (cid, uid) => (M.membres.get(cid) || new Map()).get(uid) || { nom: t('Étudiant'), photo: null },
           discussion: cid => { location.hash = 'messages-' + cid; },

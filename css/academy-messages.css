@@ -569,8 +569,8 @@ html[data-theme="dark"] .msg-reu-encours { color: #4ADE80 !important; }
 .msg-reu-mini { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 19px; background: var(--bg2); color: var(--ink); font: 600 13.5px var(--fb); cursor: pointer; }
 .msg-reu-mini.oui { border-color: transparent; background: #15803D; color: #fff; }
 .msg-reu-minutes { display: flex; flex-wrap: wrap; gap: 8px; }
-.msg-reu-appareils { display: grid; gap: 10px; margin-bottom: 10px; }
-.msg-reu-appareils select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); color: var(--ink); font: 400 14px var(--fb); }
+.msg-reu-appareils, .msg-reu-bruit { display: grid; gap: 10px; margin-bottom: 10px; }
+.msg-reu-appareils select, .msg-reu-bruit select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); color: var(--ink); font: 400 14px var(--fb); }
 .msg-reu-menu { position: absolute; z-index: 8; bottom: calc(92px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(320px, calc(100% - 24px)); max-height: 65vh; overflow-y: auto; padding: 8px; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
 .msg-reu-menu p { padding: 8px 12px; font: 700 14.5px var(--fb); }
 .msg-reu-menu button { display: block; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 500 15px var(--fb); text-align: start; cursor: pointer; }
@@ -766,3 +766,18 @@ button.msg-reu-rec { cursor: pointer; }
 .msg-mini-btn { flex: 1; min-width: 36px; width: auto; }
 .msg-mini-btn.choisi { color: #A9AEFF; }
 @media (min-width: 900px) { @container (max-width: 1180px) { .msg-reu-tete .msg-appel-btn { min-width: 44px; padding: 0 6px; } .msg-reu-tete .msg-appel-btn small { display: none; } .msg-reu-nb { inset-inline-end: 2px; } .msg-reu-trait { margin: 0 3px; } } }
+.msg-reu.avec-grande .msg-reu-scene { flex-direction: row; }
+.msg-reu.avec-grande .msg-reu-grande { flex: 1; min-width: 0; }
+.msg-reu.avec-grande .msg-reu-grille { flex: none; flex-direction: column; justify-content: flex-start; width: clamp(140px, 17%, 230px); height: auto; overflow: hidden auto; scrollbar-width: thin; }
+.msg-reu.avec-grande .msg-reu-grille .msg-reu-tuile { flex: 0 1 auto; width: 100%; min-height: 84px; aspect-ratio: 16 / 9; }
+@media (max-width: 599px) {
+  .msg-reu.avec-grande .msg-reu-scene { gap: 6px; padding-inline: 6px; }
+  .msg-reu.avec-grande .msg-reu-grille { width: 88px; gap: 6px; }
+  .msg-reu.avec-grande .msg-reu-grille .msg-reu-tuile { min-height: 78px; aspect-ratio: 1; }
+  .avec-grande .msg-reu-grille .msg-reu-av { bottom: 18px; }
+  .avec-grande .msg-reu-grille .msg-reu-av .msg-av { width: 38px; height: 38px; font-size: 14px; }
+  .avec-grande .msg-reu-grille .msg-reu-nom { bottom: 4px; inset-inline-start: 4px; max-width: calc(100% - 8px); padding: 1px 6px; font-size: 11px; }
+  .avec-grande .msg-reu-grille .msg-reu-plus { top: 0; inset-inline-end: 0; width: 34px; height: 34px; background: none; }
+  .avec-grande .msg-reu-grille .msg-reu-main { top: 3px; inset-inline-start: 3px; padding: 1px 4px; font-size: 14px; }
+  .avec-grande .msg-reu-grille .msg-reu-ko { top: auto; bottom: 23px; inset-inline: 2px; margin: 0; overflow: hidden; font-size: 10.5px; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0 0 3px #000; }
+}

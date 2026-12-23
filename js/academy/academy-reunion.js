@@ -13,7 +13,25 @@ window.YAReunion = function (O) {
   const REGLAGES = () => { try { return JSON.parse(localStorage.getItem('ya-reunion') || '{}') || {}; } catch (e) { return {}; } };
   const garder = x => { try { localStorage.setItem('ya-reunion', JSON.stringify(Object.assign(REGLAGES(), x))); } catch (e) {} };
 
-  const audioVoulu = () => { const id = REGLAGES().micro; return Object.assign({ echoCancellation: true, noiseSuppression: true, autoGainControl: true }, id ? { deviceId: { ideal: id } } : {}); };
+  const BRUITS = [['non', 'Désactivée'], ['normale', 'Normale'], ['forte', 'Forte']];
+  const bruit = () => { const b = REGLAGES().bruit; return BRUITS.some(x => x[0] === b) ? b : 'normale'; };
+  const audioVoulu = () => { const id = REGLAGES().micro; return Object.assign({ echoCancellation: true, noiseSuppression: bruit() !== 'non', autoGainControl: true }, id ? { deviceId: { ideal: id } } : {}); };
+  async function capterMicro() {
+    const f = await navigator.mediaDevices.getUserMedia({ audio: audioVoulu() }), brut = f.getAudioTracks()[0]; if (bruit() !== 'forte') return brut;
+    let ac = null; const limite = p => Promise.race([p, attente(4000).then(() => { throw new Error('bruit'); })]);
+    try {
+      ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+      await limite(Promise.all([ac.audioWorklet.addModule('js/academy/academy-bruit.js' + (O.version ? '?v=' + O.version : '')), ac.resume()]));
+      const src = ac.createMediaStreamSource(f), n = new AudioWorkletNode(ac, 'ya-bruit', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1], channelCount: 1, channelCountMode: 'explicit' }), dest = ac.createMediaStreamDestination();
+      src.connect(n); n.connect(dest); n.onprocessorerror = () => { src.disconnect(); src.connect(dest); };
+      const piste = dest.stream.getAudioTracks()[0], arret = piste.stop.bind(piste), relancer = () => { if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); };
+      const actif = Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype, 'enabled'); Object.defineProperty(piste, 'enabled', { configurable: true, get: () => actif.get.call(piste), set: v => { brut.enabled = !!v; actif.set.call(piste, v); } });
+      ac.onstatechange = relancer; document.addEventListener('visibilitychange', relancer);
+      piste.stop = () => { document.removeEventListener('visibilitychange', relancer); ac.onstatechange = null; arret(); brut.stop(); ac.close().catch(() => {}); };
+      return piste;
+    } catch (e) { if (ac) ac.close().catch(() => {}); toast(t('Réduction forte indisponible sur cet appareil.'), 5000); return brut; }
+  }
+  async function reprendreMicro(r) { const a = await capterMicro(); if (R !== r || !r.audio) { a.stop(); return; } const vieux = r.audio; r.audio = a; a.enabled = r.micro; poser(r, 0, a); vieux.stop(); }
   const videoVoulue = face => { const id = REGLAGES().camera; return Object.assign({ width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } }, id && !face ? { deviceId: { ideal: id } } : { facingMode: face || 'user' }); };
   const cameraPossible = () => !window.YAAndroid || typeof window.YAAndroid.camera === 'function';
 
@@ -54,7 +72,7 @@ window.YAReunion = function (O) {
     O.avant();
     const r = R = { id: null, conv, session: uuid(), appels: new Map(), perdus: new Map(), filtre: '', role: 'membre', etat: 'entree', reunion: null, membres: new Map(), pairs: new Map(), audio: null, cam: choix.piste, ecran: null, micro: false, camera: false, partage: false, main: false, face: 'user', dernier: 0, vus: new Set(), volant: 0, debut: Date.now(), vue: REGLAGES().vue || 'auto', parole: null, panneau: null, connus: null };
     dessiner(); info(t('Connexion…'));
-    try { const f = await navigator.mediaDevices.getUserMedia({ audio: audioVoulu() }); r.audio = f.getAudioTracks()[0]; r.audio.enabled = false; }
+    try { r.audio = await capterMicro(); r.audio.enabled = false; }
     catch (e) { toast(t('Micro indisponible : vous pouvez écouter et regarder.'), 5000); }
     if (R !== r) { arreterPistes(r); return; }
     try { const x = await rpc('reunion_entrer', { p_conversation: conv.id, p_session: r.session }); r.id = x.id; r.role = x.role; r.etat = x.etat; }
@@ -211,7 +229,7 @@ window.YAReunion = function (O) {
     try {
       if (k === 'micro') {
         if (on && !permis('micro')) { toast(t('Le micro est réservé. Levez la main pour demander la parole.'), 5000); return; }
-        if (on && !r.audio) { const f = await navigator.mediaDevices.getUserMedia({ audio: audioVoulu() }); if (R !== r) { f.getTracks().forEach(x => x.stop()); return; } r.audio = f.getAudioTracks()[0]; poser(r, 0, r.audio); }
+        if (on && !r.audio) { const a = await capterMicro(); if (R !== r) { a.stop(); return; } r.audio = a; poser(r, 0, a); }
         await moi({ micro: on }); r.micro = on; if (r.audio) r.audio.enabled = on;
       } else {
         if (on && !permis('camera')) { toast(t('L’organisateur a réservé les caméras.'), 4000); return; }
@@ -545,6 +563,8 @@ window.YAReunion = function (O) {
         gros('Télécharger la liste de présence', presence);
       }
       z.appendChild(el('h3', null, t('Mes appareils'))); appareils(z);
+      const lb = el('label', 'msg-champ msg-reu-bruit'), sb = el('select'); lb.appendChild(el('span', null, t('Réduction de bruit du micro'))); BRUITS.forEach(([v, n]) => { const o = el('option', null, t(n)); o.value = v; o.selected = v === bruit(); sb.appendChild(o); });
+      sb.addEventListener('change', async () => { garder({ bruit: sb.value }); if (!r.audio) return; sb.disabled = true; try { await reprendreMicro(r); } catch (e) { toast(t('Appareil indisponible.')); } sb.disabled = false; }); lb.appendChild(sb); z.appendChild(lb);
       inter('Économiser les données (caméra en basse qualité)', !!REGLAGES().eco, v => { garder({ eco: v }); debits(r); });
       if (r.role === 'hote') gros('Terminer pour tous', () => agir('finir'), 'danger');
     }
@@ -558,7 +578,7 @@ window.YAReunion = function (O) {
       s.addEventListener('change', async () => {
         garder({ [c]: s.value }); if (k === 'audiooutput') { r.pairs.forEach(p => haut(p.son)); return; }
         try {
-          if (k === 'audioinput' && r.audio) { const f = await navigator.mediaDevices.getUserMedia({ audio: audioVoulu() }); r.audio.stop(); r.audio = f.getAudioTracks()[0]; r.audio.enabled = r.micro; poser(r, 0, r.audio); }
+          if (k === 'audioinput' && r.audio) await reprendreMicro(r);
           if (k === 'videoinput' && r.camera) { const f = await navigator.mediaDevices.getUserMedia({ video: videoVoulue() }); r.cam.stop(); r.cam = f.getVideoTracks()[0]; poser(r, 1, r.cam); rafraichir(); }
         } catch (e) { toast(t('Appareil indisponible.')); }
       });
