@@ -1,5 +1,5 @@
 window.YAAppels = function (O) {
-  const { M, t, el, bouton, svg, avatar, erreur, toast, mmss } = O;
+  const { M, t, el, bouton, svg, avatar, erreur, toast, mmss, partage } = O;
   const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
   const SONNERIE_MAX = 45000;
   let A = null, boite = null, son = null;
@@ -41,6 +41,7 @@ window.YAAppels = function (O) {
 
   async function appeler(conv, video) {
     if (A) { reduire(false); return; }
+    if (O.occupe()) { toast(t('Terminez d’abord votre appel en cours.')); return; }
     if (!autorise(video)) return;
     O.avant();
     const a = A = creer({ sortant: true, video, nom: conv.autre_nom, photo: conv.autre_photo, conversation: conv.id });
@@ -58,7 +59,7 @@ window.YAAppels = function (O) {
 
   function entrant(l) {
     if (l.etat !== 'sonne' || l.appele_id !== M.moi || (A && A.id === l.id)) return;
-    if (A || Date.now() - new Date(l.cree_le) > SONNERIE_MAX + 5000) return;
+    if (A || O.occupe() || Date.now() - new Date(l.cree_le) > SONNERIE_MAX + 5000) return;
     const c = O.conv(l.conversation_id);
     const a = A = creer({ id: l.id, sortant: false, video: l.video, nom: (c && c.autre_nom) || t('Étudiant'), photo: c && c.autre_photo, conversation: l.conversation_id });
     a.etat = 'sonne'; dessiner(); sonnerie(true); O.notifier(a);
@@ -122,15 +123,15 @@ window.YAAppels = function (O) {
       await pc.setRemoteDescription({ type: 'offer', sdp: c.s });
       for (const x of pc.getTransceivers()) { x.direction = 'sendrecv'; await poser(a, x); }
       await vider(a); await pc.setLocalDescription(await pc.createAnswer());
-      await signal(a, { t: 'reponse', s: pc.localDescription.sdp }); signal(a, { t: 'cam', v: a.camera });
-    } else if (c.t === 'reponse') { if (pc.signalingState === 'have-local-offer') { await pc.setRemoteDescription({ type: 'answer', sdp: c.s }); await vider(a); signal(a, { t: 'cam', v: a.camera }); } }
+      await signal(a, { t: 'reponse', s: pc.localDescription.sdp }); direCamera(a);
+    } else if (c.t === 'reponse') { if (pc.signalingState === 'have-local-offer') { await pc.setRemoteDescription({ type: 'answer', sdp: c.s }); await vider(a); direCamera(a); } }
     else if (c.t === 'ice') { for (const x of c.c || []) { if (pc.remoteDescription) await pc.addIceCandidate(x).catch(() => {}); else a.glace.push(x); } }
-    else if (c.t === 'cam') { a.autreCamera = !!c.v; vues(); }
+    else if (c.t === 'cam') { a.autreCamera = !!c.v; a.autreEcran = !!c.e; vues(); }
     else if (c.t === 'relance' && a.sortant) await offrir(a, true);
   }
   async function vider(a) { for (const x of a.glace.splice(0)) await a.pc.addIceCandidate(x).catch(() => {}); }
   async function poser(a, x) {
-    const genre = x.receiver.track.kind, piste = a.flux.getTracks().find(p => p.kind === genre) || null;
+    const genre = x.receiver.track.kind, piste = (genre === 'video' && a.ecran ? a.ecran.piste : a.flux.getTracks().find(p => p.kind === genre)) || null;
     await x.sender.replaceTrack(piste).catch(() => {});
     if (genre === 'video') a.envoi = x.sender;
     try { const p = x.sender.getParameters(); if (p.encodings && p.encodings.length) { p.encodings[0].maxBitrate = genre === 'video' ? 900000 : 40000; await x.sender.setParameters(p); } } catch (e) {}
@@ -175,7 +176,7 @@ window.YAAppels = function (O) {
 
   function fermer(message) {
     const a = A; A = null; arreterSon();
-    if (a) { clearTimeout(a.minuteur); clearTimeout(a.perte); clearInterval(a.horloge); couper(a.flux); if (a.pc) a.pc.close(); if (a.verrou) a.verrou.release().catch(() => {}); if (a.notif) a.notif.close(); }
+    if (a) { clearTimeout(a.minuteur); clearTimeout(a.perte); clearInterval(a.horloge); couper(a.flux); if (a.ecran) { const s = a.ecran; a.ecran = null; s.arreter(); } if (a.pc) a.pc.close(); if (a.verrou) a.verrou.release().catch(() => {}); if (a.notif) a.notif.close(); }
     if (boite) { boite.remove(); boite = null; }
     document.documentElement.classList.remove('msg-appel-ouvert');
     if (message) toast(message, 5000);
@@ -193,10 +194,18 @@ window.YAAppels = function (O) {
         if (A !== a) { couper(f); return; }
         const p = f.getVideoTracks()[0]; a.flux.addTrack(p); a.camera = true; if (a.envoi) await a.envoi.replaceTrack(p);
       }
-      if (a.actif && a.pc && a.pc.remoteDescription) signal(a, { t: 'cam', v: a.camera });
+      direCamera(a);
     } catch (e) { toast(t('Autorisez la caméra pour l’activer.'), 5000); }
     finally { a.enCamera = false; if (A === a) vues(); }
   }
+  const direCamera = a => { if (a.actif && a.pc && a.pc.remoteDescription) signal(a, { t: 'cam', v: a.camera || !!a.ecran, e: !!a.ecran }); };
+  async function partager() {
+    const a = A; if (!a || !a.envoi || a.enCamera) return; if (a.ecran) { finPartage(a); return; }
+    const s = await partage.choisir(boite, boite.querySelector('.msg-appel-cadre')); if (!s) return; if (A !== a || !a.envoi) { s.arreter(); return; }
+    a.ecran = s; await a.envoi.replaceTrack(s.piste).catch(() => {}); direCamera(a);
+    s.piste.addEventListener('ended', () => { if (A === a && a.ecran === s) finPartage(a); }); vues();
+  }
+  function finPartage(a) { const s = a.ecran; a.ecran = null; s.arreter(); a.envoi.replaceTrack(a.flux.getVideoTracks()[0] || null).catch(() => {}); direCamera(a); vues(); }
   async function retourner() {
     const a = A; if (!a || !a.camera || a.enCamera) return; a.enCamera = true; const face = a.face === 'user' ? 'environment' : 'user';
     try {
@@ -216,8 +225,9 @@ window.YAAppels = function (O) {
     if (!d) return;
     if (d.srcObject !== a.distant) d.srcObject = a.distant; d.play().catch(() => {});
     const image = a.autreCamera && a.distant.getVideoTracks().length > 0 && !!a.debut;
-    boite.classList.toggle('avec-image', image); boite.classList.toggle('connecte', !!a.debut);
-    if (l.srcObject !== a.flux) l.srcObject = a.flux; l.hidden = !a.camera; l.classList.toggle('miroir', a.face === 'user'); if (a.camera) l.play().catch(() => {});
+    boite.classList.toggle('avec-image', image); boite.classList.toggle('ecran-distant', image && !!a.autreEcran); boite.classList.toggle('connecte', !!a.debut);
+    if (a.ecran && (!a.vueEcran || a.vueEcran.getTracks()[0] !== a.ecran.piste)) a.vueEcran = new MediaStream([a.ecran.piste]);
+    const mien = a.ecran ? a.vueEcran : a.flux; if (l.srcObject !== mien) l.srcObject = mien; l.hidden = !a.camera && !a.ecran; l.classList.toggle('miroir', !a.ecran && a.face === 'user'); if (!l.hidden) l.play().catch(() => {});
     commandes();
   }
   function commandes() {
@@ -232,8 +242,9 @@ window.YAAppels = function (O) {
     }
     if (a.flux) {
       b('', a.micro ? 'Couper le micro' : 'Activer le micro', a.micro ? 'micro' : 'microOff', basculerMicro, !a.micro).setAttribute('aria-pressed', String(!a.micro));
-      b('', a.camera ? 'Couper la caméra' : 'Activer la caméra', a.camera ? 'video' : 'videoOff', basculerCamera, !a.camera).setAttribute('aria-pressed', String(!a.camera));
-      if (a.camera && matchMedia('(pointer: coarse)').matches) b('', 'Changer de caméra', 'tourner', retourner);
+      if (!a.ecran) b('', a.camera ? 'Couper la caméra' : 'Activer la caméra', a.camera ? 'video' : 'videoOff', basculerCamera, !a.camera).setAttribute('aria-pressed', String(!a.camera));
+      if (a.debut) b(a.ecran ? 'actif' : '', a.ecran ? 'Arrêter le partage' : 'Partager', 'ecran', partager).setAttribute('aria-pressed', String(!!a.ecran));
+      if (a.camera && !a.ecran && matchMedia('(pointer: coarse)').matches) b('', 'Changer de caméra', 'tourner', retourner);
     }
     b('msg-appel-fin', 'Raccrocher', 'raccrocher', raccrocher);
   }

@@ -464,3 +464,117 @@ html[data-theme="dark"] .msg-appel-ligne.manque > .msg-ic, html[data-theme="dark
 @media (prefers-reduced-motion: reduce) { .msg-appel-btn.msg-appel-oui { animation: none; } }
 .msg-appel-wifi { max-width: 300px; margin-top: 10px; padding: 9px 16px; border-radius: 14px; background: rgba(226, 174, 79, .18); color: #F7D78A; font-size: 14px; line-height: 1.4; }
 .msg-appel.connecte .msg-appel-wifi { display: none; }
+
+.msg-res span:not(.msg-av) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.msg-res-lien { flex: none; padding: 3px 10px; border-radius: 12px; background: var(--bg2); color: var(--body); font: 600 12px var(--fb); }
+.msg-res-lien.agir { background: var(--primary); color: var(--on-primary); }
+.msg-inv-entree { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 8px 12px; margin-bottom: 4px; border: 0; border-radius: var(--r-lg); background: var(--bg2); color: var(--ink); font: 600 14.5px var(--fb); text-align: start; cursor: pointer; }
+.msg-inv-entree.neuf { background: var(--primary-soft); }
+.msg-inv-entree > span { flex: 1; }
+.msg-inv-entree .msg-ic { color: var(--primary); }
+.msg-inv-qui { display: flex; align-items: center; gap: 12px; }
+.msg-dialogue.msg-invs { width: min(480px, calc(100% - 20px)); max-height: calc(100% - 24px); padding: 0; overflow: hidden; }
+.msg-invs[open] { display: flex; flex-direction: column; }
+.msg-inv-liste { list-style: none; display: grid; gap: 14px; }
+.msg-inv-liste li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.msg-inv-txt { flex: 1; min-width: 130px; color: var(--ink); font-size: 14.5px; }
+.msg-inv-txt p { color: var(--body); font-size: 13.5px; overflow-wrap: anywhere; }
+.msg-inv-act { display: flex; gap: 6px; margin-inline-start: auto; }
+
+.msg-appel-btn.actif { background: #E2AE4F; color: #0B1322; }
+.msg-appel.ecran-distant .msg-appel-distant { object-fit: contain; }
+.msg-appel-cadre > .msg-pres-barre { position: absolute; bottom: calc(112px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); }
+.msg-reu-rejoindre { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 15px; border: 0; border-radius: 20px; background: #15803D; color: #fff; font: 700 14px var(--fb); cursor: pointer; }
+.msg-reu-rejoindre .msg-ic { width: 19px; height: 19px; }
+.msg-reu-encours { color: #15803D !important; font-weight: 700; }
+html[data-theme="dark"] .msg-reu-encours { color: #4ADE80 !important; }
+.msg-pres-choix[open] { display: grid; gap: 10px; }
+.msg-pres-option { display: flex; align-items: center; gap: 14px; min-height: 58px; padding: 0 18px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg2); color: var(--ink); font: 600 15.5px var(--fb); cursor: pointer; }
+.msg-pres-option .msg-ic { color: var(--primary); }
+.msg-pres-option:disabled { opacity: .5; }
+.msg-pres-barre { position: absolute; z-index: 5; bottom: 10px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 24px; background: rgba(8,16,30,.85); color: #fff; font: 600 14px var(--fb); font-variant-numeric: tabular-nums; }
+.msg-pres-barre .msg-btn-ic { color: #fff; }
+.msg-pres-barre .msg-btn-ic:disabled { opacity: .35; }
+.msg-pres-suiv .msg-ic { transform: scaleX(-1); }
+.msg-reu-entree[open] { display: grid; gap: 14px; }
+.msg-reu-apercu { position: relative; display: grid; place-items: center; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; background: #0B1322; color: #8FA0B8; }
+.msg-reu-apercu video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.msg-reu-entree-choix { display: flex; justify-content: center; gap: 16px; }
+.msg-reu-entree .msg-appel-btn { background: var(--primary); color: var(--on-primary); width: 54px; height: 54px; }
+.msg-reu-entree .msg-appel-btn.off { background: #DC2626; color: #fff; }
+.msg-reu { background: #0B1322; }
+.msg-reu-cadre { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.msg-reu.reduit .msg-reu-cadre, .msg-reu.reduit .msg-reu-panneau, .msg-reu.reduit .msg-reu-menu { display: none; }
+.msg-reu-tete { display: flex; align-items: center; gap: 4px; padding: calc(8px + env(safe-area-inset-top)) 10px 6px; }
+.msg-reu-tete .msg-btn-ic { position: relative; color: #fff; }
+.msg-reu-tete .msg-btn-ic:hover { background: rgba(255,255,255,.14); color: #fff; }
+.msg-reu-titre { flex: 1; min-width: 0; display: grid; line-height: 1.25; padding-inline-start: 4px; }
+.msg-reu-titre b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 16px var(--fb); }
+.msg-reu-titre span { color: #A9B6C9; font-size: 13px; font-variant-numeric: tabular-nums; }
+.msg-reu-minuteur { padding: 5px 11px; border-radius: 16px; background: #E2AE4F; color: #0B1322; font: 700 14px var(--fb); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.msg-reu-bp .msg-nl { position: absolute; top: -2px; inset-inline-end: -2px; min-width: 18px; height: 18px; padding: 0 4px; line-height: 18px; font-size: 11px; }
+.msg-reu-scene { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 4px 10px; }
+.msg-reu-grande { display: none; }
+.avec-grande .msg-reu-grande { display: grid; flex: 1; min-height: 0; }
+.msg-reu-grille { flex: 1; min-height: 0; display: grid; gap: 8px; grid-template-columns: 1fr; grid-auto-rows: minmax(0, 1fr); }
+.msg-reu-grille:is([data-n="3"], [data-n="4"], [data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) { grid-template-columns: 1fr 1fr; }
+.msg-reu-grille[data-n="3"] > :last-child, .msg-reu-grille[data-n="5"] > :last-child, .msg-reu-grille[data-n="7"] > :last-child { grid-column: 1 / -1; }
+.avec-grande .msg-reu-grille { flex: none; display: flex; height: 104px; overflow-x: auto; }
+.avec-grande .msg-reu-grille[data-n="0"] { display: none; }
+.avec-grande .msg-reu-grille .msg-reu-tuile { flex: 0 0 140px; }
+.msg-reu-tuile { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: 16px; background: #1B2A44; box-shadow: inset 0 0 0 0 #4ADE80; }
+.msg-reu-tuile::after { content: ""; position: absolute; inset: 0; border: 3px solid transparent; border-radius: inherit; pointer-events: none; }
+.msg-reu-tuile.parle::after { border-color: #4ADE80; }
+.msg-reu-tuile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.msg-reu-tuile.image video { opacity: 1; }
+.msg-reu-tuile.ecran { background: #000; }
+.msg-reu-tuile.ecran video, .msg-reu-grande .msg-reu-tuile video { object-fit: contain; }
+.msg-reu-tuile video.miroir { transform: scaleX(-1); }
+.msg-reu-av { position: absolute; inset: 0; display: grid; place-items: center; }
+.msg-reu-av .msg-av { background: #2C4470; color: #fff; }
+.image .msg-reu-av, .ecran .msg-reu-av { display: none; }
+.avec-grande .msg-reu-grille .msg-reu-av .msg-av { width: 46px; height: 46px; font-size: 16px; }
+.msg-reu-nom { position: absolute; bottom: 8px; inset-inline-start: 8px; max-width: calc(100% - 16px); display: inline-flex; align-items: center; gap: 5px; overflow: hidden; padding: 3px 9px; border-radius: 10px; background: rgba(8,16,30,.72); color: #fff; font: 600 12.5px/1.5 var(--fb); white-space: nowrap; text-overflow: ellipsis; }
+.msg-reu-nom .msg-ic { flex: none; width: 14px; height: 14px; color: #FCA5A5; }
+.msg-reu-main { position: absolute; top: 8px; inset-inline-start: 8px; padding: 3px 8px; border-radius: 12px; background: #E2AE4F; font: 18px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif; }
+.msg-reu-ko { position: absolute; top: 50%; inset-inline: 6px; margin-top: 34px; text-align: center; color: #F7D78A; font: 600 12.5px var(--fb); }
+.msg-reu-plus { position: absolute; top: 4px; inset-inline-end: 4px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(8,16,30,.45); color: #fff; cursor: pointer; }
+.msg-reu-plus[hidden] { display: none; }
+.msg-reu-scene > .msg-pres-barre { top: 12px; bottom: auto; }
+.msg-reu-vol { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.msg-reu-vol span { position: absolute; bottom: 10px; display: grid; justify-items: center; font-size: 42px; animation: msgVol 3.2s ease-out forwards; }
+.msg-reu-vol small { padding: 1px 8px; border-radius: 9px; background: rgba(8,16,30,.8); color: #fff; font: 600 12px var(--fb); }
+@keyframes msgVol { to { transform: translateY(-55vh); opacity: 0; } }
+.msg-reu-info { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 30px); padding: 8px 16px; border-radius: 18px; background: rgba(8,16,30,.85); color: #fff; font: 600 14px var(--fb); text-align: center; }
+.msg-reu-info[hidden], .msg-reu-minuteur[hidden], .msg-reu-main[hidden], .msg-reu-ko[hidden] { display: none; }
+.msg-reu-actions { display: flex; justify-content: center; gap: clamp(6px, 2.4vw, 16px); padding: 10px 8px calc(14px + env(safe-area-inset-bottom)); }
+.msg-reu-actions .msg-appel-btn { width: clamp(42px, 12.4vw, 56px); height: clamp(42px, 12.4vw, 56px); }
+.msg-reu-actions .msg-ic { width: 23px; height: 23px; }
+.msg-reu-tete .msg-btn-ic:focus-visible, .msg-reu-plus:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+.msg-reu-panneau { display: none; }
+.msg-reu.avec-panneau .msg-reu-panneau { position: absolute; z-index: 6; inset-block: 0; inset-inline-end: 0; display: block; width: min(370px, 100%); overflow-y: auto; padding: calc(8px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); background: var(--card); color: var(--ink); }
+@media (min-width: 900px) { .msg-reu.avec-panneau .msg-reu-cadre { inset-inline-end: 370px; } .msg-reu-grille:is([data-n="2"]) { grid-template-columns: 1fr 1fr; } .msg-reu-grille:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) { grid-template-columns: repeat(3, 1fr); } .msg-reu-grille[data-n] > :last-child { grid-column: auto; } .avec-grande .msg-reu-grille { height: 140px; justify-content: center; } .avec-grande .msg-reu-grille .msg-reu-tuile { flex-basis: 220px; } }
+.msg-reu-panneau header { display: flex; align-items: center; justify-content: space-between; }
+.msg-reu-panneau h2 { font: 700 19px var(--fb); }
+.msg-reu-panneau h3 { margin: 18px 0 8px; font: 700 14.5px var(--fb); }
+.msg-reu-panneau ul { list-style: none; display: grid; gap: 4px; }
+.msg-reu-panneau li { display: flex; align-items: center; gap: 9px; min-height: 48px; }
+.msg-reu-panneau li > .msg-ic { flex: none; width: 19px; height: 19px; color: var(--body); }
+.msg-reu-panneau li > .msg-av { width: 36px; height: 36px; font-size: 13px; }
+.msg-reu-qui { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 600 14.5px/1.3 var(--fb); }
+.msg-reu-qui small { display: block; color: var(--body); font-weight: 500; font-size: 12px; }
+.msg-reu-large { display: block; width: 100%; min-height: 46px; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg2); color: var(--ink); font: 600 14.5px var(--fb); cursor: pointer; }
+.msg-reu-large.danger { border-color: transparent; background: #DC2626; color: #fff; }
+.msg-reu-mini { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 19px; background: var(--bg2); color: var(--ink); font: 600 13.5px var(--fb); cursor: pointer; }
+.msg-reu-mini.oui { border-color: transparent; background: #15803D; color: #fff; }
+.msg-reu-minutes { display: flex; flex-wrap: wrap; gap: 8px; }
+.msg-reu-appareils { display: grid; gap: 10px; margin-bottom: 10px; }
+.msg-reu-appareils select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r); background: var(--bg2); color: var(--ink); font: 400 14px var(--fb); }
+.msg-reu-menu { position: absolute; z-index: 8; bottom: calc(92px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(320px, calc(100% - 24px)); max-height: 65vh; overflow-y: auto; padding: 8px; border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+.msg-reu-menu p { padding: 8px 12px; font: 700 14.5px var(--fb); }
+.msg-reu-menu button { display: block; width: 100%; min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: transparent; color: var(--ink); font: 500 15px var(--fb); text-align: start; cursor: pointer; }
+.msg-reu-menu button:hover, .msg-reu-menu button:focus-visible { background: var(--bg2); }
+.msg-reu-menu button.danger { color: #DC2626; }
+.msg-reu-reacs { display: flex; width: auto; }
+.msg-reu-reacs button { width: 48px; padding: 0; font-size: 26px; text-align: center; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--fb); }
+@media (prefers-reduced-motion: reduce) { .msg-reu-vol span { animation-duration: .01s; animation-delay: 2.5s; } }

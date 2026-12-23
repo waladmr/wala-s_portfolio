@@ -29,6 +29,10 @@
       videoOff: '<path d="M10 6h3a2.500 2.500 0 0 1 2.500 2.500V11l5.500-4v10M15 16.500a2.500 2.500 0 0 1-2 1H5.500A2.500 2.500 0 0 1 3 15V8.500A2.500 2.500 0 0 1 4.500 6.200M4 4l16 16"/>',
       tourner: '<path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.500"/>',
       reduire: '<path d="M9 4v5H4M15 20v-5h5M9 9 4 4M15 15l5 5"/>',
+      ecran: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 14V8m0 0-3 3m3-3 3 3"/>',
+      main: '<path d="M7 12V6.500a1.500 1.500 0 0 1 3 0V11V4.500a1.500 1.500 0 0 1 3 0V11V5.500a1.500 1.500 0 0 1 3 0V12V8.500a1.500 1.500 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.500a6 6 0 0 1-4.800-2.400L3.800 14.500a1.500 1.500 0 0 1 2.300-1.900L7 13.500"/>',
+      grille: '<rect x="4" y="4" width="7" height="7" rx="1.500"/><rect x="13" y="4" width="7" height="7" rx="1.500"/><rect x="4" y="13" width="7" height="7" rx="1.500"/><rect x="13" y="13" width="7" height="7" rx="1.500"/>',
+      inviter: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M18.500 8v6M15.500 11h6"/>',
       micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
       lire: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
       pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.4"/>',
@@ -89,6 +93,17 @@
       'YA:deja_appel': 'Vous êtes déjà en appel sur un autre appareil.',
       'YA:debit_appels': 'Trop d’appels. Réessayez dans quelques minutes.',
       'YA:appel_groupe': 'Les appels ne sont possibles qu’à deux.',
+      'YA:reunion_verrou': 'La réunion est verrouillée par l’organisateur.',
+      'YA:reunion_pleine': 'La réunion est complète (8 personnes).',
+      'YA:reunion_exclu': 'L’organisateur vous a retiré de cette réunion.',
+      'YA:reunion_finie': 'Cette réunion est terminée.',
+      'YA:reunion_micro': 'Le micro est réservé. Levez la main pour demander la parole.',
+      'YA:reunion_camera': 'L’organisateur a réservé les caméras.',
+      'YA:reunion_partage_pris': 'Quelqu’un partage déjà son écran.',
+      'YA:reunion_partage': 'Le partage est réservé à l’organisateur.',
+      'YA:invitation': 'Envoyez d’abord une invitation à cette personne.',
+      'YA:invitation_longue': 'Message d’invitation trop long : 200 caractères au maximum.',
+      'YA:debit_invitations': 'Trop d’invitations envoyées aujourd’hui. Réessayez demain.',
       'YA:vide': 'Écrivez un message ou ajoutez une image.',
       'YA:trop_long': 'Message trop long : 2 000 caractères au maximum.',
       'YA:debit': 'Vous envoyez trop de messages. Patientez une minute.',
@@ -183,7 +198,7 @@
 
     const btnEntete = document.getElementById('msgBtn');
     function majBadge() {
-      const n = (M.liste || []).reduce((s, c) => s + (c.non_lus || 0), 0);
+      const n = (M.liste || []).reduce((s, c) => s + (c.non_lus || 0), 0) + (M.invits || []).filter(i => i.recue).length;
       if (btnEntete) {
         btnEntete.hidden = !M.moi;
         const b = btnEntete.querySelector('.notif-n');
@@ -217,8 +232,10 @@
     function arreter() {
       if (M.rt) { try { M.rt.removeAllChannels(); M.rt.disconnect(); } catch (e) {} }
       M.rt = null; M.canal = null; M.etatRt = 'off'; M.dejaAbonne = false;
-      M.moi = null; M.jeton = null; M.liste = null; M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear();
+      M.moi = null; M.jeton = null; M.liste = null; M.invits = []; M.accuses = new Map(); M.ouverte = null; M.fils.clear(); M.membres.clear(); M.urls.clear(); M.brouillons.clear();
       if (moteur && moteur.enCours()) moteur.raccrocher();
+      if (salle && salle.enCours()) salle.fermer();
+      M.reunions = new Map();
       viderPieces(); annulerVocal(); arreterLecture(); VOCAUX.forEach(u => URL.revokeObjectURL(u)); VOCAUX.clear();
       majBadge();
       if (estVue()) dessiner();
@@ -233,13 +250,18 @@
       const canal = M.rt.channel('ya-messages-' + M.moi);
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'messages' }, p => recu(p));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => reactionRecue(p.new));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'accuses' }, p => accuseRecu(p.new));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'invitations' }, p => invitationRecue(p));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunions' }, p => reunionRecue(p.new));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunion_membres' }, p => { if (salle && p.new && p.new.user_id) salle.majMembre(p.new); });
+      canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reunion_signaux' }, p => { if (salle && p.new) salle.recevoir(p.new); });
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'appels' }, p => appelRecu(p.new));
       canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'appel_signaux' }, p => { if (moteur && p.new) moteur.recevoir(p.new); });
       canal.subscribe(st => {
         if (st === 'SUBSCRIBED') {
           const reprise = M.dejaAbonne; M.dejaAbonne = true; M.etatRt = 'ok'; etatConnexion();
           if (reprise) resynchroniser();
-          chercherAppel();
+          chercherAppel(); chercherReunions();
         } else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT' || st === 'CLOSED') { M.etatRt = 'reco'; etatConnexion(); }
       });
       M.canal = canal;
@@ -251,14 +273,51 @@
       if (document.visibilityState === 'visible' && M.ouverte && estVue()) marquerLu(M.ouverte);
     });
 
-    let moteur = null, moteurPret = null;
+    let moteur = null, moteurPret = null, salle = null, sallePrete = null, partageO = null;
+    const script = nom => new Promise((ok, ko) => {
+      const s = document.createElement('script'); s.src = 'js/academy/academy-' + nom + '.js' + (VERSION ? '?v=' + VERSION : ''); s.async = true;
+      s.onload = ok; s.onerror = () => { s.remove(); ko(new Error('hors ligne')); }; document.head.appendChild(s);
+    });
+    const chargerPartage = async () => { if (!window.YAPartage) await script('partage'); return partageO || (partageO = window.YAPartage({ t, el, bouton, toast: Y.toast })); };
+    function chargerSalle() {
+      if (salle) return Promise.resolve(salle);
+      if (!sallePrete) sallePrete = Promise.all([chargerCss(), script('reunion'), chargerPartage()]).then(([, , partage]) => {
+        salle = window.YAReunion({ partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
+          occupe: () => !!(moteur && moteur.enCours()),
+          membre: (cid, uid) => (M.membres.get(cid) || new Map()).get(uid) || { nom: t('Étudiant'), photo: null },
+          discussion: cid => { location.hash = 'messages-' + cid; },
+          avant: () => { annulerVocal(); arreterLecture(); },
+          fini: () => { planifierListe(); chercherReunions(); if (estVue() && M.ouverte) majSaisie(M.ouverte); } });
+        return salle;
+      }).catch(e => { sallePrete = null; throw e; });
+      return sallePrete;
+    }
+    const ouvrirReunion = c => chargerSalle().then(x => x.ouvrir({ id: c.id, titre: nomConv(c) })).catch(e => Y.toast(erreur(e)));
+    const reunionDe = cid => (M.reunions || new Map()).get(cid);
+    function reunionRecue(r) {
+      if (!r || !r.id) return; if (!M.reunions) M.reunions = new Map(); const x = M.reunions.get(r.conversation_id);
+      if (r.etat === 'ouverte') M.reunions.set(r.conversation_id, r); else if (x && x.id === r.id) M.reunions.delete(r.conversation_id);
+      if (salle) salle.majReunion(r);
+      if (!!x !== (r.etat === 'ouverte') && estVue()) { dessinerListe(); if (M.ouverte === r.conversation_id) dessinerFil(); }
+    }
+    async function chercherReunions() {
+      if (!M.sb || !M.moi) return;
+      const { data, error } = await M.sb.from('reunions').select('*').eq('etat', 'ouverte').limit(50); if (error || !M.moi) return;
+      const avant = [...(M.reunions || new Map()).values()].map(r => r.id).join(); M.reunions = new Map((data || []).map(r => [r.conversation_id, r]));
+      if (avant !== [...M.reunions.values()].map(r => r.id).join() && estVue()) { dessinerListe(); if (M.ouverte) dessinerFil(); }
+    }
+    const infoReunion = m => { if (m.type !== 'appel' && m.type !== 'systeme') return null; try { const o = JSON.parse(m.contenu || '{}'); return o.a === 'reunion' ? o : null; } catch (e) { return null; } };
+    const texteReunion = o => (o.e === 'debut' ? t('Réunion vidéo') : t('Réunion terminée') + ' · ' + mmss((o.d || 0) * 1000) + ' · ' + (o.n || 0) + ' ' + t(o.n > 1 ? 'participants' : 'participant'));
+    function noeudReunion(o, m, c) {
+      const b = el('div', 'msg-appel-ligne'); b.appendChild(svg('video'));
+      const x = el('span', null, (o.e === 'debut' ? (m.auteur_id === M.moi ? t('Vous') : membreNom(m.conversation_id, m.auteur_id)) + ' · ' : '') + texteReunion(o)); x.dir = 'auto'; x.appendChild(el('small', null, heure(m.cree_le))); b.appendChild(x);
+      const r = reunionDe(m.conversation_id); if (c && o.e === 'debut' && r && r.id === o.i) { const j = el('button', 'msg-lien-btn', t('Rejoindre')); j.type = 'button'; j.addEventListener('click', () => ouvrirReunion(c)); b.appendChild(j); }
+      return b;
+    }
     function chargerMoteur() {
       if (moteur) return Promise.resolve(moteur);
-      if (!moteurPret) moteurPret = chargerCss().then(() => new Promise((ok, ko) => {
-        const s = document.createElement('script'); s.src = 'js/academy/academy-appels.js' + (VERSION ? '?v=' + VERSION : ''); s.async = true;
-        s.onload = ok; s.onerror = () => { s.remove(); ko(new Error('hors ligne')); }; document.head.appendChild(s);
-      })).then(() => {
-        moteur = window.YAAppels({ M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, conv, rafraichir: rafraichirListe,
+      if (!moteurPret) moteurPret = Promise.all([chargerCss(), script('appels'), chargerPartage()]).then(([, , partage]) => {
+        moteur = window.YAAppels({ partage, occupe: () => !!(salle && salle.enCours()), M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, conv, rafraichir: rafraichirListe,
           avant: () => { annulerVocal(); arreterLecture(); },
           fini: () => { planifierListe(); if (estVue() && M.ouverte) majSaisie(M.ouverte); },
           notifier: a => {
@@ -301,13 +360,45 @@
       if (!M.sb || !M.moi) return;
       if (M.chargementListe) return M.chargementListe;
       M.chargementListe = (async () => {
-        const { data, error } = await M.sb.rpc('mes_conversations');
+        const [{ data, error }, inv] = await Promise.all([M.sb.rpc('mes_conversations'), M.sb.rpc('mes_invitations').then(x => x, () => ({}))]);
         if (error) throw error;
-        M.liste = data || [];
+        M.liste = data || []; if (!inv.error) M.invits = inv.data || [];
+        if (M.liste.some(c => c.type === 'direct' && c.non_lus)) accuserReception();
         majBadge();
         if (estVue()) dessinerListe();
       })().catch(e => { if (estVue() && !M.liste) etatListe(erreur(e)); }).finally(() => { M.chargementListe = null; });
       return M.chargementListe;
+    }
+
+    let minuterieRecu = null;
+    function accuserReception() { clearTimeout(minuterieRecu); minuterieRecu = setTimeout(() => { if (M.sb && M.moi) M.sb.rpc('marquer_recu').then(() => {}, () => {}); }, 900); }
+    const accusesDe = cid => { if (!M.accuses) M.accuses = new Map(); if (!M.accuses.has(cid)) M.accuses.set(cid, new Map()); return M.accuses.get(cid); };
+    function accuseRecu(a) {
+      if (!a || !a.conversation_id || a.user_id === M.moi) return;
+      accusesDe(a.conversation_id).set(a.user_id, a);
+      if (estVue() && M.ouverte === a.conversation_id) majStatut();
+    }
+    function texteStatut(m) {
+      const c = conv(m.conversation_id), d = new Date(m.cree_le).getTime(), l = [...accusesDe(m.conversation_id).values()], apres = x => x && new Date(x).getTime() >= d;
+      const vus = l.filter(a => apres(a.lu_le));
+      if (c && c.type === 'groupe') {
+        const noms = vus.filter(a => { const x = (M.membres.get(c.id) || new Map()).get(a.user_id); return x && x.actif; }).map(a => membreNom(c.id, a.user_id).split(' ')[0]);
+        if (!noms.length) return t('Envoyé');
+        if (noms.length >= c.membres - 1) return t('Vu par tous');
+        return t('Vu par') + ' ' + noms.slice(0, 3).join(', ') + (noms.length > 3 ? ' +' + (noms.length - 3) : '');
+      }
+      if (vus.length) return t('Vu') + ' · ' + heure(vus[0].lu_le);
+      return t(l.some(a => apres(a.recu_le)) ? 'Reçu' : 'Envoyé');
+    }
+    function majStatut() {
+      const n = document.querySelector('.msg-flux .msg-statut.ok'), fil = M.fils.get(M.ouverte); if (!n || !fil) return;
+      const m = fil.items.find(x => x.id === n.closest('.msg-b').dataset.id); if (m) { const x = texteStatut(m); if (n.textContent !== x) n.textContent = x; }
+    }
+    function invitationRecue(p) {
+      const i = p.new; if (!i || !i.id) return;
+      planifierListe();
+      if (p.eventType === 'INSERT' && i.a_id === M.moi) { sonner(); Y.toast(t('Nouvelle invitation dans Messages.'), 5000); }
+      else if (i.etat === 'acceptee' && i.de_id === M.moi) Y.toast(t('Votre invitation a été acceptée.'), 5000);
     }
 
     const conv = id => (M.liste || []).find(c => c.id === id);
@@ -331,6 +422,7 @@
       if (!c.dernier_id) return t('Nouvelle conversation');
       if (c.dernier_supprime) return t('Message supprimé');
       const ap = infoAppel({ type: c.dernier_type, contenu: c.dernier_contenu }); if (ap) return (ap.v ? '🎥 ' : '📞 ') + texteAppel(ap);
+      const ru = infoReunion({ type: c.dernier_type, contenu: c.dernier_contenu }); if (ru) return '🎥 ' + texteReunion(ru);
       if (c.dernier_type === 'systeme') return texteSysteme(c.dernier_contenu);
       if (c.dernier_type === 'audio') return (c.dernier_auteur_id === M.moi ? t('Vous') + ' : ' : c.type === 'groupe' ? (c.dernier_auteur || t('Étudiant')).split(' ')[0] + ' : ' : '') + '🎤 ' + t('Message vocal');
       const AUTRES = { video: ['🎬 ', 'Vidéo'], fichier: ['📄 ', 'Document PDF'] }[c.dernier_type];
@@ -352,6 +444,7 @@
         const [r, mb] = await Promise.all([q, (!M.membres.has(cid) || !plusAnciens) ? M.sb.rpc('membres_conversation', { p_conversation: cid }) : Promise.resolve(null)]);
         if (r.error) throw r.error;
         if (mb && !mb.error) M.membres.set(cid, new Map((mb.data || []).map(x => [x.user_id, x])));
+        if (!plusAnciens) { const ac = await M.sb.from('accuses').select('conversation_id,user_id,recu_le,lu_le').eq('conversation_id', cid); (ac.data || []).forEach(a => { if (a.user_id !== M.moi) accusesDe(cid).set(a.user_id, a); }); }
         const recus = (r.data || []).reverse();
         if (!plusAnciens || !fil.charge) fil.fin = recus.length < PAGE;
         else if (recus.length < PAGE) fil.fin = true;
@@ -391,6 +484,7 @@
       }
       const visible = estVue() && M.ouverte === m.conversation_id && document.visibilityState === 'visible';
       if (visible) { if (m.type === 'systeme') await chargerFil(m.conversation_id); dessinerFil(true); if (m.auteur_id !== M.moi) marquerLu(m.conversation_id); }
+      if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi && !visible) accuserReception();
       if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi) { sonner(); if (!visible) notifier(m); }
       planifierListe();
     }
@@ -484,8 +578,8 @@
     function notifier(m) {
       const c = conv(m.conversation_id);
       const qui = c ? (c.type === 'groupe' ? membreNom(m.conversation_id, m.auteur_id) + ' · ' + c.titre : c.autre_nom) : t('Nouveau message');
-      const ap = infoAppel(m), corps = ap ? texteAppel(ap) : m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
-      if (document.visibilityState === 'visible') { Y.toast(t('Nouveau message') + ' — ' + (qui || '')); return; }
+      const ap = infoAppel(m), ru = infoReunion(m), corps = ru ? texteReunion(ru) : ap ? texteAppel(ap) : m.type === 'audio' ? '🎤 ' + t('Message vocal') : m.type === 'video' ? '🎬 ' + (m.contenu || t('Vidéo')) : m.type === 'fichier' ? '📄 ' + (m.contenu || t('Document PDF')) : m.type === 'image' ? (m.contenu || t('Image')) : String(m.contenu || '').slice(0, 120);
+      if (document.visibilityState === 'visible') { Y.toast(t(ru ? 'Réunion vidéo' : 'Nouveau message') + ' — ' + (qui || ''), ru ? 6000 : undefined); return; }
       if (store.get('ya-msg-notif', false) && 'Notification' in window && Notification.permission === 'granted') {
         try { const n = new Notification(qui || 'Yousfi Academy', { body: corps, tag: 'ya-' + m.conversation_id, icon: 'assets/icons/academy-icon-192.png' }); n.onclick = () => { window.focus(); location.hash = 'messages-' + m.conversation_id; n.close(); }; } catch (e) {}
       }
@@ -569,7 +663,11 @@
       if (id && id.startsWith('u-') && UUID.test(id.slice(2))) {
         if (!M.moi) { dessiner(); return; }
         try { const { data, error } = await M.sb.rpc('conversation_directe', { p_autre: id.slice(2) }); if (error) throw error; history.replaceState(history.state, '', '#messages-' + data); id = data; }
-        catch (e) { Y.toast(erreur(e)); history.replaceState(history.state, '', '#messages'); id = null; }
+        catch (e) {
+          const uid = id.slice(2); history.replaceState(history.state, '', '#messages'); id = null;
+          if (String((e && e.message) || '').includes('YA:invitation')) { const { data: x } = await M.sb.from('classement').select('nom,photo').eq('user_id', uid).maybeSingle(); setTimeout(() => inviterMembre({ id: uid, nom: (x && x.nom) || t('Étudiant'), photo: x && x.photo }), 300); }
+          else Y.toast(erreur(e));
+        }
       }
       M.ouverte = id && UUID.test(id) ? id : null;
       M.infos = false;
@@ -612,7 +710,7 @@
       const champ = el('input'); champ.type = 'search'; champ.placeholder = t('Rechercher un membre…'); champ.autocomplete = 'off'; champ.maxLength = 60; champ.value = M.recherche;
       lab.appendChild(champ); cote.appendChild(lab);
       const res = el('ul', 'msg-resultats'); res.hidden = true; cote.appendChild(res);
-      brancherRecherche(champ, res, u => ouvrirDirecte(u.id));
+      brancherRecherche(champ, res, u => (u.lien === 'contact' ? ouvrirDirecte(u.id) : u.lien === 'aucun' ? inviterMembre(u) : invitations()));
       const ul = el('ul', 'msg-liste'); cote.appendChild(ul);
       const bp = bouton('msg-prefs-btn', '', 'reglages', t('Préférences de la messagerie'));
       bp.addEventListener('click', () => preferences(null));
@@ -636,11 +734,15 @@
       const ul = document.querySelector('.msg-liste'); if (!ul) return;
       ul.textContent = '';
       if (!M.liste) { for (let i = 0; i < 5; i++) ul.appendChild(el('li', 'msg-squelette')); return; }
+      if ((M.invits || []).length) {
+        const n = M.invits.filter(i => i.recue).length, li = el('li'), b = el('button', 'msg-inv-entree' + (n ? ' neuf' : '')); b.type = 'button';
+        b.appendChild(svg('inviter')); b.appendChild(el('span', null, t('Invitations'))); if (n) b.appendChild(el('em', 'msg-nl', String(n))); b.addEventListener('click', invitations); li.appendChild(b); ul.appendChild(li);
+      }
       if (!M.liste.length) {
         const li = el('li', 'msg-vide');
         li.appendChild(svg('msg'));
         li.appendChild(el('b', null, t('Aucune conversation pour le moment')));
-        li.appendChild(el('span', null, t('Recherchez un membre par son nom pour lui écrire, ou créez un groupe de révision.')));
+        li.appendChild(el('span', null, t('Recherchez un membre par son nom et envoyez-lui une invitation. Vous pourrez discuter dès qu’il l’aura acceptée.')));
         ul.appendChild(li); return;
       }
       M.liste.forEach(c => {
@@ -654,14 +756,58 @@
         const nom = el('b', null, nomConv(c)); nom.dir = 'auto'; l1.appendChild(nom);
         l1.appendChild(el('time', null, quand(c.dernier_le)));
         const l2 = el('span', 'msg-item-l2');
-        const ap = el('span', null, apercu(c)); ap.dir = 'auto'; l2.appendChild(ap);
+        const ap = el('span', null, reunionDe(c.id) ? '🎥 ' + t('Réunion en cours') : apercu(c)); ap.dir = 'auto'; if (reunionDe(c.id)) ap.className = 'msg-reu-encours'; l2.appendChild(ap);
         if (c.non_lus) { const n = el('em', 'msg-nl', c.non_lus > 99 ? '99+' : String(c.non_lus)); n.setAttribute('aria-label', c.non_lus + ' ' + t(c.non_lus > 1 ? 'non lus' : 'non lu')); l2.appendChild(n); }
         corps.appendChild(l1); corps.appendChild(l2); a.appendChild(corps);
         li.appendChild(a); ul.appendChild(li);
       });
     }
 
-    function brancherRecherche(champ, res, choisir, exclure) {
+    function inviterMembre(u) {
+      const d = el('dialog', 'msg-dialogue'), f = el('form');
+      f.appendChild(el('h2', null, t('Inviter à discuter')));
+      const q = el('div', 'msg-inv-qui'); q.appendChild(avatar(u.nom, u.photo)); const n = el('b', null, u.nom); n.dir = 'auto'; q.appendChild(n); f.appendChild(q);
+      const l = el('label', 'msg-champ'); l.appendChild(el('span', null, t('Message (facultatif)')));
+      const ta = el('textarea'); ta.maxLength = 200; ta.rows = 3; ta.dir = 'auto'; ta.placeholder = t('Ex. Bonjour, on révise la RDM ensemble ?'); l.appendChild(ta); f.appendChild(l);
+      const err = el('p', 'msg-erreur'); err.setAttribute('role', 'alert'); f.appendChild(err);
+      const act = el('div', 'msg-dialogue-act'), an = el('button', 'btn btn--ghost', t('Annuler')), ok = el('button', 'btn btn--primary', t('Envoyer l’invitation'));
+      an.type = 'button'; an.addEventListener('click', () => d.close()); ok.type = 'submit'; act.appendChild(an); act.appendChild(ok); f.appendChild(act);
+      f.addEventListener('submit', async e => {
+        e.preventDefault(); ok.disabled = true;
+        const { data, error } = await M.sb.rpc('inviter', { p_autre: u.id, p_message: ta.value });
+        ok.disabled = false; if (error) { err.textContent = erreur(error); return; }
+        d.close(); if (data === 'contact') ouvrirDirecte(u.id); else { Y.toast(t('Invitation envoyée. Vous pourrez discuter dès qu’elle sera acceptée.'), 5000); planifierListe(); }
+      });
+      d.appendChild(f); d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal(); ta.focus();
+    }
+    function invitations() {
+      const d = el('dialog', 'msg-dialogue msg-invs'); d.setAttribute('aria-label', t('Invitations'));
+      const tete = el('header', 'msg-prefs-tete'); tete.appendChild(el('h2', null, t('Invitations')));
+      const x = bouton('msg-btn-ic', t('Fermer'), 'x'); x.addEventListener('click', () => d.close()); tete.appendChild(x); d.appendChild(tete);
+      const corps = el('div', 'msg-prefs-corps'); d.appendChild(corps);
+      const dessinerInv = () => {
+        corps.textContent = ''; const recues = (M.invits || []).filter(i => i.recue), envoyees = (M.invits || []).filter(i => !i.recue);
+        const partie = (titre, liste, vide, actions) => {
+          corps.appendChild(el('h3', null, t(titre))); if (!liste.length) { corps.appendChild(el('p', 'msg-aide', t(vide))); return; }
+          const ul = el('ul', 'msg-inv-liste');
+          liste.forEach(i => {
+            const li = el('li'); li.appendChild(avatar(i.nom, i.photo));
+            const z = el('div', 'msg-inv-txt'), n = el('b', null, i.nom); n.dir = 'auto'; z.appendChild(n); if (i.message) { const p = el('p', null, i.message); p.dir = 'auto'; z.appendChild(p); } li.appendChild(z);
+            const a = el('div', 'msg-inv-act'); actions(i).forEach(([nom, cls, agir]) => { const b = el('button', 'btn btn--sm ' + cls, t(nom)); b.type = 'button'; b.addEventListener('click', async () => { a.querySelectorAll('button').forEach(k => { k.disabled = true; }); try { await agir(); } catch (e) { Y.toast(erreur(e)); } await rafraichirListe(); if (d.open) dessinerInv(); }); a.appendChild(b); }); li.appendChild(a); ul.appendChild(li);
+          });
+          corps.appendChild(ul);
+        };
+        const rpc = async (f, args) => { const { data, error } = await M.sb.rpc(f, args); if (error) throw error; return data; };
+        partie('Reçues', recues, 'Aucune invitation reçue.', i => [
+          ['Refuser', 'btn--ghost', () => rpc('repondre_invitation', { p_invitation: i.id, p_accepter: false })],
+          ['Accepter', 'btn--primary', async () => { const c = await rpc('repondre_invitation', { p_invitation: i.id, p_accepter: true }); await rafraichirListe(); d.close(); location.hash = 'messages-' + c; }]]);
+        partie('Envoyées', envoyees, 'Aucune invitation en attente.', i => [['Annuler', 'btn--ghost', () => rpc('annuler_invitation', { p_autre: i.autre_id })]]);
+      };
+      dessinerInv(); d.addEventListener('click', e => { if (e.target === d) d.close(); }); d.addEventListener('close', () => d.remove());
+      document.body.appendChild(d); d.showModal();
+    }
+    const LIENS = { aucun: 'Inviter', attente: 'En attente', recue: 'Vous a invité' };
+    function brancherRecherche(champ, res, choisir, exclure, contacts) {
       let minuterie = null, jeton = 0;
       const vider = () => { res.textContent = ''; res.hidden = true; };
       champ.addEventListener('input', () => {
@@ -671,15 +817,16 @@
         if (q.length < 2) { vider(); return; }
         minuterie = setTimeout(async () => {
           const n = ++jeton;
-          const { data, error } = await M.sb.rpc('chercher_membres', { p_q: q });
+          const { data, error } = await M.sb.rpc('chercher_membres_lien', { p_q: q, p_contacts: !!contacts });
           if (n !== jeton) return;
           res.textContent = ''; res.hidden = false;
           const liste = (data || []).filter(u => !exclure || !exclure().includes(u.id));
-          if (error || !liste.length) { res.appendChild(el('li', 'msg-liste-info', error ? erreur(error) : t('Aucun membre trouvé.'))); return; }
+          if (error || !liste.length) { res.appendChild(el('li', 'msg-liste-info', error ? erreur(error) : t(contacts ? 'Aucun contact trouvé. Invitez d’abord cette personne.' : 'Aucun membre trouvé.'))); return; }
           liste.forEach(u => {
             const li = el('li'); const b = el('button', 'msg-res'); b.type = 'button';
             b.appendChild(avatar(u.nom, u.photo));
             const s = el('span', null, u.nom); s.dir = 'auto'; b.appendChild(s);
+            if (LIENS[u.lien]) b.appendChild(el('em', 'msg-res-lien' + (u.lien === 'aucun' ? ' agir' : ''), t(LIENS[u.lien])));
             b.addEventListener('click', () => { champ.value = ''; if (res.classList.contains('msg-resultats')) M.recherche = ''; vider(); choisir(u); });
             li.appendChild(b); res.appendChild(li);
           });
@@ -725,7 +872,13 @@
       box.appendChild(lab2);
       const lab3 = el('label', 'msg-option');
       const cb3 = el('input'); cb3.type = 'checkbox'; cb3.disabled = true;
-      M.sb.from('profils').select('messagerie_cachee').eq('id', M.moi).maybeSingle().then(({ data }) => { if (data) { cb3.checked = !data.messagerie_cachee; cb3.disabled = false; } });
+      const lab4 = el('label', 'msg-option'), cb4 = el('input'); cb4.type = 'checkbox'; cb4.disabled = true;
+      M.sb.from('profils').select('messagerie_cachee,lecture_cachee').eq('id', M.moi).maybeSingle().then(({ data }) => { if (data) { cb3.checked = !data.messagerie_cachee; cb3.disabled = false; cb4.checked = !data.lecture_cachee; cb4.disabled = false; } });
+      cb4.addEventListener('change', async () => {
+        cb4.disabled = true; const { error } = await M.sb.from('profils').update({ lecture_cachee: !cb4.checked }).eq('id', M.moi); cb4.disabled = false;
+        if (error) { cb4.checked = !cb4.checked; Y.toast(erreur(error)); return; }
+        M.accuses = new Map(); if (M.ouverte) { await chargerFil(M.ouverte); dessinerFil(); }
+      });
       cb3.addEventListener('change', async () => {
         cb3.disabled = true;
         const { error } = await M.sb.from('profils').update({ messagerie_cachee: !cb3.checked }).eq('id', M.moi);
@@ -734,6 +887,7 @@
       });
       lab3.appendChild(cb3); lab3.appendChild(el('span', null, t('Apparaître dans la recherche des membres')));
       box.appendChild(lab3);
+      lab4.appendChild(cb4); lab4.appendChild(el('span', null, t('Montrer « Vu » (désactivé : vous ne voyez plus non plus ceux des autres)'))); box.appendChild(lab4);
       const bb = el('button', 'msg-lien-btn', t('Comptes bloqués')); bb.type = 'button';
       const ulb = el('ul', 'msg-bloques'); ulb.hidden = true;
       bb.addEventListener('click', async () => {
@@ -876,7 +1030,7 @@
         compteur.textContent = (g.membres.length + 1) + ' / 50 ' + t('membres');
       };
       const compteur = el('p', 'msg-aide');
-      brancherRecherche(rc, res, u => { if (g.membres.length < 49 && !g.membres.some(m => m.id === u.id)) g.membres.push(u); majPuces(); }, () => g.membres.map(m => m.id));
+      brancherRecherche(rc, res, u => { if (g.membres.length < 49 && !g.membres.some(m => m.id === u.id)) g.membres.push(u); majPuces(); }, () => g.membres.map(m => m.id), true);
       f.appendChild(compteur);
       const msg = el('p', 'msg-erreur'); msg.setAttribute('role', 'alert'); f.appendChild(msg);
       const ok = el('button', 'btn btn--primary', t('Créer le groupe')); ok.type = 'submit'; f.appendChild(ok);
@@ -943,6 +1097,10 @@
       if (c && c.type === 'direct' && !c.bloque && !c.autre_inactif && window.RTCPeerConnection) [['telephone', 'Appel vocal', false], ['video', 'Appel vidéo', true]].forEach(([ic, nom, v]) => {
         const b = bouton('msg-btn-ic msg-btn-appel', t(nom), ic); b.addEventListener('click', () => lancerAppel(c, v)); tete.appendChild(b);
       });
+      if (c && c.type === 'groupe' && window.RTCPeerConnection) {
+        const on = !!reunionDe(c.id), b = bouton(on ? 'msg-reu-rejoindre' : 'msg-btn-ic msg-btn-appel', t(on ? 'Rejoindre la réunion' : 'Démarrer une réunion vidéo'), 'video', on ? t('Rejoindre') : '');
+        b.addEventListener('click', () => ouvrirReunion(c)); tete.appendChild(b);
+      }
       const bi = bouton('msg-btn-ic', t('Informations sur la conversation'), 'infos');
       bi.setAttribute('aria-expanded', String(!!M.infos));
       bi.addEventListener('click', () => { M.infos = !M.infos; dessiner(); });
@@ -968,6 +1126,7 @@
         fil.items.forEach((m, i) => {
           if (coupe(avant, m)) { const s = el('div', 'msg-jour'); s.appendChild(el('span', null, libelleJour(m.cree_le) + ' ' + heure(m.cree_le))); flux.appendChild(s); precedent = null; }
           avant = m;
+          const ru = infoReunion(m); if (ru) { flux.appendChild(noeudReunion(ru, m, c)); precedent = null; return; }
           const ap = infoAppel(m); if (ap) { flux.appendChild(noeudAppel(ap, m, c)); precedent = null; return; }
           if (m.type === 'systeme') { flux.appendChild(el('p', 'msg-systeme', texteSysteme(m.contenu))); precedent = null; return; }
           const suite = precedent && precedent.auteur_id === m.auteur_id, suivant = fil.items[i + 1];
@@ -1227,7 +1386,7 @@
         pied.appendChild(el('span', 'msg-statut ko', m._erreur || t('Échec de l’envoi')));
         const re = el('button', 'msg-lien-btn', t('Réessayer')); re.type = 'button'; re.addEventListener('click', () => renvoyer(m)); pied.appendChild(re);
         const an = el('button', 'msg-lien-btn', t('Annuler')); an.type = 'button'; an.addEventListener('click', () => abandonner(m)); pied.appendChild(an);
-      } else if (moi && !m.supprime_le && dernier) pied.appendChild(el('span', 'msg-statut ok', t('Envoyé')));
+      } else if (moi && !m.supprime_le && dernier) pied.appendChild(el('span', 'msg-statut ok', texteStatut(m)));
       if (!pied.querySelector('.msg-statut')) pied.classList.add('discret');
       b.title = heure(m.cree_le);
       b.appendChild(pied);
@@ -1841,7 +2000,7 @@
           const { error } = await M.sb.rpc('ajouter_membres', { p_conversation: cid, p_membres: [u.id] });
           if (error) { Y.toast(erreur(error)); return; }
           M.membres.delete(cid); await rafraichirListe(); dessinerFil();
-        }, () => membres.map(m => m.user_id));
+        }, () => membres.map(m => m.user_id), true);
       }
       const ul = el('ul', 'msg-membres');
       const ROLES = { proprietaire: 'Propriétaire', admin: 'Administrateur' };
