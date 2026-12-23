@@ -28,6 +28,29 @@
     .duo .b { margin: 0; }
     .b:active { opacity: .8; }
     :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    main { max-width: none; min-height: 100vh; min-height: 100dvh; padding-inline: max(20px, calc(50% - 190px)); display: flex; flex-direction: column; justify-content: center; isolation: isolate; overflow: hidden; }
+    h1 { position: relative; }
+    .pf { align-self: center; }
+    .b { background-color: #0A2647; }
+    .or { background-color: #E3AF4F; position: relative; overflow: hidden; }
+    #meca { position: absolute; z-index: -1; top: -110px; left: 50%; width: 480px; height: 480px; margin-left: -240px; overflow: visible; pointer-events: none; fill: none; stroke: #E3AF4F; stroke-width: 1.6; stroke-linejoin: round; opacity: .2; }
+    @media (prefers-reduced-motion: no-preference) {
+      #meca { animation: fond 1s 1.1s ease both; }
+      #meca path, #meca circle { stroke-dasharray: 1; animation: trace 1s ease-out backwards; }
+      #meca .axe { stroke-dasharray: .02 .012; animation: none; }
+      .logo { animation: pose .7s .9s cubic-bezier(.2,1.3,.4,1) backwards; }
+      p { animation: monte .5s 1.1s ease-out backwards; }
+      .b { animation: glisse .55s calc(1s + var(--i, 0) * 70ms) cubic-bezier(.2,1.15,.4,1) backwards; }
+      .duo .b:nth-child(even) { --d: 60px; }
+      .pf, nav { animation: monte .5s 1.6s ease-out backwards; }
+      .or::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.55) 50%, transparent 60%); transform: translateX(-100%); animation: reflet .9s 2s ease-in-out; }
+    }
+    @keyframes fond { from { opacity: 1; } to { opacity: .2; } }
+    @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @keyframes pose { from { opacity: 0; transform: scale(.6) rotate(-12deg); } }
+    @keyframes monte { from { opacity: 0; transform: translateY(12px); } }
+    @keyframes glisse { from { opacity: 0; transform: translateX(var(--d, -60px)); } }
+    @keyframes reflet { to { transform: translateX(100%); } }
     [hidden] { display: none !important; }
     .pf { display: inline-block; margin-top: 18px; padding: 10px; color: #C6D2E1; text-decoration: underline; text-underline-offset: 4px; }
     nav { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
@@ -37,7 +60,7 @@
 </head>
 <body>
 <main>
-  <h1><img class="logo" src="assets/branding/logo-institutionnel-fond-sombre.svg" alt="Yousfi Academy" width="1220" height="1300" /></h1>
+  <h1><svg id="meca" viewBox="-240 -240 480 480" aria-hidden="true"></svg><img class="logo" src="assets/branding/logo-institutionnel-fond-sombre.svg" alt="Yousfi Academy" width="1220" height="1300" /></h1>
   <p data-t="0">Cours de génie mécanique en vidéo</p>
   <a class="b or" href="academy.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><span data-t="1">Ouvrir l’Academy</span></a>
   <a class="b" id="apk" hidden href="https://github.com/waladmr/wala-s_portfolio/releases/latest/download/YousfiAcademy.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4 5 5 5-5M5 20h14"/></svg><span data-t="2">Télécharger l’application</span></a>
@@ -69,6 +92,32 @@
   document.getElementById('apk').hidden = !/Android/i.test(navigator.userAgent);
   var v = (navigator.languages || [navigator.language || 'fr']).map(function (x) { return x.slice(0, 2).toLowerCase(); }).filter(function (x) { return T[x]; })[0];
   langue(v || 'fr');
+  document.querySelectorAll('.b:not([hidden])').forEach(function (b, i) { b.style.setProperty('--i', i); });
+
+  var NS = 'http://www.w3.org/2000/svg', svg = document.getElementById('meca'), M = 11, roues = [];
+  function trait(g, nom, at) { var e = document.createElementNS(NS, nom); at.pathLength = 1; for (var k in at) e.setAttribute(k, at[k]); g.appendChild(e); }
+  function roue(z, x, y, phase, rapport) {
+    var g = document.createElementNS(NS, 'g'), rp = M * z / 2, re = rp + M * .9, rf = rp - M * 1.1, pas = 2 * Math.PI / z, d = '', i;
+    function pt(ray, a) { return (ray * Math.cos(a)).toFixed(2) + ' ' + (ray * Math.sin(a)).toFixed(2); }
+    for (i = 0; i < z; i++) {
+      var a = i * pas;
+      d += (i ? 'L' : 'M') + pt(rf, a - pas * .33) + 'L' + pt(rp, a - pas * .235) + 'L' + pt(re, a - pas * .12) + 'L' + pt(re, a + pas * .12) + 'L' + pt(rp, a + pas * .235) + 'L' + pt(rf, a + pas * .33);
+    }
+    trait(g, 'path', { d: d + 'Z' }); trait(g, 'circle', { r: rp, 'class': 'axe', 'stroke-width': .7 }); trait(g, 'circle', { r: rf * .8 }); trait(g, 'circle', { r: rf * .24 });
+    for (i = 0; i < 5; i++) { var t = i * 2 * Math.PI / 5; trait(g, 'circle', { r: rf * .15, cx: (rf * .52 * Math.cos(t)).toFixed(2), cy: (rf * .52 * Math.sin(t)).toFixed(2) }); }
+    svg.appendChild(g); roues.push({ g: g, x: x, y: y, z: z, phase: phase, rapport: rapport });
+  }
+  function engrene(m, z, dir) {
+    var e = M * (m.z + z) / 2;
+    roue(z, m.x + e * Math.cos(dir), m.y + e * Math.sin(dir), dir + Math.PI - (Math.PI - m.z * (dir - m.phase)) / z, -m.rapport * m.z / z);
+  }
+  roue(24, 0, 0, 0, 1); engrene(roues[0], 12, -.62); engrene(roues[0], 15, 2.55);
+  function tourner(a) { roues.forEach(function (o) { o.g.setAttribute('transform', 'translate(' + o.x.toFixed(2) + ' ' + o.y.toFixed(2) + ') rotate(' + ((o.phase + a * o.rapport) * 180 / Math.PI).toFixed(3) + ')'); }); }
+  tourner(0);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var debut = 0;
+    requestAnimationFrame(function image(n) { debut = debut || n; var s = (n - debut) / 1000; tourner(.12 * s + 1.6 * (1 - Math.exp(-s / .9))); requestAnimationFrame(image); });
+  }
 })();
 </script>
 </body>
