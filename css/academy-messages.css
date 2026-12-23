@@ -578,3 +578,13 @@ html[data-theme="dark"] .msg-reu-encours { color: #4ADE80 !important; }
 .msg-reu-reacs { display: flex; width: auto; }
 .msg-reu-reacs button { width: 48px; padding: 0; font-size: 26px; text-align: center; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--fb); }
 @media (prefers-reduced-motion: reduce) { .msg-reu-vol span { animation-duration: .01s; animation-delay: 2.5s; } }
+
+@media (max-width: 960px) {
+  html:not([data-bulle]) body[data-view="messages"] .navbar { position: fixed; inset-inline: 0; }
+  html:not([data-bulle]) :is(.msg-app, .msg-app--infos) { --msg-nav: 65px; margin-top: var(--msg-nav); --msg-h: calc(100dvh - var(--msg-nav) - 63px - env(safe-area-inset-bottom)); min-height: 0; transition: margin-top .28s cubic-bezier(.2, .7, .3, 1), height .28s cubic-bezier(.2, .7, .3, 1); }
+  html.barres-cachees:not([data-bulle]) :is(.msg-app, .msg-app--infos), html.msg-fil-ouvert:not([data-bulle]) :is(.msg-app, .msg-app--infos) { margin-top: env(safe-area-inset-top); --msg-h: calc(100dvh - env(safe-area-inset-top)); }
+  html:is(.barres-cachees, .msg-fil-ouvert):not([data-bulle]) body[data-view="messages"] { padding-bottom: 0; }
+  html.msg-fil-ouvert .msg-app { transition: none; padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (max-width: 560px) { html:not([data-bulle]) :is(.msg-app, .msg-app--infos) { --msg-nav: 59px; } }
+@media (max-width: 960px) and (prefers-reduced-motion: reduce) { html:not([data-bulle]) .msg-app { transition: none; } }

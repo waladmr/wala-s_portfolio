@@ -2452,6 +2452,27 @@
   const nav = document.getElementById('navbar');
   const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 30);
   window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  {
+    const h = document.documentElement, etroit = window.matchMedia('(max-width: 960px)');
+    let cible = null, dernier = 0, cumul = 0, repos = 0;
+    const cachees = () => h.classList.contains('barres-cachees');
+    const regler = oui => { if (cachees() === oui) return; h.classList.toggle('barres-cachees', oui); cumul = 0; repos = Date.now() + 380; };
+    const occupe = () => document.body.classList.contains('reels-open') || !!nav.querySelector('[aria-expanded="true"]') || !!nav.querySelector(':focus-visible');
+    document.addEventListener('scroll', e => {
+      const page = e.target === document, z = page ? document.scrollingElement : e.target;
+      if (!page && !(z.classList && z.classList.contains('msg-liste'))) return;
+      if (page && document.body.dataset.view === 'messages') return;
+      const max = Math.max(0, z.scrollHeight - z.clientHeight), y = Math.min(max, Math.max(0, z.scrollTop)), d = y - dernier, autre = cible !== z;
+      cible = z; dernier = y;
+      if (!etroit.matches || y < 40) { regler(false); return; }
+      if (autre || Date.now() < repos || Math.abs(d) > 500) { cumul = 0; return; }
+      cumul = d > 0 === cumul > 0 ? cumul + d : d;
+      if (cumul > 14 && max > 200 && !occupe()) regler(true); else if (cumul < -10) regler(false);
+    }, { passive: true, capture: true });
+    const montrer = () => { cible = null; regler(false); };
+    window.addEventListener('hashchange', montrer); etroit.addEventListener('change', montrer);
+    [nav, document.getElementById('tabbar')].forEach(b => b && b.addEventListener('focusin', montrer));
+  }
   const toggle = document.getElementById('navToggle'), links = document.getElementById('navLinks');
   toggle.addEventListener('click', () => { links.classList.toggle('open'); toggle.setAttribute('aria-expanded', links.classList.contains('open')); });
   links.querySelectorAll('a').forEach(a => a.addEventListener('click', () => { links.classList.remove('open'); state.cat = 'all'; }));

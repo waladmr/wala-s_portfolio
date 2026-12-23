@@ -695,6 +695,7 @@
         return;
       }
       app.dataset.vue = M.ouverte || M.groupe ? 'fil' : 'liste';
+      document.documentElement.classList.toggle('msg-fil-ouvert', app.dataset.vue === 'fil');
       app.classList.toggle('msg-app--infos', !!(M.infos && M.ouverte));
       const cote = el('aside', 'msg-cote'); cote.setAttribute('aria-label', t('Conversations'));
       const tete = el('div', 'msg-cote-tete');
