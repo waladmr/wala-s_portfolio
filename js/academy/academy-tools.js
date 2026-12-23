@@ -1013,6 +1013,7 @@
   document.addEventListener('langchange', pousserWidgets);
 
   window.YAOutils = {
+    partagerTableau: () => tableau().then(m => m.flux()),
     depuisWidget(o) {
       if (o === 'cal') { calMonth = (() => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); })(); calDay = today(); return this.ouvrir('cal'); }
       if (o === 'pomo' || o === 'pomo-go') {

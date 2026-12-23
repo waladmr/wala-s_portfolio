@@ -215,7 +215,7 @@ window.YAAppels = function (O) {
   async function partager() {
     const a = A; if (!a || !a.envoi || a.enCamera) return; if (a.ecran) { finPartage(a); return; }
     const s = await partage.choisir(boite, boite.querySelector('.msg-appel-cadre')); if (!s) return; if (A !== a || !a.envoi) { s.arreter(); return; }
-    a.ecran = s; await a.envoi.replaceTrack(s.piste).catch(() => {}); direCamera(a);
+    a.ecran = s; if (s.genre === 'tableau') reduire(true); await a.envoi.replaceTrack(s.piste).catch(() => {}); direCamera(a);
     s.piste.addEventListener('ended', () => { if (A === a && a.ecran === s) finPartage(a); }); vues();
   }
   function finPartage(a) { const s = a.ecran; a.ecran = null; s.arreter(); a.envoi.replaceTrack(a.flux.getVideoTracks()[0] || null).catch(() => {}); direCamera(a); vues(); }
@@ -231,14 +231,15 @@ window.YAAppels = function (O) {
   }
 
   function statut(txt) { if (!A) return; A.statut = txt; if (boite) boite.querySelectorAll('.msg-appel-statut').forEach(x => { x.textContent = txt; }); }
-  function reduire(oui) { if (!boite) return; boite.classList.toggle('reduit', oui); document.documentElement.classList.toggle('msg-appel-ouvert', !oui); if (!oui) { const b = boite.querySelector('.msg-appel-fin'); if (b) b.focus({ preventScroll: true }); } }
+  let caler = () => {};
+  function reduire(oui) { if (!boite) return; boite.classList.toggle('reduit', oui); if (oui) caler(); document.documentElement.classList.toggle('msg-appel-ouvert', !oui); if (!oui) { const b = boite.querySelector('.msg-appel-fin'); if (b) b.focus({ preventScroll: true }); } }
   function vues() {
     const a = A; if (!a || !boite) return;
     const d = boite.querySelector('.msg-appel-distant'), l = boite.querySelector('.msg-appel-local');
     if (!d) return;
     if (d.srcObject !== a.distant) d.srcObject = a.distant; d.play().catch(() => {});
     const image = a.autreCamera && a.distant.getVideoTracks().length > 0 && !!a.debut;
-    boite.classList.toggle('avec-image', image); boite.classList.toggle('ecran-distant', image && !!a.autreEcran); boite.classList.toggle('connecte', !!a.debut); boite.classList.toggle('moi-image', !!(a.camera || a.ecran));
+    boite.classList.toggle('avec-image', image); boite.classList.toggle('ecran-distant', image && !!a.autreEcran); boite.classList.toggle('connecte', !!a.debut); caler(); boite.classList.toggle('moi-image', !!(a.camera || a.ecran));
     if (a.ecran && (!a.vueEcran || a.vueEcran.getTracks()[0] !== a.ecran.piste)) a.vueEcran = new MediaStream([a.ecran.piste]);
     const mien = a.ecran ? a.vueEcran : a.flux; if (l.srcObject !== mien) l.srcObject = mien; l.hidden = !a.camera && !a.ecran; l.classList.toggle('miroir', !a.ecran && a.face === 'user'); if (!l.hidden) l.play().catch(() => {});
     commandes();
@@ -278,7 +279,7 @@ window.YAAppels = function (O) {
     const mo = el('div', 'msg-appel-moi'), mm = O.moi(); mo.setAttribute('aria-hidden', 'true'); mo.appendChild(avatar(mm.nom, mm.photo, false, 'profil')); mo.appendChild(el('span', 'msg-reu-nom', t('Vous'))); c.appendChild(mo);
     const l = el('video', 'msg-appel-local'); l.autoplay = true; l.muted = true; l.playsInline = true; l.hidden = true; c.appendChild(l);
     c.appendChild(el('div', 'msg-appel-actions')); boite.appendChild(c);
-    document.body.appendChild(boite); vues(); reduire(!!petit);
+    document.body.appendChild(boite); caler = partage.glisser(boite); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); vues(); reduire(!!petit);
   }
 
   window.addEventListener('pagehide', () => { if (A) raccrocher(); });

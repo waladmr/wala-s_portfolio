@@ -1385,17 +1385,25 @@ window.YATableauUI = function (ctx) {
     } catch (e) { say(t(mode === 'copy' ? 'La copie n’est pas autorisée par ce navigateur : téléchargez l’image.' : 'L’image n’a pas pu être créée.')); }
   }
 
+  let diffusion = null;
+  function flux() {
+    openFull(); if (diffusion) diffusion.finir();
+    const cv = toile(1280, 800), x = cv.getContext('2d'), copier = () => { if (vue) x.drawImage(vue, 0, 0, cv.width, cv.height); };
+    copier(); const piste = cv.captureStream(12).getVideoTracks()[0], g = setInterval(copier, 90); try { piste.contentHint = 'detail'; } catch (e) {}
+    const d = diffusion = { finir: () => { d.arreter(); piste.dispatchEvent(new Event('ended')); }, arreter: () => { clearInterval(g); piste.stop(); if (diffusion === d) diffusion = null; } };
+    return { piste, genre: 'tableau', arreter: d.arreter };
+  }
   function openFull() {
     if (full) return;
     full = document.createElement('div'); full.className = 'wb-overlay'; full.setAttribute('data-no-i18n', ''); full.setAttribute('role', 'dialog'); full.setAttribute('aria-label', t('Tableau'));
     full.innerHTML = boardUI(true); document.body.appendChild(full); document.body.style.overflow = 'hidden';
     full.appendChild(toastBox);
     mountBoardUI(full, true); toggle(false);
-    if (!window.YAAndroid && full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    if (!window.YAAndroid && !document.querySelector('.msg-appel') && full.requestFullscreen && !document.fullscreenElement) full.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
   }
   function closeFull() {
     if (!full) return;
-    terminer(); arreterMicro(); arreterVideo(); presentation = false;
+    terminer(); arreterMicro(); arreterVideo(); if (diffusion) diffusion.finir(); presentation = false;
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     document.body.appendChild(toastBox);
     full.remove(); full = null; racine = null; vctx = null; vue = null; scene = null; feuille = null; document.body.style.overflow = '';
@@ -1449,5 +1457,5 @@ window.YATableauUI = function (ctx) {
   demarrer();
 
   document.addEventListener('langchange', () => { if (full) refresh(); });
-  return { mBoard, openFull, closeFull, plein: () => full };
+  return { mBoard, flux, openFull, closeFull, plein: () => full };
 };

@@ -71,6 +71,28 @@ window.YAPartage = function (O) {
     return { piste, genre: 'document', arreter: () => { vif = false; clearInterval(g); piste.stop(); barre.remove(); if (doc) doc.loadingTask.destroy().catch(() => {}); } };
   }
 
+  const tableauPossible = () => !!(window.YAOutils && window.YAOutils.partagerTableau && HTMLCanvasElement.prototype.captureStream);
+  function glisser(b) {
+    const lire = () => { try { return JSON.parse(localStorage.getItem('ya-mini') || 'null'); } catch (e) { return null; } };
+    const poser = (x, y) => { x = Math.max(6, Math.min(innerWidth - b.offsetWidth - 6, x)); y = Math.max(6, Math.min(innerHeight - b.offsetHeight - 6, y)); b.style.setProperty('--mx', x + 'px'); b.style.setProperty('--my', y + 'px'); return { x, y }; };
+    const caler = () => {
+      if (!b.classList.contains('reduit') || !b.offsetWidth) return; const p = lire(); if (p && isFinite(p.x) && isFinite(p.y)) { poser(p.x, p.y); return; }
+      const r = b.getBoundingClientRect(); if (r.bottom > innerHeight - 6 || r.left < 6) poser(innerWidth - r.right, r.top);
+    };
+    let g = null, bouge = false;
+    b.addEventListener('pointerdown', e => { if (!b.classList.contains('reduit') || e.button || e.target.closest('dialog')) return; const r = b.getBoundingClientRect(); g = { id: e.pointerId, x: e.clientX, y: e.clientY, d: innerWidth - r.right, h: r.top }; bouge = false; ecouter(true); });
+    const suivre = e => {
+      if (!g || e.pointerId !== g.id) return; const dx = e.clientX - g.x, dy = e.clientY - g.y;
+      if (!bouge && Math.hypot(dx, dy) < 7) return; if (!bouge) { bouge = true; try { b.setPointerCapture(e.pointerId); } catch (x) {} } g.p = poser(g.d - dx, g.h + dy);
+    };
+    const ecouter = on => ['pointermove', 'pointerup', 'pointercancel'].forEach((n, i) => window[on ? 'addEventListener' : 'removeEventListener'](n, i ? fin : suivre, true));
+    const fin = e => { if (!g || e.pointerId !== g.id) return; ecouter(false); if (g.p) try { localStorage.setItem('ya-mini', JSON.stringify(g.p)); } catch (e) {} g = null; if (bouge) setTimeout(() => { bouge = false; }, 60); };
+    b.addEventListener('click', e => { if (bouge) { e.preventDefault(); e.stopPropagation(); } }, true);
+    b.addEventListener('keydown', e => { if (b.classList.contains('reduit') && e.key !== 'Escape') e.stopPropagation(); });
+    const taille = () => { if (b.isConnected) caler(); else window.removeEventListener('resize', taille); }; window.addEventListener('resize', taille);
+    return caler;
+  }
+
   function choisir(parent, cadreBarre) {
     return new Promise(ok => {
       const d = el('dialog', 'msg-dialogue msg-pres-choix'); d.setAttribute('aria-label', t('Partager'));
@@ -78,6 +100,8 @@ window.YAPartage = function (O) {
       d.appendChild(el('h2', null, t('Partager')));
       const i = el('input'); i.type = 'file'; i.accept = window.YAAndroid ? '*/*' : 'application/pdf,image/*'; i.hidden = true; d.appendChild(i);
       const e = bouton('msg-pres-option', '', 'ecran', t('Mon écran')), p = bouton('msg-pres-option', '', 'pdf', t('Un PDF ou une image'));
+      const w = bouton('msg-pres-option', '', 'crayon', t('Tableau blanc')); if (tableauPossible()) d.appendChild(w);
+      w.addEventListener('click', async () => { w.disabled = true; try { finir(await window.YAOutils.partagerTableau()); } catch (x) { finir(null); } });
       if (ecranPossible()) d.appendChild(e); d.appendChild(p);
       if (!ecranPossible()) d.appendChild(el('p', 'msg-aide', t(window.YAAndroid ? 'Pour partager votre écran, installez la dernière version de l’app.' : 'Sur téléphone, le partage d’écran marche dans l’app Android. Ici, présentez un PDF ou une image, ou montrez votre cahier avec la caméra arrière.')));
       const a = el('button', 'btn btn--ghost', t('Annuler')); a.type = 'button'; a.addEventListener('click', () => finir(null)); d.appendChild(a);
@@ -91,5 +115,5 @@ window.YAPartage = function (O) {
       (parent || document.body).appendChild(d); d.showModal();
     });
   }
-  return { choisir, ecranPossible, _document: document_ };
+  return { choisir, glisser, ecranPossible, _document: document_ };
 };
