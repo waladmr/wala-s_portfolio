@@ -44,6 +44,7 @@
       agrandir: '<path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/>',
       calendrier: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8.5 3v4M15.500 3v4"/>',
       enreg: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
+      sondage: '<path d="M5 20v-8M12 20V4M19 20v-5"/>',
       perdu: '<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.3-1 .8-1 1.700M12 16.500v.5"/>',
       crayon: '<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
       corbeille: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10.5 11v5M13.5 11v5"/>',
@@ -326,7 +327,7 @@
     };
     function chargerSalle() {
       if (salle) return Promise.resolve(salle);
-      if (!sallePrete) sallePrete = Promise.all([chargerCss(), script('reunion'), chargerPartage()]).then(([, , partage]) => {
+      if (!sallePrete) sallePrete = Promise.all([chargerCss(), script('reunion'), chargerPartage(), script('sondage')]).then(([, , partage]) => {
         salle = window.YAReunion({ version: VERSION, envoyerPiece, partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
           occupe: () => !!(moteur && moteur.enCours()),
           membre: (cid, uid) => (M.membres.get(cid) || new Map()).get(uid) || { nom: t('Étudiant'), photo: null },

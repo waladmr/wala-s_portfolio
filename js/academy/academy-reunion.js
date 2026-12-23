@@ -31,6 +31,41 @@ window.YAReunion = function (O) {
       return piste;
     } catch (e) { if (ac) ac.close().catch(() => {}); toast(t('Réduction forte indisponible sur cet appareil.'), 5000); return brut; }
   }
+  function choixBruit(fa) {
+    const lb = el('label', 'msg-champ msg-reu-bruit'), sb = el('select'); lb.appendChild(el('span', null, t('Réduction de bruit du micro'))); BRUITS.forEach(([v, n]) => { const o = el('option', null, t(n)); o.value = v; o.selected = v === bruit(); sb.appendChild(o); });
+    sb.addEventListener('change', () => { garder({ bruit: sb.value }); fa(sb); }); lb.appendChild(sb); return lb;
+  }
+  function essaiMicro() {
+    const z = el('div', 'msg-reu-essai'), b = el('button', 'btn btn--ghost', t('Tester mon micro')), plus = el('div', 'msg-reu-essai-plus'), jauge = el('div', 'msg-reu-jauge'), barre = el('i'), dit = el('p', 'msg-aide'), choix = el('div', 'msg-reu-appareils'); let e = null;
+    b.type = 'button'; dit.setAttribute('role', 'status'); jauge.setAttribute('aria-hidden', 'true'); jauge.appendChild(barre); [jauge, dit, choix].forEach(x => plus.appendChild(x)); plus.hidden = true; z.appendChild(b); z.appendChild(plus);
+    const fin = () => { const x = e; e = null; if (x) { clearInterval(x.g); clearTimeout(x.m); if (x.rec && x.rec.state !== 'inactive') { x.rec.onstop = null; x.rec.stop(); } if (x.piste) x.piste.stop(); x.ac.close().catch(() => {}); } barre.style.width = '0'; b.textContent = t('Refaire le test'); };
+    const micros = async () => {
+      let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId); } catch (x) {} choix.textContent = '';
+      if (l.length > 1) { const la = el('label', 'msg-champ'), s = el('select'); la.appendChild(el('span', null, t('Micro'))); l.forEach((d, i) => { const o = el('option', null, d.label || t('Micro') + ' ' + (i + 1)); o.value = d.deviceId; o.selected = d.deviceId === REGLAGES().micro; s.appendChild(o); }); s.addEventListener('change', () => { garder({ micro: s.value }); lancer(); }); la.appendChild(s); choix.appendChild(la); }
+      choix.appendChild(choixBruit(() => lancer()));
+    };
+    async function lancer() {
+      if (e) fin(); const x = e = { ac: new (window.AudioContext || window.webkitAudioContext)(), haut: 0 }; plus.hidden = false; dit.textContent = t('Ouverture du micro…'); b.textContent = t('Arrêter le test'); x.ac.resume().catch(() => {});
+      try {
+        const p = await capterMicro(); if (e !== x) { p.stop(); return; } x.piste = p; if (!choix.firstChild) micros();
+        const flux = new MediaStream([p]), an = x.ac.createAnalyser(), src = x.ac.createMediaStreamSource(flux), buf = new Float32Array(2048), type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].find(q => window.MediaRecorder && MediaRecorder.isTypeSupported(q)), bouts = []; an.fftSize = 2048; src.connect(an);
+        x.g = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; const dB = 10 * Math.log10(s / buf.length + 1e-12); if (x.piste) x.haut = Math.max(x.haut, dB + 120); barre.style.width = Math.max(0, Math.min(100, (dB + 60) * 2)) + '%'; }, 70);
+        const juger = () => { const d = x.haut - 120; return t(d < -58 ? 'Aucun son : vérifiez votre micro.' : d < -42 ? 'Son faible : rapprochez-vous du micro.' : 'Votre micro fonctionne.'); };
+        let reste = 5; const compte = () => { if (e !== x) return; if (reste) { dit.textContent = t('Parlez…') + ' ' + reste--; x.m = setTimeout(compte, 1000); return; } if (x.rec) x.rec.stop(); else { dit.textContent = juger(); const y = dit.textContent; fin(); dit.textContent = y; } };
+        if (type) {
+          x.rec = new MediaRecorder(flux, { mimeType: type }); x.rec.ondataavailable = q => { if (q.data && q.data.size) bouts.push(q.data); };
+          x.rec.onstop = async () => {
+            if (e !== x) return; x.piste.stop(); x.piste = null; src.disconnect(); const avis = juger(); if (x.haut < 62) { fin(); dit.textContent = avis; return; }
+            try { const son = await x.ac.decodeAudioData(await new Blob(bouts, { type }).arrayBuffer()); if (e !== x) return; const s = x.ac.createBufferSource(); s.buffer = son; s.connect(an); an.connect(x.ac.destination); const id = REGLAGES().sortie; if (id && x.ac.setSinkId) await x.ac.setSinkId(id).catch(() => {}); if (e !== x) return; dit.textContent = avis + ' ' + t('Écoutez votre voix…'); s.onended = () => { if (e === x) { fin(); dit.textContent = avis; } }; s.start(); }
+            catch (q) { if (e === x) { fin(); dit.textContent = avis; } }
+          }; x.rec.start();
+        }
+        compte();
+      } catch (q) { if (e === x) { fin(); dit.textContent = t(q && q.name === 'NotFoundError' ? 'Aucun micro trouvé.' : 'Autorisez le micro pour parler.'); } }
+    }
+    b.addEventListener('click', () => { if (e) { fin(); dit.textContent = ''; } else lancer(); });
+    return { z, fin: () => { if (e) fin(); } };
+  }
   async function reprendreMicro(r) { const a = await capterMicro(); if (R !== r || !r.audio) { a.stop(); return; } const vieux = r.audio; r.audio = a; a.enabled = r.micro; poser(r, 0, a); vieux.stop(); }
   const videoVoulue = face => { const id = REGLAGES().camera; return Object.assign({ width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } }, id && !face ? { deviceId: { ideal: id } } : { facingMode: face || 'user' }); };
   const cameraPossible = () => !window.YAAndroid || typeof window.YAAndroid.camera === 'function';
@@ -53,10 +88,10 @@ window.YAReunion = function (O) {
         try { flux = await navigator.mediaDevices.getUserMedia({ video: videoVoulue() }); if (fait) { flux.getTracks().forEach(x => x.stop()); return; } camera = true; v.srcObject = flux; v.play().catch(() => {}); } catch (e) { toast(t('Autorisez la caméra pour l’activer.')); }
         maj();
       });
-      ligne.appendChild(bm); ligne.appendChild(bc); d.appendChild(ligne);
+      ligne.appendChild(bm); ligne.appendChild(bc); d.appendChild(ligne); const essai = essaiMicro(); if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) d.appendChild(essai.z);
       d.appendChild(el('p', 'msg-aide', t('8 personnes au maximum. Pour le moment, utilisez le Wi-Fi.')));
       const act = el('div', 'msg-dialogue-act'), an = el('button', 'btn btn--ghost', t('Annuler')), go = el('button', 'btn btn--primary', t('Rejoindre')); an.type = go.type = 'button';
-      const finir = x => { if (fait) return; fait = true; if (!x && flux) flux.getTracks().forEach(z => z.stop()); ok(x); if (d.open) d.close(); };
+      const finir = x => { if (fait) return; fait = true; essai.fin(); if (!x && flux) flux.getTracks().forEach(z => z.stop()); ok(x); if (d.open) d.close(); };
       an.addEventListener('click', () => finir(null)); go.addEventListener('click', () => { garder({ entreMicro: micro }); finir({ micro, piste: camera && flux ? flux.getVideoTracks()[0] : null }); });
       act.appendChild(an); act.appendChild(go); d.appendChild(act); d.addEventListener('close', () => { d.remove(); finir(null); });
       maj(); document.body.appendChild(d); d.showModal(); go.focus();
@@ -82,7 +117,7 @@ window.YAReunion = function (O) {
     if (!M.membres.has(conv.id)) await M.sb.rpc('membres_conversation', { p_conversation: conv.id }).then(x => { if (x.data) M.membres.set(conv.id, new Map(x.data.map(z => [z.user_id, z]))); }, () => {});
     await relire(r); if (R !== r) return;
     if (r.etat === 'present') entre(r);
-    dessiner(); eveil(r); boucle(r); niveaux(r);
+    dessiner(); eveil(r); boucle(r); niveaux(r); qualite(r);
   }
   function entre(r) { if (r.dedans) return; r.dedans = true; r.debut = Date.now(); const v = r.voulu || {}; if (!v.camera && r.cam) { r.cam.stop(); r.cam = null; } if (v.micro && permis('micro')) regler('micro', true); if (v.camera) regler('camera', true); }
   const arreterPistes = r => { [r.audio, r.cam].forEach(x => x && x.stop()); if (r.ecran) r.ecran.arreter(); };
@@ -109,6 +144,7 @@ window.YAReunion = function (O) {
   const salleDe = uid => (R && R.reunion && R.reunion.binomes && R.reunion.binomes[uid]) || 0;
   const isole = uid => uid !== M.moi && salleDe(uid) !== salleDe(M.moi);
   const COULEURS = ['#FACC15', '#F87171', '#4ADE80', '#38BDF8'];
+  const sondage = window.YASondage({ t, el, bouton, toast, nomDe: u => nomDe(u), presents: () => (R ? presents() : []), moi: () => M.moi, large: () => large.matches, ouvert: () => !!R, change: () => { if (R) rafraichir(); }, envoyer: (x, uid) => { if (!R) return; if (!uid) { diffuser(x); return; } const p = R.pairs.get(uid); if (p && p.canal.readyState === 'open') p.canal.send(JSON.stringify(x)); } });
   const nomDe = uid => (uid === M.moi ? t('Vous') : O.membre(R.conv.id, uid).nom);
   const presents = () => [...R.membres.values()].filter(m => m.etat === 'present');
 
@@ -175,12 +211,12 @@ window.YAReunion = function (O) {
     p.son = el('audio'); p.son.autoplay = true; p.son.srcObject = p.flux[0]; boite.appendChild(p.son); haut(p.son);
     const canal = p.canal = pc.createDataChannel('d', { negotiated: true, id: 0 });
     canal.addEventListener('message', e => { try { donnee(uid, JSON.parse(e.data)); } catch (x) {} });
-    canal.addEventListener('open', () => { if (R !== r) return; const x = {}; if (chef()) { if (r.minuteur) x.m = r.minuteur; if (r.crayon) x.d = r.crayon; if (r.enreg) x.e = 1; } else if (r.perdu && (r.membres.get(uid) || {}).role !== 'membre') x.p = 1; if (Object.keys(x).length) canal.send(JSON.stringify(x)); });
+    canal.addEventListener('open', () => { if (R !== r) return; const x = {}; if (chef()) { if (r.minuteur) x.m = r.minuteur; if (r.crayon) x.d = r.crayon; if (r.enreg) x.e = 1; } else if (r.perdu && (r.membres.get(uid) || {}).role !== 'membre') x.p = 1; if (p.niv === 3) x.v = 1; Object.assign(x, sondage.ouverture(uid)); if (Object.keys(x).length) canal.send(JSON.stringify(x)); });
     pc.addEventListener('icecandidate', e => { if (!e.candidate) return; p.ice.push(e.candidate.toJSON()); if (!p.lot) p.lot = setTimeout(() => { p.lot = null; if (r.pairs.get(uid) === p && p.ice.length) signal(r, p, { t: 'ice', c: p.ice.splice(0) }); }, 250); });
     pc.addEventListener('track', e => { const i = pc.getTransceivers().indexOf(e.transceiver); if (i < 0 || i > 2) return; p.flux[i].getTracks().forEach(x => p.flux[i].removeTrack(x)); p.flux[i].addTrack(e.track); if (i === 0) p.son.play().catch(() => {}); rafraichir(); });
     pc.addEventListener('connectionstatechange', () => {
       if (R !== r || r.pairs.get(uid) !== p) return; const e = pc.connectionState;
-      if (e === 'connected') { p.essais = 0; p.ko = false; debits(r); }
+      if (e === 'connected') { p.essais = 0; p.ko = false; if (!p.debut) p.debut = Date.now(); debits(r); }
       if (e === 'failed') { if (++p.essais > 3) p.ko = true; else if (p.offre) offrir(r, p, true).catch(() => {}); else signal(r, p, { t: 'relance' }); }
       rafraichir();
     });
@@ -218,8 +254,32 @@ window.YAReunion = function (O) {
   function debits(r) {
     const n = Math.max(1, r.pairs.size), eco = REGLAGES().eco, cam = eco ? 110000 : Math.max(130000, Math.min(650000, Math.round(1700000 / n))), ec = Math.max(350000, Math.min(1200000, Math.round(3200000 / n)));
     r.pairs.forEach(p => p.pc.getTransceivers().forEach((x, i) => {
-      try { const q = x.sender.getParameters(); if (!q.encodings || !q.encodings.length) return; const e = q.encodings[0], m = [32000, cam, ec][i], d = i === 1 ? (eco || n > 5 ? 2 : n > 3 ? 1.5 : 1) : 1; if (e.maxBitrate === m && (e.scaleResolutionDownBy || 1) === d) return; e.maxBitrate = m; if (i === 1) e.scaleResolutionDownBy = d; x.sender.setParameters(q).catch(() => {}); } catch (e) {}
+      try {
+        const q = x.sender.getParameters(); if (!q.encodings || !q.encodings.length) return; const e = q.encodings[0], v = p.niv || 0, poids = ['high', 'very-low', 'medium'][i];
+        const m = Math.round([32000, Math.max(60000, cam * [1, .5, .25, .25][v]), Math.max(120000, ec * [1, .7, .45, .3][v])][i]), d = i === 1 ? (eco || n > 5 ? 2 : n > 3 ? 1.5 : 1) * [1, 1.3, 2, 2][v] : 1, actif = !(i === 1 && v === 3), ips = i && v >= 2 ? (i === 1 ? 10 : 5) : 30;
+        if (e.maxBitrate === m && (e.scaleResolutionDownBy || 1) === d && (e.active !== false) === actif && (!i || (e.maxFramerate || 30) === ips)) return;
+        e.maxBitrate = m; e.active = actif; e.priority = e.networkPriority = poids; if (i === 1) e.scaleResolutionDownBy = d; if (i) e.maxFramerate = ips; x.sender.setParameters(q).catch(() => {});
+      } catch (e) {}
     }));
+  }
+  async function mesurer(r, p) {
+    const s = await p.pc.getStats(), vus = p.rapports || (p.rapports = new Map()); let perte = 0, rtt = 0, neuf = false, bride = false;
+    s.forEach(x => {
+      if (x.type === 'remote-inbound-rtp' && vus.get(x.id) !== x.timestamp) { vus.set(x.id, x.timestamp); neuf = true; perte = Math.max(perte, x.fractionLost || 0); rtt = Math.max(rtt, x.roundTripTime || 0); }
+      if (x.type === 'outbound-rtp' && x.kind === 'video' && x.qualityLimitationReason === 'bandwidth') bride = true;
+    });
+    if (!neuf || !p.debut || Date.now() - p.debut < 10000) return; const v = p.niv || 0, dur = perte > .2 || rtt > 1.5;
+    if (dur || perte > .08 || rtt > .7 || (bride && perte > .04)) { p.bons = 0; p.mauvais = (p.mauvais || 0) + 1; } else if (perte < .03 && rtt < .5) { p.mauvais = 0; p.bons = (p.bons || 0) + 1; } else p.bons = p.mauvais = 0;
+    let w = v; if (p.mauvais >= 2 && v < 3) { w = Math.min(3, v + (dur ? 2 : 1)); p.mauvais = 0; if (p.monte && Date.now() - p.monte < 40000) p.patience = Math.min(20, (p.patience || 5) * 2); } else if (v && p.bons >= (p.patience || 5)) { w = v - 1; p.bons = 0; p.monte = Date.now(); if (!w) p.patience = Math.max(5, (p.patience || 5) - 5); }
+    if (w === v) return; p.niv = w; if ((w === 3) !== (v === 3) && p.canal.readyState === 'open') p.canal.send(JSON.stringify({ v: w === 3 ? 1 : 0 }));
+  }
+  async function qualite(r) {
+    while (R === r) {
+      await attente(3000); if (R !== r) return; const l = [...r.pairs.values()].filter(p => p.pc.connectionState === 'connected');
+      await Promise.all(l.map(p => mesurer(r, p).catch(() => {}))); if (R !== r) return; debits(r);
+      const f = l.length > 0 && l.filter(p => p.niv >= 2).length * 2 > l.length; if (f === !!r.faible) continue; r.faible = f; rafraichir();
+      if (f && (r.camera || r.partage) && Date.now() - (r.ditFaible || 0) > 60000) { r.ditFaible = Date.now(); toast(t('Connexion faible : la vidéo est réduite pour garder le son.'), 5000); }
+    }
   }
 
   async function moi(reglages) { const r = R; r.volant++; r.version = (r.version || 0) + 1; try { await rpc('reunion_moi', { p_reunion: r.id, p_reglages: reglages }); const m = r.membres.get(M.moi); if (m) { ['micro', 'camera', 'partage'].forEach(k => { if (k in reglages) m[k] = reglages[k]; }); if ('main' in reglages) m.main_le = reglages.main ? new Date().toISOString() : null; } } finally { r.volant--; r.version++; } }
@@ -260,6 +320,8 @@ window.YAReunion = function (O) {
     const m = R && R.membres.get(uid); if (!m || m.etat !== 'present') return;
     if (x.r && REACTIONS.includes(x.r) && (m.role !== 'membre' || (R.reunion && R.reunion.reactions_libres))) voler(uid, x.r);
     const anime = m.role !== 'membre';
+    sondage.recevoir(uid, x, anime);
+    if ('v' in x) { const p = R.pairs.get(uid); if (p) { p.pause = !!x.v; rafraichir(); } }
     if ('p' in x && chef() && !anime) { const n = nbPerdus(); if (x.p) R.perdus.set(uid, Date.now()); else R.perdus.delete(uid); if (nbPerdus() > n) toast('❓ ' + t(nbPerdus() > 1 ? 'Des participants sont perdus.' : 'Un participant est perdu.'), 5000); rafraichir(); }
     if (x.z && anime && R.perdu) { R.perdu = 0; rafraichir(); }
     if ('d' in x && anime) { const eu = R.crayonDe; R.crayonDe = x.d ? { chef: uid, uid: String(x.d) } : null; if (x.d === M.moi && !(eu && eu.uid === M.moi)) toast(t('Vous pouvez dessiner sur le tableau.'), 5000); else if (eu && eu.uid === M.moi && x.d !== M.moi) toast(t('Vous ne dessinez plus sur le tableau.'), 4000); rafraichir(); }
@@ -358,7 +420,7 @@ window.YAReunion = function (O) {
   document.addEventListener('visibilitychange', () => { if (R && !document.hidden) { eveil(R); if (R.id) relire(R).catch(() => {}); } });
 
   function fermer(message, sansSortir) {
-    const r = R; if (!r) return; if (r.enreg) r.enreg.arreter(); R = null;
+    const r = R; if (!r) return; if (r.enreg) r.enreg.arreter(); R = null; sondage.fermer();
     if (r.id && !sansSortir) rpc('reunion_sortir', { p_reunion: r.id, p_session: r.session }).catch(() => {});
     [...r.pairs.keys()].forEach(u => rompre(r, u)); arreterPistes(r); if (r.verrou) r.verrou.release().catch(() => {});
     if (boite) boite.remove(); boite = null; tuiles = new Map(); document.documentElement.classList.remove('msg-appel-ouvert');
@@ -416,14 +478,14 @@ window.YAReunion = function (O) {
   function remplir(x, uid, ecran) {
     const r = R, m = r.membres.get(uid) || {}, p = r.pairs.get(uid), moiMeme = uid === M.moi; let flux = null;
     if (moiMeme) { const piste = ecran ? r.ecran && r.ecran.piste : r.camera ? r.cam : null; if (piste) { if (!x.local || x.local.getTracks()[0] !== piste) x.local = new MediaStream([piste]); flux = x.local; } }
-    else if (p && p.flux[ecran ? 2 : 1].getTracks().length && (ecran ? m.partage : m.camera)) flux = p.flux[ecran ? 2 : 1];
+    else if (p && p.flux[ecran ? 2 : 1].getTracks().length && (ecran ? m.partage : m.camera && !p.pause)) flux = p.flux[ecran ? 2 : 1];
     if (isole(uid) && !(ecran && m.role !== 'membre')) flux = null;
     if (x.v.srcObject !== flux) { x.v.srcObject = flux; if (flux) x.v.play().catch(() => {}); }
     x.racine.classList.toggle('image', !!flux); x.v.classList.toggle('miroir', moiMeme && !ecran && r.face === 'user');
     const sonne = !ecran && m.etat !== 'present'; x.racine.classList.toggle('sonne', sonne); x.ap.hidden = !sonne;
     x.n.textContent = ''; x.n.appendChild(el('span', null, ecran ? (moiMeme ? t('Votre partage') : t('Partage de') + ' ' + nomDe(uid)) : nomDe(uid) + (m.role === 'hote' ? ' · ' + t('Organisateur') : m.role === 'cohote' ? ' · ' + t('Coanimateur') : ''))); if (!ecran && !sonne && !m.micro) x.n.appendChild(svg('microOff'));
     const plus = x.racine.querySelector('.msg-reu-plus'); if (plus) plus.hidden = !chef() || sonne;
-    x.mn.hidden = ecran || !m.main_le; const etat = !moiMeme && p ? (p.ko ? t('Connexion impossible (Wi-Fi ?)') : p.pc.connectionState !== 'connected' ? t('Connexion…') : '') : ''; x.k.textContent = etat; x.k.hidden = !etat || ecran;
+    x.mn.hidden = ecran || !m.main_le; const etat = !moiMeme && p ? (p.ko ? t('Connexion impossible (Wi-Fi ?)') : p.pc.connectionState !== 'connected' ? t('Connexion…') : p.pause && m.camera ? t('Connexion faible') : '') : ''; x.k.textContent = etat; x.k.hidden = !etat || ecran;
   }
   function peindre() {
     const r = R, g = boite.querySelector('.msg-reu-grille'), G = boite.querySelector('.msg-reu-grande'), tous = presents().sort((a, b) => (a.user_id === M.moi ? -1 : b.user_id === M.moi ? 1 : a.entre_le < b.entre_le ? -1 : 1)), l = tous.filter(m => !isole(m.user_id));
@@ -442,14 +504,15 @@ window.YAReunion = function (O) {
       appeles().slice(0, Math.max(0, 8 - l.length)).forEach(u => place(g, u, u, false));
     }
     tuiles.forEach((x, k) => { if (!voulues.has(k)) { x.v.srcObject = null; x.racine.remove(); tuiles.delete(k); } });
-    boite.classList.toggle('avec-grande', !!cle && !petit); g.dataset.n = g.children.length; disposer(); inviter(tous); if (r.crayonDe && !(r.membres.get(r.crayonDe.chef) || {}).partage) r.crayonDe = null; if (r.crayon && !tous.some(m => m.user_id === r.crayon)) { r.crayon = null; diffuser({ d: null }); } calque(part); puces();
+    boite.classList.toggle('avec-grande', !!cle && !petit); g.dataset.n = g.children.length; disposer(); inviter(tous); if (r.crayonDe && !(r.membres.get(r.crayonDe.chef) || {}).partage) r.crayonDe = null; if (r.crayon && !tous.some(m => m.user_id === r.crayon)) { r.crayon = null; diffuser({ d: null }); } calque(part); puces(); sondage.maj();
     const at = [...r.membres.values()].filter(m => m.etat === 'attente').length, mains = tous.filter(m => m.main_le).length, nb = boite.querySelector('.msg-reu-bp em'); nb.textContent = chef() && at ? '!' : mains && chef() ? '✋' : String(tous.length);
     actions(); if (petit) commandesMini(at, mains); if (r.panneau) panneau();
   }
   function puces() {
-    const r = R, z = boite.querySelector('.msg-reu-puces'), n = chef() ? nbPerdus() : 0, rec = r.enreg || r.enregPar, sig = [n, !!r.enreg, !!rec, r.crayon].join(); if (z.dataset.s === sig) return; z.dataset.s = sig; z.textContent = '';
+    const r = R, z = boite.querySelector('.msg-reu-puces'), n = chef() ? nbPerdus() : 0, rec = r.enreg || r.enregPar, sig = [n, !!r.enreg, !!rec, r.crayon, !!r.faible].join(); if (z.dataset.s === sig) return; z.dataset.s = sig; z.textContent = '';
     if (rec) { const b = el(r.enreg ? 'button' : 'span', 'msg-reu-rec', r.enreg ? '⏹ ' : '⏺ '); if (r.enreg) { b.type = 'button'; b.title = t('Arrêter l’enregistrement'); b.setAttribute('aria-label', b.title); b.addEventListener('click', enregistrer); } b.appendChild(r.enreg ? el('b', null, mmss(Date.now() - r.enreg.debut)) : el('b', null, 'REC')); z.appendChild(b); }
     if (n) { const b = el('button', 'msg-reu-perdus', '❓ ' + n + ' ' + t(n > 1 ? 'perdus' : 'perdu')); b.type = 'button'; b.title = t('J’ai réexpliqué'); b.addEventListener('click', reprendrePerdus); z.appendChild(b); }
+    if (r.faible) z.appendChild(el('span', 'msg-reu-faible', '📶 ' + t('Connexion faible')));
     if (r.crayon) z.appendChild(el('span', null, '✏️ ' + nomDe(r.crayon)));
   }
   function commandesMini(at, mains) {
@@ -461,6 +524,7 @@ window.YAReunion = function (O) {
       b('partage', r.partage ? 'Arrêter le partage' : 'Partager', 'ecran', partager, r.partage ? 'actif' : '', r.partage);
     }
     if (r.partage && r.ecran && r.ecran.tracer && chef()) b('crayon', 'Qui peut dessiner ?', 'crayon', choisirCrayon, r.crayon ? 'choisi' : '', !!r.crayon);
+    if (large.matches && r.etat === 'present' && chef()) b('question', 'Poser une question', 'sondage', sondage.creer, sondage.actif() ? 'choisi' : '');
     b('grand', 'Revenir à la réunion', 'agrandir', () => reduire(false));
     const av = boite.querySelector('.msg-mini-avis'); av.textContent = !chef() ? '' : at ? at + ' ' + t('en attente') : [mains ? '✋ ' + mains : '', nbPerdus() ? '❓ ' + nbPerdus() : '', r.enreg ? '⏺' : ''].filter(Boolean).join('  ');
     if (foc) { const x = z.querySelector('[data-k="' + foc + '"]'); if (x) x.focus({ preventScroll: true }); }
@@ -475,7 +539,7 @@ window.YAReunion = function (O) {
   function actions() {
     const r = R, z = boite.querySelector('.msg-reu-actions'), bout = boite.querySelector('.msg-reu-bout'), W = large.matches, f = document.activeElement, foc = f && boite.contains(f) && f.closest('.msg-reu-actions, .msg-reu-bout') ? f.dataset.k : null; z.textContent = ''; bout.textContent = '';
     if (W) { if (z.parentNode !== bout.parentNode) bout.before(z); } else if (z.parentNode !== boite.querySelector('.msg-reu-cadre')) boite.querySelector('.msg-reu-cadre').appendChild(z);
-    const NOMS = { micro: 'Micro', camera: 'Caméra', partage: 'Partager', main: 'Main', reac: 'Réagir', perdu: 'Perdu', enreg: 'Enregistrer', petit: 'Réduire', chat: 'Discussion', gens: 'Participants', reglages: 'Paramètres', vue: 'Affichage', fin: 'Quitter' };
+    const NOMS = { micro: 'Micro', camera: 'Caméra', partage: 'Partager', main: 'Main', reac: 'Réagir', perdu: 'Perdu', enreg: 'Enregistrer', question: 'Question', petit: 'Réduire', chat: 'Discussion', gens: 'Participants', reglages: 'Paramètres', vue: 'Affichage', fin: 'Quitter' };
     const b = (k, label, ic, agirB, cls, pr) => { const x = bouton('msg-appel-btn ' + (cls || ''), t(label), ic); x.dataset.k = k; if (pr != null) x.setAttribute('aria-pressed', String(pr)); x.addEventListener('click', agirB); if (W && NOMS[k]) { const s = el('small', null, k === 'petit' ? t('Réduire la réunion').split(' ')[0] : t(NOMS[k])); s.setAttribute('aria-hidden', 'true'); x.appendChild(s); } (W && (k === 'fin' || k === 'petit') ? bout : z).appendChild(x); return x; };
     if (r.etat === 'present') {
       b('micro', r.micro ? 'Couper le micro' : 'Activer le micro', r.micro ? 'micro' : 'microOff', () => regler('micro', !r.micro), r.micro ? '' : 'off', r.micro);
@@ -487,6 +551,7 @@ window.YAReunion = function (O) {
       b('reac', 'Réagir', 'smile', () => menuReactions());
       if (W && !chef()) b('perdu', r.perdu ? 'J’ai compris' : 'Je suis perdu', 'perdu', direPerdu, r.perdu ? 'actif' : '', !!r.perdu);
       if (W && chef() && typeEnreg()) b('enreg', r.enreg ? 'Arrêter l’enregistrement' : 'Enregistrer le cours', 'enreg', enregistrer, r.enreg ? 'actif' : '', !!r.enreg);
+      if (W && chef()) b('question', 'Poser une question', 'sondage', sondage.creer, sondage.actif() ? 'choisi' : '');
     }
     if (W) {
       if (r.etat === 'present') b('chat', 'Discussion', 'msg', () => ouvrirPanneau('chat'), r.panneau === 'chat' ? 'choisi' : '', r.panneau === 'chat');
@@ -502,7 +567,7 @@ window.YAReunion = function (O) {
   let menuO = null; const fermerMenu = () => { if (menuO) { menuO.remove(); menuO = null; } };
   document.addEventListener('click', e => { if (menuO && !menuO.contains(e.target)) fermerMenu(); }); document.addEventListener('keydown', e => { if (e.key === 'Escape') fermerMenu(); });
   function menu(l, titre) { fermerMenu(); const m = el('div', 'msg-reu-menu'); m.setAttribute('role', 'menu'); if (titre) m.appendChild(el('p', null, titre)); l.filter(Boolean).forEach(([n, f, rouge]) => { const b = el('button', rouge ? 'danger' : null, t(n)); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); f(); }); m.appendChild(b); }); setTimeout(() => { if (!boite) return; boite.appendChild(m); menuO = m; const p = m.querySelector('button'); if (p) p.focus(); }, 0); }
-  function menuReactions() { fermerMenu(); const m = el('div', 'msg-reu-menu msg-reu-reacs'); REACTIONS.forEach(e => { const b = el('button', 'msg-emoji', e); b.type = 'button'; b.setAttribute('aria-label', t('Réagir') + ' ' + e); b.addEventListener('click', () => { fermerMenu(); reagir(e); }); m.appendChild(b); }); if (!chef() && !large.matches) { const b = el('button', 'msg-reu-perdre', '❓ ' + t(R.perdu ? 'J’ai compris' : 'Je suis perdu')); b.type = 'button'; b.addEventListener('click', () => { fermerMenu(); direPerdu(); }); m.appendChild(b); } setTimeout(() => { if (boite) { boite.appendChild(m); menuO = m; } }, 0); }
+  function menuReactions() { fermerMenu(); const m = el('div', 'msg-reu-menu msg-reu-reacs'); REACTIONS.forEach(e => { const b = el('button', 'msg-emoji', e); b.type = 'button'; b.setAttribute('aria-label', t('Réagir') + ' ' + e); b.addEventListener('click', () => { fermerMenu(); reagir(e); }); m.appendChild(b); }); if (!chef() && !large.matches) { const b = el('button', 'msg-reu-perdre', '❓ ' + t(R.perdu ? 'J’ai compris' : 'Je suis perdu')); b.type = 'button'; b.addEventListener('click', () => { fermerMenu(); direPerdu(); }); m.appendChild(b); } if (chef() && !large.matches) { const b = el('button', 'msg-reu-perdre', '📊 ' + t('Poser une question')); b.type = 'button'; b.addEventListener('click', () => { fermerMenu(); sondage.creer(); }); m.appendChild(b); } setTimeout(() => { if (boite) { boite.appendChild(m); menuO = m; } }, 0); }
   function options(uid) {
     const m = R.membres.get(uid); if (!m) return; const h = R.role === 'hote', peut = chef() && m.role !== 'hote' && (h || m.role === 'membre');
     const l = [chef() && R.ecran && R.ecran.tracer && [R.crayon === uid ? 'Ne plus laisser dessiner' : 'Laisser dessiner sur le tableau', () => donnerCrayon(R.crayon === uid ? null : uid)], chef() && [R.reunion.epingle === uid ? 'Ne plus mettre en avant' : 'Mettre en avant pour tous', () => agir('epingler', R.reunion.epingle === uid ? null : uid)],
@@ -559,12 +624,12 @@ window.YAReunion = function (O) {
         [['micro_libre', 'Activer leur micro'], ['camera_libre', 'Activer leur caméra'], ['partage_libre', 'Partager leur écran ou un document'], ['reactions_libres', 'Envoyer des réactions']].forEach(([k, n]) => inter(n, r.reunion[k], v => option(k, v)));
         z.appendChild(el('h3', null, t('Accès'))); inter('Salle d’attente : je fais entrer chaque personne', r.reunion.salle_attente, v => option('salle_attente', v)); inter('Verrouiller : plus personne n’entre', r.reunion.verrou, v => option('verrou', v));
         z.appendChild(el('h3', null, t('Minuteur d’exercice'))); const mn = el('div', 'msg-reu-minutes'); [0, 5, 10, 15, 30].forEach(n => { const b = el('button', 'msg-reu-mini', n ? n + ' min' : t('Arrêter')); b.type = 'button'; b.addEventListener('click', () => minuterie(n)); mn.appendChild(b); }); z.appendChild(mn);
+        gros('Poser une question', sondage.creer);
         if (typeEnreg()) gros(r.enreg ? 'Arrêter l’enregistrement' : 'Enregistrer le cours', enregistrer);
         gros('Télécharger la liste de présence', presence);
       }
       z.appendChild(el('h3', null, t('Mes appareils'))); appareils(z);
-      const lb = el('label', 'msg-champ msg-reu-bruit'), sb = el('select'); lb.appendChild(el('span', null, t('Réduction de bruit du micro'))); BRUITS.forEach(([v, n]) => { const o = el('option', null, t(n)); o.value = v; o.selected = v === bruit(); sb.appendChild(o); });
-      sb.addEventListener('change', async () => { garder({ bruit: sb.value }); if (!r.audio) return; sb.disabled = true; try { await reprendreMicro(r); } catch (e) { toast(t('Appareil indisponible.')); } sb.disabled = false; }); lb.appendChild(sb); z.appendChild(lb);
+      z.appendChild(choixBruit(async sb => { if (!r.audio) return; sb.disabled = true; try { await reprendreMicro(r); } catch (e) { toast(t('Appareil indisponible.')); } sb.disabled = false; }));
       inter('Économiser les données (caméra en basse qualité)', !!REGLAGES().eco, v => { garder({ eco: v }); debits(r); });
       if (r.role === 'hote') gros('Terminer pour tous', () => agir('finir'), 'danger');
     }
