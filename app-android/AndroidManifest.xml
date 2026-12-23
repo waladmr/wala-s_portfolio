@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="tn.yousfi.academy"
-    android:versionCode="12"
-    android:versionName="2.9">
+    android:versionCode="13"
+    android:versionName="3.0">
 
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -16,6 +16,9 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
 
     <application
         android:label="Yousfi Academy"
@@ -47,6 +50,7 @@
             <meta-data android:name="page" android:value="academy.html?bulle=1#messages" />
         </activity>
         <service android:name="tn.yousfi.academy.BulleService" android:exported="false" />
+        <service android:name="tn.yousfi.academy.EcranService" android:exported="false" android:foregroundServiceType="mediaProjection|microphone|camera" />
         <receiver android:name="tn.yousfi.academy.Notifications" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

@@ -3,6 +3,7 @@ package tn.yousfi.academy;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -10,6 +11,7 @@ import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.content.Context;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.util.Base64;
@@ -31,6 +33,7 @@ public class MainActivity extends Activity {
     static final int CHOIX_FICHIER = 42;
     static final int ENREGISTRER = 43;
     static final int MICRO = 78;
+    static final int ECRAN = 44;
     static final String AUDIO = "android.permission.RECORD_AUDIO";
     static final String CAMERA = "android.permission.CAMERA";
     PermissionRequest demandeMicro;
@@ -63,7 +66,44 @@ public class MainActivity extends Activity {
     View pleinEcran;
     WebChromeClient.CustomViewCallback finPleinEcran;
     WebChromeClient chrome;
-    boolean attendBulle;
+    boolean attendBulle, detruite;
+    volatile EcranService.Sortie partage;
+
+    static class Page extends WebView {
+        boolean garder;
+        Page(Context c) { super(c); }
+
+        @Override
+        protected void onWindowVisibilityChanged(int visibilite) {
+            super.onWindowVisibilityChanged(garder ? View.VISIBLE : visibilite);
+        }
+    }
+
+    void resultatEcran(boolean ok) { if (!detruite) web.evaluateJavascript("window.__yaEcran && window.__yaEcran(" + ok + ")", null); }
+
+    void lancerEcran(int resultat, Intent donnees) {
+        if (resultat != RESULT_OK || donnees == null) { resultatEcran(false); return; }
+        final EcranService.Sortie s = new EcranService.Sortie() {
+            public void debut() { ((Page) web).garder = true; resultatEcran(true); }
+            public void image(String b, final Runnable suite) {
+                if (detruite) { EcranService.arreter(getApplicationContext(), this); return; }
+                web.evaluateJavascript("window.__yaEcranImage ? (window.__yaEcranImage('" + b + "'), 1) : 0", new ValueCallback<String>() {
+                    public void onReceiveValue(String r) { if ("1".equals(r)) suite.run(); else EcranService.arreter(getApplicationContext(), partage); }
+                });
+            }
+            public void fin() {
+                partage = null;
+                if (detruite) return;
+                ((Page) web).garder = false;
+                if (!visible) web.dispatchWindowVisibilityChanged(View.GONE);
+                web.evaluateJavascript("window.__yaEcranFin && window.__yaEcranFin()", null);
+            }
+        };
+        partage = s;
+        try { EcranService.demarrer(getApplicationContext(), resultat, donnees, s); } catch (Exception e) { partage = null; resultatEcran(false); }
+    }
+
+    boolean visible;
 
     boolean flottante() { return false; }
 
@@ -86,7 +126,7 @@ public class MainActivity extends Activity {
         outilEnAttente = getIntent() != null ? getIntent().getStringExtra("outil") : null;
         pageEnAttente = getIntent() != null ? getIntent().getStringExtra("page") : null;
         racine = new FrameLayout(this);
-        web = new WebView(this);
+        web = new Page(this);
         poser();
         setContentView(racine);
 
@@ -287,6 +327,20 @@ public class MainActivity extends Activity {
         public boolean camera() { return true; }
 
         @JavascriptInterface
+        public void ecran() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (web.getUrl() == null || !web.getUrl().startsWith(SITE) || EcranService.actuel != null) { resultatEcran(false); return; }
+                try { startActivityForResult(((MediaProjectionManager) getSystemService(MEDIA_PROJECTION_SERVICE)).createScreenCaptureIntent(), ECRAN); }
+                catch (Exception e) { resultatEcran(false); }
+            }});
+        }
+
+        @JavascriptInterface
+        public void arreterEcran() {
+            runOnUiThread(new Runnable() { public void run() { if (partage != null) EcranService.arreter(getApplicationContext(), partage); } });
+        }
+
+        @JavascriptInterface
         public boolean bulleActive() { return BulleService.active(getApplicationContext()); }
 
         @JavascriptInterface
@@ -327,6 +381,7 @@ public class MainActivity extends Activity {
             resultatEnregistrement(ok);
             return;
         }
+        if (code == ECRAN) { lancerEcran(resultat, donnees); return; }
         if (code == CHOIX_FICHIER && retourFichiers != null) {
             retourFichiers.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultat, donnees));
             retourFichiers = null;
@@ -340,6 +395,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        visible = true;
         if (flottante()) BulleService.visibilite(BulleService.appVisible, true); else BulleService.visibilite(true, BulleService.panneauVisible);
     }
 
@@ -356,6 +412,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onStop() {
+        visible = false;
         if (flottante()) BulleService.visibilite(BulleService.appVisible, false); else BulleService.visibilite(false, BulleService.panneauVisible);
         super.onStop();
     }
@@ -374,6 +431,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        detruite = true;
+        if (partage != null) EcranService.arreter(getApplicationContext(), partage);
         if (web != null) web.destroy();
         super.onDestroy();
     }

@@ -4,7 +4,7 @@ set -euo pipefail
 ICI="$(cd "$(dirname "$0")" && pwd)"
 DEPOT="$(cd "$ICI/.." && pwd)"
 CLE_DIR="${YA_CLE_DIR:-$HOME/.yousfi-academy-cle}"
-ANDROID_JAR=/usr/lib/android-sdk/platforms/android-23/android.jar
+ANDROID_JAR="${YA_ANDROID_JAR:-$HOME/Android/Sdk/platforms/android-33/android.jar}"
 JAVAC=/usr/lib/jvm/java-17-openjdk-amd64/bin/javac
 VARIANTE="${1:-academy}"
 B="$ICI/.build-$VARIANTE"
@@ -18,7 +18,7 @@ SORTIE="$ICI/sortie/$NOM_APK.apk"
 for outil in aapt dalvik-exchange zipalign apksigner python3; do
   command -v "$outil" >/dev/null || { echo "Outil manquant : $outil (voir la commande apt en haut du script)"; exit 1; }
 done
-[ -f "$ANDROID_JAR" ] || { echo "android.jar introuvable : installez android-sdk-platform-23"; exit 1; }
+[ -f "$ANDROID_JAR" ] || { echo "android.jar introuvable : dézippez https://dl.google.com/android/repository/platform-33-ext3_r03.zip dans ~/Android/Sdk/platforms/android-33"; exit 1; }
 [ -f "$CLE_DIR/yousfi-academy.keystore" ] || { echo "Clé de signature introuvable dans $CLE_DIR"; exit 1; }
 [ -x "$JAVAC" ] || JAVAC=javac
 
@@ -60,7 +60,7 @@ aapt package -f -m -J "$B/gen" --custom-package tn.yousfi.academy -M "$MANIFESTE
 echo "3/6 Compilation Java…"
 "$JAVAC" -nowarn -source 8 -target 8 -encoding UTF-8 -bootclasspath "$ANDROID_JAR" -d "$B/classes" \
   $(find "$B/gen" -name R.java) "$ICI"/src/tn/yousfi/academy/*.java 2>&1 | grep -v "warning" || true
-for k in MainActivity Notifications BulleService BulleActivity WidgetDonnees Verre; do [ -f "$B/classes/tn/yousfi/academy/$k.class" ] || { echo "Échec de la compilation ($k)"; exit 1; }; done
+for k in MainActivity Notifications BulleService BulleActivity EcranService WidgetDonnees Verre; do [ -f "$B/classes/tn/yousfi/academy/$k.class" ] || { echo "Échec de la compilation ($k)"; exit 1; }; done
 echo "4/6 Conversion pour Android (dex)…"
 dalvik-exchange --dex --output="$B/classes.dex" "$B/classes"
 echo "5/6 Assemblage…"

@@ -1,11 +1,37 @@
 window.YAPartage = function (O) {
   const { t, el, bouton, toast } = O;
-  const ecranPossible = () => !window.YAAndroid && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+  const natif = () => !!window.YAAndroid && typeof window.YAAndroid.ecran === 'function' && typeof window.MediaStreamTrackGenerator === 'function';
+  const ecranPossible = () => natif() || (!window.YAAndroid && !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia));
+  function ecranNatif() {
+    return new Promise((ok, ko) => {
+      let piste = null, sortie = null, vif = true;
+      const finir = nativement => {
+        if (!vif) return; vif = false; window.__yaEcran = window.__yaEcranImage = window.__yaEcranFin = null;
+        if (!nativement) window.YAAndroid.arreterEcran();
+        if (!piste) ko(new Error('ecran')); else { piste.stop(); if (nativement) piste.dispatchEvent(new Event('ended')); }
+      };
+      window.__yaEcranFin = () => finir(true);
+      window.__yaEcranImage = b64 => {
+        if (!vif || !sortie) return; const s = atob(b64), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i);
+        createImageBitmap(new Blob([o], { type: 'image/jpeg' })).then(im => {
+          if (!vif || sortie.desiredSize <= 0) { im.close(); return; }
+          const f = new VideoFrame(im, { timestamp: Math.round(performance.now() * 1000) }); im.close(); sortie.write(f).catch(() => {});
+        }).catch(() => {});
+      };
+      window.__yaEcran = lance => {
+        if (!lance) { window.__yaEcran = window.__yaEcranImage = window.__yaEcranFin = null; vif = false; ko(Object.assign(new Error('refus'), { name: 'NotAllowedError' })); return; }
+        piste = new MediaStreamTrackGenerator({ kind: 'video' }); sortie = piste.writable.getWriter(); try { piste.contentHint = 'detail'; } catch (e) {}
+        ok({ piste, genre: 'ecran', arreter: () => finir(false) });
+      };
+      window.YAAndroid.ecran();
+    });
+  }
   const base = () => new URL('js/vendor/pdfjs/', document.baseURI).href;
   let pdfjs = null;
   const chargerPdf = () => pdfjs || (pdfjs = import(base() + 'pdf.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = base() + 'pdf.worker.mjs'; return m; }).catch(e => { pdfjs = null; throw e; }));
 
   async function ecran() {
+    if (natif()) return ecranNatif();
     const f = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 12, max: 20 }, width: { max: 1920 }, height: { max: 1080 } }, audio: false });
     const piste = f.getVideoTracks()[0]; try { piste.contentHint = 'detail'; } catch (e) {}
     return { piste, genre: 'ecran', arreter: () => f.getTracks().forEach(x => x.stop()) };
@@ -53,7 +79,7 @@ window.YAPartage = function (O) {
       const i = el('input'); i.type = 'file'; i.accept = window.YAAndroid ? '*/*' : 'application/pdf,image/*'; i.hidden = true; d.appendChild(i);
       const e = bouton('msg-pres-option', '', 'ecran', t('Mon écran')), p = bouton('msg-pres-option', '', 'pdf', t('Un PDF ou une image'));
       if (ecranPossible()) d.appendChild(e); d.appendChild(p);
-      if (!ecranPossible()) d.appendChild(el('p', 'msg-aide', t('Sur téléphone, le navigateur ne permet pas de partager l’écran. Présentez un PDF ou une image, ou montrez votre cahier avec la caméra arrière.')));
+      if (!ecranPossible()) d.appendChild(el('p', 'msg-aide', t(window.YAAndroid ? 'Pour partager votre écran, installez la dernière version de l’app.' : 'Sur téléphone, le partage d’écran marche dans l’app Android. Ici, présentez un PDF ou une image, ou montrez votre cahier avec la caméra arrière.')));
       const a = el('button', 'btn btn--ghost', t('Annuler')); a.type = 'button'; a.addEventListener('click', () => finir(null)); d.appendChild(a);
       e.addEventListener('click', async () => { try { finir(await ecran()); } catch (x) { if (x && x.name !== 'NotAllowedError' && x.name !== 'AbortError') toast(t('Partage d’écran impossible.')); finir(null); } });
       p.addEventListener('click', () => i.click());
