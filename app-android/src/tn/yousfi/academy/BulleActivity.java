@@ -1,5 +1,6 @@
 package tn.yousfi.academy;
 
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -14,6 +15,18 @@ public class BulleActivity extends MainActivity {
 
     static void fermer() { if (actuelle != null) actuelle.moveTaskToBack(true); }
 
+    static boolean aller(String page) {
+        if (actuelle == null || actuelle.web == null) return false;
+        if (actuelle.web.getProgress() < 100) actuelle.pageEnAttente = page;
+        actuelle.allerA(page);
+        return true;
+    }
+
+    static void noter(Intent i) {
+        String p = i != null ? i.getStringExtra("page") : null;
+        BulleService.choisie = p != null && p.startsWith("#messages-") ? p.substring(10) : "";
+    }
+
     int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     @Override
@@ -22,7 +35,14 @@ public class BulleActivity extends MainActivity {
     @Override
     protected void onCreate(Bundle etat) {
         actuelle = this;
+        noter(getIntent());
         super.onCreate(etat);
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        noter(i);
+        super.onNewIntent(i);
     }
 
     @Override

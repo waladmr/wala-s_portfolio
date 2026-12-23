@@ -37,6 +37,7 @@ public class Notifications extends BroadcastReceiver {
         boolean nouveau = !cle.equals(p.getString("cle", ""));
         p.edit().putString("cle", cle).putString("url", url).putString("apikey", apikey).apply();
         planifier(c);
+        if (nouveau) BulleService.oublier(c);
         BulleService.demarrer(c);
         if (nouveau) {
             final Context ctx = c.getApplicationContext();
@@ -48,6 +49,7 @@ public class Notifications extends BroadcastReceiver {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply();
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (am != null) am.cancel(reveil(c));
+        BulleService.oublier(c);
         BulleService.arreter(c);
     }
 
