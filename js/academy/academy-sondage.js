@@ -4,7 +4,12 @@ window.YASondage = function (O) {
   const comptes = () => S.o.map((_, i) => (S.moi ? [...S.rep.values()].filter(v => v === i).length : (S.n || [])[i] || 0));
   const reseau = () => Object.assign({ i: S.i, t: S.t, o: S.o }, S.fini ? { f: 1, n: comptes(), b: S.b } : {});
   const diffuser = () => O.envoyer({ q: S ? reseau() : null });
-  function fermer() { S = null; sig = null; if (carte) carte.remove(); carte = null; }
+  let attend = null;
+  function sauver(vite) {
+    clearTimeout(attend); attend = null; if (!S || !S.moi || !S.neuf) return; if (!vite) { attend = setTimeout(() => sauver(true), 3000); return; }
+    S.neuf = false; O.garder({ i: S.i, t: S.t, o: S.o, b: S.b, r: Object.fromEntries(S.rep) });
+  }
+  function fermer() { sauver(true); S = null; sig = null; if (carte) carte.remove(); carte = null; }
   function terminer() { if (!S) return; const eu = S.moi; fermer(); if (eu) O.envoyer({ q: null }); O.change(); }
   function maj() {
     if (S && !S.moi && !presents().some(m => m.user_id === S.de)) { fermer(); return; }
@@ -20,7 +25,7 @@ window.YASondage = function (O) {
       S = { i: q.i, de: uid, t: String(q.t || '').slice(0, 200), o, choix: meme ? S.choix : null, fini: !!q.f, n: Array.isArray(q.n) ? o.map((_, i) => ent(q.n[i])) : null, b: Number.isInteger(q.b) && q.b >= 0 && q.b < o.length ? q.b : null };
       if (S.fini) replie = false; dessiner();
     }
-    if (x.s && S && S.moi && !S.fini && x.s.i === S.i && Number.isInteger(x.s.c) && x.s.c >= 0 && x.s.c < S.o.length) { S.rep.set(uid, x.s.c); dessiner(); }
+    if (x.s && S && S.moi && !S.fini && x.s.i === S.i && Number.isInteger(x.s.c) && x.s.c >= 0 && x.s.c < S.o.length) { S.rep.set(uid, x.s.c); S.neuf = true; sauver(); dessiner(); }
   }
   const ouverture = uid => (!S ? {} : S.moi ? { q: reseau() } : S.de === uid && S.choix != null && !S.fini ? { s: { i: S.i, c: S.choix } } : {});
   function repondre(i) { if (!S || S.fini) return; const premier = S.choix == null; S.choix = i; O.envoyer({ s: { i: S.i, c: i } }, S.de); if (premier) toast(t('Réponse envoyée à l’organisateur.'), 3000); if (!O.large()) replie = true; dessiner(); }
@@ -48,7 +53,7 @@ window.YASondage = function (O) {
     if (S.moi) {
       const p = el('footer'); p.appendChild(el('span', null, total + ' / ' + autres + ' ' + t(total > 1 ? 'réponses' : 'réponse')));
       const b = el('button', 'btn btn--primary', t(S.fini ? 'Nouvelle question' : 'Montrer les réponses à tous')); b.type = 'button'; b.dataset.k = 'fin';
-      b.addEventListener('click', () => { if (S.fini) { terminer(); creer(); } else { S.fini = true; diffuser(); dessiner(); } }); p.appendChild(b); carte.appendChild(p);
+      b.addEventListener('click', () => { if (S.fini) { terminer(); creer(); } else { S.fini = true; S.neuf = true; sauver(true); diffuser(); dessiner(); } }); p.appendChild(b); carte.appendChild(p);
     }
     if (foc) { const f = carte.querySelector('[data-k="' + foc + '"]'); if (f) f.focus({ preventScroll: true }); }
   }

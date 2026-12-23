@@ -14,10 +14,11 @@ window.YAReunion = function (O) {
   const garder = x => { try { localStorage.setItem('ya-reunion', JSON.stringify(Object.assign(REGLAGES(), x))); } catch (e) {} };
 
   const BRUITS = [['non', 'Désactivée'], ['normale', 'Normale'], ['forte', 'Forte']];
-  const bruit = () => { const b = REGLAGES().bruit; return BRUITS.some(x => x[0] === b) ? b : 'normale'; };
+  const impose = () => !!(R && R.reunion && R.reunion.bruit_fort);
+  const bruit = () => { if (impose()) return 'forte'; const b = REGLAGES().bruit; return BRUITS.some(x => x[0] === b) ? b : 'normale'; };
   const audioVoulu = () => { const id = REGLAGES().micro; return Object.assign({ echoCancellation: true, noiseSuppression: bruit() !== 'non', autoGainControl: true }, id ? { deviceId: { ideal: id } } : {}); };
   async function capterMicro() {
-    const f = await navigator.mediaDevices.getUserMedia({ audio: audioVoulu() }), brut = f.getAudioTracks()[0]; if (bruit() !== 'forte') return brut;
+    const mode = bruit(), f = await navigator.mediaDevices.getUserMedia({ audio: audioVoulu() }), brut = f.getAudioTracks()[0]; brut._bruit = mode; if (mode !== 'forte') return brut;
     let ac = null; const limite = p => Promise.race([p, attente(4000).then(() => { throw new Error('bruit'); })]);
     try {
       ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
@@ -27,7 +28,7 @@ window.YAReunion = function (O) {
       const piste = dest.stream.getAudioTracks()[0], arret = piste.stop.bind(piste), relancer = () => { if (ac.state !== 'running' && ac.state !== 'closed') ac.resume().catch(() => {}); };
       const actif = Object.getOwnPropertyDescriptor(MediaStreamTrack.prototype, 'enabled'); Object.defineProperty(piste, 'enabled', { configurable: true, get: () => actif.get.call(piste), set: v => { brut.enabled = !!v; actif.set.call(piste, v); } });
       ac.onstatechange = relancer; document.addEventListener('visibilitychange', relancer);
-      piste.stop = () => { document.removeEventListener('visibilitychange', relancer); ac.onstatechange = null; arret(); brut.stop(); ac.close().catch(() => {}); };
+      piste._bruit = mode; piste._brut = brut; piste.stop = () => { document.removeEventListener('visibilitychange', relancer); ac.onstatechange = null; arret(); brut.stop(); ac.close().catch(() => {}); };
       return piste;
     } catch (e) { if (ac) ac.close().catch(() => {}); toast(t('Réduction forte indisponible sur cet appareil.'), 5000); return brut; }
   }
@@ -65,6 +66,11 @@ window.YAReunion = function (O) {
     }
     b.addEventListener('click', () => { if (e) { fin(); dit.textContent = ''; } else lancer(); });
     return { z, fin: () => { if (e) fin(); } };
+  }
+  async function accorder(r) {
+    if (r.accord || !r.audio) return; r.accord = true;
+    while (R === r && r.audio && r.audio._bruit !== bruit()) { const b = bruit(); try { await reprendreMicro(r); } catch (e) { if (r.audio) r.audio._bruit = b; } }
+    r.accord = false;
   }
   async function reprendreMicro(r) { const a = await capterMicro(); if (R !== r || !r.audio) { a.stop(); return; } const vieux = r.audio; r.audio = a; a.enabled = r.micro; poser(r, 0, a); vieux.stop(); }
   const videoVoulue = face => { const id = REGLAGES().camera; return Object.assign({ width: { ideal: 640 }, height: { ideal: 360 }, frameRate: { ideal: 20, max: 24 } }, id && !face ? { deviceId: { ideal: id } } : { facingMode: face || 'user' }); };
@@ -144,13 +150,16 @@ window.YAReunion = function (O) {
   const salleDe = uid => (R && R.reunion && R.reunion.binomes && R.reunion.binomes[uid]) || 0;
   const isole = uid => uid !== M.moi && salleDe(uid) !== salleDe(M.moi);
   const COULEURS = ['#FACC15', '#F87171', '#4ADE80', '#38BDF8'];
-  const sondage = window.YASondage({ t, el, bouton, toast, nomDe: u => nomDe(u), presents: () => (R ? presents() : []), moi: () => M.moi, large: () => large.matches, ouvert: () => !!R, change: () => { if (R) rafraichir(); }, envoyer: (x, uid) => { if (!R) return; if (!uid) { diffuser(x); return; } const p = R.pairs.get(uid); if (p && p.canal.readyState === 'open') p.canal.send(JSON.stringify(x)); } });
+  let file = Promise.resolve();
+  function garderQuestion(q) { const id = R && R.id; if (!id) return; file = file.then(async () => { for (let i = 0; i < 3; i++) { try { await rpc('reunion_question_garder', { p_reunion: id, p_question: q }); return; } catch (e) { await attente(2000 * (i + 1)); } } }); }
+  const sondage = window.YASondage({ garder: garderQuestion, t, el, bouton, toast, nomDe: u => nomDe(u), presents: () => (R ? presents() : []), moi: () => M.moi, large: () => large.matches, ouvert: () => !!R, change: () => { if (R) rafraichir(); }, envoyer: (x, uid) => { if (!R) return; if (!uid) { diffuser(x); return; } const p = R.pairs.get(uid); if (p && p.canal.readyState === 'open') p.canal.send(JSON.stringify(x)); } });
   const nomDe = uid => (uid === M.moi ? t('Vous') : O.membre(R.conv.id, uid).nom);
   const presents = () => [...R.membres.values()].filter(m => m.etat === 'present');
 
   function majReunion(x) {
-    const r = R; if (!r || r.id !== x.id) return; const avant = JSON.stringify((r.reunion && r.reunion.binomes) || null), ma = salleDe(M.moi); r.reunion = x;
+    const r = R; if (!r || r.id !== x.id) return; const avant = JSON.stringify((r.reunion && r.reunion.binomes) || null), ma = salleDe(M.moi), fort = r.reunion ? !!r.reunion.bruit_fort : null; r.reunion = x;
     if (x.etat === 'finie') { fermer(t('Réunion terminée.')); return; }
+    if (fort !== !!x.bruit_fort) { accorder(r); if (fort != null && !chef()) toast(t(x.bruit_fort ? 'L’organisateur a activé la réduction de bruit forte.' : 'La réduction de bruit revient à votre réglage.'), 4000); }
     if (avant !== JSON.stringify(x.binomes || null)) {
       pistesDe(r).forEach((p, i) => poser(r, i, p)); const s = salleDe(M.moi);
       if (s && s !== ma) toast(t('Groupe') + ' ' + s + ' · ' + presents().filter(m => m.user_id !== M.moi && !isole(m.user_id)).map(m => nomDe(m.user_id)).join(', '), 6000); else if (ma && !s) toast(t('Tout le monde est de retour.'), 4000);
@@ -290,7 +299,7 @@ window.YAReunion = function (O) {
       if (k === 'micro') {
         if (on && !permis('micro')) { toast(t('Le micro est réservé. Levez la main pour demander la parole.'), 5000); return; }
         if (on && !r.audio) { const a = await capterMicro(); if (R !== r) { a.stop(); return; } r.audio = a; poser(r, 0, a); }
-        await moi({ micro: on }); r.micro = on; if (r.audio) r.audio.enabled = on;
+        await moi({ micro: on }); r.micro = on; if (r.audio) r.audio.enabled = on; if (on) r.ignores = 0; oreille(r);
       } else {
         if (on && !permis('camera')) { toast(t('L’organisateur a réservé les caméras.'), 4000); return; }
         if (on && !cameraPossible()) { toast(t('Installez la dernière version de l’app pour cet appel.')); return; }
@@ -402,9 +411,37 @@ window.YAReunion = function (O) {
     n.hidden = !R.minuteur; n.textContent = '⏱ ' + mmss(reste);
   }
 
+  let avis = null, avisFin = 0;
+  function finAvis() { clearTimeout(avisFin); if (avis) avis.remove(); avis = null; }
+  function avertir(r) {
+    finAvis(); avis = el('div', 'msg-reu-coupe'); avis.setAttribute('role', 'status'); document.body.appendChild(avis); avis.appendChild(svg('microOff')); avis.appendChild(el('span', null, t('Votre micro est coupé')));
+    const b = el('button', null, t('Activer')); b.type = 'button'; b.setAttribute('aria-label', t('Activer le micro')); b.addEventListener('click', () => { finAvis(); regler('micro', true); }); avis.appendChild(b);
+    avisFin = setTimeout(() => { finAvis(); r.ignores = (r.ignores || 0) + 1; }, 7000);
+  }
+  function ecouter(r, p) {
+    const debut = Date.now(); let ac = null, c = null, mi = null, sol = 1, suite = [];
+    const fin = () => { clearInterval(mi); if (c) c.stop(); if (ac) ac.close().catch(() => {}); };
+    try {
+      c = (p._brut || p).clone(); c.enabled = true; ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume().catch(() => {});
+      const s = ac.createMediaStreamSource(new MediaStream([c])), bas = ac.createBiquadFilter(), haut_ = ac.createBiquadFilter(), an = ac.createAnalyser(); bas.type = 'highpass'; bas.frequency.value = 140; haut_.type = 'lowpass'; haut_.frequency.value = 3800; an.fftSize = 2048; s.connect(bas); bas.connect(haut_); haut_.connect(an);
+      const d = new Float32Array(an.fftSize);
+      mi = setInterval(() => {
+        if (document.hidden || ac.state !== 'running') { suite = []; return; } an.getFloatTimeDomainData(d); let e = 0; for (let i = 0; i < d.length; i++) e += d[i] * d[i]; const v = Math.sqrt(e / d.length);
+        sol = v < sol ? (sol === 1 ? v : sol * .8 + v * .2) : Math.min(sol * 1.015 + 1e-6, v); if (Date.now() - debut < 1500) return;
+        suite.push([v, v > Math.max(.008, sol * 3) * (Date.now() - (r.entendu || 0) < 900 ? 2.5 : 1)]); if (suite.length > 14) suite.shift(); const n = suite.map(x => x[0]);
+        if (suite.length < 14 || suite.filter(x => x[1]).length < 7 || Math.max(...n) < 2.5 * Math.min(...n) || Date.now() - (r.ditCoupe || 0) < 30000) return;
+        r.ditCoupe = Date.now(); suite = []; avertir(r);
+      }, 110);
+    } catch (e) { fin(); }
+    return { de: p, fin };
+  }
+  function oreille(r) {
+    const p = r.audio, veut = R === r && !!p && !r.micro && r.etat === 'present' && p.readyState === 'live' && (r.ignores || 0) < 3 && permis('micro');
+    if (r.oreille && (!veut || r.oreille.de !== p)) { r.oreille.fin(); r.oreille = null; } if (veut && !r.oreille) r.oreille = ecouter(r, p); if (!veut && (r.ignores || 0) < 3) finAvis();
+  }
   async function niveaux(r) {
     while (R === r) {
-      await attente(450); if (R !== r) return; compter();
+      await attente(450); if (R !== r) return; compter(); oreille(r);
       const h = boite && boite.querySelector('.msg-reu-duree'); if (h && r.dedans) h.textContent = mmss(Date.now() - r.debut);
       if (boite) boite.querySelectorAll('.msg-mini-temps').forEach(x => { x.textContent = mmss(Date.now() - r.debut); });
       if (r.perdu && Date.now() - r.perdu > 18e4) { r.perdu = 0; direChefs({ p: 0 }); rafraichir(); } const np = nbPerdus(); if (np !== r.nbP) { r.nbP = np; rafraichir(); }
@@ -412,7 +449,7 @@ window.YAReunion = function (O) {
       let haut_ = 0.02, qui = null;
       r.pairs.forEach(p => { const x = p.pc.getTransceivers()[0], m = r.membres.get(p.uid); let v = 0; try { const s = x && x.receiver.getSynchronizationSources()[0]; v = s && m && m.micro ? s.audioLevel || 0 : 0; } catch (e) {} const tu = tuiles.get(p.uid); if (tu) tu.racine.classList.toggle('parle', v > 0.02); if (v > haut_) { haut_ = v; qui = p.uid; } });
       const sg = appeles().join(); if (sg !== r.sonnent) { r.sonnent = sg; rafraichir(); }
-      if (qui && qui !== r.parole) { r.parole = qui; if (r.vue === 'orateur' || petite()) rafraichir(); }
+      if (qui) r.entendu = Date.now(); if (qui && qui !== r.parole) { r.parole = qui; if (r.vue === 'orateur' || petite()) rafraichir(); }
     }
   }
   function haut(a) { const id = REGLAGES().sortie; if (id && a.setSinkId) a.setSinkId(id).catch(() => {}); }
@@ -420,7 +457,7 @@ window.YAReunion = function (O) {
   document.addEventListener('visibilitychange', () => { if (R && !document.hidden) { eveil(R); if (R.id) relire(R).catch(() => {}); } });
 
   function fermer(message, sansSortir) {
-    const r = R; if (!r) return; if (r.enreg) r.enreg.arreter(); R = null; sondage.fermer();
+    const r = R; if (!r) return; if (r.enreg) r.enreg.arreter(); sondage.fermer(); R = null; oreille(r); finAvis();
     if (r.id && !sansSortir) rpc('reunion_sortir', { p_reunion: r.id, p_session: r.session }).catch(() => {});
     [...r.pairs.keys()].forEach(u => rompre(r, u)); arreterPistes(r); if (r.verrou) r.verrou.release().catch(() => {});
     if (boite) boite.remove(); boite = null; tuiles = new Map(); document.documentElement.classList.remove('msg-appel-ouvert');
@@ -622,6 +659,7 @@ window.YAReunion = function (O) {
       if (chef() && r.reunion) {
         z.appendChild(el('h3', null, t('Les participants peuvent')));
         [['micro_libre', 'Activer leur micro'], ['camera_libre', 'Activer leur caméra'], ['partage_libre', 'Partager leur écran ou un document'], ['reactions_libres', 'Envoyer des réactions']].forEach(([k, n]) => inter(n, r.reunion[k], v => option(k, v)));
+        z.appendChild(el('h3', null, t('Son'))); inter('Réduction de bruit forte pour tous', !!r.reunion.bruit_fort, v => option('bruit_fort', v));
         z.appendChild(el('h3', null, t('Accès'))); inter('Salle d’attente : je fais entrer chaque personne', r.reunion.salle_attente, v => option('salle_attente', v)); inter('Verrouiller : plus personne n’entre', r.reunion.verrou, v => option('verrou', v));
         z.appendChild(el('h3', null, t('Minuteur d’exercice'))); const mn = el('div', 'msg-reu-minutes'); [0, 5, 10, 15, 30].forEach(n => { const b = el('button', 'msg-reu-mini', n ? n + ' min' : t('Arrêter')); b.type = 'button'; b.addEventListener('click', () => minuterie(n)); mn.appendChild(b); }); z.appendChild(mn);
         gros('Poser une question', sondage.creer);
@@ -629,7 +667,7 @@ window.YAReunion = function (O) {
         gros('Télécharger la liste de présence', presence);
       }
       z.appendChild(el('h3', null, t('Mes appareils'))); appareils(z);
-      z.appendChild(choixBruit(async sb => { if (!r.audio) return; sb.disabled = true; try { await reprendreMicro(r); } catch (e) { toast(t('Appareil indisponible.')); } sb.disabled = false; }));
+      const cb = choixBruit(async sb => { if (!r.audio) return; sb.disabled = true; try { await reprendreMicro(r); } catch (e) { toast(t('Appareil indisponible.')); } sb.disabled = impose(); }); cb.querySelector('select').disabled = impose(); z.appendChild(cb);
       inter('Économiser les données (caméra en basse qualité)', !!REGLAGES().eco, v => { garder({ eco: v }); debits(r); });
       if (r.role === 'hote') gros('Terminer pour tous', () => agir('finir'), 'danger');
     }
@@ -653,10 +691,8 @@ window.YAReunion = function (O) {
   }
   async function presence() {
     try {
-      const l = await rpc('reunion_liste_presence', { p_reunion: R.id }), q = x => { let s = String(x == null ? '' : x); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }, h = d => (d ? new Date(d).toLocaleString(document.documentElement.lang || 'fr') : '');
-      const csv = '\ufeff' + [[t('Nom'), t('Rôle'), t('Dernière entrée'), t('Sortie'), t('Minutes de présence')], ...(l || []).map(x => [x.nom, t({ hote: 'Organisateur', cohote: 'Coanimateur' }[x.role] || 'Participant'), h(x.entre_le), h(x.sorti_le), Math.round(x.secondes / 60)])].map(x => x.map(q).join(';')).join('\r\n');
-      const n = 'presence-' + new Date().toISOString().slice(0, 10) + '.csv', b = new Blob([csv], { type: 'text/csv' });
-      if (window.YAAndroid && window.YAFichiers) await window.YAFichiers.enregistrer(b, n); else { const a = el('a'); a.href = URL.createObjectURL(b); a.download = n; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000); }
+      const l = await rpc('reunion_liste_presence', { p_reunion: R.id }), h = d => (d ? new Date(d).toLocaleString(document.documentElement.lang || 'fr') : '');
+      await O.tableur([[t('Nom'), t('Rôle'), t('Dernière entrée'), t('Sortie'), t('Minutes de présence')], ...(l || []).map(x => [x.nom, t({ hote: 'Organisateur', cohote: 'Coanimateur' }[x.role] || 'Participant'), h(x.entre_le), h(x.sorti_le), Math.round(x.secondes / 60)])], 'presence-' + new Date().toISOString().slice(0, 10) + '.csv');
     } catch (e) { toast(erreur(e)); }
   }
   window.addEventListener('pagehide', () => { if (R) fermer(); });

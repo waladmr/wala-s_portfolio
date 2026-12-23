@@ -9,7 +9,7 @@
   window.YA_PLUGINS.push(function (Y) {
     const { t, T, store } = Y;
     const CFG = window.YASupa ? window.YASupa.CFG : null;
-    const COLS = 'id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,reponse_a,epingle_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)';
+    const COLS = 'id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,reponse_a,epingle_le,transfere,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)';
     const BUCKET = 'chat-pieces', MAX = 2000, PAGE = 40, MAX_IMAGES = 4;
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     const SVG = {
@@ -21,6 +21,7 @@
       envoyer: '<path d="M4 12 20 4l-6 16-3-7z"/>',
       image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
       x: '<path d="M6 6l12 12M18 6 6 18"/>',
+      transferer: '<path d="M15 6.500 20.500 12 15 17.500"/><path d="M20 12H9.500a6 6 0 0 0-6 6v.5"/>',
       repondre: '<path d="M9 6.5 3.500 12 9 17.500"/><path d="M4 12h10.500a6 6 0 0 1 6 6v.5"/>',
       epingle: '<path d="M12 16.500V21M8 3.500h8M9.500 3.500v6L6 13.500v3h12v-3l-3.500-4v-6"/>',
       loupe: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
@@ -98,6 +99,7 @@
       return a;
     };
     const ERREURS = {
+      'YA:indisponible': 'Ce fichier n’est plus disponible.',
       'YA:epingles_trop': '3 messages épinglés au maximum. Désépinglez-en un d’abord.',
       'YA:reaction': 'Impossible de réagir à ce message.',
       'YA:vocal': 'Vocal refusé. Réenregistrez-le.',
@@ -312,6 +314,16 @@
       s.onload = ok; s.onerror = () => { s.remove(); ko(new Error('hors ligne')); }; document.head.appendChild(s);
     });
     const chargerPartage = async () => { if (!window.YAPartage) await script('partage'); return partageO || (partageO = window.YAPartage({ t, el, bouton, toast: Y.toast })); };
+    const tableur = async (lignes, nom) => {
+      const q = x => { let s = String(x == null ? '' : x); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+      const b = new Blob(['\ufeff' + lignes.map(l => l.map(q).join(';')).join('\r\n')], { type: 'text/csv' });
+      if (window.YAAndroid && window.YAFichiers) { await window.YAFichiers.enregistrer(b, nom); return; }
+      const a = el('a'); a.href = URL.createObjectURL(b); a.download = nom; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 8000);
+    };
+    let bilanO = null;
+    const ouvrirBilan = async id => {
+      try { if (!window.YABilan) await Promise.all([chargerCss(), script('bilan')]); if (!bilanO) bilanO = window.YABilan({ M, t, el, bouton, avatar, erreur, toast: Y.toast, tableur, heure, libelleJour, loc }); await bilanO.ouvrir(id); } catch (e) { Y.toast(erreur(e)); }
+    };
     let seances = null, seancesPretes = null;
     const chargerSeances = () => seancesPretes || (seancesPretes = Promise.all([chargerCss(), script('seances')]).then(() => (seances = window.YASeances({ M, t, el, bouton, svg, erreur, toast: Y.toast, loc, conv, nomConv, reunionDe, ouvrirReunion }))).catch(e => { seancesPretes = null; throw e; }));
     async function envoyerPiece(cid, p) {
@@ -333,7 +345,7 @@
     function chargerSalle() {
       if (salle) return Promise.resolve(salle);
       if (!sallePrete) sallePrete = Promise.all([chargerCss(), script('reunion'), chargerPartage(), script('sondage')]).then(([, , partage]) => {
-        salle = window.YAReunion({ version: VERSION, envoyerPiece, partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
+        salle = window.YAReunion({ version: VERSION, envoyerPiece, tableur, partage, M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, uuid, sonner,
           occupe: () => !!(moteur && moteur.enCours()),
           membre: (cid, uid) => (M.membres.get(cid) || new Map()).get(uid) || { nom: t('Étudiant'), photo: null },
           discussion: cid => { location.hash = 'messages-' + cid; },
@@ -364,6 +376,7 @@
       const b = el('div', 'msg-appel-ligne'); b.appendChild(svg('video'));
       const x = el('span', null, (o.e === 'debut' ? (m.auteur_id === M.moi ? t('Vous') : membreNom(m.conversation_id, m.auteur_id)) + ' · ' : '') + texteReunion(o)); x.dir = 'auto'; x.appendChild(el('small', null, heure(m.cree_le))); b.appendChild(x);
       const r = reunionDe(m.conversation_id); if (c && o.e === 'debut' && r && r.id === o.i) { const j = el('button', 'msg-lien-btn', t('Rejoindre')); j.type = 'button'; j.addEventListener('click', () => ouvrirReunion(c)); b.appendChild(j); }
+      if (c && c.type === 'groupe' && c.role !== 'membre' && o.e === 'fin' && o.i && Date.now() - new Date(m.cree_le) < 2592e6) { const j = el('button', 'msg-lien-btn', t('Voir le bilan')); j.type = 'button'; j.addEventListener('click', async () => { j.disabled = true; await ouvrirBilan(o.i); j.disabled = false; }); b.appendChild(j); }
       return b;
     }
     function chargerMoteur() {
@@ -614,6 +627,43 @@
       ch.addEventListener('input', () => { clearTimeout(mi); mi = setTimeout(() => lancer(), 300); }); ch.addEventListener('keydown', y => { if (y.key === 'Enter') { y.preventDefault(); clearTimeout(mi); lancer(); } });
       d.addEventListener('scroll', () => { e.haut = d.scrollTop; }, { passive: true }); d.addEventListener('close', () => { clearTimeout(mi); tour++; d.remove(); });
       montrer(); document.body.appendChild(d); d.showModal(); if (e.res) d.scrollTop = e.haut; ch.focus(); ch.select();
+    }
+    const transferable = m => citable(m) && (GENRES[m.type] ? !!(m.message_pieces || []).length && !expiree(m) : !!m.contenu);
+    async function copierPieces(m) {
+      const l = m.message_pieces || [], u = l.length ? await urlsSignees(l.map(p => p.chemin)) : [];
+      return Promise.all(l.map(async (p, i) => {
+        const r = u[i] ? await fetch(u[i]) : null; if (!r || !r.ok) throw new Error('YA:indisponible'); const b = await r.blob();
+        return { genre: m.type, etat: 'pret', blob: new Blob([b], { type: p.mime }), mime: p.mime, ext: p.chemin.split('.').pop(), taille: b.size, largeur: p.largeur, hauteur: p.hauteur, duree: p.duree, onde: p.onde || '', nom: p.nom, vignette: p.vignette };
+      }));
+    }
+    function transferer(m) {
+      const d = el('dialog', 'msg-dialogue msg-cherche msg-transfert'), h = el('header'), ch = el('input'), x = bouton('msg-btn-ic', t('Fermer'), 'x'), dit = el('p', 'msg-aide'), ul = el('ul'), etats = new Map(); let copie = null, file = Promise.resolve();
+      d.setAttribute('aria-label', t('Transférer')); ch.type = 'search'; ch.maxLength = 60; ch.autocomplete = 'off'; ch.dir = 'auto'; ch.placeholder = t('Transférer à…'); ch.setAttribute('aria-label', t('Rechercher une conversation')); dit.setAttribute('role', 'status');
+      x.addEventListener('click', () => d.close()); [svg('transferer'), ch, x].forEach(n => h.appendChild(n)); [h, dit, ul].forEach(n => d.appendChild(n));
+      const cibles = (M.liste || []).filter(c => c.id !== m.conversation_id && !(c.type === 'direct' && (c.bloque || c.autre_inactif)));
+      const lignes = cibles.map(c => {
+        const li = el('li'), q = el('span', 'msg-transfert-qui'), n = el('b', null, nomConv(c)), er = el('small'), b = el('button', 'btn btn--ghost btn--sm', t('Envoyer')); n.dir = 'auto'; b.type = 'button'; b.setAttribute('aria-label', t('Envoyer') + ' : ' + nomConv(c)); er.setAttribute('role', 'alert'); er.hidden = true;
+        q.appendChild(n); q.appendChild(er); li.appendChild(avatar(nomConv(c), c.autre_photo, c.type === 'groupe')); li.appendChild(q); li.appendChild(b); b.addEventListener('click', () => partir(c, b, er)); ul.appendChild(li); return { c, li };
+      });
+      const filtrer = () => { const q = plat(ch.value.trim()); let n = 0; lignes.forEach(l => { l.li.hidden = !plat(nomConv(l.c)).includes(q); if (!l.li.hidden) n++; }); dit.textContent = n ? '' : t('Aucune conversation trouvée.'); dit.hidden = !!n; };
+      function partir(c, b, er) {
+        b.disabled = true; er.hidden = true; b.textContent = t('Envoi…');
+        file = file.then(async () => {
+          let n = etats.get(c.id), mi = null;
+          try {
+            while (M.envoiImages) await new Promise(ok => setTimeout(ok, 300));
+            const ps = await (copie || (copie = copierPieces(m).catch(e => { copie = null; throw e; })));
+            if (!n) etats.set(c.id, n = { id: uuid(), conversation_id: c.id, auteur_id: M.moi, type: m.type, contenu: m.contenu || '', transfere: true, _cid: c.id });
+            Object.assign(n, { cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _erreur: null, _progression: 0 }); if (ps.length) n._pieces = ps;
+            mi = setInterval(() => { if (n._progression) b.textContent = n._progression + ' %'; }, 400);
+            await transmettre(n); if (n._etat === 'echec') throw Object.assign(new Error(), { dit: n._erreur });
+            delete n._pieces; b.textContent = t('Envoyé'); b.classList.add('fait'); if (!d.isConnected) Y.toast(t('Message transféré.'));
+          } catch (e) { const s = e.dit || erreur(e); b.disabled = false; b.textContent = t('Réessayer'); er.textContent = s; er.hidden = false; if (!d.isConnected) Y.toast(t('Message non transféré.') + ' ' + s, 6000); }
+          clearInterval(mi); if (estVue() && M.ouverte) majSaisie(M.ouverte);
+        });
+      }
+      ch.addEventListener('input', filtrer); d.addEventListener('close', () => { d.remove(); file.then(() => { const deja = [...etats.values()].filter(n => n._etat === 'echec').flatMap(n => (n._chemins || []).filter((k, i) => n._envoyees && n._envoyees[i])); if (deja.length) M.sb.storage.from(BUCKET).remove(deja).then(() => {}, () => {}); }); });
+      filtrer(); document.body.appendChild(d); d.showModal(); if (matchMedia('(pointer: fine)').matches) ch.focus(); else x.focus();
     }
     async function resynchroniser() {
       if (!M.sb || !M.moi) return;
@@ -1648,6 +1698,7 @@
         const o = citation(m.conversation_id, m.reponse_a), k = el('button', 'msg-cite'), tx = el('span', null, resume(o)); k.type = 'button'; tx.dir = 'auto'; b.classList.add('repond');
         if (o) { const n = el('b', null, auteurDe(o)); n.dir = 'auto'; k.appendChild(n); } k.appendChild(tx); if (citable(o)) k.addEventListener('click', () => allerA(m.conversation_id, o)); else k.disabled = true; b.appendChild(k);
       }
+      if (m.transfere && !m.supprime_le) { const k = el('span', 'msg-transfere'); k.appendChild(svg('transferer')); k.appendChild(el('span', null, t('Transféré'))); b.appendChild(k); }
       const corps = el('div', 'msg-b-corps');
       if (m.supprime_le) corps.appendChild(el('em', null, t('Message supprimé')));
       else {
@@ -1875,7 +1926,7 @@
       cadre.appendChild(el('p', 'msg-menu-heure', libelleJour(m.cree_le) + ' · ' + heure(m.cree_le) + (m.modifie_le ? ' · ' + t('modifié') : '')));
       const menu = el('div', 'msg-menu-actions'); menu.setAttribute('role', 'menu'); cadre.appendChild(menu);
       const item = (txt, f, danger) => { const b = el('button', danger ? 'danger' : null, t(txt)); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); f(); }); menu.appendChild(b); };
-      const cv = conv(m.conversation_id); item('Répondre', () => repondre(m));
+      const cv = conv(m.conversation_id); item('Répondre', () => repondre(m)); if (transferable(m)) item('Transférer', () => transferer(m));
       if (cv && (cv.type === 'direct' ? !cv.bloque : cv.role !== 'membre')) item(m.epingle_le ? 'Désépingler' : 'Épingler en haut', () => epingler(m));
       if (m.contenu) item('Copier le texte', () => { try { navigator.clipboard.writeText(m.contenu); Y.toast(t('Texte copié.')); } catch (e) {} });
       if (moi && m.type === 'texte') item('Modifier', () => editer(m));
@@ -2283,7 +2334,7 @@
           M.envoiImages = null;
           charge = m._pieces.map((p, i) => Object.assign({ chemin: m._chemins[i] }, { audio: { duree: p.duree, onde: p.onde }, video: { duree: p.duree, vignette: p.vignette || '', largeur: p.largeur, hauteur: p.hauteur }, fichier: { nom: p.nom } }[m.type] || { largeur: p.largeur, hauteur: p.hauteur }));
         }
-        const { data, error } = await M.sb.rpc(m.reponse_a ? 'repondre_message' : 'envoyer_message', Object.assign({ p_id: m.id, p_conversation: m._cid, p_contenu: m.contenu, p_pieces: charge }, m.reponse_a ? { p_reponse: m.reponse_a } : {}));
+        const { data, error } = await M.sb.rpc(m.reponse_a ? 'repondre_message' : m.transfere ? 'transferer_message' : 'envoyer_message', Object.assign({ p_id: m.id, p_conversation: m._cid, p_contenu: m.contenu, p_pieces: charge }, m.reponse_a ? { p_reponse: m.reponse_a } : {}));
         if (error) throw error;
         m._local = false; m._etat = null; m.cree_le = data.cree_le;
         if (m._pieces) m.message_pieces = m._pieces.map((p, i) => ({ chemin: m._chemins[i], mime: p.mime, largeur: p.largeur, hauteur: p.hauteur, duree: p.duree, onde: p.onde, nom: p.nom, taille: p.taille, vignette: p.vignette }));
