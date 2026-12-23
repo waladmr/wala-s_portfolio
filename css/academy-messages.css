@@ -553,7 +553,7 @@ html[data-theme="dark"] .msg-reu-encours { color: #4ADE80 !important; }
 .msg-reu-tete .msg-btn-ic:focus-visible, .msg-reu-plus:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .msg-reu-panneau { display: none; }
 .msg-reu.avec-panneau .msg-reu-panneau { position: absolute; z-index: 6; inset-block: 0; inset-inline-end: 0; display: block; width: min(370px, 100%); overflow-y: auto; padding: calc(8px + env(safe-area-inset-top)) 18px calc(24px + env(safe-area-inset-bottom)); background: var(--card); color: var(--ink); }
-@media (min-width: 900px) { .msg-reu.avec-panneau .msg-reu-cadre { inset-inline-end: 370px; } .msg-reu-grille:is([data-n="2"]) { grid-template-columns: 1fr 1fr; } .msg-reu-grille:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) { grid-template-columns: repeat(3, 1fr); } .msg-reu-grille[data-n] > :last-child { grid-column: auto; } .avec-grande .msg-reu-grille { height: 140px; justify-content: center; } .avec-grande .msg-reu-grille .msg-reu-tuile { flex-basis: 220px; } }
+@media (min-width: 900px) { .msg-reu.avec-panneau .msg-reu-cadre { inset-inline-end: 370px; } .msg-reu-grille:is([data-n="2"]) { grid-template-columns: 1fr 1fr; } .msg-reu-grille:is([data-n="5"], [data-n="6"], [data-n="7"], [data-n="8"]) { grid-template-columns: repeat(3, 1fr); } .msg-reu-grille[data-n] > :last-child { grid-column: auto; } .avec-grande .msg-reu-grille { height: 140px; justify-content: safe center; } .avec-grande .msg-reu-grille .msg-reu-tuile { flex-basis: 220px; } }
 .msg-reu-panneau header { display: flex; align-items: center; justify-content: space-between; }
 .msg-reu-panneau h2 { font: 700 19px var(--fb); }
 .msg-reu-panneau h3 { margin: 18px 0 8px; font: 700 14.5px var(--fb); }
@@ -612,3 +612,98 @@ html[data-fenetre] .msg-fil-tete { display: none; }
 html[data-concentration] .msg-dock { display: none; }
 @media (max-width: 960px) { .msg-dock { display: none; } }
 html[data-fenetre] .msg-saisie textarea::placeholder { white-space: nowrap; }
+[class*="teinte-"] .msg-av:not(:has(img)) { background: var(--t1); color: var(--t2); }
+.teinte-0 { --t1: #D1E7DC; --t2: #0F4A2C; --t3: #2B332E; }
+.teinte-1 { --t1: #CFDDF0; --t2: #123A6B; --t3: #262D38; }
+.teinte-2 { --t1: #E4DDF0; --t2: #4A3570; --t3: #2E2A36; }
+.teinte-3 { --t1: #F2DDD5; --t2: #7A2E15; --t3: #362B28; }
+.teinte-4 { --t1: #F1E6C9; --t2: #5E4406; --t3: #343025; }
+.teinte-5 { --t1: #CDE5EA; --t2: #0C4752; --t3: #253235; }
+.msg-reu-sonne { position: absolute; top: 50%; inset-inline: 6px; margin-top: 44px; text-align: center; color: #fff; font: 600 16px var(--fb); }
+.msg-reu-sonne[hidden] { display: none; }
+.msg-reu-tuile.sonne .msg-reu-av { animation: msgAttend 1.4s ease-in-out infinite alternate; }
+@keyframes msgAttend { from { opacity: 1; } to { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .msg-reu-tuile.sonne .msg-reu-av { animation: none; } }
+.msg-reu-nom > span { overflow: hidden; text-overflow: ellipsis; }
+.msg-reu-inviter { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); min-height: 46px; padding: 0 24px; border: 0; border-radius: 23px; background: #15803D; color: #fff; font: 700 15px var(--fb); cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+.msg-reu-inviter:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.msg-reu-ligne { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.msg-reu-cherche { width: 100%; min-height: 42px; margin-top: 8px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); color: var(--ink); font: 400 14.5px var(--fb); }
+.msg-reu-etat { color: var(--body); font: 500 13.5px var(--fb); }
+.msg-reu-bout:empty { display: none; }
+.msg-appel-temps, .msg-appel-moi { display: none; }
+@media (max-width: 899px) { .msg-appel.duo .msg-appel-cmd small { display: none; } }
+@media (min-width: 900px) {
+  .msg-reu { --card: #1F1F1F; --ink: #fff; --body: #C6C6C6; --line: #454545; --bg2: #2D2D2D; background: #1B1B1B; }
+  .msg-reu-cadre { container-type: inline-size; }
+  .msg-reu-tete { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; height: 66px; padding: 0 16px; border-bottom: 1px solid #3A3A3A; background: #262626; }
+  .msg-reu-etroit { display: none !important; }
+  .msg-reu-titre { grid-column: 1; }
+  .msg-reu-minuteur { position: absolute; z-index: 3; top: 78px; left: 50%; transform: translateX(-50%); }
+  .msg-reu-actions { grid-column: 2; grid-row: 1; align-items: center; gap: 2px; padding: 0; }
+  .msg-reu-bout { grid-column: 3; grid-row: 1; justify-self: end; }
+  .msg-reu-tete .msg-appel-btn { position: relative; display: grid; gap: 3px; justify-items: center; align-content: center; width: auto; min-width: 66px; height: 56px; padding: 0 8px; border-radius: 8px; background: transparent; color: #fff; }
+  .msg-reu-tete .msg-appel-btn:hover { background: #3A3A3A; }
+  .msg-reu-tete .msg-appel-btn small { font: 500 12px var(--fb); }
+  .msg-reu-tete .msg-appel-btn.off { color: #D0D0D0; }
+  .msg-reu-tete .msg-appel-btn.actif { color: #F0C674; }
+  .msg-reu-tete .msg-appel-btn.choisi { color: #A9AEFF; box-shadow: inset 0 -3px 0 -1px #8B90FF; }
+  .msg-reu-tete .msg-appel-btn.msg-appel-fin { color: #fff; background: #C4314B; }
+  .msg-reu-tete .msg-appel-btn.msg-appel-fin:hover { background: #A8263E; }
+  .msg-reu-nb { position: absolute; top: 5px; inset-inline-end: 12px; font: 600 12px var(--fb); }
+  .msg-reu-nb.attend { padding: 0 6px; border-radius: 9px; background: #C4314B; color: #fff; }
+  .msg-reu-trait { width: 1px; height: 32px; margin: 0 8px; background: #5A5A5A; }
+  .msg-reu-scene { padding: 6px; }
+  .msg-reu:not(.avec-grande) .msg-reu-grille[data-n] { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 6px; }
+  .msg-reu:not(.avec-grande) .msg-reu-grille .msg-reu-tuile { flex: none; width: var(--tw, 40%); aspect-ratio: 16 / 9; }
+  .msg-reu-tuile { border-radius: 6px; background: radial-gradient(circle at 60% 40%, var(--t3), #252525 75%); border: 1px solid #3D3D3D; }
+  .msg-reu-tuile.sonne { background: #292929; }
+  .msg-reu-tuile.parle::after { border-color: #8B90FF; }
+  .msg-reu:not(.avec-grande) .msg-reu-av .msg-av { width: min(146px, 28%); height: auto; aspect-ratio: 1; font-size: clamp(20px, calc(var(--tw, 300px) * .1), 56px); font-weight: 600; }
+  .msg-reu:not(.avec-grande) .sonne .msg-reu-av .msg-av { width: min(106px, 20%); font-size: clamp(16px, calc(var(--tw, 300px) * .07), 40px); }
+  .msg-reu:not(.avec-grande) .sonne .msg-reu-av { bottom: 16%; }
+  .msg-reu:not(.avec-grande) .msg-reu-sonne { top: auto; bottom: 22%; margin: 0; }
+  .avec-grande .msg-reu-sonne { display: none; }
+  .msg-reu-ko { top: auto; bottom: 9px; inset-inline: auto 10px; margin: 0; }
+  .msg-reu-mini { flex: none; white-space: nowrap; }
+  .msg-reu-nom { border-radius: 4px; background: rgba(20,20,20,.82); font-weight: 500; font-size: 13px; }
+  .msg-reu-nom .msg-ic { color: #fff; }
+  .msg-reu.avec-panneau .msg-reu-panneau { width: 340px; display: flex; flex-direction: column; border-inline-start: 1px solid #3A3A3A; }
+  .msg-reu.avec-panneau .msg-reu-cadre { inset-inline-end: 340px; }
+  .msg-reu-panneau > * { flex: none; }
+  .msg-reu-panneau .msg-reu-chat { flex: 1; width: calc(100% + 36px); min-height: 0; margin: 6px -18px -24px; border: 0; background: var(--bg); }
+  .msg-reu-mini { border-radius: 6px; }
+  .msg-reu-menu { top: 74px; bottom: auto; }
+  @container (max-width: 940px) { .msg-reu-tete .msg-appel-btn { min-width: 44px; padding: 0 6px; } .msg-reu-tete .msg-appel-btn small { display: none; } .msg-reu-nb { inset-inline-end: 2px; } .msg-reu-trait { margin: 0 3px; } }
+
+  .msg-appel.duo:not(.reduit) { --w: min(calc(50vw - 9px), calc((100vh - 84px) * 16 / 9)); --h: calc(var(--w) * 9 / 16); --y: calc(66px + (100vh - 66px - var(--h)) / 2); background: #1B1B1B; }
+  .duo:not(.reduit)::before { content: ""; position: absolute; top: var(--y); left: calc(50% - var(--w) - 3px); width: var(--w); height: var(--h); border: 1px solid #3D3D3D; border-radius: 6px; background: radial-gradient(circle at 60% 40%, #262D38, #252525 75%); }
+  .duo:not(.reduit) .msg-appel-distant { inset: auto; top: var(--y); left: calc(50% - var(--w) - 3px); width: var(--w); height: var(--h); border-radius: 6px; object-fit: cover; }
+  .duo .msg-appel-cadre { display: block; padding: 0; }
+  .duo .msg-appel-actions { position: absolute; inset: 0 0 auto; height: 66px; align-items: center; justify-content: center; gap: 2px; border-bottom: 1px solid #3A3A3A; background: #262626; }
+  .duo .msg-appel-cmd { position: relative; }
+  .duo .msg-appel-cmd small { position: absolute; bottom: 5px; font: 500 12px var(--fb); pointer-events: none; }
+  .duo .msg-appel-btn { width: 78px; height: 56px; padding-bottom: 17px; border-radius: 8px; background: transparent; }
+  .duo .msg-appel-btn:hover { background: #3A3A3A; }
+  .duo .msg-appel-btn .msg-ic { width: 23px; height: 23px; }
+  .duo .msg-appel-btn.off { background: transparent; color: #D0D0D0; }
+  .duo .msg-appel-btn.actif { background: transparent; color: #F0C674; }
+  .duo .msg-appel-cmd.bout { position: absolute; inset-inline-end: 16px; }
+  .duo .msg-appel-btn.msg-appel-fin { background: #C4314B; }
+  .duo .msg-appel-temps { position: absolute; z-index: 2; top: 0; inset-inline-start: 70px; display: grid; align-items: center; height: 66px; font: 500 15px var(--fb); font-variant-numeric: tabular-nums; }
+  .duo .msg-appel-reduire { z-index: 2; top: 13px; background: transparent; }
+  .duo .msg-appel-id, .duo.avec-image .msg-appel-id { position: absolute; top: var(--y); left: calc(50% - var(--w) - 3px); width: var(--w); height: var(--h); margin: 0; padding: 0; gap: 10px; align-content: center; border-radius: 0; background: none; }
+  .duo .msg-appel-id .msg-av, .duo .msg-appel-moi .msg-av { width: min(146px, 28%); height: auto; aspect-ratio: 1; font-size: clamp(24px, 3.4vw, 54px); background: #CFDDF0; color: #123A6B; }
+  .duo .msg-appel-moi .msg-av { background: #D1E7DC; color: #0F4A2C; }
+  .duo .msg-appel-id b { position: absolute; bottom: 8px; left: 8px; max-width: calc(100% - 16px); overflow: hidden; padding: 3px 9px; border-radius: 4px; background: rgba(20,20,20,.82); font: 500 13px/1.5 var(--fb); text-overflow: ellipsis; white-space: nowrap; }
+  .duo.connecte .msg-appel-id .msg-appel-statut { display: none; }
+  .duo .msg-appel-moi { position: absolute; top: var(--y); left: calc(50% + 3px); width: var(--w); height: var(--h); display: grid; place-items: center; border: 1px solid #3D3D3D; border-radius: 6px; background: radial-gradient(circle at 60% 40%, #2B332E, #252525 75%); }
+  .duo .msg-appel-moi .msg-reu-nom { z-index: 2; }
+  .duo .msg-appel-local { top: var(--y); bottom: auto; inset-inline-end: auto; left: calc(50% + 3px); width: var(--w); height: var(--h); max-height: none; border-radius: 6px; box-shadow: none; }
+  .duo.moi-image .msg-appel-moi { z-index: 1; border-color: transparent; background: none; pointer-events: none; }
+  .duo.moi-image .msg-appel-moi .msg-av { visibility: hidden; }
+  .duo.ecran-distant:not(.reduit) { --w: min(calc(100vw - 260px), calc((100vh - 84px) * 16 / 9)); }
+  .duo.ecran-distant:not(.reduit)::before, .duo.ecran-distant:not(.reduit) .msg-appel-distant, .duo.ecran-distant:not(.reduit) .msg-appel-id { left: 6px; }
+  .duo.ecran-distant:not(.reduit) .msg-appel-distant { object-fit: contain; background: #000; }
+  .duo.ecran-distant:not(.reduit) :is(.msg-appel-moi, .msg-appel-local) { left: auto; right: 6px; width: 236px; height: 133px; }
+}

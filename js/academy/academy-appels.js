@@ -2,7 +2,7 @@ window.YAAppels = function (O) {
   const { M, t, el, bouton, svg, avatar, erreur, toast, mmss, partage } = O;
   const STUN = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
   const SONNERIE_MAX = 45000;
-  let A = null, boite = null, son = null;
+  let A = null, G = null, boite = null, son = null;
   const attente = ms => new Promise(r => setTimeout(r, ms));
   const rpc = async (nom, args) => { const { data, error } = await M.sb.rpc(nom, args); if (error) throw error; return data; };
 
@@ -41,6 +41,7 @@ window.YAAppels = function (O) {
 
   async function appeler(conv, video) {
     if (A) { reduire(false); return; }
+    finGroupe();
     if (O.occupe()) { toast(t('Terminez d’abord votre appel en cours.')); return; }
     if (!autorise(video)) return;
     O.avant();
@@ -59,7 +60,7 @@ window.YAAppels = function (O) {
 
   function entrant(l) {
     if (l.etat !== 'sonne' || l.appele_id !== M.moi || (A && A.id === l.id)) return;
-    if (A || O.occupe() || Date.now() - new Date(l.cree_le) > SONNERIE_MAX + 5000) return;
+    if (A || G || O.occupe() || Date.now() - new Date(l.cree_le) > SONNERIE_MAX + 5000) return;
     const c = O.conv(l.conversation_id);
     const a = A = creer({ id: l.id, sortant: false, video: l.video, nom: (c && c.autre_nom) || t('Étudiant'), photo: c && c.autre_photo, conversation: l.conversation_id });
     a.etat = 'sonne'; dessiner(); sonnerie(true); O.notifier(a);
@@ -67,6 +68,18 @@ window.YAAppels = function (O) {
     a.minuteur = setTimeout(() => { if (A === a && a.etat === 'sonne') fermer(); }, SONNERIE_MAX + 3000);
     surveiller(a);
   }
+
+  function groupe(x) {
+    if (A || G || O.occupe()) return; const g = G = { reunion: x.reunion, boite: el('div', 'msg-appel entrant') };
+    const fin = () => { if (G !== g) return; G = null; clearTimeout(g.m); arreterSon(); g.boite.remove(); document.documentElement.classList.remove('msg-appel-ouvert'); if (g.notif) g.notif.close(); }; g.fin = fin;
+    g.boite.setAttribute('role', 'dialog'); g.boite.setAttribute('aria-label', t('Appel vidéo de groupe') + ' : ' + x.titre);
+    const c = el('div', 'msg-appel-cadre'), id = el('div', 'msg-appel-id'); id.appendChild(avatar(x.titre, null, true, 'profil')); const n = el('b', null, x.titre); n.dir = 'auto'; id.appendChild(n); const s = el('span', 'msg-appel-statut', x.de + ' · ' + t('Appel vidéo de groupe')); s.dir = 'auto'; id.appendChild(s); c.appendChild(id);
+    const z = el('div', 'msg-appel-actions'), b = (cls, nom, ic, fa) => { const k = el('span', 'msg-appel-cmd'), y = bouton('msg-appel-btn ' + cls, t(nom), ic); y.addEventListener('click', fa); k.appendChild(y); k.appendChild(el('small', null, t(nom))); z.appendChild(k); return y; };
+    b('msg-appel-fin', 'Refuser', 'raccrocher', () => { fin(); rpc('reunion_refuser', { p_reunion: x.reunion }).catch(() => {}); });
+    const oui = b('msg-appel-oui', 'Rejoindre', 'video', () => { fin(); x.rejoindre(); }); c.appendChild(z); g.boite.appendChild(c);
+    document.body.appendChild(g.boite); document.documentElement.classList.add('msg-appel-ouvert'); oui.focus({ preventScroll: true }); sonnerie(true); g.nom = x.titre; g.video = true; O.notifier(g); g.m = setTimeout(fin, SONNERIE_MAX);
+  }
+  const finGroupe = id => { if (G && (!id || G.reunion === id)) G.fin(); };
 
   async function accepter(video) {
     const a = A; if (!a || a.sortant || a.etat !== 'sonne' || a.enReponse || !autorise(video)) return;
@@ -225,14 +238,14 @@ window.YAAppels = function (O) {
     if (!d) return;
     if (d.srcObject !== a.distant) d.srcObject = a.distant; d.play().catch(() => {});
     const image = a.autreCamera && a.distant.getVideoTracks().length > 0 && !!a.debut;
-    boite.classList.toggle('avec-image', image); boite.classList.toggle('ecran-distant', image && !!a.autreEcran); boite.classList.toggle('connecte', !!a.debut);
+    boite.classList.toggle('avec-image', image); boite.classList.toggle('ecran-distant', image && !!a.autreEcran); boite.classList.toggle('connecte', !!a.debut); boite.classList.toggle('moi-image', !!(a.camera || a.ecran));
     if (a.ecran && (!a.vueEcran || a.vueEcran.getTracks()[0] !== a.ecran.piste)) a.vueEcran = new MediaStream([a.ecran.piste]);
     const mien = a.ecran ? a.vueEcran : a.flux; if (l.srcObject !== mien) l.srcObject = mien; l.hidden = !a.camera && !a.ecran; l.classList.toggle('miroir', !a.ecran && a.face === 'user'); if (!l.hidden) l.play().catch(() => {});
     commandes();
   }
   function commandes() {
     const a = A, z = boite && boite.querySelector('.msg-appel-actions'); if (!a || !z) return; z.textContent = '';
-    const b = (cls, label, ic, agir, off, texte) => { const x = bouton('msg-appel-btn ' + cls + (off ? ' off' : ''), t(label), ic); x.addEventListener('click', agir); const c = el('span', 'msg-appel-cmd'); c.appendChild(x); if (texte) c.appendChild(el('small', null, t(texte))); z.appendChild(c); return x; };
+    const b = (cls, label, ic, agir, off, texte) => { const x = bouton('msg-appel-btn ' + cls + (off ? ' off' : ''), t(label), ic); x.addEventListener('click', agir); const c = el('span', 'msg-appel-cmd' + (cls === 'msg-appel-fin' ? ' bout' : '')); c.appendChild(x); if (texte) { const s = el('small', null, t(texte)); s.setAttribute('aria-hidden', 'true'); c.appendChild(s); } z.appendChild(c); return x; };
     if (!a.sortant && a.etat === 'sonne') {
       if (a.enReponse) return;
       b('msg-appel-fin', 'Refuser', 'raccrocher', refuser, false, 'Refuser');
@@ -241,31 +254,33 @@ window.YAAppels = function (O) {
       return;
     }
     if (a.flux) {
-      b('', a.micro ? 'Couper le micro' : 'Activer le micro', a.micro ? 'micro' : 'microOff', basculerMicro, !a.micro).setAttribute('aria-pressed', String(!a.micro));
-      if (!a.ecran) b('', a.camera ? 'Couper la caméra' : 'Activer la caméra', a.camera ? 'video' : 'videoOff', basculerCamera, !a.camera).setAttribute('aria-pressed', String(!a.camera));
-      if (a.debut) b(a.ecran ? 'actif' : '', a.ecran ? 'Arrêter le partage' : 'Partager', 'ecran', partager).setAttribute('aria-pressed', String(!!a.ecran));
+      b('', a.micro ? 'Couper le micro' : 'Activer le micro', a.micro ? 'micro' : 'microOff', basculerMicro, !a.micro, 'Micro').setAttribute('aria-pressed', String(!a.micro));
+      if (!a.ecran) b('', a.camera ? 'Couper la caméra' : 'Activer la caméra', a.camera ? 'video' : 'videoOff', basculerCamera, !a.camera, 'Caméra').setAttribute('aria-pressed', String(!a.camera));
+      if (a.debut) b(a.ecran ? 'actif' : '', a.ecran ? 'Arrêter le partage' : 'Partager', 'ecran', partager, false, 'Partager').setAttribute('aria-pressed', String(!!a.ecran));
       if (a.camera && !a.ecran && matchMedia('(pointer: coarse)').matches) b('', 'Changer de caméra', 'tourner', retourner);
     }
-    b('msg-appel-fin', 'Raccrocher', 'raccrocher', raccrocher);
+    b('', 'Réduire et ouvrir la discussion', 'msg', () => { reduire(true); location.hash = 'messages-' + a.conversation; }, false, 'Discussion');
+    b('msg-appel-fin', 'Raccrocher', 'raccrocher', raccrocher, false, 'Quitter');
   }
   function dessiner() {
     const a = A; if (!a) return;
     const petit = boite && boite.classList.contains('reduit');
     if (boite) boite.remove();
-    boite = el('div', 'msg-appel'); boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-label', t(a.video ? 'Appel vidéo' : 'Appel vocal') + ' : ' + (a.nom || ''));
+    boite = el('div', 'msg-appel ' + (!a.sortant && a.etat === 'sonne' ? 'entrant' : 'duo')); boite.setAttribute('role', 'dialog'); boite.setAttribute('aria-label', t(a.video ? 'Appel vidéo' : 'Appel vocal') + ' : ' + (a.nom || ''));
     const d = el('video', 'msg-appel-distant'); d.autoplay = true; d.playsInline = true; boite.appendChild(d);
     const p = el('button', 'msg-appel-pastille'); p.type = 'button'; p.setAttribute('aria-label', t('Revenir à l’appel')); p.appendChild(svg('telephone')); p.appendChild(el('span', 'msg-appel-statut', a.statut || '')); p.addEventListener('click', () => reduire(false)); boite.appendChild(p);
-    const c = el('div', 'msg-appel-cadre');
+    const c = el('div', 'msg-appel-cadre'); if (boite.classList.contains('duo')) { const tm = el('span', 'msg-appel-statut msg-appel-temps', a.statut || ''); tm.setAttribute('aria-hidden', 'true'); c.appendChild(tm); }
     if (a.sortant || a.etat !== 'sonne') { const r = bouton('msg-btn-ic msg-appel-reduire', t('Réduire l’appel'), 'reduire'); r.addEventListener('click', () => reduire(true)); c.appendChild(r); }
     const id = el('div', 'msg-appel-id'); id.appendChild(avatar(a.nom, a.photo, false, 'profil'));
     const n = el('b', null, a.nom || t('Étudiant')); n.dir = 'auto'; id.appendChild(n);
     const s = el('span', 'msg-appel-statut', a.statut || (a.sortant ? '' : t(a.video ? 'Appel vidéo entrant' : 'Appel vocal entrant'))); s.setAttribute('role', 'status'); id.appendChild(s);
     id.appendChild(el('span', 'msg-appel-wifi', t('Pour le moment, les appels marchent seulement en Wi-Fi, des deux côtés.'))); c.appendChild(id);
+    const mo = el('div', 'msg-appel-moi'), mm = O.moi(); mo.setAttribute('aria-hidden', 'true'); mo.appendChild(avatar(mm.nom, mm.photo, false, 'profil')); mo.appendChild(el('span', 'msg-reu-nom', t('Vous'))); c.appendChild(mo);
     const l = el('video', 'msg-appel-local'); l.autoplay = true; l.muted = true; l.playsInline = true; l.hidden = true; c.appendChild(l);
     c.appendChild(el('div', 'msg-appel-actions')); boite.appendChild(c);
     document.body.appendChild(boite); vues(); reduire(!!petit);
   }
 
   window.addEventListener('pagehide', () => { if (A) raccrocher(); });
-  return { appeler, entrant, maj, recevoir, raccrocher, enCours: () => !!A, _etat: () => A };
+  return { appeler, entrant, groupe, finGroupe, maj, recevoir, raccrocher, enCours: () => !!A, _etat: () => A };
 };

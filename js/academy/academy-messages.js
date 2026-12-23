@@ -98,6 +98,7 @@
       'YA:deja_appel': 'Vous êtes déjà en appel sur un autre appareil.',
       'YA:debit_appels': 'Trop d’appels. Réessayez dans quelques minutes.',
       'YA:appel_groupe': 'Les appels ne sont possibles qu’à deux.',
+      'YA:reunion_appel': 'Cette personne vient d’être appelée. Réessayez dans un instant.',
       'YA:reunion_verrou': 'La réunion est verrouillée par l’organisateur.',
       'YA:reunion_pleine': 'La réunion est complète (8 personnes).',
       'YA:reunion_exclu': 'L’organisateur vous a retiré de cette réunion.',
@@ -269,7 +270,8 @@
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'invitations' }, p => invitationRecue(p));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'effacements' }, p => { effacementRecu(p.new); relayer('effacements', p); });
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunions' }, p => reunionRecue(p.new));
-      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunion_membres' }, p => { if (salle && p.new && p.new.user_id) salle.majMembre(p.new); });
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunion_membres' }, p => { if (!p.new || !p.new.user_id) return; if (salle) salle.majMembre(p.new); if (moteur && p.new.user_id === M.moi && ['present', 'attente'].includes(p.new.etat)) moteur.finGroupe(p.new.reunion_id); });
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunion_appels' }, p => appelReunion(p.new));
       canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reunion_signaux' }, p => { if (salle && p.new) salle.recevoir(p.new); });
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'appels' }, p => appelRecu(p.new));
       canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'appel_signaux' }, p => { if (moteur && p.new) moteur.recevoir(p.new); });
@@ -315,6 +317,7 @@
       if (!r || !r.id) return; if (!M.reunions) M.reunions = new Map(); const x = M.reunions.get(r.conversation_id);
       if (r.etat === 'ouverte') M.reunions.set(r.conversation_id, r); else if (x && x.id === r.id) M.reunions.delete(r.conversation_id);
       if (salle) salle.majReunion(r);
+      if (moteur && r.etat === 'finie') moteur.finGroupe(r.id);
       if (!!x !== (r.etat === 'ouverte') && estVue()) { dessinerListe(); if (M.ouverte === r.conversation_id) dessinerFil(); }
     }
     async function chercherReunions() {
@@ -334,7 +337,7 @@
     function chargerMoteur() {
       if (moteur) return Promise.resolve(moteur);
       if (!moteurPret) moteurPret = Promise.all([chargerCss(), script('appels'), chargerPartage()]).then(([, , partage]) => {
-        moteur = window.YAAppels({ partage, occupe: () => !!(salle && salle.enCours()), M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, conv, rafraichir: rafraichirListe,
+        moteur = window.YAAppels({ moi: () => (M.ouverte && (M.membres.get(M.ouverte) || new Map()).get(M.moi)) || { nom: t('Vous'), photo: null }, partage, occupe: () => !!(salle && salle.enCours()), M, t, el, bouton, svg, avatar, erreur, toast: Y.toast, mmss, conv, rafraichir: rafraichirListe,
           avant: () => { annulerVocal(); arreterLecture(); },
           fini: () => { planifierListe(); if (estVue() && M.ouverte) majSaisie(M.ouverte); },
           notifier: a => {
@@ -345,6 +348,17 @@
       }).catch(e => { moteurPret = null; throw e; });
       return moteurPret;
     }
+    async function appelReunion(x) {
+      if (!x || !x.reunion_id || !M.moi) return;
+      if (salle) salle.majAppel(x);
+      if (x.user_id !== M.moi) return;
+      if (x.etat !== 'sonne') { if (moteur) moteur.finGroupe(x.reunion_id); return; }
+      if (Date.now() - new Date(x.cree_le) > 45000 || (salle && salle.enCours())) return;
+      let r = [...(M.reunions || new Map()).values()].find(z => z.id === x.reunion_id); if (!r) { await chercherReunions(); r = [...(M.reunions || new Map()).values()].find(z => z.id === x.reunion_id); }
+      if (!r) return; if (!conv(r.conversation_id)) await rafraichirListe(); const c = conv(r.conversation_id); if (!c || !M.moi) return;
+      if (!M.membres.has(c.id)) { const { data } = await M.sb.rpc('membres_conversation', { p_conversation: c.id }); if (data) M.membres.set(c.id, new Map(data.map(z => [z.user_id, z]))); }
+      const m = await chargerMoteur(); m.groupe({ reunion: x.reunion_id, titre: nomConv(c), de: membreNom(c.id, x.de_id), rejoindre: () => ouvrirReunion(c) });
+    }
     function appelRecu(l) {
       if (!l || !l.id || !M.moi) return;
       if (moteur) moteur.maj(l);
@@ -354,6 +368,8 @@
       if (!M.sb || !M.moi) return;
       const { data } = await M.sb.from('appels').select('*').eq('appele_id', M.moi).eq('etat', 'sonne').order('cree_le', { ascending: false }).limit(1);
       if (data && data[0]) appelRecu(data[0]);
+      const g = await M.sb.from('reunion_appels').select('*').eq('user_id', M.moi).eq('etat', 'sonne').order('cree_le', { ascending: false }).limit(1);
+      if (g.data && g.data[0]) appelReunion(g.data[0]).catch(() => {});
     }
     const versParent = c => { window.parent.location.hash = 'messages-' + c.id; };
     const lancerAppel = (c, video) => FENETRE ? versParent(c) : chargerMoteur().then(x => x.appeler(c, video)).catch(e => Y.toast(erreur(e)));
@@ -680,7 +696,7 @@
     let dock = null, retourPage = 'accueil';
     const garderFenetres = () => store.set('ya-msg-fenetres', FEN.map(f => f.cid));
     const dockVisible = () => grand() && !!M.moi && !/^#messages(-|$)/.test(location.hash);
-    const lueEnFenetre = cid => dockVisible() && FEN.some(f => f.cid === cid && !f.reduite);
+    const lueEnFenetre = cid => !!document.querySelector('.msg-reu-chat[data-cid="' + cid + '"]') || dockVisible() && FEN.some(f => f.cid === cid && !f.reduite);
     const noterPage = () => { if (location.hash && !/^#messages(-|$)/.test(location.hash)) retourPage = location.hash.slice(1); };
     noterPage();
     if (!FLOTTANT) window.__yaRelais = { ajouter: f => RELAIS.add(f), retirer: f => RELAIS.delete(f), partie: cid => fermerFenetre(cid) };
