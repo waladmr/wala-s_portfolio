@@ -450,6 +450,7 @@
         <ul class="historique" id="listeErreurs"><li><small>Chargement…</small></li></ul>
         <button type="button" class="btn" id="viderErreurs" hidden>Tout effacer (corrigé)</button></div>
       <div class="carte" id="carteStats"><h2>Statistiques</h2><div id="zoneStats"><small>Chargement…</small></div></div>
+      <div class="carte"><h2>Puce NFC et QR code</h2><div id="zoneNfc"><small>Chargement…</small></div></div>
       <div class="carte"><h2>Questions des étudiants <span class="pastille" id="nbSansReponse" hidden></span></h2><ul class="historique" id="questionsRecentes"><li><small>Chargement…</small></li></ul></div>
       <div class="carte" id="carteSignalements" hidden><h2>Questions signalées</h2><ul class="historique" id="signalements"></ul></div>
       <div class="carte" id="carteSigMsg" hidden><h2>Messagerie : signalements <span class="pastille" id="nbSigMsg" hidden></span></h2><ul class="historique" id="sigMsg"></ul></div>
@@ -474,7 +475,7 @@
     afficherSigMsg();
     afficher2fa();
     lierAnnonces();
-    afficherStats();
+    afficherStats(); afficherNfc();
     afficherCertificats();
     afficherErreurs();
     lierCao();
@@ -637,12 +638,27 @@
     lister();
   }
 
+  const barres = (l, cl) => { const m = Math.max(1, ...l.map(x => x.n)); return `<div class="barres ${cl || ''}">${l.map(x => `<span style="height:${Math.max(3, x.n / m * 100)}%" title="${new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : ${x.n}"></span>`).join('')}</div>`; };
+  const NFC_ACTIONS = { academy: 'Ouvrir l’Academy', application: 'Télécharger l’application', instagram: 'Instagram', tiktok: 'TikTok', email: 'E-mail', appel: 'Appeler', contact: 'Enregistrer le contact', portfolio: 'Portfolio', engrenages: 'Engrenages tournés' };
+  const NFC_SOURCES = { puce: 'Puce NFC', qr: 'QR code', carte: 'Carte', affiche: 'Affiche', lien: 'Lien direct' };
+  async function afficherNfc() {
+    const r = await etat.sb.rpc('nfc_stats'), zone = $('zoneNfc'); if (!zone) return;
+    if (r.error) { zone.innerHTML = `<small>Compteur indisponible : ${echap(messageErreur(r.error))}</small>`; return; }
+    const S = r.data, table = (titre, noms, v) => `<table class="stats-table"><thead><tr><th>${titre}</th><th>Nombre</th></tr></thead><tbody>${Object.keys(noms).filter(k => v[k]).sort((a, b) => v[b] - v[a]).map(k => `<tr><td>${noms[k]}</td><td>${Number(v[k])}</td></tr>`).join('') || '<tr><td>—</td><td>0</td></tr>'}</tbody></table>`;
+    zone.innerHTML = `<div class="tuiles">
+        <div class="tuile"><b>${S.aujourdhui}</b><span>ouvertures aujourd’hui</span></div>
+        <div class="tuile"><b>${S.semaine}</b><span>sur 7 jours</span></div>
+        <div class="tuile"><b>${S.total}</b><span>au total</span></div></div>
+      <h3>Ouvertures par jour (30 jours)</h3>${barres(S.jours, 'barres--or')}
+      <h3>D’où viennent les visites</h3>${table('Origine', NFC_SOURCES, S.sources)}
+      <h3>Boutons touchés</h3>${table('Bouton', NFC_ACTIONS, S.actions)}`;
+  }
+
   async function afficherStats() {
     const sb = etat.sb, zone = $('zoneStats'), A = etat.A;
     const [r, suivi] = await Promise.all([sb.rpc('stats_admin'), sb.from('etat_etudiant').select('donnees')]);
     if (r.error) { zone.innerHTML = `<small>Statistiques indisponibles : ${echap(messageErreur(r.error))}</small>`; return; }
     const S = r.data;
-    const barres = (l, cl) => { const m = Math.max(1, ...l.map(x => x.n)); return `<div class="barres ${cl || ''}">${l.map(x => `<span style="height:${Math.max(3, x.n / m * 100)}%" title="${new Date(x.jour + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} : ${x.n}"></span>`).join('')}</div>`; };
     const titreVideo = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
     const courbes = {};
     (suivi.data || []).forEach(x => Object.entries((x.donnees || {})['ya-visionnage'] || {}).forEach(([id, bits]) => {
