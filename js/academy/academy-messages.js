@@ -9,6 +9,7 @@
   window.YA_PLUGINS.push(function (Y) {
     const { t, T, store } = Y;
     const CFG = window.YASupa ? window.YASupa.CFG : null;
+    const COLS = 'id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,reponse_a,epingle_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)';
     const BUCKET = 'chat-pieces', MAX = 2000, PAGE = 40, MAX_IMAGES = 4;
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
     const SVG = {
@@ -20,6 +21,9 @@
       envoyer: '<path d="M4 12 20 4l-6 16-3-7z"/>',
       image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
       x: '<path d="M6 6l12 12M18 6 6 18"/>',
+      repondre: '<path d="M9 6.5 3.500 12 9 17.500"/><path d="M4 12h10.500a6 6 0 0 1 6 6v.5"/>',
+      epingle: '<path d="M12 16.500V21M8 3.500h8M9.500 3.500v6L6 13.500v3h12v-3l-3.500-4v-6"/>',
+      loupe: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
       plus3: '<circle cx="5" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="19" cy="12" r="1.4"/>',
       joindre: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
       video: '<rect x="3" y="6" width="12" height="12" rx="2.5"/><path d="m15 10.5 6-3.5v10l-6-3.5"/>',
@@ -94,6 +98,7 @@
       return a;
     };
     const ERREURS = {
+      'YA:epingles_trop': '3 messages épinglés au maximum. Désépinglez-en un d’abord.',
       'YA:reaction': 'Impossible de réagir à ce message.',
       'YA:vocal': 'Vocal refusé. Réenregistrez-le.',
       'YA:limite_vocaux': 'Limite de vocaux atteinte : 60 par heure, 200 par jour.',
@@ -149,7 +154,7 @@
     const M = {
       sb: null, moi: null, jeton: null, demarre: false, rt: null, canal: null, etatRt: 'off', dejaAbonne: false,
       liste: null, chargementListe: null, ouverte: null, fils: new Map(), membres: new Map(), urls: new Map(),
-      brouillons: new Map(), places: new Map(), pieces: [], vue: null, recherche: '', resultats: [], groupe: null, infos: false, envoiImages: null
+      brouillons: new Map(), reponses: new Map(), epingles: new Map(), rangs: new Map(), cherche: null, places: new Map(), pieces: [], vue: null, recherche: '', resultats: [], groupe: null, infos: false, envoiImages: null
     };
 
     const RAPIDES = ['❤️', '😂', '😮', '😢', '😡', '👍'];
@@ -500,27 +505,115 @@
       if (fil.enCours) return;
       fil.enCours = true;
       try {
-        let q = M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)')
+        let q = M.sb.from('messages').select(COLS)
           .eq('conversation_id', cid).order('cree_le', { ascending: false }).limit(PAGE);
         const premier = fil.items.find(m => !m._local);
         if (plusAnciens && premier) q = q.lt('cree_le', premier.cree_le);
         const [r, mb] = await Promise.all([q, (!M.membres.has(cid) || !plusAnciens) ? M.sb.rpc('membres_conversation', { p_conversation: cid }) : Promise.resolve(null)]);
         if (r.error) throw r.error;
         if (mb && !mb.error) M.membres.set(cid, new Map((mb.data || []).map(x => [x.user_id, x])));
-        if (!plusAnciens) { const ac = await M.sb.from('accuses').select('conversation_id,user_id,recu_le,lu_le').eq('conversation_id', cid); (ac.data || []).forEach(a => { if (a.user_id !== M.moi) accusesDe(cid).set(a.user_id, a); }); }
+        if (!plusAnciens) { const [ac, ep] = await Promise.all([M.sb.from('accuses').select('conversation_id,user_id,recu_le,lu_le').eq('conversation_id', cid), M.sb.from('messages').select(COLS).eq('conversation_id', cid).not('epingle_le', 'is', null).is('supprime_le', null).order('epingle_le', { ascending: false }).limit(3)]); if (!ep.error) M.epingles.set(cid, ep.data || []); (ac.data || []).forEach(a => { if (a.user_id !== M.moi) accusesDe(cid).set(a.user_id, a); }); }
         const recus = (r.data || []).reverse();
         if (!plusAnciens || !fil.charge) fil.fin = recus.length < PAGE;
         else if (recus.length < PAGE) fil.fin = true;
-        recus.forEach(m => integrer(fil, m));
+        recus.forEach(m => integrer(fil, m)); await completerCites(cid);
         fil.charge = true; fil.erreur = null;
       } catch (e) { fil.erreur = erreur(e); }
       fil.enCours = false;
     }
     function integrer(fil, m) {
       const i = fil.items.findIndex(x => x.id === m.id);
-      if (i >= 0) { const avant = fil.items[i]; fil.items[i] = Object.assign({}, m, { message_pieces: m.message_pieces || avant.message_pieces, message_reactions: m.message_reactions || avant.message_reactions, _apercus: avant._apercus }); return; }
+      if (i >= 0) { const avant = fil.items[i]; fil.items[i] = Object.assign({}, m, { contenu: m.contenu == null ? avant.contenu : m.contenu, reponse_a: m.reponse_a || avant.reponse_a, message_pieces: m.message_pieces || avant.message_pieces, message_reactions: m.message_reactions || avant.message_reactions, _apercus: avant._apercus }); return; }
       fil.items.push(m);
       fil.items.sort((a, b) => (a.cree_le < b.cree_le ? -1 : a.cree_le > b.cree_le ? 1 : 0));
+    }
+    async function completerCites(cid) {
+      const fil = M.fils.get(cid); if (!fil) return; const c = fil.cites = fil.cites || new Map(), la = new Set(fil.items.map(m => m.id));
+      const ids = [...new Set(fil.items.map(m => m.reponse_a).filter(id => id && !la.has(id) && !c.has(id)))].slice(-150); if (!ids.length) return;
+      const { data, error } = await M.sb.from('messages').select(COLS).in('id', ids).then(x => x, e => ({ error: e })); if (error) return;
+      ids.forEach(id => c.set(id, null)); (data || []).forEach(m => c.set(m.id, m));
+    }
+    const citation = (cid, id) => { const f = M.fils.get(cid); return (f && (f.items.find(x => x.id === id) || (f.cites && f.cites.get(id)))) || null; };
+    const auteurDe = m => (m.auteur_id === M.moi ? t('Vous') : membreNom(m.conversation_id, m.auteur_id));
+    const GENRES = { audio: ['🎤', 'Message vocal'], video: ['🎬', 'Vidéo'], fichier: ['📄', 'Document PDF'], image: ['🖼', 'Image'] };
+    function resume(m) {
+      if (!m) return t('Message indisponible'); if (m.supprime_le) return t('Message supprimé');
+      const g = GENRES[m.type], x = (m.message_pieces || m._apercus || [])[0], tx = String(m.contenu || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+      return g ? g[0] + ' ' + (tx || (m.type === 'fichier' && x && x.nom) || t(g[1])) : tx;
+    }
+    const citable = m => !!m && !m._local && !m.supprime_le && !['systeme', 'appel'].includes(m.type);
+    function noterEpingle(m) {
+      const l = M.epingles.get(m.conversation_id); if (!l || m.epingle_le === undefined && !m.supprime_le) return;
+      const a = l.find(x => x.id === m.id), s = l.filter(x => x.id !== m.id);
+      if (m.epingle_le && !m.supprime_le) { s.push(Object.assign({}, a, m, { message_pieces: m.message_pieces || (a && a.message_pieces) })); if (!a) M.rangs.delete(m.conversation_id); }
+      M.epingles.set(m.conversation_id, s.sort((x, y) => Date.parse(y.epingle_le) - Date.parse(x.epingle_le)).slice(0, 3));
+    }
+    async function epingler(m) {
+      const pose = !m.epingle_le, { data, error } = await M.sb.rpc('epingler_message', { p_message: m.id, p_epingler: pose }).then(x => x, e => ({ error: e }));
+      if (error) { Y.toast(erreur(error)); return; }
+      const fil = M.fils.get(m.conversation_id), n = (fil && fil.items.find(x => x.id === m.id)) || m; n.epingle_le = pose ? data : null; noterEpingle(n);
+      if (estVue() && M.ouverte === m.conversation_id) dessinerFil(); Y.toast(t(pose ? 'Message épinglé.' : 'Message désépinglé.'));
+    }
+    function dessinerEpingles(z, cid) {
+      const l = M.epingles.get(cid) || []; z.textContent = ''; z.hidden = !l.length; if (!l.length) return;
+      const i = (M.rangs.get(cid) || 0) % l.length, b = el('button', 'msg-epingle'), d = el('span', 'msg-epingle-txt'), s = el('span', null, resume(l[i])); b.type = 'button'; s.dir = 'auto';
+      d.appendChild(el('b', null, t('Message épinglé') + (l.length > 1 ? ' · ' + (i + 1) + ' / ' + l.length : ''))); d.appendChild(s); b.appendChild(svg('epingle')); b.appendChild(d);
+      b.addEventListener('click', () => { M.rangs.set(cid, i + 1); dessinerEpingles(z, cid); allerA(cid, l[i]); }); z.appendChild(b);
+    }
+    function repondre(m) {
+      M.reponses.set(m.conversation_id, m); majSaisie(m.conversation_id);
+      const ta = document.querySelector('.msg-saisie textarea'); if (ta) ta.focus();
+    }
+    async function allerA(cid, m) {
+      const fil = M.fils.get(cid), infos = document.querySelector('.msg-infos'); if (!fil) return;
+      if (infos && getComputedStyle(infos).position === 'absolute') { M.infos = false; dessiner(); }
+      const la = () => fil.items.some(x => x.id === m.id);
+      if (!la()) {
+        Y.toast(t('Recherche du message…'), 1500);
+        for (let i = 0; i < 10 && !la(); i++) {
+          const p = fil.items.find(x => !x._local); if (p && p.cree_le <= m.cree_le) break;
+          let q = M.sb.from('messages').select(COLS).eq('conversation_id', cid).gte('cree_le', m.cree_le).order('cree_le', { ascending: false }).limit(300); if (p) q = q.lt('cree_le', p.cree_le);
+          const { data, error } = await q; if (error) { Y.toast(erreur(error)); return; } if (!(data || []).length) break; data.forEach(x => integrer(fil, x));
+        }
+        await completerCites(cid); await chargerFil(cid, true);
+        if (!estVue() || M.ouverte !== cid) return; dessinerFil();
+      }
+      const b = document.querySelector('.msg-b[data-id="' + m.id + '"]'), f = b && b.closest('.msg-flux'); if (!b) { Y.toast(t('Message indisponible')); return; }
+      const k = b.getBoundingClientRect(), z = f.getBoundingClientRect(); f.scrollTop += k.top - z.top - Math.max(12, (z.height - k.height) / 2);
+      f.querySelectorAll('.vise').forEach(x => x.classList.remove('vise')); void b.offsetWidth; b.classList.add('vise'); setTimeout(() => b.classList.remove('vise'), 2200);
+    }
+    const PLAT = { 'œ': 'oe', 'æ': 'ae', '’': "'", 'ٱ': 'ا', 'ى': 'ي', 'ة': 'ه' };
+    const plat = x => x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0655\u0640]/g, '').replace(/[œæ’ٱىة]/g, k => PLAT[k]);
+    function extrait(texte, mots) {
+      let p = '', i = 0; const ou = [], l = []; for (const ch of texte) { const k = plat(ch); for (let j = 0; j < k.length; j++) ou.push([i, i + ch.length]); p += k; i += ch.length; }
+      mots.forEach(m => { for (let d = p.indexOf(m); d >= 0; d = p.indexOf(m, d + m.length)) l.push([ou[d][0], ou[d + m.length - 1][1]]); });
+      l.sort((a, b) => a[0] - b[0]); const s = el('span', 'msg-trouve-txt'); s.dir = 'auto'; let c = l.length && l[0][0] > 50 ? l[0][0] - 30 : 0; const fin = Math.min(texte.length, c + 180);
+      if (c) s.appendChild(document.createTextNode('…'));
+      l.forEach(([a, b]) => { if (b <= c || a >= fin) return; const d = Math.max(a, c); s.appendChild(document.createTextNode(texte.slice(c, d))); s.appendChild(el('mark', null, texte.slice(d, b))); c = b; });
+      s.appendChild(document.createTextNode(texte.slice(c, Math.max(c, fin)) + (fin < texte.length ? '…' : ''))); return s;
+    }
+    function chercher(cid) {
+      if (!M.cherche || M.cherche.cid !== cid) M.cherche = { cid, q: '', res: null, fin: true, haut: 0 };
+      const e = M.cherche, d = el('dialog', 'msg-dialogue msg-cherche'), h = el('header'), ch = el('input'), x = bouton('msg-btn-ic', t('Fermer'), 'x'), dit = el('p', 'msg-aide'), ul = el('ul'); let tour = 0, mi = null;
+      d.setAttribute('aria-label', t('Rechercher dans la conversation')); ch.type = 'search'; ch.maxLength = 80; ch.autocomplete = 'off'; ch.dir = 'auto'; ch.placeholder = t('Rechercher dans la conversation'); ch.setAttribute('aria-label', ch.placeholder); ch.value = e.q; dit.setAttribute('role', 'status');
+      x.addEventListener('click', () => d.close()); [svg('loupe'), ch, x].forEach(n => h.appendChild(n)); [h, dit, ul].forEach(n => d.appendChild(n));
+      const montrer = () => {
+        const mots = plat(e.q).split(/\s+/).filter(Boolean); ul.textContent = ''; dit.textContent = e.res && !e.res.length ? t('Aucun message trouvé.') : ''; dit.hidden = !dit.textContent;
+        (e.res || []).forEach(m => {
+          const li = el('li'), b = el('button', 'msg-trouve'), te = el('span', 'msg-trouve-tete'), n = el('b', null, auteurDe(m)); b.type = 'button'; n.dir = 'auto'; te.appendChild(n); te.appendChild(el('time', null, libelleJour(m.cree_le) + ' ' + heure(m.cree_le))); b.appendChild(te);
+          b.appendChild(extrait([GENRES[m.type] && GENRES[m.type][0], m.contenu, m.fichier].filter(Boolean).join(' ').replace(/\s+/g, ' '), mots)); b.addEventListener('click', () => { d.close(); allerA(cid, m); }); li.appendChild(b); ul.appendChild(li);
+        });
+        if (!e.fin) { const li = el('li'), b = el('button', 'msg-plus', t('Afficher plus')); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; lancer(true); }); li.appendChild(b); ul.appendChild(li); }
+      };
+      async function lancer(suite) {
+        const moi = ++tour, q = ch.value.trim(); if (!suite) { e.q = q; if (q.length < 2) { e.res = null; e.fin = true; montrer(); return; } dit.hidden = false; dit.textContent = t('Recherche…'); }
+        const { data, error } = await M.sb.rpc('rechercher_messages', { p_conversation: cid, p_texte: e.q, p_avant: suite ? e.res[e.res.length - 1].cree_le : null }).then(y => y, y => ({ error: y }));
+        if (moi !== tour) return; if (error) { dit.hidden = false; dit.textContent = erreur(error); return; }
+        const l = (data || []).map(m => Object.assign(m, { conversation_id: cid })); e.res = suite ? e.res.concat(l) : l; e.fin = l.length < 30; montrer(); if (!suite) d.scrollTop = 0;
+      }
+      ch.addEventListener('input', () => { clearTimeout(mi); mi = setTimeout(() => lancer(), 300); }); ch.addEventListener('keydown', y => { if (y.key === 'Enter') { y.preventDefault(); clearTimeout(mi); lancer(); } });
+      d.addEventListener('scroll', () => { e.haut = d.scrollTop; }, { passive: true }); d.addEventListener('close', () => { clearTimeout(mi); tour++; d.remove(); });
+      montrer(); document.body.appendChild(d); d.showModal(); if (e.res) d.scrollTop = e.haut; ch.focus(); ch.select();
     }
     async function resynchroniser() {
       if (!M.sb || !M.moi) return;
@@ -530,9 +623,9 @@
       for (const [cid, fil] of M.fils) {
         const dernier = [...fil.items].reverse().find(m => !m._local);
         if (!dernier) continue;
-        const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)')
+        const { data } = await M.sb.from('messages').select(COLS)
           .eq('conversation_id', cid).gt('cree_le', dernier.cree_le).order('cree_le', { ascending: true }).limit(100);
-        (data || []).forEach(m => integrer(fil, m));
+        (data || []).forEach(m => integrer(fil, m)); await completerCites(cid);
       }
       if (estVue() && M.ouverte) { await chargerFil(M.ouverte); dessinerFil(false); if (page()) marquerLu(M.ouverte); }
     }
@@ -542,10 +635,11 @@
       if (seances && seances.info(m)) seances.actualiser();
       const fil = M.fils.get(m.conversation_id);
       if (fil && fil.charge) {
-        if (['image', 'audio', 'video', 'fichier'].includes(m.type) && !m.supprime_le) {
-          const { data } = await M.sb.from('messages').select('id,conversation_id,auteur_id,type,contenu,cree_le,modifie_le,supprime_le,message_pieces(id,chemin,mime,taille,largeur,hauteur,duree,onde,nom,vignette),message_reactions(user_id,emoji)').eq('id', m.id).maybeSingle();
-          integrer(fil, data || m);
-        } else integrer(fil, Object.assign({}, m, { message_pieces: m.supprime_le ? [] : undefined }));
+        let n = Object.assign({}, m, { message_pieces: m.supprime_le ? [] : undefined });
+        if ((['image', 'audio', 'video', 'fichier'].includes(m.type) || m.contenu == null) && !m.supprime_le) { const { data } = await M.sb.from('messages').select(COLS).eq('id', m.id).maybeSingle(); n = data || m; }
+        if (p.eventType === 'INSERT' || fil.items.some(x => x.id === m.id)) integrer(fil, n);
+        if (fil.cites && fil.cites.has(m.id)) fil.cites.set(m.id, Object.assign({}, fil.cites.get(m.id), n));
+        noterEpingle(n); if (n.reponse_a) await completerCites(m.conversation_id);
         if (m.type === 'systeme') M.membres.delete(m.conversation_id);
       }
       const visible = estVue() && M.ouverte === m.conversation_id && page();
@@ -1259,6 +1353,7 @@
         zone.textContent = '';
         tete = el('header', 'msg-fil-tete'); tete.dataset.cid = cid;
         zone.appendChild(tete);
+        zone.appendChild(el('div', 'msg-epingles'));
         const flux = el('div', 'msg-flux');
         flux.addEventListener('scroll', () => { if (flux.isConnected && flux.clientHeight && M.ouverte === cid) M.places.set(cid, flux.scrollHeight - flux.scrollTop - flux.clientHeight); }, { passive: true }); flux.setAttribute('role', 'log'); flux.setAttribute('aria-live', 'polite'); flux.tabIndex = 0;
         flux.setAttribute('aria-label', t('Messages'));
@@ -1288,6 +1383,7 @@
         b.addEventListener('click', () => ouvrirReunion(c)); tete.appendChild(b);
       }
       if (c && c.type === 'groupe') { const bc = bouton('msg-btn-ic', t('Cours programmés'), 'calendrier'); bc.addEventListener('click', () => chargerSeances().then(x => x.dialogue(c)).catch(e => Y.toast(erreur(e)))); tete.appendChild(bc); }
+      if (c) { const bl = bouton('msg-btn-ic msg-btn-cherche', t('Rechercher dans la conversation'), 'loupe'); bl.addEventListener('click', () => chercher(cid)); tete.appendChild(bl); }
       if (c && !FLOTTANT && ((pont && pont.ouvrirBulle) || grand())) {
         const bb = bouton('msg-btn-ic', t(grand() ? 'Ouvrir dans une fenêtre' : 'Ouvrir en bulle'), 'bulle');
         bb.addEventListener('click', () => { if (grand()) ouvrirFenetre(c); else bulleApp(c); }); tete.appendChild(bb);
@@ -1297,6 +1393,7 @@
       bi.addEventListener('click', () => { M.infos = !M.infos; dessiner(); });
       tete.appendChild(bi);
 
+      dessinerEpingles(zone.querySelector('.msg-epingles'), cid);
       const flux = zone.querySelector('.msg-flux');
       flux.textContent = '';
       if (!fil || (!fil.charge && !fil.erreur)) { for (let i = 0; i < 4; i++) flux.appendChild(el('div', 'msg-squelette msg-squelette--bulle' + (i % 2 ? ' moi' : ''))); }
@@ -1356,14 +1453,21 @@
       return b;
     }
     function glisserHeures(flux) {
-      let x0 = 0, y0 = 0, actif = false, suivi = null;
-      const fin = () => { suivi = null; if (!actif) return; actif = false; flux.classList.add('retour'); flux.style.setProperty('--glisse', '0px'); setTimeout(() => { if (!actif) flux.classList.remove('heures', 'retour'); }, 200); };
-      flux.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('[role="slider"], .msg-menu')) return; suivi = e.pointerId; x0 = e.clientX; y0 = e.clientY; });
+      let x0 = 0, y0 = 0, actif = false, suivi = null, tire = null, prise = null, recul = 0;
+      const fin = ev => {
+        if (tire) { const b = tire, f = M.fils.get(M.ouverte), m = f && f.items.find(x => x.id === b.dataset.id); tire = null; suivi = null; b.classList.add('lache'); b.style.setProperty('--tire', '0px'); setTimeout(() => { b.classList.remove('tire', 'lache'); const i = b.querySelector('.msg-tire'); if (i) i.remove(); }, 200); if (recul >= 52 && ev && ev.type === 'pointerup' && citable(m)) repondre(m); return; }
+        suivi = null; if (!actif) return; actif = false; flux.classList.add('retour'); flux.style.setProperty('--glisse', '0px'); setTimeout(() => { if (!actif) flux.classList.remove('heures', 'retour'); }, 200); };
+      flux.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || e.target.closest('[role="slider"], .msg-menu')) return; suivi = e.pointerId; x0 = e.clientX; y0 = e.clientY; prise = e.target.closest('.msg-b'); });
       flux.addEventListener('pointermove', e => {
         if (suivi !== e.pointerId) return;
         const sens = document.documentElement.dir === 'rtl' ? 1 : -1, d = (e.clientX - x0) * sens;
         if (!actif) {
-          if (Math.abs(e.clientY - y0) > 12) { suivi = null; return; }
+          if (!tire && Math.abs(e.clientY - y0) > 12) { suivi = null; return; }
+          if (tire || (d < -12 && prise)) {
+            if (!tire) { const f = M.fils.get(M.ouverte); if (!citable(f && f.items.find(x => x.id === prise.dataset.id))) { suivi = null; return; } tire = prise; const i = el('span', 'msg-tire'); i.setAttribute('aria-hidden', 'true'); i.appendChild(svg('repondre')); tire.appendChild(i); tire.classList.add('tire'); }
+            const avant = recul; recul = Math.min(72, Math.max(0, -d - 12)); if (recul >= 52 && avant < 52 && navigator.vibrate) { try { navigator.vibrate(12); } catch (x) {} }
+            tire.classList.toggle('pret', recul >= 52); tire.style.setProperty('--tire', -sens * recul + 'px'); return;
+          }
           if (d < 12) return;
           actif = true; flux.classList.remove('retour'); flux.classList.add('heures');
           const z = flux.getBoundingClientRect();
@@ -1513,7 +1617,7 @@
       for (let i = 0; i < N; i++) blocs.push(Math.max(0, ...rec.niveaux.slice(Math.floor(i * pas), Math.max(Math.floor(i * pas) + 1, Math.floor((i + 1) * pas)))));
       const haut = Math.max(.02, ...blocs), onde = blocs.map(v => Math.min(9, Math.round(v / haut * 9))).join('');
       const piece = { blob: rec.blob, mime: rec.mime, ext, duree: rec.duree, onde, apercu: URL.createObjectURL(rec.blob) };
-      const m = { id: uuid(), conversation_id: rec.cid, auteur_id: M.moi, type: 'audio', contenu: '', cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: rec.cid, _pieces: [piece], _apercus: [piece] };
+      const m = { id: uuid(), conversation_id: rec.cid, auteur_id: M.moi, type: 'audio', contenu: '', cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: rec.cid, reponse_a: prendreReponse(rec.cid), _pieces: [piece], _apercus: [piece] };
       const fil = M.fils.get(rec.cid) || { items: [], fin: true, charge: true };
       M.fils.set(rec.cid, fil); fil.items.push(m);
       dessinerFil(true);
@@ -1540,6 +1644,10 @@
       const b = el('div', 'msg-b' + (moi ? ' moi' : '') + (suite ? ' suite' : '') + (m.supprime_le ? ' supprime' : '') + (m._etat === 'echec' ? ' echec' : ''));
       b.dataset.id = m.id;
       if (!moi && c && c.type === 'groupe' && !suite) { const n = el('span', 'msg-b-nom', membreNom(m.conversation_id, m.auteur_id)); n.dir = 'auto'; b.appendChild(n); }
+      if (m.reponse_a && !m.supprime_le) {
+        const o = citation(m.conversation_id, m.reponse_a), k = el('button', 'msg-cite'), tx = el('span', null, resume(o)); k.type = 'button'; tx.dir = 'auto'; b.classList.add('repond');
+        if (o) { const n = el('b', null, auteurDe(o)); n.dir = 'auto'; k.appendChild(n); } k.appendChild(tx); if (citable(o)) k.addEventListener('click', () => allerA(m.conversation_id, o)); else k.disabled = true; b.appendChild(k);
+      }
       const corps = el('div', 'msg-b-corps');
       if (m.supprime_le) corps.appendChild(el('em', null, t('Message supprimé')));
       else {
@@ -1596,6 +1704,7 @@
           const menu = el('div', 'msg-menu msg-menu--barre'); menu.appendChild(barreReactions(m)); ouvrirMenu(menu, b);
         });
         b.appendChild(re);
+        const rp = bouton('msg-b-act msg-b-rep', t('Répondre'), 'repondre'); rp.addEventListener('click', () => repondre(m)); b.appendChild(rp);
         ecouterGestes(corps, act, m, moi);
       }
       return b;
@@ -1766,6 +1875,8 @@
       cadre.appendChild(el('p', 'msg-menu-heure', libelleJour(m.cree_le) + ' · ' + heure(m.cree_le) + (m.modifie_le ? ' · ' + t('modifié') : '')));
       const menu = el('div', 'msg-menu-actions'); menu.setAttribute('role', 'menu'); cadre.appendChild(menu);
       const item = (txt, f, danger) => { const b = el('button', danger ? 'danger' : null, t(txt)); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); f(); }); menu.appendChild(b); };
+      const cv = conv(m.conversation_id); item('Répondre', () => repondre(m));
+      if (cv && (cv.type === 'direct' ? !cv.bloque : cv.role !== 'membre')) item(m.epingle_le ? 'Désépingler' : 'Épingler en haut', () => epingler(m));
       if (m.contenu) item('Copier le texte', () => { try { navigator.clipboard.writeText(m.contenu); Y.toast(t('Texte copié.')); } catch (e) {} });
       if (moi && m.type === 'texte') item('Modifier', () => editer(m));
       if (!moi) item('Signaler', () => signaler(m), true);
@@ -1877,6 +1988,7 @@
 
     function saisie(cid) {
       const f = el('form', 'msg-saisie'); f.noValidate = true;
+      const rp = el('div', 'msg-reponse'); rp.hidden = true; f.appendChild(rp);
       const ap = el('ul', 'msg-apercus'); ap.hidden = true; f.appendChild(ap);
       const ligne = el('div', 'msg-saisie-ligne');
       const fichier = el('input'); fichier.type = 'file'; fichier.accept = 'image/*'; fichier.multiple = !window.YAAndroid; fichier.hidden = true;
@@ -1907,7 +2019,7 @@
       const info = el('p', 'msg-compteur'); info.setAttribute('aria-live', 'polite'); f.appendChild(info);
       const ajuster = () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 180) + 'px'; };
       ta.addEventListener('input', () => { M.brouillons.set(cid, ta.value); ajuster(); majSaisie(cid); });
-      ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && pref('entree', !matchMedia('(pointer: coarse)').matches)) { e.preventDefault(); f.requestSubmit(); } });
+      ta.addEventListener('keydown', e => { if (e.key === 'Escape' && M.reponses.delete(cid)) { e.stopPropagation(); majSaisie(cid); } if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && pref('entree', !matchMedia('(pointer: coarse)').matches)) { e.preventDefault(); f.requestSubmit(); } });
       ta.addEventListener('paste', e => { const imgs = [...(e.clipboardData ? e.clipboardData.files : [])].filter(x => /^(image|video)\/|^application\/pdf$/.test(x.type)); if (imgs.length) { e.preventDefault(); ajouterFichiers(imgs); } });
       f.addEventListener('submit', e => { e.preventDefault(); envoyer(cid, ta); });
       setTimeout(ajuster, 0);
@@ -1929,6 +2041,12 @@
       mic.hidden = !vide; mic.disabled = !!bloque || !!M.envoiImages; env.hidden = vide;
       info.textContent = n > MAX - 200 ? n + ' / ' + MAX : '';
       info.classList.toggle('ko', n > MAX);
+      const rp = f.querySelector('.msg-reponse'); let o = M.reponses.get(cid); if (o) o = citation(cid, o.id) || o; if (o && (o.supprime_le || bloque)) { M.reponses.delete(cid); o = null; }
+      const cle = o ? o.id + o.contenu : ''; if (rp.dataset.cle !== cle) {
+        rp.dataset.cle = cle; rp.textContent = '';
+        if (o) { const z = el('div'), n = el('b', null, o.auteur_id === M.moi ? t('Réponse à votre message') : t('Réponse à {a}').replace('{a}', auteurDe(o))), s = el('span', null, resume(o)), k = bouton('msg-reponse-x', t('Annuler la réponse'), 'x'); s.dir = 'auto'; z.appendChild(n); z.appendChild(s); k.addEventListener('click', () => { M.reponses.delete(cid); majSaisie(cid); ta.focus(); }); rp.appendChild(svg('repondre')); rp.appendChild(z); rp.appendChild(k); }
+      }
+      rp.hidden = !o;
       const ap = f.querySelector('.msg-apercus');
       ap.textContent = ''; ap.hidden = !M.pieces.length;
       M.pieces.forEach((p, i) => {
@@ -2129,13 +2247,14 @@
       });
     }
 
+    const prendreReponse = cid => { const o = M.reponses.get(cid); M.reponses.delete(cid); return o ? o.id : null; };
     async function envoyer(cid, ta) {
       const texte = ta.value.trim();
       const pieces = M.pieces.filter(p => p.etat === 'pret');
       if (M.pieces.some(p => p.etat === 'prep')) { Y.toast(t('Préparation du fichier en cours…')); return; }
       if (!texte && !pieces.length) return;
       if (texte.length > MAX) { Y.toast(t(ERREURS['YA:trop_long'])); return; }
-      const m = { id: uuid(), conversation_id: cid, auteur_id: M.moi, type: pieces.length ? pieces[0].genre || 'image' : 'texte', contenu: texte, cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: cid };
+      const m = { id: uuid(), conversation_id: cid, auteur_id: M.moi, type: pieces.length ? pieces[0].genre || 'image' : 'texte', contenu: texte, cree_le: new Date().toISOString(), _local: true, _etat: 'envoi', _cid: cid, reponse_a: prendreReponse(cid) };
       if (pieces.length) { m._pieces = pieces; m._apercus = pieces; m._progression = 0; }
       const fil = M.fils.get(cid) || { items: [], fin: true, charge: true };
       M.fils.set(cid, fil);
@@ -2164,7 +2283,7 @@
           M.envoiImages = null;
           charge = m._pieces.map((p, i) => Object.assign({ chemin: m._chemins[i] }, { audio: { duree: p.duree, onde: p.onde }, video: { duree: p.duree, vignette: p.vignette || '', largeur: p.largeur, hauteur: p.hauteur }, fichier: { nom: p.nom } }[m.type] || { largeur: p.largeur, hauteur: p.hauteur }));
         }
-        const { data, error } = await M.sb.rpc('envoyer_message', { p_id: m.id, p_conversation: m._cid, p_contenu: m.contenu, p_pieces: charge });
+        const { data, error } = await M.sb.rpc(m.reponse_a ? 'repondre_message' : 'envoyer_message', Object.assign({ p_id: m.id, p_conversation: m._cid, p_contenu: m.contenu, p_pieces: charge }, m.reponse_a ? { p_reponse: m.reponse_a } : {}));
         if (error) throw error;
         m._local = false; m._etat = null; m.cree_le = data.cree_le;
         if (m._pieces) m.message_pieces = m._pieces.map((p, i) => ({ chemin: m._chemins[i], mime: p.mime, largeur: p.largeur, hauteur: p.hauteur, duree: p.duree, onde: p.onde, nom: p.nom, taille: p.taille, vignette: p.vignette }));
@@ -2201,12 +2320,13 @@
       const membres = [...M.membres.get(cid).values()].filter(m => m.actif);
       const perso = bouton('btn btn--ghost msg-perso', '', 'reglages', t('Changer le fond et la couleur'));
       perso.addEventListener('click', () => preferences(cid));
+      const loupe = bouton('btn btn--ghost msg-perso', '', 'loupe', t('Rechercher dans la conversation')); loupe.addEventListener('click', () => chercher(cid));
       if (c.type === 'direct') {
         const autre = membres.find(m => m.user_id !== M.moi);
         const fiche = el('div', 'msg-infos-fiche');
         fiche.appendChild(avatar(c.autre_nom, c.autre_photo, false, 'grand'));
         const n = el('b', null, c.autre_nom || t('Compte supprimé')); n.dir = 'auto'; fiche.appendChild(n);
-        box.appendChild(fiche); box.appendChild(perso); box.appendChild(boutonSuppression(c));
+        box.appendChild(fiche); box.appendChild(loupe); box.appendChild(perso); box.appendChild(boutonSuppression(c));
         if (autre) {
           const { data } = await M.sb.from('blocages').select('bloque_id').eq('bloqueur_id', M.moi).eq('bloque_id', autre.user_id).maybeSingle();
           if (!box.isConnected) return;
@@ -2223,7 +2343,7 @@
         }
         return;
       }
-      box.appendChild(perso);
+      box.appendChild(loupe); box.appendChild(perso);
       const moiRole = c.role;
       const gerer = moiRole === 'proprietaire' || moiRole === 'admin';
       if (gerer) {
