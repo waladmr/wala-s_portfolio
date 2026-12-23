@@ -44,17 +44,17 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class BulleService extends Service {
-    static final String PREFS = "ya_bulle", CANAL = "bulle", DESACTIVER = "tn.yousfi.academy.BULLE_OFF";
+    static final String PREFS = "ya_bulle", CANAL = "bulle", DESACTIVER = "tn.yousfi.academy.BULLE_OFF", COUPER = "tn.yousfi.academy.DIRECT_OFF";
     static final int NOTIF = 51, MAX = 4;
     static final String[] TEINTES = { "#2F6FD0", "#0F8A6A", "#B4541A", "#7A4BC2", "#B03060", "#3C6E8F" };
-    static final long PERIODE = 45000, PERIODE_PANNE = 180000;
+    static final long PERIODE = 45000, PERIODE_PANNE = 180000, PERIODE_DIRECT = 600000;
     static BulleService actuel;
     static boolean appVisible, panneauVisible;
     static String choisie = "";
 
     WindowManager wm;
     TextView cible, etiquette;
-    WindowManager.LayoutParams pEtiquette;
+    WindowManager.LayoutParams pEtiquette, pCible;
     final List<Bulle> bulles = new ArrayList<Bulle>();
     Bulle annoncee;
     ValueAnimator glissement;
@@ -63,7 +63,10 @@ public class BulleService extends Service {
     Handler reseau;
     BroadcastReceiver ecran;
     volatile boolean ecranAllume = true;
-    boolean ecartee, surCible;
+    boolean ecartee, surCible, fenetres;
+    volatile boolean branche;
+    Direct direct;
+    PowerManager.WakeLock eveil;
     int nonLus;
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE); }
@@ -72,8 +75,15 @@ public class BulleService extends Service {
 
     static boolean active(Context c) { return prefs(c).getBoolean("active", false) && autorise(c); }
 
+    static boolean instantane(Context c) { return prefs(c).getBoolean("instant", true); }
+
+    static boolean veillePermise(Context c) {
+        PowerManager pm = (PowerManager) c.getSystemService(POWER_SERVICE);
+        return Build.VERSION.SDK_INT < 23 || (pm != null && pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+    }
+
     static void demarrer(Context c) {
-        if (!active(c) || actuel != null) return;
+        if ((!active(c) && !instantane(c)) || actuel != null) return;
         if (c.getSharedPreferences(Notifications.PREFS, Context.MODE_PRIVATE).getString("cle", "").isEmpty()) return;
         Intent i = new Intent(c, BulleService.class);
         try {
@@ -86,7 +96,32 @@ public class BulleService extends Service {
 
     static void regler(Context c, boolean oui) {
         prefs(c).edit().putBoolean("active", oui).apply();
-        if (oui) demarrer(c); else arreter(c);
+        ajuster(c);
+    }
+
+    static void reglerInstant(Context c, boolean oui) {
+        prefs(c).edit().putBoolean("instant", oui).apply();
+        ajuster(c);
+    }
+
+    static void ajuster(final Context c) {
+        if (!active(c) && !instantane(c)) { arreter(c); return; }
+        if (actuel == null) { demarrer(c); return; }
+        actuel.ui.post(new Runnable() { public void run() { if (actuel != null) { actuel.fenetrer(active(c)); actuel.brancher(); } } });
+    }
+
+    static boolean epingler(final Context c, final String conv, final String nom, final String photo) {
+        if (conv == null || !conv.matches("[0-9a-f-]{36}") || !active(c)) return false;
+        demarrer(c);
+        final String n = nom == null ? "" : nom.length() > 80 ? nom.substring(0, 80) : nom;
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            int essais = 0;
+            public void run() {
+                if (actuel != null && actuel.reseau != null) actuel.epingler(conv, n, photo == null ? "" : photo);
+                else if (++essais < 20) new Handler(Looper.getMainLooper()).postDelayed(this, 150);
+            }
+        }, 0);
+        return true;
     }
 
     static String cle(Context c) { return c.getSharedPreferences(Notifications.PREFS, Context.MODE_PRIVATE).getString("cle", ""); }
@@ -94,6 +129,8 @@ public class BulleService extends Service {
     static void oublier(Context c) {
         prefs(c).edit().remove("discussions").remove("vus").remove("dernier").apply();
         choisie = "";
+        android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancelAll();
         if (actuel != null) actuel.ui.post(new Runnable() { public void run() { if (actuel != null) actuel.vider(); } });
     }
 
@@ -116,7 +153,8 @@ public class BulleService extends Service {
     public void onCreate() {
         super.onCreate();
         startForeground(NOTIF, notification());
-        if (!autorise(this)) { stopSelf(); return; }
+        if (!active(this) && !instantane(this)) { stopSelf(); return; }
+        fenetres = active(this);
         actuel = this;
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
@@ -129,25 +167,30 @@ public class BulleService extends Service {
             @Override
             public void onReceive(Context c, Intent i) {
                 ecranAllume = !Intent.ACTION_SCREEN_OFF.equals(i.getAction());
-                if (ecranAllume) interrogerDans(500); else reseau.removeCallbacks(tour);
+                if (ecranAllume) { interrogerDans(500); if (direct != null) direct.reessayer(); } else reseau.removeCallbacks(tour);
+                veiller();
             }
         };
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_SCREEN_OFF);
         registerReceiver(ecran, f);
+        brancher();
         interrogerDans(0);
     }
 
     @Override
     public int onStartCommand(Intent i, int drapeaux, int id) {
-        if (i != null && DESACTIVER.equals(i.getAction())) { regler(this, false); return START_NOT_STICKY; }
-        return START_STICKY;
+        if (i != null && DESACTIVER.equals(i.getAction())) regler(this, false);
+        if (i != null && COUPER.equals(i.getAction())) reglerInstant(this, false);
+        return active(this) || instantane(this) ? START_STICKY : START_NOT_STICKY;
     }
 
     @Override
     public void onDestroy() {
         if (actuel == this) actuel = null;
         ui.removeCallbacksAndMessages(null);
+        if (direct != null) direct.arreter();
+        if (eveil != null && eveil.isHeld()) eveil.release();
         if (reseau != null) reseau.removeCallbacksAndMessages(null);
         if (fil != null) fil.quit();
         if (ecran != null) unregisterReceiver(ecran);
@@ -239,7 +282,7 @@ public class BulleService extends Service {
 
         boolean generale() { return conv.isEmpty(); }
 
-        boolean montree() { return panneauVisible || (!appVisible && !(generale() && ecartee)); }
+        boolean montree() { return fenetres && (panneauVisible || (!appVisible && !(generale() && ecartee))); }
 
         void peindre() {
             boolean ici = panneauVisible && conv.equals(choisie);
@@ -293,8 +336,8 @@ public class BulleService extends Service {
         etiquette.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { if (annoncee != null) ouvrir(annoncee); } });
         pEtiquette = fenetre(WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT);
 
-        wm.addView(cible, pc);
-        wm.addView(etiquette, pEtiquette);
+        pCible = pc;
+        if (fenetres) { poserVue(cible, pCible); poserVue(etiquette, pEtiquette); }
         ajouter(new Bulle(""), 0);
         try {
             JSONArray l = new JSONArray(prefs(this).getString("discussions", "[]"));
@@ -310,7 +353,86 @@ public class BulleService extends Service {
 
     void ajouter(Bulle b, int rang) {
         bulles.add(rang, b);
-        wm.addView(b.vue, b.p);
+        if (fenetres) poserVue(b.vue, b.p);
+    }
+
+    void poserVue(View v, WindowManager.LayoutParams p) { try { wm.addView(v, p); } catch (Exception ignore) { } }
+
+    void fenetrer(boolean oui) {
+        if (oui != fenetres) {
+            fenetres = oui;
+            View[] fixes = { cible, etiquette };
+            if (oui) { poserVue(cible, pCible); poserVue(etiquette, pEtiquette); for (Bulle b : bulles) poserVue(b.vue, b.p); }
+            else { for (View v : fixes) retirer(v); for (Bulle b : bulles) retirer(b.vue); }
+        }
+        rafraichir();
+    }
+
+    void brancher() {
+        SharedPreferences n = getSharedPreferences(Notifications.PREFS, MODE_PRIVATE);
+        String cle = n.getString("cle", ""), sujet = "appareil-" + cle;
+        boolean voulu = instantane(this) && !cle.isEmpty();
+        if (direct != null && (!voulu || !direct.sujet.equals(sujet))) { direct.arreter(); direct = null; branche = false; }
+        if (direct == null && voulu) {
+            final Direct[] moi = new Direct[1];
+            moi[0] = new Direct(n.getString("url", ""), n.getString("apikey", ""), sujet, new Direct.Ecoute() {
+                public void connecte() { if (direct == moi[0]) { branche = true; interrogerDans(0); } }
+                public void coupe() { if (direct == moi[0]) branche = false; }
+                public void recu(String m) { if (direct == moi[0]) signal(m); }
+            });
+            direct = moi[0];
+            direct.start();
+        }
+        veiller();
+    }
+
+    void veiller() {
+        boolean voulu = direct != null && !ecranAllume && veillePermise(this);
+        if (eveil == null) {
+            PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+            if (pm == null) return;
+            eveil = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "yousfi:direct");
+            eveil.setReferenceCounted(false);
+        }
+        if (voulu && !eveil.isHeld()) eveil.acquire(); else if (!voulu && eveil.isHeld()) eveil.release();
+    }
+
+    void signal(String message) {
+        try {
+            JSONObject p = new JSONObject(message).getJSONObject("payload");
+            String e = p.optString("event", "");
+            final JSONObject d = p.optJSONObject("payload") != null ? p.getJSONObject("payload") : new JSONObject();
+            if (e.equals("message")) { interrogerDans(0); return; }
+            if (appVisible && !e.equals("annonce")) return;
+            String nom = texte(d, "nom"), conv = texte(d, "conversation");
+            if (nom.length() > 80) nom = nom.substring(0, 80);
+            if (e.equals("appel") && conv.matches("[0-9a-f-]{36}")) Notifications.appel(this, nom, conv, d.optBoolean("video", false));
+            else if (e.equals("invitation")) Notifications.montrer(this, 5000, "Nouvelle invitation", nom + " veut discuter avec vous", "#messages");
+            else if (e.equals("annonce")) reseau.post(new Runnable() { public void run() { try { Notifications.verifier(getApplicationContext(), false); } catch (Exception ignore) { } } });
+        } catch (Exception ignore) { }
+    }
+
+    void epingler(String conv, String nom, String photo) {
+        Bulle b = trouver(conv);
+        if (b == null) { b = new Bulle(conv); ajouter(b, 0); }
+        if (!nom.isEmpty()) b.nom = nom;
+        if (!photo.equals(b.chemin)) { b.chemin = photo; b.photo = null; b.demandee = false; }
+        if (panneauVisible) { choisie = conv; b.n = 0; }
+        while (bulles.size() > MAX + 1) enlever(partante(conv));
+        sauver();
+        rafraichir();
+        chargerPhoto(b);
+    }
+
+    Bulle partante(String gardee) {
+        Bulle choix = null;
+        for (int k = bulles.size() - 1; k >= 0; k--) {
+            Bulle b = bulles.get(k);
+            if (b.generale() || b.conv.equals(gardee)) continue;
+            if (choix == null) choix = b;
+            if (b.n == 0) return b;
+        }
+        return choix;
     }
 
     void enlever(Bulle b) {
@@ -398,7 +520,7 @@ public class BulleService extends Service {
         pEtiquette.gravity = Gravity.TOP | (droite ? Gravity.RIGHT : Gravity.LEFT);
         pEtiquette.x = b.p.width + dp(2);
         pEtiquette.y = b.p.y + dp(10);
-        etiquette.setVisibility(View.VISIBLE);
+        etiquette.setVisibility(Notifications.permises(this) ? View.GONE : View.VISIBLE);
         maj(etiquette, pEtiquette);
         ui.removeCallbacks(cacherEtiquette);
         ui.postDelayed(cacherEtiquette, 5000);
@@ -414,6 +536,7 @@ public class BulleService extends Service {
     void ouvrir(Bulle b) {
         if (panneauVisible && b.conv.equals(choisie)) { BulleActivity.fermer(); return; }
         b.n = 0;
+        if (!b.generale()) Notifications.retirer(this, b.conv);
         if (panneauVisible && BulleActivity.aller(page(b.conv))) { choisie = b.conv; rafraichir(); return; }
         startActivity(ouverture(b.conv));
     }
@@ -521,7 +644,7 @@ public class BulleService extends Service {
 
     final Runnable tour = new Runnable() {
         public void run() {
-            long suite = PERIODE;
+            long suite = branche ? PERIODE_DIRECT : PERIODE;
             if (!appVisible || panneauVisible) {
                 try { interroger(); } catch (Exception e) { suite = PERIODE_PANNE; }
             }
@@ -542,6 +665,7 @@ public class BulleService extends Service {
         JSONArray l = d.optJSONArray("discussions");
         if (l == null) l = new JSONArray();
         JSONObject vus = new JSONObject(), avant = new JSONObject();
+        boolean premiere = !prefs(this).contains("vus");
         try { avant = new JSONObject(prefs(this).getString("vus", "{}")); } catch (Exception ignore) { }
         for (Bulle b : bulles) b.n = 0;
         Bulle nouvelle = null;
@@ -553,6 +677,7 @@ public class BulleService extends Service {
             if (!conv.matches("[0-9a-f-]{36}")) continue;
             try { vus.put(conv, id); } catch (Exception ignore) { }
             boolean ici = panneauVisible && conv.equals(choisie), neuf = !ici && !id.equals(avant.optString(conv, ""));
+            if (neuf && !premiere && !appVisible && !panneauVisible) Notifications.message(this, conv, texte(x, "nom"), x.optInt("n", 1), active(this));
             Bulle b = trouver(conv);
             if (b == null && neuf) { b = new Bulle(conv); ajouter(b, 0); }
             else if (b != null && neuf && !panneauVisible) { bulles.remove(b); bulles.add(0, b); }
@@ -564,18 +689,13 @@ public class BulleService extends Service {
             if (neuf) nouvelle = b;
         }
         while (bulles.size() > MAX + 1) {
-            Bulle partante = null;
-            for (int k = bulles.size() - 1; k >= 0; k--) {
-                Bulle b = bulles.get(k);
-                if (b.generale() || (panneauVisible && b.conv.equals(choisie))) continue;
-                if (partante == null) partante = b;
-                if (b.n == 0) { partante = b; break; }
-            }
+            Bulle partante = partante(panneauVisible ? choisie : "");
             ailleurs += partante.n;
             enlever(partante);
         }
         trouver("").n = ailleurs;
         nonLus = d.optInt("n", 0);
+        for (java.util.Iterator<String> i = avant.keys(); i.hasNext(); ) { String conv = i.next(); if (!vus.has(conv)) Notifications.retirer(this, conv); }
         prefs(this).edit().putString("vus", vus.toString()).apply();
         sauver();
         rafraichir();
@@ -633,13 +753,15 @@ public class BulleService extends Service {
 
     Notification notification() {
         int d = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
-        PendingIntent ouvrir = PendingIntent.getActivity(this, 52, ouverture(recente()), d);
-        PendingIntent couper = PendingIntent.getService(this, 53, new Intent(this, BulleService.class).setAction(DESACTIVER), d);
-        return Notifications.batisseur(this, CANAL, "Bulle de messagerie", "Garde la bulle de messagerie active", 2)
+        boolean bulle = active(this);
+        Intent page = bulle ? ouverture(recente()) : new Intent(this, MainActivity.class).putExtra("page", "#messages").setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent ouvrir = PendingIntent.getActivity(this, bulle ? 52 : 54, page, d);
+        PendingIntent couper = PendingIntent.getService(this, bulle ? 53 : 55, new Intent(this, BulleService.class).setAction(bulle ? DESACTIVER : COUPER), d);
+        return Notifications.batisseur(this, CANAL, "Messagerie en direct", "Garde la messagerie connectée", 2)
                 .setSmallIcon(R.drawable.notif).setColor(Color.parseColor("#E2AE4F"))
                 .setContentTitle("Messagerie Yousfi Academy")
-                .setContentText(nonLus > 0 ? nonLus + (nonLus > 1 ? " messages non lus" : " message non lu") : "La bulle est active")
+                .setContentText(nonLus > 0 ? nonLus + (nonLus > 1 ? " messages non lus" : " message non lu") : bulle ? "La bulle est active" : "Connectée")
                 .setOngoing(true).setShowWhen(false).setPriority(Notification.PRIORITY_LOW).setContentIntent(ouvrir)
-                .addAction(0, "Désactiver la bulle", couper).build();
+                .addAction(0, bulle ? "Désactiver la bulle" : "Désactiver", couper).build();
     }
 }

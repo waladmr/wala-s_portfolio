@@ -358,6 +358,27 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public boolean ouvrirBulle(String conv, String nom, String photo) { return BulleService.epingler(getApplicationContext(), conv, nom, photo); }
+
+        @JavascriptInterface
+        public boolean instantActif() { return BulleService.instantane(getApplicationContext()); }
+
+        @JavascriptInterface
+        public void activerInstant(boolean oui) { BulleService.reglerInstant(getApplicationContext(), oui); }
+
+        @JavascriptInterface
+        public boolean veillePermise() { return BulleService.veillePermise(getApplicationContext()); }
+
+        @JavascriptInterface
+        public void demanderVeille() {
+            runOnUiThread(new Runnable() { public void run() {
+                if (Build.VERSION.SDK_INT < 23) return;
+                try { startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getPackageName()))); }
+                catch (Exception e) { try { startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)); } catch (Exception ignore) { } }
+            }});
+        }
+
+        @JavascriptInterface
         public void majWidgets(String json) {
             if (json != null && json.length() < 200000) WidgetDonnees.ecrire(getApplicationContext(), json);
         }

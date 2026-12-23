@@ -38,7 +38,7 @@ public class Notifications extends BroadcastReceiver {
         p.edit().putString("cle", cle).putString("url", url).putString("apikey", apikey).apply();
         planifier(c);
         if (nouveau) BulleService.oublier(c);
-        BulleService.demarrer(c);
+        BulleService.ajuster(c);
         if (nouveau) {
             final Context ctx = c.getApplicationContext();
             new Thread(new Runnable() { public void run() { try { verifier(ctx, true); } catch (Exception ignore) { } } }).start();
@@ -139,6 +139,37 @@ public class Notifications extends BroadcastReceiver {
             } catch (Exception ex) { }
         }
         return new Notification.Builder(c);
+    }
+
+    static boolean permises(Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        return nm != null && (Build.VERSION.SDK_INT < 24 || nm.areNotificationsEnabled());
+    }
+
+    static void retirer(Context c, String conv) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(conv, 60);
+    }
+
+    static void message(Context c, String conv, String nom, int n, boolean bulle) {
+        poser(c, conv, 60, batisseur(c, "messages", "Messages", "Nouveaux messages privés", 4), nom.isEmpty() ? "Nouveau message" : nom,
+                n > 1 ? n + " nouveaux messages" : "Nouveau message", conv, bulle, Notification.CATEGORY_MESSAGE);
+    }
+
+    static void appel(Context c, String nom, String conv, boolean video) {
+        Notification.Builder b = batisseur(c, "appels", "Appels", "Appels vocaux et vidéo reçus", 4);
+        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(45000);
+        poser(c, conv, 61, b, nom.isEmpty() ? "Appel" : nom, video ? "Appel vidéo : touchez pour répondre" : "Appel vocal : touchez pour répondre", conv, false, Notification.CATEGORY_CALL);
+    }
+
+    static void poser(Context c, String etiquette, int id, Notification.Builder b, String titre, String texte, String conv, boolean bulle, String genre) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        Intent i = new Intent(c, bulle ? BulleActivity.class : MainActivity.class).putExtra("page", "#messages-" + conv).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent pi = PendingIntent.getActivity(c, (conv + bulle).hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        b.setSmallIcon(R.drawable.notif).setColor(Color.parseColor("#E2AE4F")).setContentTitle(titre).setContentText(texte).setCategory(genre).setAutoCancel(true).setContentIntent(pi);
+        if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_ALL);
+        nm.notify(etiquette, id, b.build());
     }
 
     static void montrer(Context c, int id, String titre, String texte, String lien) {
