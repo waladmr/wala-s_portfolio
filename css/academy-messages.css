@@ -908,3 +908,7 @@ html[data-theme="dark"] .msg-transfert-qui small { color: #FCA5A5; }
 .msg-bilan-absents { color: var(--body); font: 400 14px/1.5 var(--fb); overflow-wrap: anywhere; }
 .msg-bilan-question { display: grid; gap: 8px; padding-bottom: 6px; }
 .msg-bilan .btn { justify-self: start; margin-top: 6px; }
+.msg-reu-coupe span { min-width: 0; }
+.msg-reu-coupe:is(.demande, .ouvert) svg { color: #86EFAC; }
+.msg-reu-coupe.demande button:first-of-type, .msg-reu-coupe.ouvert button { background: rgba(255,255,255,.16); color: #fff; }
+@media (max-width: 599px) { .msg-reu-coupe.demande { flex-wrap: wrap; justify-content: flex-end; width: calc(100% - 20px); padding: 12px 14px; border-radius: 18px; } .msg-reu-coupe.demande span { flex: 1 1 calc(100% - 40px); } }
