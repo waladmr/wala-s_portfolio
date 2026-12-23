@@ -1590,6 +1590,7 @@ Object.assign(window.I18N_DICT, {
   "Aérée": ["Spaced out", "Espaciada", "متباعدة"],
   "Réduire les animations": ["Reduce animations", "Reducir las animaciones", "تقليل الحركات"],
   "Contraste renforcé": ["High contrast", "Contraste alto", "تباين معزّز"],
+  "Bulle d’outils": ["Tools bubble", "Burbuja de herramientas", "فقاعة الأدوات"],
   "Souligner les liens": ["Underline links", "Subrayar los enlaces", "تسطير الروابط"],
   "Vitesse de lecture": ["Playback speed", "Velocidad de reproducción", "سرعة التشغيل"],
   "Lecture automatique de la leçon suivante": ["Autoplay the next lesson", "Reproducción automática de la siguiente lección", "تشغيل الدرس التالي تلقائيًا"],

@@ -1043,7 +1043,7 @@
     try { localStorage.setItem('ya-theme', th); } catch (e) {}
   };
   const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['dark', 'Sombre', '#0F141A', '#E9EDF2'], ['noir', 'Noir', '#000000', '#FFFFFF']];
-  const PREFS_DEFAUT = { densite: 'normale', animations: 'normales', contraste: false, liens: false, police: 'normale', vitesse: 1, suivante: false, sousTitres: false, objectif: 20, cartes: 20, rappel: '18:00' };
+  const PREFS_DEFAUT = { densite: 'normale', animations: 'normales', contraste: false, liens: false, police: 'normale', vitesse: 1, suivante: false, sousTitres: false, objectif: 20, cartes: 20, rappel: '18:00', bulleOutils: true };
   const prefs = () => ({ ...PREFS_DEFAUT, ...(store.get('ya-prefs', {}) || {}) });
   const memoriserPrefs = o => { const p = { ...(store.get('ya-prefs', {}) || {}), ...o }; store.set('ya-prefs', p); };
   const sombreAuto = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
@@ -1068,6 +1068,7 @@
     h.toggleAttribute('data-contraste', !!p.contraste);
     h.toggleAttribute('data-liens', !!p.liens);
     h.toggleAttribute('data-police-aeree', p.police === 'aeree');
+    h.toggleAttribute('data-sans-outils', p.bulleOutils === false);
     if (p.theme && p.theme !== themeChoisi()) poserTheme(p.theme);
     if (p.texte != null && p.texte !== (h.dataset.texte || '')) {
       if (p.texte) h.dataset.texte = p.texte; else delete h.dataset.texte;
@@ -1273,7 +1274,8 @@
         + opt('police', ['Police', [['normale', 'Normale'], ['aeree', 'Aérée']]])
         + bascule('animReduites', 'Réduire les animations')
         + bascule('contraste', 'Contraste renforcé')
-        + bascule('liens', 'Souligner les liens'))}
+        + bascule('liens', 'Souligner les liens')
+        + bascule('bulleOutils', 'Bulle d’outils'))}
       ${sec('play', 'Vidéos',
         opt('vitesse', ['Vitesse de lecture', [[0.75, '0,75×'], [1, '1×'], [1.25, '1,25×'], [1.5, '1,5×'], [1.75, '1,75×'], [2, '2×']]])
         + bascule('suivante', 'Lecture automatique de la leçon suivante')

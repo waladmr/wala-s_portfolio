@@ -671,3 +671,4 @@ html[dir="rtl"] .wb-groupe.ferme .wb-gt svg { transform: rotate(90deg); }
   .wb--full .wb-tete .wb-full { margin-inline-start: 0; }
 }
 body[data-view="messages"] .tbubble { display: none; }
+html[data-sans-outils] .tbubble { display: none; }
