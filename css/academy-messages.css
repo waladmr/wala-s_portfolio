@@ -588,3 +588,8 @@ html[data-theme="dark"] .msg-reu-encours { color: #4ADE80 !important; }
 }
 @media (max-width: 560px) { html:not([data-bulle]) :is(.msg-app, .msg-app--infos) { --msg-nav: 59px; } }
 @media (max-width: 960px) and (prefers-reduced-motion: reduce) { html:not([data-bulle]) .msg-app { transition: none; } }
+.msg-suppr h2 { overflow-wrap: anywhere; }
+.msg-suppr > p { margin-top: 8px; color: var(--body); font-size: 14px; }
+.msg-suppr-choix { display: grid; gap: 8px; margin-top: 16px; }
+.msg-suppr-choix .btn { width: 100%; justify-content: center; }
+.msg-item { -webkit-touch-callout: none; }

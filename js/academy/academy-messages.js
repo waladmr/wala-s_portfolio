@@ -252,6 +252,7 @@
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'message_reactions' }, p => reactionRecue(p.new));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'accuses' }, p => accuseRecu(p.new));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'invitations' }, p => invitationRecue(p));
+      canal.on('postgres_changes', { event: '*', schema: 'public', table: 'effacements' }, p => effacementRecu(p.new));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunions' }, p => reunionRecue(p.new));
       canal.on('postgres_changes', { event: '*', schema: 'public', table: 'reunion_membres' }, p => { if (salle && p.new && p.new.user_id) salle.majMembre(p.new); });
       canal.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'reunion_signaux' }, p => { if (salle && p.new) salle.recevoir(p.new); });
@@ -461,6 +462,8 @@
     }
     async function resynchroniser() {
       if (!M.sb || !M.moi) return;
+      const ef = M.fils.size ? await M.sb.from('effacements').select('conversation_id,le,cachee') : {};
+      (ef.data || []).forEach(effacementRecu);
       planifierListe();
       for (const [cid, fil] of M.fils) {
         const dernier = [...fil.items].reverse().find(m => !m._local);
@@ -486,6 +489,16 @@
       if (visible) { if (m.type === 'systeme') await chargerFil(m.conversation_id); dessinerFil(true); if (m.auteur_id !== M.moi) marquerLu(m.conversation_id); }
       if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi && !visible) accuserReception();
       if (p.eventType === 'INSERT' && m.auteur_id && m.auteur_id !== M.moi) { sonner(); if (!visible) notifier(m); }
+      planifierListe();
+    }
+    function effacementRecu(e) {
+      if (!e || !e.conversation_id || !e.le) return;
+      const cid = e.conversation_id, fil = M.fils.get(cid), limite = Date.parse(e.le), c = conv(cid);
+      const avant = fil ? fil.items.length : 0;
+      if (fil) fil.items = fil.items.filter(m => m._local || Date.parse(m.cree_le) > limite);
+      if (fil && fil.items.length !== avant && estVue() && M.ouverte === cid) {
+        if (e.cachee && c && c.type === 'direct' && !fil.items.length) { M.infos = false; location.hash = 'messages'; } else dessinerFil();
+      }
       planifierListe();
     }
     const reactions = m => (m.message_reactions || []).filter(x => x.emoji);
@@ -760,6 +773,7 @@
         const ap = el('span', null, reunionDe(c.id) ? '🎥 ' + t('Réunion en cours') : apercu(c)); ap.dir = 'auto'; if (reunionDe(c.id)) ap.className = 'msg-reu-encours'; l2.appendChild(ap);
         if (c.non_lus) { const n = el('em', 'msg-nl', c.non_lus > 99 ? '99+' : String(c.non_lus)); n.setAttribute('aria-label', c.non_lus + ' ' + t(c.non_lus > 1 ? 'non lus' : 'non lu')); l2.appendChild(n); }
         corps.appendChild(l1); corps.appendChild(l2); a.appendChild(corps);
+        a.addEventListener('contextmenu', e => { e.preventDefault(); supprimerConversation(c); });
         li.appendChild(a); ul.appendChild(li);
       });
     }
@@ -1574,8 +1588,8 @@
       const item = (txt, f, danger) => { const b = el('button', danger ? 'danger' : null, t(txt)); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.addEventListener('click', () => { fermerMenu(); f(); }); menu.appendChild(b); };
       if (m.contenu) item('Copier le texte', () => { try { navigator.clipboard.writeText(m.contenu); Y.toast(t('Texte copié.')); } catch (e) {} });
       if (moi && m.type === 'texte') item('Modifier', () => editer(m));
-      if (moi) item('Supprimer', () => supprimer(m), true);
-      else item('Signaler', () => signaler(m), true);
+      if (!moi) item('Signaler', () => signaler(m), true);
+      item('Supprimer', () => supprimer(m, moi), true);
       ouvrirMenu(cadre, ancre.parentNode);
     }
     function editer(m) {
@@ -1597,10 +1611,58 @@
       const act = el('div', 'msg-edition-act'); act.appendChild(an); act.appendChild(ok);
       b.appendChild(ta); b.appendChild(act); ta.focus();
     }
-    async function supprimer(m) {
-      if (!window.confirm(t('Supprimer ce message pour tout le monde ?'))) return;
+    function choisirSuppression(titre, choix) {
+      const d = el('dialog', 'msg-dialogue msg-suppr'), h = el('h2', null, titre); h.dir = 'auto'; d.appendChild(h);
+      d.appendChild(el('p', null, t('Cette action est définitive.')));
+      const err = el('p', 'msg-erreur'); err.setAttribute('role', 'alert');
+      const act = el('div', 'msg-suppr-choix');
+      choix.forEach(([txt, f]) => {
+        const b = el('button', 'btn btn--ghost msg-danger', t(txt)); b.type = 'button';
+        b.addEventListener('click', async () => {
+          const tous = act.querySelectorAll('button'); tous.forEach(x => { x.disabled = true; }); err.textContent = '';
+          try { await f(); d.close(); d.remove(); } catch (e) { err.textContent = erreur(e); tous.forEach(x => { x.disabled = false; }); }
+        });
+        act.appendChild(b);
+      });
+      const an = el('button', 'btn btn--ghost', t('Annuler')); an.type = 'button'; an.addEventListener('click', () => { d.close(); d.remove(); }); act.appendChild(an);
+      d.appendChild(err); d.appendChild(act);
+      d.addEventListener('close', () => d.remove()); document.body.appendChild(d); d.showModal(); an.focus();
+    }
+    function supprimer(m, moi) {
+      const choix = [['Supprimer pour moi', () => masquer(m)]];
+      if (moi) choix.push(['Supprimer pour tout le monde', () => supprimerPourTous(m)]);
+      choisirSuppression(t('Supprimer ce message ?'), choix);
+    }
+    async function masquer(m) {
+      const { error } = await M.sb.rpc('masquer_message', { p_id: m.id });
+      if (error) throw error;
+      const fil = M.fils.get(m.conversation_id); if (fil) fil.items = fil.items.filter(x => x.id !== m.id);
+      dessinerFil(); planifierListe();
+    }
+    function supprimerConversation(c) {
+      const groupe = c.type === 'groupe';
+      const faire = tous => async () => {
+        const { data, error } = await M.sb.rpc('supprimer_conversation', { p_conversation: c.id, p_pour_tous: tous });
+        if (error) throw error;
+        if (data && data.length) M.sb.storage.from(BUCKET).remove(data).then(() => {}, () => {});
+        M.fils.delete(c.id); M.infos = false;
+        await rafraichirListe();
+        if (M.ouverte === c.id && !groupe) location.hash = 'messages';
+        else if (M.ouverte === c.id) { await chargerFil(c.id); dessiner(); }
+        Y.toast(t(groupe ? 'Discussion vidée.' : 'Conversation supprimée.'));
+      };
+      const choix = [[groupe ? 'Vider pour moi' : 'Supprimer pour moi', faire(false)]];
+      if (groupe ? c.role === 'proprietaire' : !c.bloque) choix.push([groupe ? 'Vider pour tout le monde' : 'Supprimer des deux côtés', faire(true)]);
+      choisirSuppression(t(groupe ? 'Vider la discussion ?' : 'Supprimer la conversation ?') + ' ' + nomConv(c), choix);
+    }
+    function boutonSuppression(c) {
+      const b = el('button', 'btn btn--ghost msg-danger', t(c.type === 'groupe' ? 'Vider la discussion' : 'Supprimer la conversation')); b.type = 'button';
+      b.addEventListener('click', () => supprimerConversation(c));
+      return b;
+    }
+    async function supprimerPourTous(m) {
       const { data, error } = await M.sb.rpc('supprimer_message', { p_id: m.id });
-      if (error) { Y.toast(erreur(error)); return; }
+      if (error) throw error;
       m.supprime_le = new Date().toISOString(); m.contenu = ''; m.message_pieces = [];
       if (data && data.length) M.sb.storage.from(BUCKET).remove(data).then(() => {}, () => {});
       dessinerFil(); planifierListe();
@@ -1964,7 +2026,7 @@
         const fiche = el('div', 'msg-infos-fiche');
         fiche.appendChild(avatar(c.autre_nom, c.autre_photo, false, 'grand'));
         const n = el('b', null, c.autre_nom || t('Compte supprimé')); n.dir = 'auto'; fiche.appendChild(n);
-        box.appendChild(fiche); box.appendChild(perso);
+        box.appendChild(fiche); box.appendChild(perso); box.appendChild(boutonSuppression(c));
         if (autre) {
           const { data } = await M.sb.from('blocages').select('bloque_id').eq('bloqueur_id', M.moi).eq('bloque_id', autre.user_id).maybeSingle();
           if (!box.isConnected) return;
@@ -2030,6 +2092,7 @@
         ul.appendChild(li);
       });
       box.appendChild(ul);
+      box.appendChild(boutonSuppression(c));
       const q = el('button', 'btn btn--ghost msg-danger', t('Quitter le groupe')); q.type = 'button';
       q.addEventListener('click', async () => {
         if (!window.confirm(t('Quitter ce groupe ? Vous n’aurez plus accès à ses messages.'))) return;
