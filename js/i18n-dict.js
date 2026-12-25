@@ -291,6 +291,7 @@ window.I18N_DICT = {
   "Formules et exemples chiffrés": ["Formulas and worked examples", "Fórmulas y ejemplos numéricos", "صيغ وأمثلة محلولة"],
   "Questions et commentaires": ["Questions & comments", "Preguntas y comentarios", "الأسئلة والتعليقات"],
   "Entrer dans l'Académie →": ["Enter the Academy →", "Entrar en la Academia →", "ادخل إلى الأكاديمية ←"],
+  "Voir le programme des cours": ["See the course programme", "Ver el programa de los cursos", "اطّلع على برنامج الدروس"],
   "Vidéos": ["Videos", "Vídeos", "الفيديوهات"],
   "Playlists": ["Playlists", "Listas", "قوائم التشغيل"],
   "Fiches PDF": ["PDF sheets", "Fichas PDF", "بطاقات PDF"],

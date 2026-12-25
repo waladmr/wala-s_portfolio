@@ -2365,7 +2365,7 @@
     if (r.view === 'playlist') ttl = (plist(r.id) || {}).titre;
     if (r.view === 'note') ttl = (note(r.id) || {}).titre;
     if (r.view === 'reel') ttl = ((A.reels || []).find(x => x.id === r.id) || {}).titre;
-    document.title = (ttl ? t(ttl) + ' · ' : '') + 'Yousfi Academy';
+    document.title = ttl ? t(ttl) + ' · Yousfi Academy' : t('Yousfi Academy — Cours de génie mécanique gratuits');
 
     const key = location.hash, retour = retourArriere; retourArriere = false;
     if (!keepScroll && key !== lastKey) window.scrollTo({ top: 0, behavior: 'instant' });

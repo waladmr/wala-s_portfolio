@@ -384,6 +384,7 @@ window.YA_PLUGINS.push(function (Y) {
         ${formulaire(m)}
       </div>
       ${bas ? `<div class="porte-carte porte-bas">${bas}</div>` : ''}
+      <p class="porte-legal porte-programme"><a href="cours-genie-mecanique.html">${T('Voir le programme des cours')}</a></p>
       <p class="porte-legal"><a href="confidentialite.html">${T('Confidentialité et données personnelles')}</a></p>
       <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
     </div>`;
