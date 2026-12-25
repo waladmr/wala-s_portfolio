@@ -1917,6 +1917,7 @@ Object.assign(window.I18N_DICT, {
   "Demande déjà envoyée.": ["Request already sent.", "Solicitud ya enviada.", "تم إرسال الطلب من قبل."],
   "n’a pas ouvert son micro.": ["did not turn on their microphone.", "no activó su micrófono.", "لم يفتح ميكروفونه."],
   "Formation terminée plus vite que la durée des vidéos. Certificat disponible dans (minutes) :": ["Course finished faster than the length of its videos. Certificate available in (minutes):", "Curso terminado más rápido que la duración de los vídeos. Certificado disponible en (minutos):", "أُنهيت الدورة في وقت أقصر من مدة الفيديوهات. الشهادة متاحة بعد (دقائق):"],
+  "Fiche gardée dans l’application, lisible hors ligne.": ["Sheet kept in the app, readable offline.", "Ficha guardada en la aplicación, disponible sin conexión.", "حُفظت البطاقة في التطبيق ويمكن قراءتها دون اتصال."],
   "Supprimer ce message ?": ["Delete this message?", "¿Eliminar este mensaje?", "حذف هذه الرسالة؟"],
   "Cette action est définitive.": ["This can't be undone.", "Esta acción no se puede deshacer.", "لا يمكن التراجع عن هذا الإجراء."],
   "Supprimer pour moi": ["Delete for me", "Eliminar para mí", "حذف لديّ فقط"],

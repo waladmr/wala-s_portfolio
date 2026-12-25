@@ -93,9 +93,11 @@ public class MainActivity extends Activity {
         return page.equals("profil.html") || page.equals("verifier.html");
     }
 
-    void proteger() {
+    void proteger() { proteger(web != null ? web.getUrl() : null); }
+
+    void proteger(String adresse) {
         if (detruite) return;
-        boolean libre = ecranPartage || getPackageName().endsWith(".admin") || captureLibre(web != null ? web.getUrl() : null);
+        boolean libre = ecranPartage || getPackageName().endsWith(".admin") || captureLibre(adresse);
         if (libre) getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         else getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
     }
@@ -176,7 +178,7 @@ public class MainActivity extends Activity {
 
             @Override
             public void onPageStarted(WebView v, String adresse, android.graphics.Bitmap icone) {
-                proteger();
+                proteger(adresse);
                 v.evaluateJavascript(SANS_PORTFOLIO, null);
             }
 
