@@ -108,7 +108,7 @@ window.YA_PLUGINS.push(function (Y) {
       c.stroke();
       c.lineWidth = 2; for (let i = 1; i < 10; i++) { const r = -1 + i / 5, y = mid + r * R, l = prof(r) * 170; if (l < 6) continue;
         c.beginPath(); c.moveTo(110, y); c.lineTo(110 + l, y); c.lineTo(110 + l - 10, y - 6); c.moveTo(110 + l, y); c.lineTo(110 + l - 10, y + 6); c.stroke(); }
-      c.fillStyle = light ? '#0F1B2E' : '#EAF0FA'; c.font = '600 30px Inter, sans-serif';
+      c.fillStyle = light ? '#0F1B2E' : '#EAF0FA'; c.font = '600 30px IBM Plex Sans, sans-serif';
       c.fillText(`Re = ${f(Re, 0)} — ${t(Re < 2000 ? 'Laminaire' : Re < 4000 ? 'Critique' : 'Turbulent')}`, 40, 70);
       raf = requestAnimationFrame(step);
     };

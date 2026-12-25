@@ -378,15 +378,20 @@ window.YA_PLUGINS.push(function (Y) {
     const m = recuperation && user ? 'nouveau' : mode;
     const bas = m === 'connexion' ? `${T('Vous n’avez pas de compte ?')} <button type="button" class="linkbtn" data-mode="inscription">${T('Inscrivez-vous')}</button>`
       : m === 'nouveau' ? '' : `${T('Vous avez déjà un compte ?')} <button type="button" class="linkbtn" data-mode="connexion">${T('Connectez-vous')}</button>`;
-    return `<div class="porte-in">
-      <div class="porte-carte">${LOGO}
-        <p class="porte-slogan">${T('Le génie mécanique, expliqué simplement.')}</p>
+    const titre = { inscription: 'Créer un compte étudiant', oubli: 'Mot de passe oublié', nouveau: 'Nouveau mot de passe' }[m] || 'Espace étudiant';
+    return `<header class="pt-tete">${LOGO}
+      <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav></header>
+    <div class="pt-haut"><div class="pt-txt"><h1>${T('L’académie numérique du génie mécanique')}</h1>
+      <p>${T('Des formations complètes, des fiches, des exercices et des certificats vérifiables, en accès gratuit.')}</p>${Y.planche()}</div>
+    <div class="porte-in">
+      <div class="porte-carte"><h2>${T(titre)}</h2>
         ${formulaire(m)}
       </div>
       ${bas ? `<div class="porte-carte porte-bas">${bas}</div>` : ''}
-      <p class="porte-legal"><a href="confidentialite.html">${T('Confidentialité et données personnelles')}</a></p>
-      <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav>
-    </div>`;
+    </div></div>
+    <section class="pt-bloc"><h2>${T('Les disciplines du génie mécanique')}</h2><div class="discs">${Y.DISCIPLINES.map(([, n, s]) => Y.ligneDiscipline(s, n)).join('')}</div></section>
+    <section class="pt-bloc"><h2>${T('De la première leçon au certificat')}</h2>${Y.etapes()}</section>
+    <footer class="pt-pied"><span>© 2026 Yousfi Academy</span><a href="verifier.html">${T('Vérifier un certificat')}</a><a href="confidentialite.html">${T('Confidentialité et données personnelles')}</a><a href="index.html">${T('Le fondateur')}</a></footer>`;
   }
   function carteCompte() {
     if (!user) return '';

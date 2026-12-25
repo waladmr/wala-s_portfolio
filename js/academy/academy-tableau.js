@@ -453,7 +453,7 @@
     c.fillRect(0, 0, W, H);
     const px = pasJoli(xmax - xmin, 10), py = pasJoli(ymax - ymin, 8);
     const ax = barres ? xmin : Math.min(Math.max(0, xmin), xmax), ay = Math.min(Math.max(0, ymin), ymax);
-    c.font = '15px Inter, sans-serif'; c.lineWidth = 1;
+    c.font = '15px IBM Plex Sans, sans-serif'; c.lineWidth = 1;
     const fmt = v => String(parseFloat(v.toPrecision(6))).replace('-', '−');
     const gradX = barres ? [...new Set(tousPts.map(p => p[0]))].sort((a, b) => a - b) : [];
     if (!barres) for (let x = Math.ceil(xmin / px) * px; x <= xmax + 1e-9; x += px) gradX.push(x);
@@ -470,11 +470,11 @@
     c.strokeStyle = encre; c.fillStyle = encre; c.lineWidth = 2;
     const fleche = (x0, y0, x1, y1) => { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); const a = Math.atan2(y1 - y0, x1 - x0); c.beginPath(); c.moveTo(x1, y1); c.lineTo(x1 - 11 * Math.cos(a - .4), y1 - 11 * Math.sin(a - .4)); c.lineTo(x1 - 11 * Math.cos(a + .4), y1 - 11 * Math.sin(a + .4)); c.fill(); };
     fleche(mg.g - 6, Y(ay), W - 8, Y(ay)); fleche(X(ax), H - mg.b + 6, X(ax), mg.h - 20);
-    if (o.nomX) { c.font = '600 16px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(o.nomX, mg.g + (W - mg.g - mg.d) / 2, H - 6); }
+    if (o.nomX) { c.font = '600 16px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; c.fillText(o.nomX, mg.g + (W - mg.g - mg.d) / 2, H - 6); }
     else { c.font = 'italic 18px ' + POLICE_MATHS; c.textAlign = 'right'; c.textBaseline = 'bottom'; c.fillText('x', W - 10, Y(ay) - 6); }
-    if (o.nomY) { c.save(); c.font = '600 16px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.translate(6, mg.h + (H - mg.h - mg.b) / 2); c.rotate(-Math.PI / 2); c.fillText(o.nomY, 0, 0); c.restore(); }
+    if (o.nomY) { c.save(); c.font = '600 16px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.translate(6, mg.h + (H - mg.h - mg.b) / 2); c.rotate(-Math.PI / 2); c.fillText(o.nomY, 0, 0); c.restore(); }
     else { c.font = 'italic 18px ' + POLICE_MATHS; c.textAlign = 'left'; c.textBaseline = 'top'; c.fillText('y', X(ax) + 8, Math.max(4, mg.h - 26)); }
-    if (o.titre) { c.font = '700 19px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText(o.titre, W / 2, 8); }
+    if (o.titre) { c.font = '700 19px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top'; c.fillText(o.titre, W / 2, 8); }
     c.save(); c.beginPath(); c.rect(mg.g, mg.h - 4, W - mg.g - mg.d, H - mg.h - mg.b + 8); c.clip();
     fns.forEach(f => {
       c.strokeStyle = f.couleur; c.lineWidth = 3.2; c.lineJoin = 'round'; c.lineCap = 'round'; c.beginPath();
@@ -507,14 +507,14 @@
         }
         if (o.style !== 'lignes') P.forEach(([x, y]) => { c.fillStyle = s.couleur; marqueur(k, X(x), Y(y)); });
       }
-      if (o.valeurs) { c.fillStyle = encre; c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; P.forEach(([x, y]) => c.fillText(fmt(y), barres ? X(x) - largeurBarre * series.length / 2 + (k + .5) * largeurBarre : X(x), Y(y) - 8)); }
+      if (o.valeurs) { c.fillStyle = encre; c.font = '600 13px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'bottom'; P.forEach(([x, y]) => c.fillText(fmt(y), barres ? X(x) - largeurBarre * series.length / 2 + (k + .5) * largeurBarre : X(x), Y(y) - 8)); }
       if (o.tendance !== 'aucune') {
         s.reg = regression(P, o.tendance === 'poly2' ? 2 : 1);
         if (s.reg) { c.save(); c.strokeStyle = s.couleur; c.lineWidth = 2; c.setLineDash([9, 6]); c.beginPath(); for (let i = 0; i <= 200; i++) { const x = xmin + (xmax - xmin) * i / 200; const v = s.reg.f(x); i ? c.lineTo(X(x), Y(v)) : c.moveTo(X(x), Y(v)); } c.stroke(); c.restore(); }
       }
     });
     c.restore();
-    c.font = '600 17px Inter, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.font = '600 17px IBM Plex Sans, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
     let ly = mg.h + 10;
     const entrees = [];
     const entree = (txt, coul, k, point) => entrees.push({ txt, coul, k, point });
@@ -737,7 +737,7 @@
     };
   }
 
-  const POLICE_TEXTE = taille => `600 ${taille}px Inter, Cairo, "Cambria Math", sans-serif`;
+  const POLICE_TEXTE = taille => `600 ${taille}px IBM Plex Sans, IBM Plex Sans Arabic, "Cambria Math", sans-serif`;
   const NOTE_COULEURS = ['#FEF08A', '#FBCFE8', '#BBF7D0', '#BFDBFE', '#FED7AA', '#E9D5FF'];
   const mesure = document.createElement('canvas').getContext('2d');
   function couperLignes(c, txt, largeurMax) {
@@ -794,7 +794,7 @@
     const txt = o.txt || '';
     if (txt) {
       let ang = Math.atan2(uy, ux); if (ang > Math.PI / 2) ang -= Math.PI; if (ang <= -Math.PI / 2) ang += Math.PI;
-      const t = 18 + lw * 3; c.font = `600 ${t}px Inter, Cairo, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
+      const t = 18 + lw * 3; c.font = `600 ${t}px IBM Plex Sans, IBM Plex Sans Arabic, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'bottom';
       const sens = Math.cos(ang) * nx + Math.sin(ang) * ny > 0 ? -1 : 1;
       c.translate((x0 + x1) / 2 + nx * 6 * sens, (y0 + y1) / 2 + ny * 6 * sens); c.rotate(ang); c.fillText(txt, 0, -4);
     }
@@ -806,7 +806,7 @@
     c.fillStyle = o.couleur; c.beginPath(); if (c.roundRect) c.roundRect(o.x, o.y, o.w, o.h, 6); else c.rect(o.x, o.y, o.w, o.h); c.fill();
     c.shadowColor = 'transparent';
     c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(o.x, o.y, o.w, Math.min(22, o.h * .12));
-    const t = o.taille || 24; c.font = `500 ${t}px Inter, Cairo, sans-serif`; c.fillStyle = '#1F2937'; c.textBaseline = 'top';
+    const t = o.taille || 24; c.font = `500 ${t}px IBM Plex Sans, IBM Plex Sans Arabic, sans-serif`; c.fillStyle = '#1F2937'; c.textBaseline = 'top';
     const lignes = couperLignes(c, texteMaths(o.txt || ''), o.w - 32);
     c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip();
     lignes.forEach((l, i) => c.fillText(l, o.x + 16, o.y + 30 + i * t * 1.3));
@@ -827,8 +827,8 @@
         for (let r = 0; r < o.lignes; r++) for (let k = 0; k < o.colonnes; k++) {
           const v = texteMaths(((o.valeurs[r] && o.valeurs[r][k]) || '').trim()); if (!v) continue;
           let taille = Math.min(ch * .46, o.taille || 30); const gras = o.entete && r === 0 ? '700' : '500';
-          c.font = `${gras} ${taille}px Inter, Cairo, sans-serif`;
-          const w = c.measureText(v).width; if (w > cw * .9) { taille *= cw * .9 / w; c.font = `${gras} ${taille}px Inter, Cairo, sans-serif`; }
+          c.font = `${gras} ${taille}px IBM Plex Sans, IBM Plex Sans Arabic, sans-serif`;
+          const w = c.measureText(v).width; if (w > cw * .9) { taille *= cw * .9 / w; c.font = `${gras} ${taille}px IBM Plex Sans, IBM Plex Sans Arabic, sans-serif`; }
           c.fillText(v, o.x + cw * (k + .5), o.y + ch * (r + .5));
         }
         break;
@@ -902,7 +902,7 @@
   const MODELES_PAGE = ['vierge', 'exercice', 'tp', 'repere', 'cartouche', 'cornell', 'colonnes'];
   function dessinerModele(c, nom, W, H, libelles) {
     const L = k => (libelles && libelles[k]) || k;
-    const coul = 'rgba(130,152,186,.9)', titre = '600 24px Inter, sans-serif', petit = '500 18px Inter, sans-serif';
+    const coul = 'rgba(130,152,186,.9)', titre = '600 24px IBM Plex Sans, sans-serif', petit = '500 18px IBM Plex Sans, sans-serif';
     c.save(); c.strokeStyle = coul; c.fillStyle = coul; c.lineWidth = 2.5; c.textBaseline = 'top'; c.font = titre;
     const cadre = (x, y, w, h, t) => { c.strokeRect(x, y, w, h); if (t) { c.font = titre; c.fillText(t, x + 14, y + 12); } };
     const ligneTexte = (x, y, w, t) => { c.font = petit; c.fillText(t, x, y); const tw = c.measureText(t).width; c.beginPath(); c.setLineDash([4, 6]); c.moveTo(x + tw + 8, y + 20); c.lineTo(x + w, y + 20); c.stroke(); c.setLineDash([]); };
@@ -922,7 +922,7 @@
       for (let x = cx % pas; x < W; x += pas) { c.moveTo(x, 0); c.lineTo(x, H); } for (let y = cy % pas; y < H; y += pas) { c.moveTo(0, y); c.lineTo(W, y); } c.stroke();
       c.strokeStyle = coul; c.lineWidth = 3; c.beginPath(); c.moveTo(30, cy); c.lineTo(W - 30, cy); c.moveTo(cx, H - 20); c.lineTo(cx, 20); c.stroke();
       pointe(c, 30, cy, W - 30, cy, 3); pointe(c, cx, H - 20, cx, 20, 3);
-      c.lineWidth = 2; c.font = '500 15px Inter, sans-serif'; c.textAlign = 'center'; c.beginPath();
+      c.lineWidth = 2; c.font = '500 15px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.beginPath();
       for (let k = -18; k <= 18; k++) { if (!k) continue; const x = cx + k * pas; if (x < 50 || x > W - 50) continue; c.moveTo(x, cy - 6); c.lineTo(x, cy + 6); if (k % 2 === 0) c.fillText(String(k).replace('-', '−'), x, cy + 10); }
       for (let k = -11; k <= 11; k++) { if (!k) continue; const y = cy - k * pas; if (y < 40 || y > H - 40) continue; c.moveTo(cx - 6, y); c.lineTo(cx + 6, y); if (k % 2 === 0) { c.textAlign = 'right'; c.fillText(String(k).replace('-', '−'), cx - 10, y - 8); c.textAlign = 'center'; } }
       c.stroke(); c.font = 'italic 24px "Cambria Math", serif'; c.textAlign = 'left'; c.fillText('x', W - 40, cy + 12); c.fillText('y', cx + 12, 20); c.fillText('O', cx - 26, cy + 8);
@@ -931,7 +931,7 @@
       c.lineWidth = 3; c.strokeRect(24, 24, W - 48, H - 48); c.lineWidth = 1.5; c.strokeRect(34, 34, W - 68, H - 68);
       const w = 620, h = 170, x = W - 34 - w, y = H - 34 - h;
       c.lineWidth = 2.5; c.strokeRect(x, y, w, h); c.beginPath(); c.moveTo(x, y + 60); c.lineTo(x + w, y + 60); c.moveTo(x, y + 115); c.lineTo(x + w, y + 115); c.moveTo(x + 310, y + 60); c.lineTo(x + 310, y + h); c.stroke();
-      c.font = '700 22px Inter, sans-serif'; c.fillText(L('Titre'), x + 12, y + 10); c.font = petit;
+      c.font = '700 22px IBM Plex Sans, sans-serif'; c.fillText(L('Titre'), x + 12, y + 10); c.font = petit;
       c.fillText(L('Nom'), x + 12, y + 70); c.fillText(L('Échelle'), x + 322, y + 70); c.fillText(L('Date'), x + 12, y + 125); c.fillText('Yousfi Academy', x + 322, y + 125);
     }
     if (nom === 'cornell') {
@@ -954,12 +954,12 @@
     c.fillStyle = sombre ? 'rgba(212,175,106,.28)' : 'rgba(212,175,106,.35)'; c.strokeStyle = 'rgba(212,175,106,.95)'; c.lineWidth = 2;
     c.beginPath(); if (c.roundRect) c.roundRect(-L / 2, -H / 2, L, H, 8); else c.rect(-L / 2, -H / 2, L, H); c.fill(); c.stroke();
     c.strokeStyle = sombre ? 'rgba(255,255,255,.85)' : 'rgba(15,27,46,.85)'; c.fillStyle = c.strokeStyle; c.lineWidth = 1.2;
-    c.font = '600 14px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
+    c.font = '600 14px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'top';
     c.beginPath();
     for (let k = 0; k <= 250; k++) { const x = -L / 2 + k * 4, h = k % 10 === 0 ? 22 : k % 5 === 0 ? 15 : 8; c.moveTo(x, -H / 2); c.lineTo(x, -H / 2 + h); if (k % 10 === 0) c.fillText(String(k / 10), x, -H / 2 + 24); }
     c.stroke();
     const deg = ((Math.round(r.a * 180 / Math.PI) % 360) + 360) % 360;
-    c.font = '700 16px Inter, sans-serif'; c.fillText(deg + '°', 0, H / 2 - 24);
+    c.font = '700 16px IBM Plex Sans, sans-serif'; c.fillText(deg + '°', 0, H / 2 - 24);
     c.beginPath(); c.arc(L / 2 - 36, 10, 16, 0, Math.PI * 2); c.fillStyle = 'rgba(212,175,106,.9)'; c.fill();
     c.strokeStyle = '#0B1628'; c.lineWidth = 2; c.beginPath(); c.arc(L / 2 - 36, 10, 8, -2.4, 1.4); c.stroke();
     c.restore();
@@ -979,7 +979,7 @@
     c.fillStyle = sombre ? 'rgba(77,142,255,.2)' : 'rgba(45,107,228,.16)'; c.strokeStyle = 'rgba(77,142,255,.95)'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(-R, 0); c.arc(0, 0, R, Math.PI, 2 * Math.PI); c.closePath(); c.fill(); c.stroke();
     c.strokeStyle = sombre ? 'rgba(255,255,255,.85)' : 'rgba(15,27,46,.85)'; c.fillStyle = c.strokeStyle; c.lineWidth = 1.2;
-    c.font = '600 13px Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '600 13px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.beginPath();
     for (let d = 0; d <= 180; d++) {
       const a = Math.PI + d * Math.PI / 180, h = d % 10 === 0 ? 24 : d % 5 === 0 ? 16 : 9;
