@@ -90,17 +90,17 @@
   const ico = (n, cls) => `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${IC[n] || ''}</svg>`;
 
   const COV = {
-    rdm: ['#1C355E', '<path d="M40 112h240" stroke-width="5"/><path d="M40 112l-12 20h24zM280 112l-12 20h24z" fill="rgba(255,255,255,.18)"/><path d="M26 136h28M266 136h28M160 52v52m-8-12 8 12 8-12M100 70v34m-6-9 6 9 6-9M220 70v34m-6-9 6 9 6-9" /><path d="M40 146 160 168 280 146" stroke-dasharray="4 5"/><text x="168" y="62">F</text>'],
-    fluides: ['#0F4C5C', '<path d="M30 60h260M30 140h260" stroke-width="4"/><path d="M60 64c40 0 60 36 60 36s-20 36-60 36" /><path d="M60 100h66m-8-6 8 6-8 6M60 82h56m-8-5 8 5-8 5M60 118h56m-8-5 8 5-8 5M60 70h34m-7-4 7 4-7 4M60 130h34m-7-4 7 4-7 4"/><path d="M160 84c30-10 50 10 80 0s40-12 50-4M160 100c30-10 50 10 80 0s40-12 50-4M160 116c30-10 50 10 80 0s40-12 50-4" stroke-dasharray="3 5"/><text x="248" y="44">Re</text>'],
-    dynamique: ['#33295A', '<circle cx="150" cy="96" r="58"/><circle cx="150" cy="96" r="8"/><path d="M150 96 194 58"/><path d="M98 40a78 78 0 0 1 104 0m-10-8 10 8-12 4"/><circle cx="194" cy="58" r="4" fill="rgba(255,255,255,.5)"/><path d="M226 140h52m-10-7 10 7-10 7M252 120v40" stroke-dasharray="3 4"/><text x="214" y="36">ω</text>'],
-    cao: ['#4A3B16', '<path d="m160 40 70 40v64l-70 40-70-40V80z"/><path d="m90 80 70 40 70-40M160 120v64"/><path d="m118 96 42 24 42-24" stroke-dasharray="4 5"/><path d="M246 84v56m-6-50 6-6 6 6m-12 44 6 6 6-6"/><text x="256" y="116">80</text><circle cx="160" cy="80" r="12"/>'],
-    fabrication: ['#5A2F1C', '<path d="M40 76h150v48H40z"/><path d="M40 100h150" stroke-dasharray="10 4 2 4"/><path d="M190 86h40v28h-40"/><path d="m120 76 26-40h40l-18 40" fill="rgba(255,255,255,.12)"/><circle cx="250" cy="100" r="26"/><circle cx="250" cy="100" r="6"/><path d="M250 64v-10m0 92v10M214 100h-10m102 0h10"/><text x="236" y="40">Ø 48</text>'],
-    conception: ['#14452F', '<circle cx="120" cy="96" r="44"/><circle cx="120" cy="96" r="10"/><path d="M120 44v-10M120 158v-10M68 96H58M182 96h-10M83 59l-7-7M164 140l-7-7M83 133l-7 7M164 52l-7 7"/><circle cx="214" cy="96" r="28"/><circle cx="214" cy="96" r="7"/><path d="M214 62v-8M214 138v-8M180 96h-8M256 96h-8"/><text x="250" y="40">i = 1,6</text>'],
-    thermique: ['#5C2316', '<path d="M60 40h70v100H60z"/><path d="M130 60h120M130 90h120M130 120h120" stroke-dasharray="6 6"/><path d="m238 54 12 6-12 6M238 84l12 6-12 6M238 114l12 6-12 6"/><path d="M95 60c-10 12 10 20 0 32s10 20 0 32" /><text x="214" y="164">φ = λ·S·ΔT/e</text>'],
-    materiaux: ['#2E3644', '<path d="M50 150c20-90 50-110 90-110" /><path d="M140 40c40 0 80 10 130 30" stroke-dasharray="5 5"/><path d="M50 150h230M50 150V30"/><circle cx="140" cy="40" r="5" fill="rgba(255,255,255,.6)"/><text x="62" y="28">σ</text><text x="270" y="170">ε</text><text x="150" y="70">Re</text>'],
-    numerique: ['#33215C', '<path d="M50 140 110 50l60 90 60-90 40 60"/><path d="M50 140h220M110 50l60 90M170 140l60-90"/><path d="M50 140 110 50M110 50h120" stroke-dasharray="4 4"/><circle cx="50" cy="140" r="4"/><circle cx="110" cy="50" r="4"/><circle cx="170" cy="140" r="4"/><circle cx="230" cy="50" r="4"/><circle cx="270" cy="110" r="4"/><text x="236" y="168">[K]{u} = {F}</text>'],
-    production: ['#0E3E4A', '<path d="M40 50h240M40 150h240" stroke-dasharray="8 6"/><path d="M40 100h240"/><path d="M50 110 80 86l30 30 30-40 30 22 30-12 30 26 30-18" /><text x="250" y="44">LSC</text><text x="250" y="170">LIC</text>'],
-    autres: ['#334155', '<path d="M40 130q20-60 40 0t40 0 40 0 40 0 40 0 40 0"/><path d="M40 130h250" stroke-dasharray="6 6"/><circle cx="160" cy="60" r="28"/><path d="m152 46 22 14-22 14z" fill="rgba(255,255,255,.4)"/>']
+    rdm: ['#0A2647', '<path d="M40 112h240" stroke-width="5"/><path d="M40 112l-12 20h24zM280 112l-12 20h24z" fill="rgba(255,255,255,.18)"/><path d="M26 136h28M266 136h28M160 52v52m-8-12 8 12 8-12M100 70v34m-6-9 6 9 6-9M220 70v34m-6-9 6 9 6-9" /><path d="M40 146 160 168 280 146" stroke-dasharray="4 5"/><text x="168" y="62">F</text>'],
+    fluides: ['#0B3350', '<path d="M30 60h260M30 140h260" stroke-width="4"/><path d="M60 64c40 0 60 36 60 36s-20 36-60 36" /><path d="M60 100h66m-8-6 8 6-8 6M60 82h56m-8-5 8 5-8 5M60 118h56m-8-5 8 5-8 5M60 70h34m-7-4 7 4-7 4M60 130h34m-7-4 7 4-7 4"/><path d="M160 84c30-10 50 10 80 0s40-12 50-4M160 100c30-10 50 10 80 0s40-12 50-4M160 116c30-10 50 10 80 0s40-12 50-4" stroke-dasharray="3 5"/><text x="248" y="44">Re</text>'],
+    dynamique: ['#1B2A55', '<circle cx="150" cy="96" r="58"/><circle cx="150" cy="96" r="8"/><path d="M150 96 194 58"/><path d="M98 40a78 78 0 0 1 104 0m-10-8 10 8-12 4"/><circle cx="194" cy="58" r="4" fill="rgba(255,255,255,.5)"/><path d="M226 140h52m-10-7 10 7-10 7M252 120v40" stroke-dasharray="3 4"/><text x="214" y="36">ω</text>'],
+    cao: ['#12304F', '<path d="m160 40 70 40v64l-70 40-70-40V80z"/><path d="m90 80 70 40 70-40M160 120v64"/><path d="m118 96 42 24 42-24" stroke-dasharray="4 5"/><path d="M246 84v56m-6-50 6-6 6 6m-12 44 6 6 6-6"/><text x="256" y="116">80</text><circle cx="160" cy="80" r="12"/>'],
+    fabrication: ['#23304A', '<path d="M40 76h150v48H40z"/><path d="M40 100h150" stroke-dasharray="10 4 2 4"/><path d="M190 86h40v28h-40"/><path d="m120 76 26-40h40l-18 40" fill="rgba(255,255,255,.12)"/><circle cx="250" cy="100" r="26"/><circle cx="250" cy="100" r="6"/><path d="M250 64v-10m0 92v10M214 100h-10m102 0h10"/><text x="236" y="40">Ø 48</text>'],
+    conception: ['#0D3B47', '<circle cx="120" cy="96" r="44"/><circle cx="120" cy="96" r="10"/><path d="M120 44v-10M120 158v-10M68 96H58M182 96h-10M83 59l-7-7M164 140l-7-7M83 133l-7 7M164 52l-7 7"/><circle cx="214" cy="96" r="28"/><circle cx="214" cy="96" r="7"/><path d="M214 62v-8M214 138v-8M180 96h-8M256 96h-8"/><text x="250" y="40">i = 1,6</text>'],
+    thermique: ['#2A2C48', '<path d="M60 40h70v100H60z"/><path d="M130 60h120M130 90h120M130 120h120" stroke-dasharray="6 6"/><path d="m238 54 12 6-12 6M238 84l12 6-12 6M238 114l12 6-12 6"/><path d="M95 60c-10 12 10 20 0 32s10 20 0 32" /><text x="214" y="164">φ = λ·S·ΔT/e</text>'],
+    materiaux: ['#1F2E42', '<path d="M50 150c20-90 50-110 90-110" /><path d="M140 40c40 0 80 10 130 30" stroke-dasharray="5 5"/><path d="M50 150h230M50 150V30"/><circle cx="140" cy="40" r="5" fill="rgba(255,255,255,.6)"/><text x="62" y="28">σ</text><text x="270" y="170">ε</text><text x="150" y="70">Re</text>'],
+    numerique: ['#1A2450', '<path d="M50 140 110 50l60 90 60-90 40 60"/><path d="M50 140h220M110 50l60 90M170 140l60-90"/><path d="M50 140 110 50M110 50h120" stroke-dasharray="4 4"/><circle cx="50" cy="140" r="4"/><circle cx="110" cy="50" r="4"/><circle cx="170" cy="140" r="4"/><circle cx="230" cy="50" r="4"/><circle cx="270" cy="110" r="4"/><text x="236" y="168">[K]{u} = {F}</text>'],
+    production: ['#0A3A4A', '<path d="M40 50h240M40 150h240" stroke-dasharray="8 6"/><path d="M40 100h240"/><path d="M50 110 80 86l30 30 30-40 30 22 30-12 30 26 30-18" /><text x="250" y="44">LSC</text><text x="250" y="170">LIC</text>'],
+    autres: ['#1C2F47', '<path d="M40 130q20-60 40 0t40 0 40 0 40 0 40 0 40 0"/><path d="M40 130h250" stroke-dasharray="6 6"/><circle cx="160" cy="60" r="28"/><path d="m152 46 22 14-22 14z" fill="rgba(255,255,255,.4)"/>']
   };
   function cover(catId, label, num) {
     const c = COV[catId] || COV.rdm;
@@ -150,7 +150,7 @@
     return `<a class="ccard${k.avail ? '' : ' is-soon'}" href="#playlist-${esc(p.id)}">
       ${coverPl(p, k.avail ? '' : T('Bientôt'))}
       <span class="cc-body">
-        <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}</span>
+        <span class="eyebrow">${T(c.titre)}</span>
         <b class="cc-title">${T(p.titre)}</b>
         <span class="cc-by">${esc(FMT().nom)}${p.module ? ' · ' + esc(p.module) : ''}</span>
         <span class="cc-meta">${dispoTxt(k)}${k.level ? ' · ' + k.level : ''}${k.avail ? ' · ' + T('Certificat') : ''}</span>
@@ -171,7 +171,7 @@
     if (it.type === 'formation') {
       const k = course(it.p), c = cat(it.p.categorie);
       return `<a class="rrow" href="#playlist-${esc(it.p.id)}">${coverPl(it.p)}
-        <span class="rr-body"><span class="eyebrow">${T('Playlist')} · ${T(c.titre)}</span>
+        <span class="rr-body"><span class="eyebrow">${T('Formation')} · ${T(c.titre)}</span>
           <b class="rr-title">${T(it.p.titre)}</b><span class="rr-desc">${T(it.p.description)}</span>
           <span class="rr-meta"><span>${esc(FMT().nom)}</span><span>${nl(k.vs.length)}</span>${k.level ? `<span>${k.level}</span>` : ''}<span>${ico('award')}${T('Certificat')}</span></span>
           ${k.done ? `<span class="pbar"><span style="width:${k.pct}%"></span></span>` : ''}</span></a>`;
@@ -180,7 +180,7 @@
     return `<a class="rrow" href="#video-${esc(v.id)}">${thumb(v)}
       <span class="rr-body"><span class="eyebrow">${T('Leçon')} · ${T(c.titre)}</span>
         <b class="rr-title">${T(v.titre)}</b><span class="rr-desc">${T(v.description)}</span>
-        <span class="rr-meta">${p ? `<span>${T('Playlist')} : ${T(p.titre)}</span>` : `<span>${T('Vidéo indépendante')}</span>`}<span>${T(v.niveau || '')}</span><span>${v.duree ? esc(v.duree) : ready(v) ? T('Vidéo') : T('À venir')}</span></span></span></a>`;
+        <span class="rr-meta">${p ? `<span>${T('Formation')} : ${T(p.titre)}</span>` : `<span>${T('Vidéo indépendante')}</span>`}<span>${T(v.niveau || '')}</span><span>${v.duree ? esc(v.duree) : ready(v) ? T('Vidéo') : T('À venir')}</span></span></span></a>`;
   }
   function dcard(d) {
     const c = cat(d.categorie);
@@ -450,6 +450,29 @@
       </div></div></section>`;
   }
 
+  const planche = () => `<figure class="planche" aria-hidden="true"><svg viewBox="0 0 560 432" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <g class="pl-cadre"><path d="M8 8h544v416H8z"/><path d="M22 22h516v388H22z"/><path d="M151 8v14M280 8v14M409 8v14M151 410v14M280 410v14M409 410v14M8 119h14M8 216h14M8 313h14M538 119h14M538 216h14M538 313h14"/></g>
+      <g class="pl-axe"><path d="M90 60v262M280 128v194M470 60v262"/></g>
+      <g class="pl-trait"><path d="M90 104h380v14H90z"/><path d="M90 118l-11 19h22zM470 118l-11 15h22z"/><circle cx="465" cy="137" r="3.500"/><circle cx="475" cy="137" r="3.500"/><path d="M72 137h36M452 142h36"/><path d="m76 137-5 7m13-7-5 7m13-7-5 7m13-7-5 7m13-7-5 7M456 142l-5 7m13-7-5 7m13-7-5 7m13-7-5 7"/></g>
+      <g class="pl-force"><path d="M280 48v52m-6-11 6 12 6-12"/></g>
+      <g class="pl-cote"><path d="M90 74h190M280 74h190M97 71l-7 3 7 3M273 71l7 3-7 3M287 71l-7 3 7 3M463 71l7 3-7 3"/></g>
+      <g class="pl-diag"><path class="pl-plein" d="M90 212v-32h190v64h190v-32z"/><path d="M90 212v-32h190v64h190v-32"/><path class="pl-plein" d="M90 316 280 266 470 316z"/><path d="M90 316 280 266l190 50"/></g>
+      <g class="pl-trait"><path d="M76 212h412M76 316h412"/></g>
+      <g class="pl-cart"><path d="M318 348h220v62H318zM318 378h220M448 378v32"/></g>
+      <g class="pl-txt"><text x="290" y="58">F</text><text x="176" y="67">L/2</text><text x="366" y="67">L/2</text><text x="58" y="116">A</text><text x="488" y="116">B</text><text x="44" y="217">V</text><text x="44" y="321">M</text><text x="100" y="174">+F/2</text><text x="426" y="262">−F/2</text><text x="292" y="262">Mmax = F·L/4</text></g>
+      <g class="pl-lbl"><text x="330" y="368">YOUSFI ACADEMY</text><text x="330" y="399">RDM</text><text x="460" y="399">01 / A3</text></g>
+    </svg></figure>`;
+  const DISCIPLINES = [['rdm', 'Résistance des matériaux', 'σ'], ['fluides', 'Mécanique des fluides', 'Re'], ['dynamique', 'Dynamique des solides', 'ω'], ['cao', 'CAO · SOLIDWORKS', '3D'], ['fabrication', 'Fabrication', 'Ø']];
+  const ETAPES = [['play', 'Suivre la leçon', 'Des vidéos courtes, dans l’ordre du programme d’ingénieur.'], ['file', 'Garder la fiche', 'Les formules et les méthodes, en PDF.'], ['quiz', 'Passer le quiz', '75 % de bonnes réponses pour valider la leçon.'], ['award', 'Obtenir le certificat', 'Un numéro unique que tout recruteur peut vérifier en ligne.']];
+  const etapes = () => `<ol class="etapes">${ETAPES.map(([i, a, b], n) => `<li><span class="et-n">${n + 1}</span>${ico(i)}<b>${T(a)}</b><p>${T(b)}</p></li>`).join('')}</ol>`;
+  const ligneDiscipline = (sym, titre, compte, href, id) => `<${href ? `a href="${href}" data-domaine="${esc(id)}"` : 'div'} class="disc"><span class="disc-s" aria-hidden="true">${esc(sym)}</span><b>${T(titre)}</b>${compte ? `<span class="disc-n">${compte}</span>` : ''}${href ? ico('arrowR', 'flip') : ''}</${href ? 'a' : 'div'}>`;
+  function disciplines() {
+    return `<div class="discs">${A.categories.map(c => {
+      const f = A.playlists.filter(p => p.categorie === c.id), v = A.videos.filter(x => x.categorie === c.id && ready(x)).length;
+      return { v, h: ligneDiscipline(c.icone || '·', c.titre, v ? nv(v) : f.length ? T('En préparation') : '', '#catalogue', c.id), garder: v || f.length };
+    }).filter(x => x.garder).sort((a, b) => (b.v > 0) - (a.v > 0)).map(x => x.h).join('')}</div>`;
+  }
+
   V.accueil = () => {
     const F = FMT(), last = vid(store.get('ya-derniere', ''));
     const lp = last && plist(last.playlist), lk = lp && course(lp);
@@ -460,20 +483,21 @@
     return `
     <div class="wrap"><div id="annonceEpinglee" class="epinglee" hidden></div></div>
     <section class="hero">
-      <div class="wrap hero-in hero-in--seul">
+      <div class="wrap hero-in">
         <div class="hero-txt">
-          <span class="eyebrow">${T('Génie mécanique · Cours gratuits')}</span>
           <h1>${T('Apprenez la mécanique comme un ingénieur.')}</h1>
+          <p class="hero-sub">${T('L’académie numérique du génie mécanique : des formations complètes, des fiches, des exercices et des certificats vérifiables, en accès gratuit.')}</p>
           <form class="hero-search" id="heroSearch" role="search">
             ${ico('search')}<input name="q" type="search" placeholder="${T('Que voulez-vous apprendre ? Ex. : flexion, Reynolds…')}" aria-label="${T('Rechercher une formation ou une leçon')}">
             <button class="btn btn--primary" type="submit">${T('Rechercher')}</button>
           </form>
           ${carteObjectif()}
-          <div class="hero-facts">
-            ${fact(A.playlists.length, 'playlists', '#playlists')}${fact(vidsPretes.length, 'vidéos', '#videos')}${fact(A.documents.length, 'fiches PDF', '#documents')}${fact(A.notes.length, 'notes de cours', '#notes')}
-          </div>
         </div>
+        ${planche()}
       </div>
+      <div class="wrap"><div class="hero-facts">
+        ${[[plDispo.length, plDispo.length === 1 ? 'formation' : 'formations', '#playlists'], [vidsPretes.length, 'vidéos', '#videos'], [A.documents.length, 'fiches PDF', '#documents'], [A.notes.length, 'notes de cours', '#notes'], [REELS().length, 'reels', '#reels']].filter(x => x[0]).map(x => fact(...x)).join('')}
+      </div></div>
     </section>
 
     <div class="wrap"><section id="directAccueil" class="direct-accueil" hidden></section></div>
@@ -484,6 +508,10 @@
         <span class="btn btn--primary">${T('Continuer')}${ico('arrowR')}</span></a></div></section>` : ''}
 
     <div class="wrap">
+      ${plDispo.length ? `<section class="sec"><div class="sec-head"><h2>${T('Formations ouvertes')}</h2><a class="more" href="#playlists">${T('Toutes les formations')}${ico('arrowR')}</a></div>
+        <div class="cgrid">${plDispo.slice(0, 6).map(ccard).join('')}</div></section>` : ''}
+      ${A.categories.length ? `<section class="sec sec-2"><div class="sec-g"><h2>${T('Les disciplines du génie mécanique')}</h2><a class="more" href="#catalogue">${T('Explorer le catalogue')}${ico('arrowR')}</a></div>${disciplines()}</section>` : ''}
+      <section class="sec"><div class="sec-head"><h2>${T('De la première leçon au certificat')}</h2></div>${etapes()}</section>
       <section class="sec cl-sec" id="champion"><div class="sec-head"><h2>${ico('trend')} ${T('Classement des étudiants')}</h2></div>${squeletteClassement()}</section>
     </div>
 
@@ -498,7 +526,7 @@
         <div><h2>${T('Une notion vous bloque ?')}</h2></div>
         <a class="btn btn--primary" href="#proposer">${ico('bulb')}${T('Proposer une vidéo')}</a>
       </section>
-      <section class="sec fondateur-bas">${carteFondateur(F)}</section>
+      <section class="sec fondateur-bas"><div class="sec-head"><h2>${T('Le fondateur')}</h2></div>${carteFondateur(F)}</section>
     </div>`;
   };
 
@@ -622,9 +650,9 @@
     const dispo = A.playlists.filter(p => course(p).avail).length;
     const pretes = plTries().filter(p => course(p).avail), attente = plTries().filter(p => !course(p).avail), seules = solo().filter(ready);
     const sec = (titre, nb, contenu) => contenu ? `<section class="sec annee-sec"><div class="sec-head"><h2>${T(titre)}</h2><span class="annee-n">${nb}</span></div>${contenu}</section>` : '';
-    const pls = (titre, liste) => sec(titre, liste.length + ' ' + T(liste.length === 1 ? 'playlist' : 'playlists'), liste.length ? `<div class="cgrid cgrid--wide">${liste.map(ccard).join('')}</div>` : '');
-    return `<div class="wrap page">${head('Playlists', 'Toutes les playlists', 'Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur en génie mécanique : chaque vidéo s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
-      <p class="page-stat"><b>${dispo}</b> ${T(dispo === 1 ? 'playlist disponible' : 'playlists disponibles')} · <b>${A.playlists.length - dispo}</b> ${T('en préparation')} · <a href="#videos">${T('Voir toutes les vidéos')}${ico('arrowR')}</a></p>
+    const pls = (titre, liste) => sec(titre, liste.length + ' ' + T(liste.length === 1 ? 'formation' : 'formations'), liste.length ? `<div class="cgrid cgrid--wide">${liste.map(ccard).join('')}</div>` : '');
+    return `<div class="wrap page">${head('Yousfi Academy', 'Toutes les formations', 'Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur en génie mécanique : chaque vidéo s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
+      <p class="page-stat"><b>${dispo}</b> ${T(dispo === 1 ? 'formation disponible' : 'formations disponibles')} · <b>${A.playlists.length - dispo}</b> ${T('en préparation')} · <a href="#videos">${T('Voir toutes les vidéos')}${ico('arrowR')}</a></p>
       ${pls('Disponibles', pretes)}
       ${sec('Vidéos indépendantes', nv(seules.length), seules.length ? `<div class="vgrid">${seules.map(vcard).join('')}</div>` : '')}
       ${pls('En préparation', attente)}</div>`;
@@ -666,8 +694,8 @@
     return `<div class="course">
       <section class="course-hero"><div class="wrap ch-in">
         <div class="ch-txt">
-          ${crumbs([['#playlists', T('Playlists')], ['', T(p.titre)]])}
-          <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.module ? ' · ' + esc(p.module) : ''}</span>
+          ${crumbs([['#playlists', T('Formations')], ['', T(p.titre)]])}
+          <span class="eyebrow">${T('Formation')} · ${T(c.titre)}${p.module ? ' · ' + esc(p.module) : ''}</span>
           <h1>${T(p.titre)}</h1>
           <p class="ch-lead">${T(p.description)}</p>
           <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="" width="40" height="40" loading="lazy" decoding="async"><span>${T('Fondateur')} <b>${esc(F.nom)}</b></span></div>
@@ -855,7 +883,7 @@
   function leconVerrouillee(v, p) {
     const pl = plist(v.playlist), pct = pctTxt(p.id), ok = assezVu(p.id), vq = vquiz(p);
     return `<div class="wrap page narrow">
-      ${crumbs([['#playlists', T('Playlists')], ['#playlist-' + pl.id, T(pl.titre)], ['', T(v.titre)]])}
+      ${crumbs([['#playlists', T('Formations')], ['#playlist-' + pl.id, T(pl.titre)], ['', T(v.titre)]])}
       <section class="lecon-verrou">
         <span class="lv-ico">${ico('lock')}</span>
         <span class="eyebrow">${T('Leçon verrouillée')}</span>
@@ -884,7 +912,7 @@
     const tabs = [['apercu', 'Aperçu'], ['ressources', 'Ressources'], ['notes', 'Mes notes'], ...(n && n.quiz ? [['quiz', 'Quiz']] : []), ['questions', 'Questions']];
     return `<div class="watch">
       <div class="watch-top"><div class="wrap-wide wt-in">
-        ${crumbs([[p ? '#playlists' : '#videos', T(p ? 'Playlists' : 'Vidéos')], ...(p ? [['#playlist-' + p.id, T(p.titre)]] : []), ['', T(v.titre)]])}
+        ${crumbs([[p ? '#playlists' : '#videos', T(p ? 'Formations' : 'Vidéos')], ...(p ? [['#playlist-' + p.id, T(p.titre)]] : []), ['', T(v.titre)]])}
         ${k ? `<span class="wt-prog"><span class="pbar"><span style="width:${k.pct}%"></span></span><span>${k.done} / ${k.vs.length}</span></span>` : ''}
       </div></div>
       <div class="wrap-wide watch-grid">
@@ -1040,13 +1068,15 @@
   const TAILLES_TEXTE = [['', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']];
   const themeActuel = () => (document.documentElement.dataset.theme === 'light' ? 'light' : document.documentElement.hasAttribute('data-noir') ? 'noir' : 'sombre');
   const themeValide = th => (['light', 'sombre', 'systeme'].includes(th) ? th : 'noir');
+  let finFondu = 0;
   const appliquerTheme = th => {
     const h = document.documentElement;
+    if (h.dataset.theme && !h.hasAttribute('data-anim-reduites')) { h.classList.add('fondu'); clearTimeout(finFondu); finFondu = setTimeout(() => h.classList.remove('fondu'), 340); }
     h.dataset.theme = th === 'light' ? 'light' : 'dark';
     if (th === 'noir') h.setAttribute('data-noir', ''); else h.removeAttribute('data-noir');
     try { localStorage.setItem('ya-theme', th); } catch (e) {}
   };
-  const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['sombre', 'Sombre', '#0F141A', '#E9EDF2'], ['noir', 'Noir', '#000000', '#FFFFFF']];
+  const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['sombre', 'Marine', '#061428', '#F5F0E6'], ['noir', 'Noir', '#000000', '#FFFFFF']];
   const PREFS_DEFAUT = { densite: 'normale', animations: 'normales', contraste: false, liens: false, police: 'normale', vitesse: 1, suivante: false, sousTitres: false, objectif: 20, cartes: 20, rappel: '18:00', bulleOutils: true };
   const prefs = () => ({ ...PREFS_DEFAUT, ...(store.get('ya-prefs', {}) || {}) });
   const memoriserPrefs = o => { const p = { ...(store.get('ya-prefs', {}) || {}), ...o }; store.set('ya-prefs', p); };
@@ -1195,7 +1225,7 @@
     return l.length ? `<ul class="moments-liste">${l.join('')}</ul>` : '';
   }
 
-  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Playlists', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb']];
+  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Formations', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb']];
   const OUTILS_PALETTE = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['ing', 'Ingénieur'], ['rev', 'Révision'], ['board', 'Tableau blanc']];
   const sansAccents = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   function resultatsPalette(q) {
@@ -1359,7 +1389,7 @@
       <section class="sec"><div class="sec-head"><h2>${T('Badges')} <small>${earned().length} / ${BADGES.length}</small></h2><a class="more" href="#badges">${T('Grades et badges')}${ico('arrowR')}</a></div>
         <div class="bstrip-medals">${BADGES.map(b => medal(b, true)).join('')}</div></section>
       ${due && PRATIQUE ? `<a class="alert" href="#revision">${ico('brain')}<span><b>${due} ${T(due === 1 ? 'question à réviser aujourd\'hui' : 'questions à réviser aujourd\'hui')}</b> ${T('La révision espacée vous fait retenir durablement.')}</span><span class="btn btn--sm btn--primary">${T('Réviser')}</span></a>` : ''}
-      <section class="sec"><div class="sec-head"><h2>${T('Playlists en cours')}</h2><a class="more" href="#playlists">${T('Toutes les playlists')}${ico('arrowR')}</a></div>
+      <section class="sec"><div class="sec-head"><h2>${T('Formations en cours')}</h2><a class="more" href="#playlists">${T('Toutes les formations')}${ico('arrowR')}</a></div>
         ${going.length ? `<div class="going">${going.map(k => `<div class="gitem">${coverPl(k.p)}<div class="gi-txt"><span class="eyebrow">${T(cat(k.p.categorie).titre)}</span><b>${T(k.p.titre)}</b>
             <span class="pbar"><span style="width:${k.pct}%"></span></span><span class="vmeta">${k.pct} % · ${k.done} / ${k.vs.length} ${T('leçons terminées')}${k.next && !isSeen(k.next.id) ? ' · ' + T('Suivante') + ' : ' + T(k.next.titre) : ''}</span></div>
             <a class="btn btn--primary" href="${k.next && !isSeen(k.next.id) ? '#video-' + esc(k.next.id) : '#playlist-' + esc(k.p.id)}">${T(k.done === k.vs.length ? 'Revoir' : 'Continuer')}</a></div>`).join('')}</div>`
@@ -1554,7 +1584,7 @@
     const ps = q ? A.playlists.filter(p => hit(p.titre, p.description, ...(p.objectifs || []))) : [];
     const total = ps.length + vs.length + ds.length + ns.length;
     return `<div class="wrap page">${head('Recherche', 'Résultats de recherche', '', `<p class="q">« ${esc(state.q)} » · ${total} ${T(total === 1 ? 'résultat' : 'résultats')}</p>`)}
-      ${ps.length ? `<h2 class="sh">${T('Playlists')}</h2><div class="rlist">${ps.map(p => rrow({ type: 'formation', p })).join('')}</div>` : ''}
+      ${ps.length ? `<h2 class="sh">${T('Formations')}</h2><div class="rlist">${ps.map(p => rrow({ type: 'formation', p })).join('')}</div>` : ''}
       ${vs.length ? `<h2 class="sh">${T('Leçons')}</h2><div class="rlist">${vs.map(v => rrow({ type: 'lecon', v })).join('')}</div>` : ''}
       ${ns.length ? `<h2 class="sh">${T('Notes de cours')}</h2><div class="dgrid">${ns.map(ncard).join('')}</div>` : ''}
       ${ds.length ? `<h2 class="sh">${T('Fiches PDF')}</h2><div class="dgrid">${ds.map(dcard).join('')}</div>` : ''}
@@ -1911,6 +1941,7 @@
 
   (EXT_MOUNTS.classement = EXT_MOUNTS.classement || []).push(root => monterClassement(root));
   (EXT_MOUNTS.accueil = EXT_MOUNTS.accueil || []).push(root => monterChampion(root));
+  EXT_MOUNTS.accueil.push(root => root.querySelectorAll('[data-domaine]').forEach(a => a.addEventListener('click', () => { FILTERS.forEach(([k]) => { cf[k] = []; }); cf.q = ''; cf.dom = [a.dataset.domaine]; })));
   V.notfound = () => `<div class="wrap page narrow">${head('Oups', 'Page introuvable', "Ce contenu n'existe pas ou a été déplacé.")}<a class="btn btn--primary" href="#accueil">${T("Retour à l'accueil")}</a></div>`;
 
 
@@ -2007,7 +2038,7 @@
     const W = 2000, H = 1414, c = document.createElement('canvas'); c.width = W; c.height = H;
     const x = c.getContext('2d'), rtl = lang() === 'ar';
     const serif = rtl ? "'Amiri', serif" : "'Source Serif 4', Georgia, serif";
-    const sans = rtl ? "'Cairo', sans-serif" : "'Inter', 'Helvetica', sans-serif";
+    const sans = rtl ? "'IBM Plex Sans Arabic', sans-serif" : "'IBM Plex Sans', 'Helvetica', sans-serif";
     x.direction = rtl ? 'rtl' : 'ltr';
     x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
     x.strokeStyle = '#0F2742'; x.lineWidth = 6; x.strokeRect(60, 60, W - 120, H - 120);
@@ -2076,7 +2107,7 @@
     const x = c.getContext('2d'), n = niveauBadge(p);
     const NAVY = '#0A2647', NAVY2 = '#031D3A', IVORY = '#F5F0E6';
     const titre = avecCinzel ? "'Cinzel', 'Source Serif 4', serif" : "'Source Serif 4', Georgia, serif";
-    const sans = "'Inter', 'Helvetica', sans-serif";
+    const sans = "'IBM Plex Sans', 'Helvetica', sans-serif";
     const rond = (r, fill, stroke, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); if (fill) { x.fillStyle = fill; x.fill(); } if (stroke) { x.strokeStyle = stroke; x.lineWidth = w; x.stroke(); } };
 
     const reflet = x.createLinearGradient(0, 40, 0, S - 40); reflet.addColorStop(0, n.metalClair); reflet.addColorStop(.55, n.metal); reflet.addColorStop(1, n.metal);
@@ -2299,7 +2330,7 @@
   }
 
   const NAV = { liste: 'tableau', partage: 'tableau', classement: 'tableau', preferences: 'tableau', accueil: 'accueil', catalogue: 'playlists', videos: 'playlists', recherche: 'playlists', video: 'playlists', playlists: 'playlists', playlist: 'playlists', documents: 'playlists', notes: 'playlists', note: 'playlists', hub: 'hub', reels: 'hub', reel: 'hub', badges: 'tableau', tableau: 'tableau', examen: 'pratique' };
-  const TITLES = { liste: 'Ma liste', partage: 'Mon profil public', classement: 'Classement', preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Playlists', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
+  const TITLES = { liste: 'Ma liste', partage: 'Mon profil public', classement: 'Classement', preferences: 'Préférences', accueil: '', hub: 'Mechanical Hub', reels: 'Reels', catalogue: 'Catalogue', videos: 'Vidéos', playlists: 'Formations', documents: 'Fiches PDF', notes: 'Notes de cours', proposer: 'Proposer une vidéo', badges: 'Grades et badges', tableau: 'Mon apprentissage', examen: 'Mode examen', recherche: 'Recherche' };
 
   const PRATIQUE = false;
   function parse() {
@@ -2505,7 +2536,7 @@
     themeBtn.innerHTML = light ? MOON : SUN;
     const label = t(light ? 'Passer au thème sombre' : 'Passer au thème clair');
     themeBtn.setAttribute('aria-label', label); themeBtn.title = label;
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#FFFFFF' : themeActuel() === 'noir' ? '#000000' : '#10161F';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = light ? '#FFFFFF' : themeActuel() === 'noir' ? '#000000' : '#061428';
   };
   themeBtn.addEventListener('click', () => {
     const light = document.documentElement.dataset.theme !== 'light';
@@ -2578,7 +2609,7 @@
   bump('ya-days', dayKey(new Date()));
   const API = {
     prefs, A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
-    drawBadge, niveauBadge, medal, avatarEleve, gradeName,
+    drawBadge, niveauBadge, medal, avatarEleve, gradeName, planche, etapes, ligneDiscipline, DISCIPLINES,
     bank: () => bank(), visPct, reelsVus, vquiz, verrou, srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
     onMount(name, fn) { (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(fn); },

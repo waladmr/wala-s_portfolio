@@ -7,15 +7,18 @@
   <meta name="description" content="Quelles données Yousfi Academy enregistre, pourquoi, où, et comment les faire supprimer." />
   <link rel="icon" href="assets/icons/academy-favicon.png" type="image/png" />
   <script>try { const th = localStorage.getItem('ya-theme'); if (th === 'light' || (th === 'systeme' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet" />
   <style>
-    :root { color-scheme: dark; --bg: #000; --card: #0B0B0C; --line: #232529; --ink: #E9EDF2; --titre: #F5F0E6; --body: #BBC3CE; --muted: #8C96A4; --primary: #7AA7E3; }
-    html[data-theme="light"] { color-scheme: light; --bg: #F5F6F8; --card: #fff; --line: #E2E5EA; --ink: #14181F; --titre: #031D3A; --body: #3D4552; --muted: #687180; --primary: #1D4F91; }
+    :root { color-scheme: dark; --bg: #000; --card: #0C0C0C; --line: #242423; --ink: #F5F0E6; --titre: #F5F0E6; --body: #C9C6BE; --muted: #99958C; --primary: #E2AE4F; }
+    html[data-theme="light"] { color-scheme: light; --bg: #FCFBF8; --card: #fff; --line: #E3DED3; --ink: #0E1B2C; --titre: #031D3A; --body: #3A4554; --muted: #5F6978; --primary: #0A2647; }
     img.logo-clair, html[data-theme="light"] img.logo-sombre { display: none; } html[data-theme="light"] img.logo-clair { display: block; }
-    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.65 IBM Plex Sans, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
     main { max-width: 760px; margin: 0 auto; padding: 32px 18px 64px; }
     .carte { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: clamp(20px, 4vw, 36px); }
     img { display: block; height: 52px; width: auto; margin-bottom: 18px; }
-    h1 { font: 700 30px/1.2 Georgia, 'Source Serif 4', serif; color: var(--titre); margin: 0 0 6px; }
+    h1 { font: 700 30px/1.2 'Source Serif 4', Georgia, serif; color: var(--titre); margin: 0 0 6px; }
     h2 { font-size: 19px; color: var(--titre); margin: 28px 0 6px; }
     p, li { color: var(--body); } ul { padding-inline-start: 20px; }
     .maj { color: var(--muted); font-size: 14px; margin: 0 0 18px; }

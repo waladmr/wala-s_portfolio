@@ -1,5 +1,5 @@
 .cao { position: relative; overflow: hidden; border-radius: 16px; min-height: 320px; outline: none; user-select: none;
-  background: linear-gradient(180deg, #c9d6e6 0%, #e9eef5 55%, #f7f9fc 100%); color: #14181f; font: 14px/1.4 Inter, system-ui, sans-serif; touch-action: none; }
+  background: linear-gradient(180deg, #c9d6e6 0%, #e9eef5 55%, #f7f9fc 100%); color: #14181f; font: 14px/1.4 IBM Plex Sans, system-ui, sans-serif; touch-action: none; }
 .cao:fullscreen { border-radius: 0; }
 .cao-scene { position: absolute; inset: 0; }
 .cao-scene canvas { display: block; width: 100%; height: 100%; cursor: grab; }
@@ -13,7 +13,7 @@
 .cao-menu { position: relative; display: flex; }
 .cao-liste { position: absolute; top: 46px; left: 50%; transform: translateX(-50%); display: grid; min-width: 170px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 10px 30px rgba(16,24,40,.2); z-index: 4; }
 .cao-liste[hidden] { display: none; }
-.cao-liste button { width: auto; height: auto; padding: 8px 12px; text-align: left; font: 500 14px Inter, sans-serif; border-radius: 8px; display: block; }
+.cao-liste button { width: auto; height: auto; padding: 8px 12px; text-align: left; font: 500 14px IBM Plex Sans, sans-serif; border-radius: 8px; display: block; }
 .cao-liste button.on { background: rgba(29,79,145,.12); color: #1d4f91; }
 .cao-info { position: absolute; top: 12px; left: 14px; z-index: 2; display: grid; gap: 2px; max-width: 40%; pointer-events: none; }
 .cao-info b { font-size: 15px; } .cao-info span { font-size: 12.5px; color: #4a5566; }
@@ -46,7 +46,7 @@
 .cao-vignette img { width: 100%; height: 100%; object-fit: contain; padding: 6%; transition: transform .4s; }
 .cao-carte:hover .cao-vignette img { transform: scale(1.04) rotate(-1deg); }
 .cao-vide { display: grid; place-items: center; height: 100%; color: #1d4f91; } .cao-vide svg { width: 64px; height: 64px; }
-.cao-ouvrir { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #1d4f91; color: #fff; font: 600 13px Inter, sans-serif; box-shadow: 0 4px 14px rgba(29,79,145,.4); }
+.cao-ouvrir { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; background: #1d4f91; color: #fff; font: 600 13px IBM Plex Sans, sans-serif; box-shadow: 0 4px 14px rgba(29,79,145,.4); }
 .cao-ouvrir svg { width: 16px; height: 16px; }
 .cao-texte { padding: 16px 18px 18px; }
 .cao-texte h3 { font-size: 18px; color: var(--heading, #f1f5fc); margin-bottom: 6px; }

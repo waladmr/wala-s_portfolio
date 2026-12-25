@@ -993,7 +993,7 @@ window.YATableauUI = function (ctx) {
     x.beginPath(); x.arc(centre[0], centre[1], Math.max(1, r), 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
     if (!arc) {
       x.beginPath(); x.moveTo(centre[0], centre[1]); const a = geste && geste.fin ? Math.atan2(geste.fin[1] - centre[1], geste.fin[0] - centre[0]) : 0; x.lineTo(centre[0] + r * Math.cos(a), centre[1] + r * Math.sin(a)); x.stroke();
-      x.fillStyle = x.strokeStyle; x.font = `600 ${16 * Math.max(1, e)}px Inter, sans-serif`; x.fillText('r = ' + String(+(r / 40).toFixed(2)).replace('.', ','), centre[0] + 10 * e, centre[1] - 10 * e);
+      x.fillStyle = x.strokeStyle; x.font = `600 ${16 * Math.max(1, e)}px IBM Plex Sans, sans-serif`; x.fillText('r = ' + String(+(r / 40).toFixed(2)).replace('.', ','), centre[0] + 10 * e, centre[1] - 10 * e);
     } else {
       x.strokeStyle = c.color; x.lineWidth = Math.max(2, c.size * 2); x.lineCap = 'round';
       x.beginPath(); x.arc(centre[0], centre[1], r, Math.min(arc[0], arc[1]), Math.max(arc[0], arc[1])); x.stroke();
@@ -1137,7 +1137,7 @@ window.YATableauUI = function (ctx) {
     return r;
   }
   function texteImage(txt, couleur, taille) {
-    const m = toile(2, 2).getContext('2d'), police = `600 ${taille}px Inter, "Cambria Math", sans-serif`; m.font = police;
+    const m = toile(2, 2).getContext('2d'), police = `600 ${taille}px IBM Plex Sans, "Cambria Math", sans-serif`; m.font = police;
     const cv = toile(Math.ceil(m.measureText(txt).width + taille * .6), Math.ceil(taille * 1.6)), x = cv.getContext('2d');
     x.font = police; x.fillStyle = couleur; x.textBaseline = 'middle'; x.fillText(txt, taille * .3, cv.height / 2); return cv;
   }
@@ -1354,7 +1354,7 @@ window.YATableauUI = function (ctx) {
     await Promise.all([logo(estSombre(c))]);
     const out = toile(), x = out.getContext('2d');
     await dessinerPage(x, i, c, BW, BH);
-    x.font = '600 20px Inter, sans-serif'; x.fillStyle = estSombre(c) ? 'rgba(243,217,164,.6)' : 'rgba(138,106,44,.7)';
+    x.font = '600 20px IBM Plex Sans, sans-serif'; x.fillStyle = estSombre(c) ? 'rgba(243,217,164,.6)' : 'rgba(138,106,44,.7)';
     x.textAlign = 'right'; x.fillText('Yousfi Academy', BW - 24, BH - 22);
     if (n > 1) { x.textAlign = 'left'; x.fillText(i + 1 + ' / ' + n, 24, BH - 22); }
     return out;

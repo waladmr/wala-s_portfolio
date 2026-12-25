@@ -5,7 +5,7 @@
   <script>try { const th = localStorage.getItem('ya-theme'); const cl = th === 'light' || (th === 'systeme' && matchMedia('(prefers-color-scheme: light)').matches); document.documentElement.dataset.theme = cl ? 'light' : 'dark'; if (!cl && th !== 'sombre') document.documentElement.setAttribute('data-noir', ''); const tx = localStorage.getItem('ya-texte'); if (tx) document.documentElement.dataset.texte = tx; } catch (e) { document.documentElement.dataset.theme = 'dark'; document.documentElement.setAttribute('data-noir', ''); }</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Yousfi Academy — Cours de génie mécanique gratuits</title>
-  <meta name="description" content="Yousfi Academy : vidéos, playlists, fiches PDF, notes de cours et quiz gratuits en génie mécanique — RDM, SOLIDWORKS, mécanique des fluides, fabrication." />
+  <meta name="description" content="Yousfi Academy : formations, vidéos, fiches PDF, notes de cours et quiz gratuits en génie mécanique — RDM, SOLIDWORKS, mécanique des fluides, fabrication." />
   <meta name="theme-color" content="#000000" />
   <link rel="canonical" href="https://waladmr.github.io/wala-s_portfolio/academy.html" />
   <link rel="icon" href="assets/icons/academy-favicon.png" type="image/png" />
@@ -18,7 +18,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Yousfi Academy" />
   <meta property="og:title" content="Yousfi Academy — Apprendre le génie mécanique, gratuitement" />
-  <meta property="og:description" content="Vidéos, playlists, fiches PDF, notes de cours et quiz : RDM, SOLIDWORKS, mécanique des fluides et fabrication." />
+  <meta property="og:description" content="Formations, vidéos, fiches PDF, notes de cours et quiz : RDM, SOLIDWORKS, mécanique des fluides et fabrication." />
   <meta property="og:url" content="https://waladmr.github.io/wala-s_portfolio/academy.html" />
   <meta property="og:image" content="https://waladmr.github.io/wala-s_portfolio/assets/images/og-academy.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -27,7 +27,7 @@
   <meta property="og:locale" content="fr_FR" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Yousfi Academy — Apprendre le génie mécanique, gratuitement" />
-  <meta name="twitter:description" content="Vidéos, playlists, fiches PDF, notes de cours et quiz en génie mécanique." />
+  <meta name="twitter:description" content="Formations, vidéos, fiches PDF, notes de cours et quiz en génie mécanique." />
   <meta name="twitter:image" content="https://waladmr.github.io/wala-s_portfolio/assets/images/og-academy.jpg" />
   <script type="application/ld+json">
   {
@@ -42,7 +42,7 @@
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Amiri:wght@400;700&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Amiri:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/academy.css?v=82" />
   <link rel="stylesheet" href="css/academy-doux.css?v=82" />
   <link rel="preconnect" href="https://wqgnwbhwopzlwxnydgti.supabase.co" crossorigin />
@@ -59,7 +59,7 @@
       <nav aria-label="Navigation principale">
         <ul class="nav-links" id="navLinks">
           <li><a href="#accueil">Accueil</a></li>
-          <li><a href="#playlists">Academy</a></li>
+          <li><a href="#playlists">Formations</a></li>
           <li><a href="#hub">Mechanical Hub</a></li>
           <li><a href="#tableau">Profil</a></li>
         </ul>
@@ -85,23 +85,32 @@
   <footer class="foot">
     <div class="wrap foot-in">
       <div class="foot-brand">
-        <img class="logo-h logo-clair logo-pied" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="164" height="56" />
-        <img class="logo-h logo-sombre logo-pied" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="164" height="56" />
-        <p>Le savoir en génie mécanique, partagé gratuitement.</p>
+        <img class="logo-clair logo-inst" src="assets/branding/logo-institutionnel-fond-clair.svg" alt="Yousfi Academy" width="132" height="132" loading="lazy" />
+        <img class="logo-sombre logo-inst" src="assets/branding/logo-institutionnel-fond-sombre.svg" alt="Yousfi Academy" width="132" height="132" loading="lazy" />
+        <p>L’académie numérique du génie mécanique</p>
         <p class="foot-ar" lang="ar" dir="rtl">عِلْمٌ يُنْتَفَعُ بِهِ</p>
       </div>
       <div class="foot-col">
         <b>Apprendre</b>
-        <a href="#playlists">Playlists</a>
+        <a href="#playlists">Formations</a>
         <a href="#videos">Vidéos</a>
         <a href="#documents">Fiches PDF</a>
         <a href="#notes">Notes de cours</a>
       </div>
       <div class="foot-col">
-        <b>Communauté</b>
+        <b>Espace étudiant</b>
         <a href="#tableau">Mon apprentissage</a>
+        <a href="#classement">Classement</a>
+        <a href="#hub">Mechanical Hub</a>
         <a href="#proposer">Proposer une vidéo</a>
-        <a href="index.html">Portfolio de Wala Yousfi</a>
+      </div>
+      <div class="foot-col">
+        <b>L’académie</b>
+        <a href="verifier.html">Vérifier un certificat</a>
+        <a href="index.html">Le fondateur</a>
+        <a href="mailto:yousfiacademy@gmail.com">Contact</a>
+        <a href="https://www.instagram.com/yousfi.academy/" target="_blank" rel="noopener">Instagram</a>
+        <a href="https://www.tiktok.com/@yousfi.academy" target="_blank" rel="noopener">TikTok</a>
       </div>
       <div class="foot-col" id="footApp">
         <b>Application</b>
@@ -114,7 +123,7 @@
 
   <nav class="tabbar" id="tabbar" aria-label="Navigation principale">
     <a href="#accueil"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
-    <a href="#playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Academy</span></a>
+    <a href="#playlists"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg><span>Formations</span></a>
     <a href="#playlists" class="tb-reprendre" id="tbReprendre"><span class="tb-rond"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span><span>Reprendre</span></a>
     <a href="#hub"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 9.5v5l4-2.5z"/></svg><span>Hub</span></a>
     <a href="#tableau"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profil</span></a>

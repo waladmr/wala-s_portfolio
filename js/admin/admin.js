@@ -986,6 +986,12 @@
       .catch(x => { const err = $('erreurConnexion'); err.textContent = messageErreur(x); err.hidden = false; });
   }
 
+  document.getElementById('themeAdmin').addEventListener('click', () => {
+    const h = document.documentElement, clair = h.dataset.theme === 'light';
+    h.dataset.theme = clair ? 'dark' : 'light'; h.toggleAttribute('data-noir', clair);
+    try { localStorage.setItem('ya-theme', clair ? 'noir' : 'light'); } catch (e) {}
+  });
+
   window.YAAdmin = { slug, idYoutube, etat: () => etat, nbModifs };
   demarrer();
 })();

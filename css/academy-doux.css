@@ -1,18 +1,17 @@
 :root, html[data-theme="light"] {
-  --r: 12px; --r-lg: 16px; --r-xl: 20px;
-  --sh: 0 1px 2px rgba(16,24,40,.04), 0 2px 8px rgba(16,24,40,.05);
+  --r: 6px; --r-lg: 10px; --r-xl: 14px;
+  --sh: none;
   --sh-haut: 0 2px 4px rgba(16,24,40,.05), 0 12px 28px rgba(16,24,40,.10);
   --sh-pop: 0 4px 12px rgba(16,24,40,.08), 0 24px 56px rgba(16,24,40,.16);
   --doux: cubic-bezier(.22,.8,.24,1);
 }
 html[data-theme="dark"] {
-  --r: 12px; --r-lg: 16px; --r-xl: 20px;
-  --sh: 0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.22);
+  --r: 6px; --r-lg: 10px; --r-xl: 14px;
+  --sh: none;
   --sh-haut: 0 4px 10px rgba(0,0,0,.4), 0 16px 36px rgba(0,0,0,.38);
   --sh-pop: 0 8px 20px rgba(0,0,0,.5), 0 30px 70px rgba(0,0,0,.55);
   --doux: cubic-bezier(.22,.8,.24,1);
 }
-html[data-theme="dark"][data-noir] { --sh: 0 0 0 1px rgba(255,255,255,.05), 0 6px 18px rgba(0,0,0,.6); }
 
 body * { scrollbar-width: none; }
 body *::-webkit-scrollbar { display: none; width: 0; height: 0; }
@@ -53,11 +52,9 @@ html.vt main.in { animation: none; }
 .sq-ligne { height: 58px; border-radius: var(--r-lg); }
 @keyframes sqVague { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
-.btn { border-radius: 12px; transition: background-color .15s, border-color .15s, color .15s, transform .12s, box-shadow .2s; }
-.btn--primary { box-shadow: 0 2px 8px rgba(29,79,145,.22); }
-html[data-theme="dark"] .btn--primary { box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+.btn { border-radius: 8px; transition: background-color .15s, border-color .15s, color .15s, transform .12s, box-shadow .2s; }
 .chip, .pref-c, .cl-onglet, .filters button { border-radius: 999px; }
-input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { border-radius: 12px; }
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, select { border-radius: 8px; }
 
 .box, .gitem, .hub-card, .kpis, .fd-carte, .cl-ligne, .cl-moi, .profil-menu a, .cpt-ok, #compte, .empty, .propose-band,
 .notif-panneau, .cl-fiche, .cert, .rankcard, .block, .jour, .resume-band .wrap > *, .partage-switch, .cl-fondateur {
@@ -76,7 +73,7 @@ input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea, 
   }
   .gitem:hover, .hub-card--lien:hover, .cl-ligne:hover, .profil-menu a:hover, .fd-coord a:hover, .cl-champion:hover { transform: translateY(-2px); box-shadow: var(--sh-haut); }
   .vcard:hover .thumb, .rrow:hover > .cover, .rrow:hover > .thumb { transform: translateY(-2px); box-shadow: var(--sh-haut); }
-  .btn--primary:hover { box-shadow: 0 6px 18px rgba(29,79,145,.3); }
+  .btn--primary:hover { box-shadow: 0 4px 12px rgba(0,0,0,.18); }
 }
 .btn:active, .chip:active, .cl-onglet:active, .pref-c:active, .profil-menu a:active, .cl-ligne:active, .cl-pod:active,
 .gitem:active, .hub-card--lien:active, .vcard:active, .rrow:active, .fd-coord a:active, .notif-it:active, .theme-btn:active {

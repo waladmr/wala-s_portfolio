@@ -391,7 +391,7 @@ window.YAReunion = function (O) {
       const p = r.partage && r.ecran ? r.ecran.piste : null; if (p !== image) { image = p; v.srcObject = p ? new MediaStream([p]) : null; if (p) v.play().catch(() => {}); }
       cx.fillStyle = '#141414'; cx.fillRect(0, 0, 1280, 800);
       if (p && v.videoWidth) { const k = Math.min(1280 / v.videoWidth, 800 / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k; cx.drawImage(v, (1280 - w) / 2, (800 - h) / 2, w, h); if (!e.vu) { e.vu = true; mini(); } }
-      else { cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.font = '700 46px Inter, sans-serif'; cx.fillText(r.conv.titre, 640, 390, 1100); cx.font = '400 26px Inter, sans-serif'; cx.fillStyle = '#C6C6C6'; cx.fillText('Yousfi Academy', 640, 440); }
+      else { cx.fillStyle = '#fff'; cx.textAlign = 'center'; cx.font = '700 46px IBM Plex Sans, sans-serif'; cx.fillText(r.conv.titre, 640, 390, 1100); cx.font = '400 26px IBM Plex Sans, sans-serif'; cx.fillStyle = '#C6C6C6'; cx.fillText('Yousfi Academy', 640, 440); }
       if (Date.now() - e.debut > 534e4) e.arreter();
     };
     const mini = () => { const c = el('canvas'); c.width = 320; c.height = 200; c.getContext('2d').drawImage(cv, 0, 0, 320, 200); for (const q of [.6, .35, .15]) { const u = c.toDataURL('image/jpeg', q); if (u.length < 19500) { vignette = u; return; } } };
