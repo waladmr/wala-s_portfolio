@@ -9,14 +9,15 @@
   <meta property="og:description" content="Authenticité, titulaire et formation d'un certificat de réussite Yousfi Academy." />
   <meta property="og:image" content="https://waladmr.github.io/wala-s_portfolio/assets/images/og-academy.jpg" />
   <link rel="icon" href="assets/icons/academy-favicon.png" type="image/png" />
+  <script>try { const th = localStorage.getItem('ya-theme'); if (th === 'light' || (th === 'systeme' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { --bg: #F3F5F9; --card: #fff; --ink: #14181F; --body: #3D4552; --muted: #687180; --line: #E2E5EA; --primary: #1D4F91; --ok: #1E7A46; --ok-bg: #E8F4EC; --ko: #B4232C; --ko-bg: #FBECEC; --gold: #96671C; }
-    @media (prefers-color-scheme: dark) { :root { --bg: #0F141A; --card: #171D26; --ink: #E9EDF2; --body: #BBC3CE; --muted: #8C96A4; --line: #29323E; --primary: #7AA7E3; --ok: #4FC48C; --ok-bg: rgba(79,196,140,.12); --ko: #F07A80; --ko-bg: rgba(240,122,128,.12); --gold: #D3A75C; } }
+    :root { color-scheme: dark; --bg: #000; --card: #0B0B0C; --ink: #E9EDF2; --body: #BBC3CE; --muted: #8C96A4; --line: #232529; --primary: #7AA7E3; --ok: #4FC48C; --ok-bg: rgba(79,196,140,.12); --ko: #F07A80; --ko-bg: rgba(240,122,128,.12); --gold: #D3A75C; }
+    html[data-theme="light"] { color-scheme: light; --bg: #F3F5F9; --card: #fff; --ink: #14181F; --body: #3D4552; --muted: #687180; --line: #E2E5EA; --primary: #1D4F91; --ok: #1E7A46; --ok-bg: #E8F4EC; --ko: #B4232C; --ko-bg: #FBECEC; --gold: #96671C; }
     body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
     .haut { display: flex; justify-content: center; padding: 18px; }
     .haut img { height: 44px; width: auto; }
-    .logo-sombre { display: none; } @media (prefers-color-scheme: dark) { .logo-sombre { display: block; } .logo-clair { display: none; } }
+    .logo-clair { display: none; } html[data-theme="light"] .logo-clair { display: block; } html[data-theme="light"] .logo-sombre { display: none; }
     main { max-width: 640px; margin: 0 auto 40px; padding: 0 14px; display: grid; gap: 16px; }
     h1 { font-size: clamp(24px, 4vw, 30px); text-align: center; }
     .intro { text-align: center; color: var(--muted); }

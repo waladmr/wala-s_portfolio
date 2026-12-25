@@ -1038,28 +1038,27 @@
 
   const LANGUES = [['fr', 'Français'], ['en', 'English'], ['es', 'Español'], ['ar', 'العربية']];
   const TAILLES_TEXTE = [['', 'Normale'], ['grand', 'Grande'], ['tres-grand', 'Très grande']];
-  const themeActuel = () => (document.documentElement.dataset.theme === 'light' ? 'light' : document.documentElement.hasAttribute('data-noir') ? 'noir' : 'dark');
+  const themeActuel = () => (document.documentElement.dataset.theme === 'light' ? 'light' : document.documentElement.hasAttribute('data-noir') ? 'noir' : 'sombre');
+  const themeValide = th => (['light', 'sombre', 'systeme'].includes(th) ? th : 'noir');
   const appliquerTheme = th => {
     const h = document.documentElement;
     h.dataset.theme = th === 'light' ? 'light' : 'dark';
     if (th === 'noir') h.setAttribute('data-noir', ''); else h.removeAttribute('data-noir');
     try { localStorage.setItem('ya-theme', th); } catch (e) {}
   };
-  const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['dark', 'Sombre', '#0F141A', '#E9EDF2'], ['noir', 'Noir', '#000000', '#FFFFFF']];
+  const THEMES = [['light', 'Clair', '#FFFFFF', '#14181F'], ['sombre', 'Sombre', '#0F141A', '#E9EDF2'], ['noir', 'Noir', '#000000', '#FFFFFF']];
   const PREFS_DEFAUT = { densite: 'normale', animations: 'normales', contraste: false, liens: false, police: 'normale', vitesse: 1, suivante: false, sousTitres: false, objectif: 20, cartes: 20, rappel: '18:00', bulleOutils: true };
   const prefs = () => ({ ...PREFS_DEFAUT, ...(store.get('ya-prefs', {}) || {}) });
   const memoriserPrefs = o => { const p = { ...(store.get('ya-prefs', {}) || {}), ...o }; store.set('ya-prefs', p); };
   const sombreAuto = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
-  const themeChoisi = () => { try { return localStorage.getItem('ya-theme') || 'auto'; } catch (e) { return 'auto'; } };
+  const themeChoisi = () => { try { return themeValide(localStorage.getItem('ya-theme')); } catch (e) { return 'noir'; } };
   function poserTheme(th) {
-    const h = document.documentElement;
-    if (th === 'auto') {
-      try { localStorage.removeItem('ya-theme'); } catch (e) {}
-      h.dataset.theme = sombreAuto && sombreAuto.matches ? 'dark' : 'light'; h.removeAttribute('data-noir');
-    } else appliquerTheme(th);
+    th = themeValide(th);
+    appliquerTheme(th === 'systeme' ? (sombreAuto && !sombreAuto.matches ? 'light' : 'noir') : th);
+    if (th === 'systeme') try { localStorage.setItem('ya-theme', th); } catch (e) {}
     try { paintTheme(); } catch (e) {}
   }
-  if (sombreAuto && sombreAuto.addEventListener) sombreAuto.addEventListener('change', () => { if (themeChoisi() === 'auto') poserTheme('auto'); });
+  if (sombreAuto && sombreAuto.addEventListener) sombreAuto.addEventListener('change', () => { if (themeChoisi() === 'systeme') poserTheme('systeme'); });
   let prefsPosees = '';
   function appliquerPrefs() {
     const p = prefs(), cle = JSON.stringify(p);
@@ -1072,7 +1071,7 @@
     h.toggleAttribute('data-liens', !!p.liens);
     h.toggleAttribute('data-police-aeree', p.police === 'aeree');
     h.toggleAttribute('data-sans-outils', p.bulleOutils === false);
-    if (p.theme && p.theme !== themeChoisi()) poserTheme(p.theme);
+    if (p.theme && themeValide(p.theme) !== themeChoisi()) poserTheme(p.theme);
     if (p.texte != null && p.texte !== (h.dataset.texte || '')) {
       if (p.texte) h.dataset.texte = p.texte; else delete h.dataset.texte;
       try { if (p.texte) localStorage.setItem('ya-texte', p.texte); else localStorage.removeItem('ya-texte'); } catch (e) {}
@@ -1271,7 +1270,7 @@
     return `<div class="prefs" id="preferences">
       ${sec('chat', 'Langue', ligne('Langue de l’interface', LANGUES.map(([k, n]) => choix('data-pref-langue', k, lang() === k, n, k === 'ar' ? ' lang="ar"' : '')).join('')))}
       ${sec('spark', 'Affichage',
-        ligne('Thème', [['auto', 'Automatique', 'linear-gradient(135deg,#FFFFFF 50%,#0F141A 50%)', '#3D4552'], ...THEMES].map(([k, n, fond, txt]) => choix('data-pref-theme', k, th === k, `<span class="pref-apercu" style="background:${fond};color:${txt}">Aa</span>${T(n)}`)).join(''))
+        ligne('Thème', [...THEMES].reverse().concat([['systeme', 'Automatique', 'linear-gradient(135deg,#FFFFFF 50%,#000000 50%)', '#687180']]).map(([k, n, fond, txt]) => choix('data-pref-theme', k, th === k, `<span class="pref-apercu" style="background:${fond};color:${txt}">Aa</span>${T(n)}`)).join(''))
         + ligne('Taille du texte', TAILLES_TEXTE.map(([k, n], i) => choix('data-pref-texte', k, tx === k, `<span style="font-size:${13 + i * 3}px">A</span> ${T(n)}`)).join(''))
         + opt('densite', ['Densité', [['normale', 'Normale'], ['compacte', 'Compacte']]])
         + opt('police', ['Police', [['normale', 'Normale'], ['aeree', 'Aérée']]])
@@ -1813,7 +1812,7 @@
     document.body.appendChild(dlg);
     const fermer = () => { dlg.close(); dlg.remove(); };
     dlg.querySelector('.cl-fermer').onclick = fermer;
-    const lienMsg = dlg.querySelector('.cl-fiche-msg'); if (lienMsg) lienMsg.addEventListener('click', fermer);
+    dlg.querySelectorAll('.cl-fiche-msg').forEach(l => l.addEventListener('click', fermer));
     dlg.addEventListener('click', e => { if (e.target === dlg) fermer(); });
     dlg.addEventListener('close', () => dlg.remove());
     dlg.showModal();
@@ -2511,7 +2510,7 @@
   themeBtn.addEventListener('click', () => {
     const light = document.documentElement.dataset.theme !== 'light';
     if (light) { try { localStorage.setItem('ya-theme-sombre', themeActuel()); } catch (e) {} }
-    appliquerTheme(light ? 'light' : (localStorage.getItem('ya-theme-sombre') === 'noir' ? 'noir' : 'dark'));
+    appliquerTheme(light ? 'light' : (localStorage.getItem('ya-theme-sombre') === 'sombre' ? 'sombre' : 'noir'));
     memoriserPrefs({ theme: themeActuel() });
     paintTheme(); if (main.querySelector('.prefs')) render(true);
   });
@@ -2579,7 +2578,7 @@
   bump('ya-days', dayKey(new Date()));
   const API = {
     prefs, A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
-    drawBadge, niveauBadge,
+    drawBadge, niveauBadge, medal, avatarEleve, gradeName,
     bank: () => bank(), visPct, reelsVus, vquiz, verrou, srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
     onMount(name, fn) { (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(fn); },
