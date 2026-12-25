@@ -12,8 +12,8 @@
   <script>try { const th = localStorage.getItem('ya-theme'); if (th === 'light' || (th === 'systeme' && matchMedia('(prefers-color-scheme: light)').matches)) document.documentElement.dataset.theme = 'light'; } catch (e) {}</script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-    :root { color-scheme: dark; --bg: #000; --card: #0B0B0C; --ink: #E9EDF2; --body: #BBC3CE; --muted: #8C96A4; --line: #232529; --primary: #7AA7E3; --ok: #4FC48C; --ok-bg: rgba(79,196,140,.12); --ko: #F07A80; --ko-bg: rgba(240,122,128,.12); --gold: #D3A75C; }
-    html[data-theme="light"] { color-scheme: light; --bg: #F3F5F9; --card: #fff; --ink: #14181F; --body: #3D4552; --muted: #687180; --line: #E2E5EA; --primary: #1D4F91; --ok: #1E7A46; --ok-bg: #E8F4EC; --ko: #B4232C; --ko-bg: #FBECEC; --gold: #96671C; }
+    :root { color-scheme: dark; --sur: #0B1424; --bg: #000; --card: #0B0B0C; --ink: #E9EDF2; --body: #BBC3CE; --muted: #8C96A4; --line: #232529; --primary: #7AA7E3; --ok: #4FC48C; --ok-bg: rgba(79,196,140,.12); --ko: #F07A80; --ko-bg: rgba(240,122,128,.12); --gold: #D3A75C; }
+    html[data-theme="light"] { color-scheme: light; --sur: #fff; --bg: #F3F5F9; --card: #fff; --ink: #14181F; --body: #3D4552; --muted: #687180; --line: #E2E5EA; --primary: #1D4F91; --ok: #1E7A46; --ok-bg: #E8F4EC; --ko: #B4232C; --ko-bg: #FBECEC; --gold: #96671C; }
     body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
     .haut { display: flex; justify-content: center; padding: 18px; }
     .haut img { height: 44px; width: auto; }
@@ -23,7 +23,7 @@
     .intro { text-align: center; color: var(--muted); }
     form { display: flex; gap: 8px; }
     input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: 600 17px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .05em; text-transform: uppercase; }
-    button { padding: 12px 20px; border: 0; border-radius: 12px; background: var(--primary); color: #fff; font: 700 15px Inter, sans-serif; cursor: pointer; }
+    button { padding: 12px 20px; border: 0; border-radius: 12px; background: var(--primary); color: var(--sur); font: 700 15px Inter, sans-serif; cursor: pointer; }
     .carte { border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
     .etat { display: flex; gap: 14px; align-items: center; padding: 18px 22px; font-weight: 700; font-size: 19px; }
     .etat svg { width: 40px; height: 40px; flex: none; }
