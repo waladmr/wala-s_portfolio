@@ -1371,6 +1371,7 @@
       <header class="dash-head">
         <div><span class="eyebrow">${T('Mon apprentissage')}</span><h1>${nom ? T('Bonjour') + ', ' + esc(nom) : T('Votre tableau de bord')}</h1></div>
         <nav class="profil-menu" aria-label="${T('Profil')}">
+          <a href="#profil">${ico('user')}<span><b>${T('Mon profil')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#preferences">${ico('gear')}<span><b>${T('Préférences')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#liste">${ico('bookmark')}<span><b>${T('Ma liste')}</b><em>${maListe().length}</em></span>${ico('chevR', 'flip')}</a>
           <a href="#partage">${ico('link')}<span><b>${T('Mon profil public')}</b></span>${ico('chevR', 'flip')}</a>
@@ -1838,6 +1839,7 @@
         <span class="cl-fiche-grade">${insignia(x.niveau, 'cl-fiche-ins')}${esc(gradeName(x.niveau))} · ${T('Niveau')} ${x.niveau}</span><span class="cl-fiche-xp">${nf(x.xp)} XP${x.gain ? ` <small>(+${nf(x.gain)})</small>` : ''}</span></div></div>
       <h3>${T('Badges')} <small>${obtenus.length} / ${BADGES.length}</small></h3>
       ${obtenus.length ? `<div class="cl-fiche-badges">${obtenus.map(b => `<div class="cl-fb">${medal(Object.assign({}, b, { p: () => [1, 1] }), true)}<span>${T(b.titre)}</span></div>`).join('')}</div>` : `<p class="vmeta">${T('Aucun badge pour le moment.')}</p>`}
+      ${/^[0-9a-f-]{36}$/.test(x.user_id || '') ? `<a class="btn btn--ghost cl-fiche-msg" href="#profil-${x.user_id}">${ico('user')} ${T('Voir le profil')}</a>` : ''}
       ${x.user_id && compte().utilisateur() && x.user_id !== compte().utilisateur().id && /^[0-9a-f-]{36}$/.test(x.user_id) ? `<a class="btn btn--primary cl-fiche-msg" href="#messages-u-${x.user_id}">${ico('mail')} ${T('Envoyer un message')}</a>` : ''}`;
     document.body.appendChild(dlg);
     const fermer = () => { dlg.close(); dlg.remove(); };
@@ -2336,7 +2338,7 @@
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
     if (!PRATIQUE && NAV[h] === 'pratique') return { view: 'accueil' };
-    const m = h.match(/^(video|playlist|formation|note|reel|messages)-(.+)$/);
+    const m = h.match(/^(video|playlist|formation|note|reel|messages|profil)-(.+)$/);
     if (m) return { view: m[1] === 'formation' ? 'playlist' : m[1], id: m[2] };
     return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
   }
