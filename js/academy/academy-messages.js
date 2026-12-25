@@ -2377,6 +2377,7 @@
         const fiche = el('div', 'msg-infos-fiche');
         fiche.appendChild(avatar(c.autre_nom, c.autre_photo, false, 'grand'));
         const n = el('b', null, c.autre_nom || t('Compte supprimé')); n.dir = 'auto'; fiche.appendChild(n);
+        if (autre && !FLOTTANT) { const pr = el('a', 'btn btn--ghost msg-perso', t('Voir le profil')); pr.href = '#profil-' + autre.user_id; fiche.appendChild(pr); }
         box.appendChild(fiche); box.appendChild(loupe); box.appendChild(perso); box.appendChild(boutonSuppression(c));
         if (autre) {
           const { data } = await M.sb.from('blocages').select('bloque_id').eq('bloqueur_id', M.moi).eq('bloque_id', autre.user_id).maybeSingle();

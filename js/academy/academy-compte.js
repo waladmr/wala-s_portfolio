@@ -115,7 +115,7 @@ window.YA_PLUGINS.push(function (Y) {
     try { if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}
     location.replace(location.pathname);
   }
-  Y.compte = { client: () => charger(), synchroniser: () => pousserDonnees(), deconnexion, utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte, photo: () => urlPhoto(photoCompte) };
+  Y.compte = { client: () => charger(), synchroniser: () => pousserDonnees(), deconnexion, utilisateur: () => user, estAdmin: () => admin, nom: () => nomCompte, photo: () => urlPhoto(photoCompte), changerPhoto: async f => envoyerPhoto(await reduirePhoto(f)) };
 
   const urlPhoto = chemin => (chemin ? window.YASupa.CFG.url + '/storage/v1/object/public/avatars/' + chemin.split('/').map(encodeURIComponent).join('/') : '');
   Y.urlPhoto = urlPhoto;
@@ -394,7 +394,7 @@ window.YA_PLUGINS.push(function (Y) {
     const st = { sync: ['…', 'Synchronisation en cours…'], ok: ['✓', 'Progression enregistrée sur votre compte' + (quand ? ' · ' + quand : '')], erreur: ['!', 'Synchronisation impossible pour le moment : votre progression reste sur cet appareil et sera envoyée plus tard.'], horsligne: ['!', 'Hors ligne : votre progression sera envoyée au retour de la connexion.'] }[etat] || ['', ''];
     return `<div class="cpt-ok"><label class="cpt-av-btn" title="${T('Changer la photo de profil')}">${avatar('cpt-av')}<span class="cpt-av-edit" aria-hidden="true">${ico('edit')}</span>
           <input type="file" accept="image/*" data-photo hidden aria-label="${T('Changer la photo de profil')}"></label>
-        <div><b>${esc(nomCompte || t('Mon compte'))}</b>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
+        <div><a class="cpt-nom" href="#profil"><b>${esc(nomCompte || t('Mon compte'))}</b></a>${admin ? ' <span class="cpt-admin">Admin</span>' : ''}<br><span class="vmeta">${esc(user.email || '')}</span></div>
         <button type="button" class="btn btn--ghost" data-deco>${T('Se déconnecter')}</button></div>
         ${photoCompte ? `<p class="cpt-photo-act"><button type="button" class="linkbtn" data-photo-retirer>${T('Retirer la photo de profil')}</button></p>` : ''}
         <p class="cpt-etat cpt-etat--${etat}"><b>${st[0]}</b> ${T(st[1])}</p>
