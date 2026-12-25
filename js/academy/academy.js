@@ -99,7 +99,8 @@
     thermique: ['#5C2316', '<path d="M60 40h70v100H60z"/><path d="M130 60h120M130 90h120M130 120h120" stroke-dasharray="6 6"/><path d="m238 54 12 6-12 6M238 84l12 6-12 6M238 114l12 6-12 6"/><path d="M95 60c-10 12 10 20 0 32s10 20 0 32" /><text x="214" y="164">φ = λ·S·ΔT/e</text>'],
     materiaux: ['#2E3644', '<path d="M50 150c20-90 50-110 90-110" /><path d="M140 40c40 0 80 10 130 30" stroke-dasharray="5 5"/><path d="M50 150h230M50 150V30"/><circle cx="140" cy="40" r="5" fill="rgba(255,255,255,.6)"/><text x="62" y="28">σ</text><text x="270" y="170">ε</text><text x="150" y="70">Re</text>'],
     numerique: ['#33215C', '<path d="M50 140 110 50l60 90 60-90 40 60"/><path d="M50 140h220M110 50l60 90M170 140l60-90"/><path d="M50 140 110 50M110 50h120" stroke-dasharray="4 4"/><circle cx="50" cy="140" r="4"/><circle cx="110" cy="50" r="4"/><circle cx="170" cy="140" r="4"/><circle cx="230" cy="50" r="4"/><circle cx="270" cy="110" r="4"/><text x="236" y="168">[K]{u} = {F}</text>'],
-    production: ['#0E3E4A', '<path d="M40 50h240M40 150h240" stroke-dasharray="8 6"/><path d="M40 100h240"/><path d="M50 110 80 86l30 30 30-40 30 22 30-12 30 26 30-18" /><text x="250" y="44">LSC</text><text x="250" y="170">LIC</text>']
+    production: ['#0E3E4A', '<path d="M40 50h240M40 150h240" stroke-dasharray="8 6"/><path d="M40 100h240"/><path d="M50 110 80 86l30 30 30-40 30 22 30-12 30 26 30-18" /><text x="250" y="44">LSC</text><text x="250" y="170">LIC</text>'],
+    autres: ['#334155', '<path d="M40 130q20-60 40 0t40 0 40 0 40 0 40 0 40 0"/><path d="M40 130h250" stroke-dasharray="6 6"/><circle cx="160" cy="60" r="28"/><path d="m152 46 22 14-22 14z" fill="rgba(255,255,255,.4)"/>']
   };
   function cover(catId, label, num) {
     const c = COV[catId] || COV.rdm;
@@ -142,7 +143,6 @@
     linkedin: 'https://www.linkedin.com/in/walayousfi', github: 'https://github.com/waladmr', lien: 'index.html' };
   const FMT = () => { const f = Object.assign({}, FMT_DEFAUT); Object.entries(A.config.formateur || {}).forEach(([k, v]) => { if (v != null && v !== '') f[k] = v; }); return f; };
   const nl = n => n + ' ' + T(n === 1 ? 'leçon' : 'leçons');
-  const anneeTxt = a => a ? T(a === 1 ? '1re année' : a + 'e année') : '';
   const dispoTxt = k => k.avail === k.vs.length ? nv(k.vs.length)
     : k.avail ? k.avail + ' / ' + k.vs.length + ' ' + T('vidéos disponibles') : k.vs.length + ' ' + T('vidéos prévues');
   function ccard(p) {
@@ -150,7 +150,7 @@
     return `<a class="ccard${k.avail ? '' : ' is-soon'}" href="#playlist-${esc(p.id)}">
       ${coverPl(p, k.avail ? '' : T('Bientôt'))}
       <span class="cc-body">
-        <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}</span>
+        <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}</span>
         <b class="cc-title">${T(p.titre)}</b>
         <span class="cc-by">${esc(FMT().nom)}${p.module ? ' · ' + esc(p.module) : ''}</span>
         <span class="cc-meta">${dispoTxt(k)}${k.level ? ' · ' + k.level : ''}${k.avail ? ' · ' + T('Certificat') : ''}</span>
@@ -616,17 +616,18 @@
     document.getElementById('catSort').addEventListener('change', e => { cf.sort = e.target.value; refresh(); });
     if (window.innerWidth < 900) document.querySelector('.fbox').open = FILTERS.some(([k]) => cf[k].length);
   }
-  const plTries = () => A.playlists.slice().sort((a, b) => (course(b).avail > 0) - (course(a).avail > 0) || (a.annee || 9) - (b.annee || 9));
-  const ANNEES = [[1, '1re année', 'Tronc commun · semestres 1 et 2'], [2, '2e année', 'Tronc commun · semestres 3 et 4'], [3, '3e année', 'Options PROD, CFAO et CPI']];
+  const plTries = () => A.playlists.slice().sort((a, b) => (course(b).avail > 0) - (course(a).avail > 0));
 
   V.playlists = () => {
     const dispo = A.playlists.filter(p => course(p).avail).length;
-    const sec = (titre, sous, liste) => liste.length ? `<section class="sec annee-sec"><div class="sec-head"><div><h2>${T(titre)}</h2><p>${T(sous)}</p></div><span class="annee-n">${liste.length} ${T(liste.length === 1 ? 'playlist' : 'playlists')}</span></div>
-        <div class="cgrid cgrid--wide">${liste.map(ccard).join('')}</div></section>` : '';
+    const pretes = plTries().filter(p => course(p).avail), attente = plTries().filter(p => !course(p).avail), seules = solo().filter(ready);
+    const sec = (titre, nb, contenu) => contenu ? `<section class="sec annee-sec"><div class="sec-head"><h2>${T(titre)}</h2><span class="annee-n">${nb}</span></div>${contenu}</section>` : '';
+    const pls = (titre, liste) => sec(titre, liste.length + ' ' + T(liste.length === 1 ? 'playlist' : 'playlists'), liste.length ? `<div class="cgrid cgrid--wide">${liste.map(ccard).join('')}</div>` : '');
     return `<div class="wrap page">${head('Playlists', 'Toutes les playlists', 'Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur en génie mécanique : chaque vidéo s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
       <p class="page-stat"><b>${dispo}</b> ${T(dispo === 1 ? 'playlist disponible' : 'playlists disponibles')} · <b>${A.playlists.length - dispo}</b> ${T('en préparation')} · <a href="#videos">${T('Voir toutes les vidéos')}${ico('arrowR')}</a></p>
-      ${ANNEES.map(([a, t, s]) => sec(t, s, A.playlists.filter(p => p.annee === a).sort((x, y) => (course(y).avail > 0) - (course(x).avail > 0)))).join('')}
-      ${sec('Autres playlists', 'Hors programme d\'une année précise', A.playlists.filter(p => !ANNEES.some(([a]) => a === p.annee)))}</div>`;
+      ${pls('Disponibles', pretes)}
+      ${sec('Vidéos indépendantes', nv(seules.length), seules.length ? `<div class="vgrid">${seules.map(vcard).join('')}</div>` : '')}
+      ${pls('En préparation', attente)}</div>`;
   };
 
   const vq = v => esc(norm([v.titre, v.description, (plist(v.playlist) || {}).titre, cat(v.categorie).titre, t(v.titre)].join(' ')));
@@ -666,7 +667,7 @@
       <section class="course-hero"><div class="wrap ch-in">
         <div class="ch-txt">
           ${crumbs([['#playlists', T('Playlists')], ['', T(p.titre)]])}
-          <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.annee ? ' · ' + anneeTxt(p.annee) : ''}${p.module ? ' · ' + esc(p.module) : ''}</span>
+          <span class="eyebrow">${T('Playlist')} · ${T(c.titre)}${p.module ? ' · ' + esc(p.module) : ''}</span>
           <h1>${T(p.titre)}</h1>
           <p class="ch-lead">${T(p.description)}</p>
           <div class="ch-by"><img src="${esc(F.photo || 'assets/images/formateur.webp')}" alt="" width="40" height="40" loading="lazy" decoding="async"><span>${T('Fondateur')} <b>${esc(F.nom)}</b></span></div>
@@ -1833,6 +1834,7 @@
   }
   const notifBtn = document.getElementById('notifBtn');
   let annonces = [], notifPanneau = null;
+  const genreAnnonce = a => a.genre === 'nouveaute' ? 'Nouveautés' : a.genre === 'bilan' ? 'Bilan de la semaine' : 'Annonce du fondateur';
   const dateAnnonce = d => { try { return new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   async function lireAnnonces() {
     const c = compte(); if (!c || !c.utilisateur() || !notifBtn) return;
@@ -1849,13 +1851,13 @@
     const der = non[0], deja = store.get('ya-annonce-alerte', 0);
     if (der && der.id > deja && Date.now() - Date.parse(der.cree_le) < 15 * 864e5) {
       store.set('ya-annonce-alerte', der.id);
-      pop(`<span class="pop-annonce-ico">${ico('bolt')}</span><span><span class="kicker">${T('Annonce du fondateur')}</span><b>${esc(der.titre)}</b>${der.texte ? `<span class="mdesc">${esc(der.texte.slice(0, 140))}</span>` : ''}</span>`, der.lien || '#accueil', true);
+      pop(`<span class="pop-annonce-ico">${ico('bolt')}</span><span><span class="kicker">${T(genreAnnonce(der))}</span><b>${esc(der.titre)}</b>${der.texte ? `<span class="mdesc">${esc(der.texte.slice(0, 140))}</span>` : ''}</span>`, der.lien || '#accueil', true);
     }
   }
   function montrerEpinglee() {
     const z = document.getElementById('annonceEpinglee'); if (!z) return; const a = annonces.find(x => x.epinglee_jusqua && Date.parse(x.epinglee_jusqua) > Date.now()); z.hidden = !a; z.textContent = ''; if (!a) return;
     const n = document.createElement(a.lien && a.lien !== '#accueil' ? 'a' : 'div'); if (n.tagName === 'A') { n.href = a.lien; if (/^https:/.test(a.lien)) { n.target = '_blank'; n.rel = 'noopener'; } }
-    n.innerHTML = `${ico('bolt')}<span><em>${T('Annonce du fondateur')}</em><b dir="auto">${esc(a.titre)}</b>${a.texte ? '<span dir="auto" class="epinglee-txt"></span>' : ''}</span>`; if (a.texte) n.querySelector('.epinglee-txt').textContent = a.texte; z.appendChild(n);
+    n.innerHTML = `${ico('bolt')}<span><em>${T(genreAnnonce(a))}</em><b dir="auto">${esc(a.titre)}</b>${a.texte ? '<span dir="auto" class="epinglee-txt"></span>' : ''}</span>`; if (a.texte) n.querySelector('.epinglee-txt').textContent = a.texte; z.appendChild(n);
   }
   document.addEventListener('ya-rendu', montrerEpinglee);
   function ouvrirAnnonces() {
@@ -1864,7 +1866,7 @@
     const vue = store.get('ya-annonce-vue', 0);
     notifPanneau.innerHTML = `<header><b>${T('Notifications')}</b><button type="button" class="cl-fermer" aria-label="${T('Fermer')}">${ico('x')}</button></header>
       ${annonces.length ? `<ul>${annonces.map(a => `<li class="${a.id > vue ? 'nouveau' : ''}"><${a.lien ? `a href="${esc(a.lien)}"${/^https:/.test(a.lien) ? ' target="_blank" rel="noopener"' : ''}` : 'div'} class="notif-it">
-          <span class="notif-ico">${ico('bolt')}</span><span><b>${esc(a.titre)}</b>${a.texte ? `<span class="notif-txt"></span>` : ''}<em>${T('Annonce du fondateur')} · ${esc(dateAnnonce(a.cree_le))}</em></span></${a.lien ? 'a' : 'div'}></li>`).join('')}</ul>`
+          <span class="notif-ico">${ico('bolt')}</span><span><b>${esc(a.titre)}</b>${a.texte ? `<span class="notif-txt"></span>` : ''}<em>${T(genreAnnonce(a))} · ${esc(dateAnnonce(a.cree_le))}</em></span></${a.lien ? 'a' : 'div'}></li>`).join('')}</ul>`
         : `<p class="vmeta notif-vide">${T('Aucune notification pour le moment.')}</p>`}`;
     notifPanneau.querySelectorAll('.notif-txt').forEach((el, i) => { el.textContent = annonces.filter(a => a.texte)[i].texte; });
     document.body.appendChild(notifPanneau);
