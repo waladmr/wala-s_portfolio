@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP 1
 reset role; reset request.jwt.claim.sub; reset request.jwt.claims;
 do $$ begin
-  if public.theme_video('Résolution de l’équation des ondes') <> 'autres' or public.theme_video('Équation de Bernoulli') <> 'fluides' or public.theme_video('Flexion simple') <> 'rdm' then raise exception 'ÉCHEC : thèmes %', public.theme_video('Résolution de l’équation des ondes'); end if;
+  if public.theme_video('Résolution de l’équation des ondes') <> 'autres' or public.theme_video('Équation de Bernoulli') <> 'fluides' or public.theme_video('Flexion simple') <> 'rdm' or public.theme_video('Esquisse SOLIDWORKS') <> 'cao' then raise exception 'ÉCHEC : thèmes %', public.theme_video('Résolution de l’équation des ondes'); end if;
   raise notice 'OK  un titre non reconnu va dans « Autres vidéos », plus dans la RDM';
 end $$;
 do $$ declare a public.annonces; n integer; begin

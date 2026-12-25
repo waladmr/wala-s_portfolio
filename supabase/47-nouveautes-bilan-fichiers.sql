@@ -6,11 +6,11 @@ create or replace function public.theme_video(titre text) returns text
 language sql stable security definer set search_path = '' as $$
   select c.id from public.categories c
   order by (c.id = case
-    when titre ~* 'fluide|fluid|navier|bernoulli|continuit|hydraul|viscosit' then 'fluides'
-    when titre ~* 'solidworks|catia|\mcao\M|\mcad\M|autocad|inventor' then 'cao'
-    when titre ~* 'usinage|fabrication|tournage|fraisage|soudage|machining|manufactur|welding' then 'fabrication'
-    when titre ~* 'dynami|cin[ée]mat|kinemat|vitesse|acc[ée]l[ée]rat|newton' then 'dynamique'
-    when titre ~* '\mrdm\M|r[ée]sistance des mat|strength of mat|flexion|torsion|traction|compression|cisaill|treillis|poutre|flambement|cohésion|bending|beam' then 'rdm'
+    when theme_video.titre ~* 'fluide|fluid|navier|bernoulli|continuit|hydraul|viscosit' then 'fluides'
+    when theme_video.titre ~* 'solidworks|catia|\mcao\M|\mcad\M|autocad|inventor' then 'cao'
+    when theme_video.titre ~* 'usinage|fabrication|tournage|fraisage|soudage|machining|manufactur|welding' then 'fabrication'
+    when theme_video.titre ~* 'dynami|cin[ée]mat|kinemat|vitesse|acc[ée]l[ée]rat|newton' then 'dynamique'
+    when theme_video.titre ~* '\mrdm\M|r[ée]sistance des mat|strength of mat|flexion|torsion|traction|compression|cisaill|treillis|poutre|flambement|cohésion|bending|beam' then 'rdm'
     else 'autres' end) desc, c.ordre, c.id
   limit 1
 $$;
