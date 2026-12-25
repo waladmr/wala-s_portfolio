@@ -224,7 +224,7 @@ async function portfolio(contexte) {
 async function regleSecurite(contexte) {
   console.log('• Règle de sécurité du contenu');
   const page = await contexte.newPage();
-  for (const u of ['/academy.html', '/index.html', '/admin.html', '/verifier.html', '/profil.html', '/confidentialite.html', '/cours-genie-mecanique.html', '/cours-rdm.html']) {
+  for (const u of ['/academy.html', '/index.html', '/admin.html', '/verifier.html', '/profil.html', '/confidentialite.html']) {
     await page.goto(BASE + u, { waitUntil: 'load' });
     const ok = await page.evaluate(() => { const m = document.querySelector('meta[http-equiv="Content-Security-Policy"]'); return !!m && /object-src 'none'/.test(m.content) && !/script-src[^;]*'unsafe-inline'/.test(m.content); });
     if (!ok) echec('Règle de sécurité', `absente ou trop permissive sur ${u}`);
@@ -244,9 +244,7 @@ async function autresPages(contexte) {
     ['Yousfi Admin', '/admin.html', p => p.locator('#formConnexion input[type=email]').count()],
     ['Vérifier un certificat', '/verifier.html?id=YA-0000-0000-0000', p => p.locator('#resultat .carte').count()],
     ['Profil public', '/profil.html?id=00000000-0000-0000-0000-000000000000', p => p.locator('#profil .carte').count()],
-    ['Confidentialité', '/confidentialite.html', p => p.locator('h1').count()],
-    ['Programme des cours', '/cours-genie-mecanique.html', p => p.locator('.chapitres li').count()],
-    ['Cours de RDM', '/cours-rdm.html', p => p.locator('.exercice').count()]
+    ['Confidentialité', '/confidentialite.html', p => p.locator('h1').count()]
   ];
   for (const [nom, url, controle] of pages) {
     console.log(`• ${nom}`);

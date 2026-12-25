@@ -1268,8 +1268,6 @@ html.verrou body { padding-bottom: 0 !important; }
 .note-com { display: none !important; }
 .porte-legal { text-align: center; margin: 4px 0 0; font-size: 13px; }
 .porte-legal a { color: var(--muted); }
-.porte-programme { font-size: 14.5px; }
-.porte-programme a { color: var(--primary); font-weight: 600; }
 @media (max-width: 600px) {
   .wt-in .crumbs { display: none; }
   .wt-in { justify-content: flex-end; }

@@ -83,7 +83,6 @@ Object.assign(window.I18N_DICT, {
   "Valeurs différentes à chaque fois · correction pas à pas": ["New values every time · step-by-step solution", "Valores distintos cada vez · corrección paso a paso", "قيم مختلفة في كل مرة · حلّ خطوة بخطوة"],
   "Les exercices de cette leçon sont en préparation.": ["Exercises for this lesson are being prepared.", "Los ejercicios de esta lección están en preparación.", "تمارين هذا الدرس قيد الإعداد."],
   "En attendant, testez-vous avec le quiz.": ["Meanwhile, test yourself with the quiz.", "Mientras tanto, ponte a prueba con el cuestionario.", "في الأثناء، اختبر نفسك بالاختبار القصير."],
-  "Voir le programme des cours": ["See the course programme", "Ver el programa de los cursos", "اطّلع على برنامج الدروس"],
   "Yousfi Academy — Cours de génie mécanique gratuits": ["Yousfi Academy — Free mechanical engineering courses", "Yousfi Academy — Cursos gratuitos de ingeniería mecánica", "Yousfi Academy — دروس مجانية في الهندسة الميكانيكية"],
   "Confidentialité et données personnelles": ["Privacy and personal data", "Privacidad y datos personales", "الخصوصية والبيانات الشخصية"],
   "Chargement…": ["Loading…", "Cargando…", "جارٍ التحميل…"],
