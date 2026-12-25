@@ -488,9 +488,11 @@
   async function afficherYoutube() {
     const sb = etat.sb, ul = $('listeYoutube'), A = etat.A;
     const pls = (A.playlists || []).filter(p => p.youtube_liste);
-    const { data } = await sb.from('youtube_synchro').select('*');
+    const [{ data }, { data: ch }] = await Promise.all([sb.from('youtube_synchro').select('*'), sb.from('youtube_chaine').select('*')]);
     if (!ul || !ul.isConnected) return;
-    ul.innerHTML = pls.map(p => { const s = (data || []).find(x => x.playlist_id === p.id), nb = A.videos.filter(v => v.playlist === p.id && v.youtube).length;
+    const chaine = [['shorts', 'Shorts → Reels', (A.reels || []).filter(r => r.youtube).length + ' reel(s) YouTube'], ['videos', 'Vidéos sans formation', A.videos.filter(v => !v.playlist && v.youtube).length + ' vidéo(s)']].map(([g, nom, nb]) => { const s = (ch || []).find(x => x.genre === g);
+      return s ? `<li>${s.statut === 'ok' ? '✓' : '⚠️'} <b>${nom}</b> <small>${nb} · ${new Date(s.derniere).toLocaleString('fr-FR')}${s.statut === 'ok' ? '' : ' · ' + echap(s.statut)}</small></li>` : ''; }).join('');
+    ul.innerHTML = chaine + pls.map(p => { const s = (data || []).find(x => x.playlist_id === p.id), nb = A.videos.filter(v => v.playlist === p.id && v.youtube).length;
       return `<li>${s && s.statut === 'ok' ? '✓' : s ? '⚠️' : '•'} <b>${echap(p.titre)}</b> <small>${nb} vidéo(s) YouTube${s ? ' · ' + new Date(s.derniere).toLocaleString('fr-FR') + (s.statut === 'ok' ? '' : ' · ' + echap(s.statut)) : ''}</small></li>`; }).join('')
       || '<li><small>Aucune formation reliée à une playlist YouTube.</small></li>';
     $('synchroYoutube').onclick = async () => {
