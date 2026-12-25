@@ -12,6 +12,8 @@ jobs:
   sauvegarde:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+
       - name: Vérifier la configuration
         id: config
         env:
@@ -48,6 +50,7 @@ jobs:
           $PGD "$DB" --schema=public --no-owner --no-privileges -f sauvegarde/public.sql
           $PGD "$DB" --data-only --table=auth.users --table=auth.identities --no-owner -f sauvegarde/comptes.sql || echo "::warning::comptes non exportés"
           $PGD "$DB" --data-only --table=storage.objects --no-owner -f sauvegarde/fichiers.sql || true
+          if bash outils/sauvegarde/fichiers.sh "$DB" sauvegarde/fichiers; then echo "FICHIERS_OK=oui" >> "$GITHUB_ENV"; else echo "::error::fichiers non sauvegardés"; fi
           tar -czf "yousfi-academy-$D.tar.gz" sauvegarde
           gpg --batch --yes --pinentry-mode loopback --passphrase "$PHRASE" --symmetric --cipher-algo AES256 -o "yousfi-academy-$D.tar.gz.gpg" "yousfi-academy-$D.tar.gz"
           rm -rf sauvegarde "yousfi-academy-$D.tar.gz"
@@ -62,3 +65,7 @@ jobs:
           path: ${{ env.FICHIER }}
           retention-days: 90
           if-no-files-found: error
+
+      - name: Signaler des fichiers manquants
+        if: steps.config.outputs.pret == 'oui' && env.FICHIERS_OK != 'oui'
+        run: exit 1
