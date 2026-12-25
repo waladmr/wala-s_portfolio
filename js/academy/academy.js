@@ -1991,7 +1991,7 @@
     const c = API.compte; if (!c || !c.utilisateur()) throw new Error('connexion');
     const sb = await c.client();
     const { data, error } = await sb.rpc('delivrer_certificat', { formation_id: p.id });
-    if (error) { const e = new Error(error.code === 'P0001' ? 'incomplet' : 'reseau'); e.detail = error.hint; throw e; }
+    if (error) { const e = new Error(error.code === 'P0001' ? 'incomplet' : error.code === 'YA001' ? 'rapide' : 'reseau'); e.detail = error.hint; throw e; }
     return (certsDelivres[p.id] = data);
   }
   async function dessinerQr(x, texte, cx, cy, taille) {
@@ -2154,7 +2154,7 @@
       return r;
     } catch (e) {
       console.error(e);
-      toast(t(e.message === 'incomplet' ? 'Certificat refusé : la formation n’est pas encore terminée sur votre compte (vidéos et quiz). Reconnectez-vous puis réessayez.'
+      toast(e.message === 'rapide' ? t('Formation terminée plus vite que la durée des vidéos. Certificat disponible dans (minutes) :') + ' ' + (e.detail || '') : t(e.message === 'incomplet' ? 'Certificat refusé : la formation n’est pas encore terminée sur votre compte (vidéos et quiz). Reconnectez-vous puis réessayez.'
         : e.message === 'connexion' || e.message === 'reseau' ? 'Connexion nécessaire : le numéro du certificat est délivré par Yousfi Academy. Vérifiez votre accès à Internet.'
         : 'Impossible de créer le fichier. Réessayez.'), 8000);
       return 'erreur';
@@ -2442,7 +2442,7 @@
     const r = parse();
     if (r.view === 'video' && vid(r.id)) store.set('ya-derniere', r.id);
     if (r.view === 'note' && note(r.id)) track('note', r.id);
-    main.querySelectorAll('.dcard a[href$=".pdf"]').forEach(a => a.addEventListener('click', () => {
+    main.querySelectorAll('.dcard a[href]').forEach(a => a.addEventListener('click', () => {
       const d = A.documents.find(x => x.fichier === a.getAttribute('href')); if (d) track('pdf', d.id);
     }));
 
