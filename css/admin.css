@@ -184,3 +184,12 @@ input, select, textarea { background: var(--card); color: var(--ink); }
 .texte-libre { white-space: pre-line; overflow-wrap: anywhere; margin: 6px 0; }
 .actions-ens { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 @media (max-width: 720px) { .lecon-attente { grid-template-columns: minmax(0, 1fr); } }
+[data-membre] label, .lecon-attente label { display: grid; gap: 6px; font-weight: 600; }
+[data-ens-remarque], [data-ens-formation] { width: 100%; padding: 10px 12px; border: 1px solid var(--line2, var(--line)); border-radius: 8px; font: inherit; font-weight: 400; }
+[data-ens-remarque]:focus-visible, [data-ens-formation]:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.lecon-attente .btn { white-space: normal; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .barre-in { height: auto; flex-wrap: wrap; padding-block: 10px; gap: 8px; }
+  .publier-zone { flex-wrap: wrap; }
+}
+.carte + .carte { margin-top: 16px; }
