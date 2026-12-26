@@ -193,3 +193,4 @@ input, select, textarea { background: var(--card); color: var(--ink); }
   .publier-zone { flex-wrap: wrap; }
 }
 .carte + .carte { margin-top: 16px; }
+.avis-note { letter-spacing: 1px; color: var(--accent, var(--primary)); }

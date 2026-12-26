@@ -1225,7 +1225,7 @@
     return l.length ? `<ul class="moments-liste">${l.join('')}</ul>` : '';
   }
 
-  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Formations', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb'], ['enseigner', 'Enseigner', 'bulb']];
+  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Formations', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb'], ['enseigner', 'Enseigner', 'bulb'], ['inviter', 'Inviter un ami', 'send']];
   const OUTILS_PALETTE = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['ing', 'Ingénieur'], ['rev', 'Révision'], ['board', 'Tableau blanc']];
   const sansAccents = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   function resultatsPalette(q) {
@@ -1376,6 +1376,7 @@
           <a href="#liste">${ico('bookmark')}<span><b>${T('Ma liste')}</b><em>${maListe().length}</em></span>${ico('chevR', 'flip')}</a>
           <a href="#partage">${ico('link')}<span><b>${T('Mon profil public')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#classement">${ico('trend')}<span><b>${T('Classement')}</b></span>${ico('chevR', 'flip')}</a>
+          <a href="#inviter">${ico('send')}<span><b>${T('Inviter un ami')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#enseigner">${ico('bulb')}<span><b>${T('Enseigner')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#badges">${ico('award')}<span><b>${T('Grades et badges')}</b><em>${earned().length} / ${BADGES.length} ${T('badges')}</em></span>${ico('chevR', 'flip')}</a>
         </nav>
@@ -1717,6 +1718,7 @@
       const { data, error } = await sb.rpc('mon_xp');
       if (!error && data) {
         classementEnvoye = cle; classementQuand = 0;
+        store.set('ya-parrainage-xp', (data.detail && data.detail.parrainage) || 0);
         const avant = store.get('ya-xp-serveur', 0);
         if (data.xp !== avant) { store.set('ya-xp-serveur', data.xp); updateChip(); }
       }
@@ -1866,7 +1868,7 @@
   }
   const notifBtn = document.getElementById('notifBtn');
   let annonces = [], notifPanneau = null;
-  const genreAnnonce = a => a.genre === 'nouveaute' ? 'Nouveautés' : a.genre === 'bilan' ? (/#enseignants$/.test(a.lien || '') ? 'Enseignants' : 'Bilan de la semaine') : a.genre === 'perso' ? 'Message personnel' : 'Annonce du fondateur';
+  const genreAnnonce = a => a.genre === 'nouveaute' ? 'Nouveautés' : a.genre === 'bilan' ? (/#enseignants$/.test(a.lien || '') ? 'Enseignants' : /#avis$/.test(a.lien || '') ? 'Avis des étudiants' : 'Bilan de la semaine') : a.genre === 'perso' ? 'Message personnel' : 'Annonce du fondateur';
   const titreAnnonce = a => { if (a.genre !== 'perso') return a.titre; const i = a.titre.indexOf(' : '); return i < 0 ? t(a.titre) : t(a.titre.slice(0, i)) + ' : ' + a.titre.slice(i + 3); };
   const dateAnnonce = d => { try { return new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   async function lireAnnonces() {

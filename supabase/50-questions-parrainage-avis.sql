@@ -1,4 +1,5 @@
 alter table public.questions add column if not exists repondu_par uuid references public.profils (id) on delete set null;
+update public.questions set repondu_par = (select r.user_id from public.roles_utilisateurs r where r.role = 'admin' order by r.user_id limit 1) where reponse is not null and repondu_par is null;
 create index if not exists questions_repondu_par on public.questions (repondu_par) where repondu_par is not null;
 
 create or replace function public.enseignant_de(p_video text) returns uuid

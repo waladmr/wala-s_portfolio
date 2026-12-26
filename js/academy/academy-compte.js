@@ -13,9 +13,13 @@ window.YA_PLUGINS.push(function (Y) {
   let photoCompte = '';
   let sb = null, user = null, admin = false, etat = 'deconnecte', derniereSync = 0, recuperation = false, envoye = '';
 
-  let jetons = null, lienOtp = null;
+  let jetons = null, lienOtp = null, invite = false;
   {
-    const q = new URLSearchParams(location.search);
+    const q = new URLSearchParams(location.search), p = (q.get('parrain') || '').toUpperCase();
+    if (q.has('parrain')) {
+      if (/^[A-F0-9]{8}$/.test(p)) { invite = true; try { localStorage.setItem('yaParrain', p); } catch (e) {} }
+      q.delete('parrain'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + location.hash);
+    }
     if (q.get('token_hash') && q.get('type')) {
       lienOtp = { token_hash: q.get('token_hash'), type: q.get('type') };
       history.replaceState(null, '', location.pathname + '#tableau');
@@ -203,7 +207,7 @@ window.YA_PLUGINS.push(function (Y) {
   const envoyerSuivi = () => sb.from('etat_etudiant').upsert({ user_id: user.id, donnees: suiviLocal(), modifie_le: new Date().toISOString() });
 
   const HORS_COMPTE = new Set([...GARDER, ...CLES_SUIVI, 'ya-contenu', 'ya-proprio', 'ya-sync-version', 'ya-sync-t', 'ya-vues', 'ya-exos-type',
-    'ya-exos-ok', 'ya-reels-aime', 'ya-xp-serveur', 'ya-nom', 'ya-bubble-pos', 'ya-hors-ligne', 'ya-apk']);
+    'ya-exos-ok', 'ya-reels-aime', 'ya-xp-serveur', 'ya-parrainage-xp', 'ya-nom', 'ya-bubble-pos', 'ya-hors-ligne', 'ya-apk']);
   const auCompte = k => /^ya-[a-zA-Z0-9_.:-]{1,80}$/.test(k) && !HORS_COMPTE.has(k) && !/^ya-(quiz-|mynote-|board|tableau|com-)/.test(k);
   const MAX_VALEUR = 1500000;
   let connu = null;
@@ -350,7 +354,7 @@ window.YA_PLUGINS.push(function (Y) {
     }
   }
 
-  let mode = 'connexion';
+  let mode = invite ? 'choix' : 'connexion';
   const LOGO = `<img class="logo-h logo-clair porte-logo" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="188" height="64">
     <img class="logo-h logo-sombre porte-logo" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="188" height="64">`;
 
@@ -563,8 +567,10 @@ window.YA_PLUGINS.push(function (Y) {
       if (m === 'connexion') r = await sb.auth.signInWithPassword({ email: v('email'), password: f.elements.mdp.value, options: { captchaToken } });
       else if (m === 'inscription') {
         store.set('ya-nom', v('nom'));
-        r = await sb.auth.signUp({ email: v('email'), password: f.elements.mdp.value, options: { data: { nom: v('nom') }, emailRedirectTo: PAGE, captchaToken } });
+        let parrain = null; try { parrain = localStorage.getItem('yaParrain'); } catch (e) {}
+        r = await sb.auth.signUp({ email: v('email'), password: f.elements.mdp.value, options: { data: { nom: v('nom'), ...(parrain ? { parrain } : {}) }, emailRedirectTo: PAGE, captchaToken } });
         if (!r.error) {
+          try { localStorage.removeItem('yaParrain'); } catch (e) {}
           const ph = f.querySelector('[data-photo-inscription]');
           if (ph && ph._photo) try { localStorage.setItem(ATTENTE, JSON.stringify({ email: v('email'), data: ph._photo })); } catch (e) {}
           if (r.data && r.data.session) return;

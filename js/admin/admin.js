@@ -368,6 +368,7 @@
     ['Contenu'],
     ['videos'], ['playlists'], ['documents'], ['notes'],
     ['enseignants', '✎', 'Enseignants'],
+    ['avis', '★', 'Avis des étudiants'],
     ['Mechanical Hub'],
     ['reels'],
     ['Organisation'],
@@ -379,7 +380,7 @@
     $('menu').innerHTML = MENU.map(m => {
       if (m.length === 1 && !SECTIONS[m[0]]) return `<div class="titre-groupe">${echap(m[0])}</div>`;
       const [id, ic, ti] = SECTIONS[m[0]] ? [m[0], SECTIONS[m[0]].icone, SECTIONS[m[0]].titre] : m;
-      const n = SECTIONS[id] ? etat.A[SECTIONS[id].cle].length : id === 'enseignants' && etat.aValider ? etat.aValider : '';
+      const n = SECTIONS[id] ? etat.A[SECTIONS[id].cle].length : id === 'enseignants' && etat.aValider ? etat.aValider : id === 'avis' && etat.avisAttente ? etat.avisAttente : '';
       return `<button type="button" data-section="${id}" class="${etat.section === id ? 'actif' : ''}"><span>${ic}</span>${echap(ti)}<span class="compteur">${n}</span></button>`;
     }).join('');
   }
@@ -390,6 +391,7 @@
     if (etat.section === 'accueil') return afficherAccueil(c);
     if (etat.section === 'reglages') return afficherReglages(c);
     if (etat.section === 'enseignants') return afficherEnseignants(c);
+    if (etat.section === 'avis') return afficherAvis(c);
     const S = SECTIONS[etat.section], l = etat.A[S.cle], base = etat.base.A[S.cle] || [];
     const filtreHtml = etat.section === 'videos'
       ? `<select id="filtre"><option value="__tout__">Toutes les formations</option>${optPlaylists().map(([v, t]) => `<option value="${echap(v)}" ${etat.filtre === v ? 'selected' : ''}>${echap(t)}</option>`).join('')}</select>` : '';
@@ -407,6 +409,31 @@
     $('liste').innerHTML = html || `<div class="vide-liste">Rien pour l’instant. Cliquez sur « Ajouter ».</div>`;
     $('ajouter').onclick = () => editer(etat.section, null);
     if ($('filtre')) $('filtre').onchange = e => { etat.filtre = e.target.value; afficher(); };
+  }
+
+  const STATUTS_AVIS = { attente: 'À valider', publie: 'En ligne', refuse: 'Refusé' };
+  async function compterAvis() {
+    try { const r = await etat.sb.from('avis_formations').select('id', { count: 'exact', head: true }).eq('statut', 'attente'); if (!r.error) { etat.avisAttente = r.count || 0; afficherMenu(); } } catch (e) {}
+  }
+  async function afficherAvis(c) {
+    c.innerHTML = '<div class="entete"><h1>Avis des étudiants</h1></div><div class="carte"><small>Chargement…</small></div>';
+    const { data, error } = await etat.sb.from('avis_formations').select('*, profils(nom)').order('envoye_le', { ascending: false }).limit(300);
+    if (etat.section !== 'avis') return;
+    if (error) { c.querySelector('.carte').innerHTML = `<p class="erreur">${echap(messageErreur(error))}</p>`; return; }
+    const attente = data.filter(x => x.statut === 'attente'), autres = data.filter(x => x.statut !== 'attente'), formation = id => (etat.A.playlists.find(p => p.id === id) || { titre: id }).titre;
+    etat.avisAttente = attente.length; afficherMenu();
+    const ligne = x => `<li data-avis="${echap(x.id)}"><b>${echap((x.profils && x.profils.nom) || 'Étudiant')}</b> · <span class="avis-note" role="img" aria-label="${x.note} sur 5">${'★'.repeat(x.note)}${'☆'.repeat(5 - x.note)}</span><br><small><a href="${SITE}academy.html#playlist-${encodeURIComponent(x.playlist_id)}" target="_blank" rel="noopener">${echap(formation(x.playlist_id))}</a> · ${new Date(x.envoye_le).toLocaleDateString('fr-FR')}${x.statut === 'attente' ? '' : ' · ' + STATUTS_AVIS[x.statut]}</small>
+        ${x.commentaire ? `<p class="texte-libre">${echap(x.commentaire)}</p>` : ''}<p class="erreur" role="alert" hidden></p>
+        <div class="actions-ens">${x.statut !== 'publie' ? `<button type="button" class="btn ${x.statut === 'attente' ? 'btn-principal' : 'btn-petit'}" data-avis-decider="publie">Afficher sur le site</button>` : ''}${x.statut !== 'refuse' ? `<button type="button" class="btn ${x.statut === 'attente' ? '' : 'btn-petit '}btn-danger" data-avis-decider="refuse">${x.statut === 'attente' ? 'Refuser' : 'Masquer'}</button>` : ''}</div></li>`;
+    c.innerHTML = `<div class="entete"><h1>Avis des étudiants</h1></div>
+      <div class="carte"><h2>À valider ${attente.length ? `<span class="pastille">${attente.length}</span>` : ''}</h2>${attente.length ? `<ul class="historique">${attente.map(ligne).join('')}</ul>` : '<small>Aucun avis à valider.</small>'}</div>
+      ${autres.length ? `<div class="carte"><h2>Avis traités</h2><ul class="historique">${autres.map(ligne).join('')}</ul></div>` : ''}`;
+    c.querySelectorAll('[data-avis]').forEach(li => li.querySelectorAll('[data-avis-decider]').forEach(b => b.onclick = async () => {
+      const bs = [...li.querySelectorAll('button')], err = li.querySelector('.erreur'); bs.forEach(x => { x.disabled = true; }); err.hidden = true;
+      const r = await etat.sb.rpc('admin_avis_decider', { p_id: li.dataset.avis, p_statut: b.dataset.avisDecider });
+      if (r.error) { bs.forEach(x => { x.disabled = false; }); err.textContent = r.error.code === 'YA107' ? 'Déjà traité. Rechargez la page.' : messageErreur(r.error); err.hidden = false; return; }
+      if (etat.section === 'avis') afficherAvis(c); else compterAvis();
+    }));
   }
 
   const STATUTS_ENS = { demande: 'Demande à étudier', actif: 'Enseignant', refuse: 'Demande refusée', retire: 'Accès retiré' };
@@ -574,9 +601,10 @@
     try {
       const { data, error } = await sb.from('questions').select('auteur,texte,reponse,video_id,cree_le').order('cree_le', { ascending: false }).limit(8);
       if (error) throw error;
-      const titre = id => (A.videos.find(v => v.id === id) || { titre: id }).titre;
+      const titre = id => (A.videos.find(v => v.id === id) || { titre: id }).titre, actifs = await sb.from('enseignants').select('user_id,profils(nom)').eq('statut', 'actif');
+      const pour = id => { const v = A.videos.find(x => x.id === id), e = v && v.enseignant && (actifs.data || []).find(x => x.user_id === v.enseignant); return e ? 'envoyée à ' + ((e.profils && e.profils.nom) || 'l’enseignant') : 'à répondre (depuis la page de la vidéo)'; };
       if (!$('questionsRecentes')) return;
-      $('questionsRecentes').innerHTML = data.length ? data.map(q => `<li>${q.reponse ? '✓' : '•'} <b>${echap(q.auteur || 'Étudiant')}</b> : ${echap(q.texte.slice(0, 140))}<br><small><a href="${SITE}academy.html#video-${encodeURIComponent(q.video_id)}" target="_blank" rel="noopener">${echap(titre(q.video_id))}</a> · ${new Date(q.cree_le).toLocaleString('fr-FR')}${q.reponse ? ' · répondu' : ' · à répondre (depuis la page de la vidéo)'}</small></li>`).join('') : '<li><small>Aucune question pour le moment.</small></li>';
+      $('questionsRecentes').innerHTML = data.length ? data.map(q => `<li>${q.reponse ? '✓' : '•'} <b>${echap(q.auteur || 'Étudiant')}</b> : ${echap(q.texte.slice(0, 140))}<br><small><a href="${SITE}academy.html#video-${encodeURIComponent(q.video_id)}" target="_blank" rel="noopener">${echap(titre(q.video_id))}</a> · ${new Date(q.cree_le).toLocaleString('fr-FR')}${q.reponse ? ' · répondu' : ' · ' + echap(pour(q.video_id))}</small></li>`).join('') : '<li><small>Aucune question pour le moment.</small></li>';
     } catch (e) { if (!$('questionsRecentes')) return; $('questionsRecentes').innerHTML = '<li><small>Questions indisponibles.</small></li>'; }
     try {
       const { count } = await sb.from('questions').select('id', { count: 'exact', head: true }).is('reponse', null);
@@ -914,7 +942,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'profils_fiches', 'enseignants', 'demandes_professeurs', 'propositions_lecons', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
+        'profils', 'profils_fiches', 'enseignants', 'demandes_professeurs', 'propositions_lecons', 'avis_formations', 'parrainages', 'parrainage_codes', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');
@@ -1026,7 +1054,8 @@
     $('avatar').hidden = true; $('compte').hidden = false; $('publierZone').hidden = false; $('menuBtn').hidden = false;
     $('ecranConnexion').hidden = true; $('ecranAdmin').hidden = false;
     if (location.hash === '#enseignants') etat.section = 'enseignants';
-    majEtat(); afficher(); compterEnseignants();
+    if (location.hash === '#avis') etat.section = 'avis';
+    majEtat(); afficher(); compterEnseignants(); compterAvis();
   }
   async function codeDemande(sb) {
     try { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!(data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2'); }

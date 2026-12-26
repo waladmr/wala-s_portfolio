@@ -4,7 +4,7 @@ const { default: AxeBuilder } = require('@axe-core/playwright');
 
 const BASE = (process.argv[2] || 'http://127.0.0.1:8080').replace(/\/$/, '');
 const LANGUES = ['fr', 'en', 'es', 'ar'];
-const ROUTES = ['accueil', 'catalogue', 'playlists', 'videos', 'documents', 'notes', 'tableau', 'preferences', 'proposer', 'badges', 'examen', 'recherche', 'hub', 'reels', 'classement', 'partage', 'profil', 'enseigner'];
+const ROUTES = ['accueil', 'catalogue', 'playlists', 'videos', 'documents', 'notes', 'tableau', 'preferences', 'proposer', 'badges', 'examen', 'recherche', 'hub', 'reels', 'classement', 'partage', 'profil', 'enseigner', 'inviter'];
 const OUTILS = ['clock', 'pomo', 'todo', 'cal', 'calc', 'ing', 'rev'];
 const IMPACTS_BLOQUANTS = ['serious', 'critical'];
 

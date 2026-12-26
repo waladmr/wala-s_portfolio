@@ -2023,3 +2023,41 @@ html[data-noir] .tbubble { background: #141414; box-shadow: 0 0 0 1px var(--line
 .porte-suivi [aria-current] { color: var(--ink); font-weight: 700; }
 .porte .cpt-form textarea { width: 100%; box-sizing: border-box; padding: 12px 13px; background: var(--bg2); color: var(--ink); border: 1px solid var(--line2); border-radius: 8px; font: 15px/1.5 var(--fb); resize: vertical; }
 .porte-bas br + .linkbtn { margin-top: 10px; }
+.q-repondre { margin-top: 10px; display: grid; gap: 10px; }
+.q-repondre .crow { justify-content: flex-end; gap: 8px; }
+.ens-questions-recues { list-style: none; margin: 0; padding: 0; }
+.ens-questions-recues li { display: grid; gap: 8px; padding: 16px 0; border-top: 1px solid var(--line); }
+.ens-questions-recues li:first-child { border-top: 0; padding-top: 0; }
+.ens-questions-recues p { margin: 0; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; }
+.par-chiffres { margin: 26px 0 8px; }
+.par-chiffres div { padding-inline-end: 12px; }
+.par-amis, .avis-liste { list-style: none; margin: 0; padding: 0; }
+.par-amis li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.par-amis li:first-child { border-top: 0; }
+.par-amis li > span:not([class]) { flex: 1; min-width: 0; display: grid; overflow-wrap: anywhere; }
+.par-amis em { font-style: normal; font-size: 14px; color: var(--body); }
+.par-amis li > .ic { flex: none; width: 22px; height: 22px; color: var(--primary); }
+.etoiles { display: inline-flex; gap: 2px; vertical-align: middle; }
+.etoiles span, .avis-form fieldset label { color: var(--line2); line-height: 0; }
+.etoiles .ic { width: 18px; height: 18px; }
+.etoiles .on, .avis-form fieldset .on { color: var(--primary); }
+.etoiles .on .ic, .avis-form fieldset .on .ic { fill: currentColor; }
+.avis-bloc { display: grid; gap: 18px; }
+.avis-bloc h2, .avis-bloc p { margin: 0; }
+.avis-moyenne { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.avis-moyenne b { font: 700 34px/1 var(--fs); color: var(--ink); }
+.avis-mien { display: grid; gap: 8px; justify-items: start; padding: 16px; background: var(--bg2); border-radius: var(--r); }
+.avis-bloc [hidden] { display: none; }
+.avis-bloc p { overflow-wrap: anywhere; white-space: pre-line; }
+.avis-form { display: grid; gap: 14px; }
+.avis-form fieldset { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; border: 0; }
+.avis-form legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+.avis-form fieldset label { position: relative; display: grid; place-items: center; width: 44px; height: 44px; cursor: pointer; border-radius: 8px; }
+.avis-form fieldset .ic { width: 32px; height: 32px; }
+.avis-form fieldset label:not(.on) .ic { stroke: var(--body); }
+.avis-form fieldset input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.avis-form fieldset label:focus-within { outline: 3px solid var(--primary); outline-offset: 1px; }
+.avis-champ { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+.avis-liste li { display: flex; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
+.avis-liste li > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.avis-liste p { flex-basis: 100%; margin-top: 4px; }

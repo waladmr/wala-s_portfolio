@@ -24,7 +24,10 @@
         enseignants()
       ]);
       if (e.error) throw e.error; if (p.error) throw p.error;
-      return { compte: e.data, lecons: p.data || [], equipe: l };
+      const miennes = A.videos.filter(v => v.enseignant === moi).map(v => v.id);
+      let questions = [];
+      if (miennes.length && e.data && e.data.statut === 'actif') { const r = await sb.from('questions').select('*').in('video_id', miennes).is('reponse', null).neq('user_id', moi).order('cree_le').limit(50); questions = r.data || []; }
+      return { compte: e.data, lecons: p.data || [], equipe: l, questions, sb };
     }
 
     const liste = equipe => equipe.length ? `<section class="ens-bloc"><h2>${T('Les enseignants de l’Académie')}</h2><ul class="ens-equipe">${equipe.map(x => `<li><a href="#profil-${esc(x.id)}">${Y.avatarEleve(x, 'cl-av')}
@@ -46,6 +49,8 @@
             ${ouvert ? `<button type="button" class="btn btn--sm btn--primary" data-ens-modifier>${ico('edit')}${T('Modifier')}</button>` : ''}
             ${x.statut !== 'publiee' ? `<button type="button" class="btn btn--sm btn--ghost" data-ens-retirer>${T('Retirer')}</button>` : ''}</div></div></li>`;
     }
+    const questions = d => d.questions.length ? `<section class="ens-bloc"><h2>${T('Questions à répondre')} <small>${d.questions.length}</small></h2><ul class="ens-questions-recues">${d.questions.map(q => `<li data-question="${q.id}"><a href="#video-${esc(q.video_id)}">${T((Y.vid(q.video_id) || {}).titre || 'Vidéo')}</a>
+        <p dir="auto">${esc(q.texte)}</p><span class="vmeta">${esc(q.auteur || t('Étudiant'))} · ${esc(jour(q.cree_le))}</span><div><button type="button" class="btn btn--sm btn--primary">${T('Répondre')}</button></div></li>`).join('')}</ul></section>` : '';
     function espace(d) {
       const n = s => d.lecons.filter(x => x.statut === s).length;
       return `<section class="ens-bloc"><div class="ens-tete"><h2>${T('Mes leçons')}</h2><button type="button" class="btn btn--primary" data-ens-nouvelle>${ico('play')}${T('Proposer une leçon')}</button></div>
@@ -56,7 +61,7 @@
       const e = d.compte, admin = Y.compte.estAdmin() ? `<p><a class="btn btn--ghost" href="admin.html#enseignants">${ico('external')}${T('Valider les demandes et les leçons')}</a></p>` : '';
       let h;
       if (!e) h = demande();
-      else if (e.statut === 'actif') h = espace(d);
+      else if (e.statut === 'actif') h = questions(d) + espace(d);
       else if (e.statut === 'demande') h = etat('clock', 'Demande envoyée', `<p>${T('Le fondateur étudie votre demande. Vous recevrez une notification.')}</p><p class="vmeta">${esc(jour(e.demande_le))}</p>`);
       else if (e.statut === 'retire') h = etat('lock', 'Accès enseignant arrêté', remarque(e.remarque)) + (d.lecons.length ? espace(d).replace(/<button[^>]*data-ens-(nouvelle|modifier)[^]*?<\/button>/g, '') : '');
       else {
@@ -86,6 +91,7 @@
         catch (e) { b.disabled = false; msg.className = 'pstatus ko'; msg.textContent = message(e); }
       });
       const nv = z.querySelector('[data-ens-nouvelle]'); if (nv) nv.addEventListener('click', () => editer(null, recharger));
+      z.querySelectorAll('[data-question]').forEach(li => { const b = li.querySelector('button'); b.onclick = () => Y.repondreQuestion(li, d.questions.find(q => String(q.id) === li.dataset.question), d.sb, () => { Y.toast(t('Réponse envoyée')); recharger(); }); });
       z.querySelectorAll('.ens-lecon').forEach(li => {
         const x = d.lecons.find(y => y.id === li.dataset.id), m = li.querySelector('[data-ens-modifier]'), r = li.querySelector('[data-ens-retirer]');
         if (m) m.addEventListener('click', () => editer(x, recharger));
