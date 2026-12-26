@@ -581,7 +581,8 @@ window.YA_PLUGINS.push(function (Y) {
           if (ph && ph._photo) try { localStorage.setItem(ATTENTE, JSON.stringify({ email: user.email, data: ph._photo })); } catch (e) {}
           try { await sb.from('profils').update({ nom }).eq('id', user.id); } catch (e) {}
           nomCompte = nom; brut('ya-nom', nom);
-          ouvrir(); location.hash = '#enseigner'; Y.toast(t('Bienvenue parmi les professeurs de l’Académie.'), 6000);
+          let prof = false; try { prof = !!(await sb.rpc('est_enseignant')).data; } catch (e) {}
+          ouvrir(); location.hash = '#enseigner'; Y.toast(t(prof ? 'Bienvenue parmi les professeurs de l’Académie.' : 'Adresse confirmée : votre compte est actif.'), 6000);
           connecte(); return;
         }
       } else if (m === 'nouveau') {

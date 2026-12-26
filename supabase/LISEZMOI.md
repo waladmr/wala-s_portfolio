@@ -93,6 +93,10 @@ Ces deux valeurs sont **faites pour être publiques** : elles iront dans le code
   - *Confirm sign up* : bouton vers `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=email`
   - *Reset password* : bouton vers `{{ .SiteURL }}?token_hash={{ .TokenHash }}&type=recovery`
   Le site vérifie lui-même ces liens (`js/academy/academy-compte.js`, `verifyOtp`) : ne pas remettre `{{ .ConfirmationURL }}`.
+- **Compte professeur** : à l'inscription, « Professeur » envoie une demande (`demander_professeur`, sans créer de compte). L'accord dans Yousfi Admin → Enseignants appelle `signInWithOtp` : Supabase envoie alors *Confirm sign up* avec `.Data.professeur`. Le compte ne devient enseignant qu'après l'accord **et** la confirmation de l'adresse (déclencheur `b_professeur_confirme`).
+  Dans *Confirm sign up*, garder les deux versions :
+  - Objet : `{{ if .Data.professeur }}Votre demande de compte professeur est acceptée{{ else }}Confirmez votre adresse{{ end }}`
+  - Texte professeur : « Bonjour, le fondateur de Yousfi Academy a accepté votre demande de compte professeur. Cliquez sur le bouton pour choisir votre mot de passe et terminer la création de votre compte. Si le lien a expiré, utilisez « Mot de passe oublié ? » sur la page de connexion. » Bouton : « Créer mon compte professeur ».
 - Pour passer plus tard à un vrai domaine (Resend, Brevo…) : seuls les réglages SMTP changent, rien dans le site.
 
 ---
