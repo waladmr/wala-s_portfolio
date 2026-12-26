@@ -207,7 +207,7 @@ window.YA_PLUGINS.push(function (Y) {
   const envoyerSuivi = () => sb.from('etat_etudiant').upsert({ user_id: user.id, donnees: suiviLocal(), modifie_le: new Date().toISOString() });
 
   const HORS_COMPTE = new Set([...GARDER, ...CLES_SUIVI, 'ya-contenu', 'ya-proprio', 'ya-sync-version', 'ya-sync-t', 'ya-vues', 'ya-exos-type',
-    'ya-exos-ok', 'ya-reels-aime', 'ya-xp-serveur', 'ya-parrainage-xp', 'ya-nom', 'ya-bubble-pos', 'ya-hors-ligne', 'ya-apk']);
+    'ya-exos-ok', 'ya-reels-aime', 'ya-xp-serveur', 'ya-xp-detail', 'ya-parrainage-xp', 'ya-nom', 'ya-bubble-pos', 'ya-hors-ligne', 'ya-apk']);
   const auCompte = k => /^ya-[a-zA-Z0-9_.:-]{1,80}$/.test(k) && !HORS_COMPTE.has(k) && !/^ya-(quiz-|mynote-|board|tableau|com-)/.test(k);
   const MAX_VALEUR = 1500000;
   let connu = null;

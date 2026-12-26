@@ -55,7 +55,8 @@
     h2 small { color: var(--muted); font-weight: 500; font-size: 14px; }
     .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 14px 10px; }
     .badge { display: grid; justify-items: center; gap: 6px; text-align: center; font-size: 12.5px; line-height: 1.3; color: var(--body); }
-    .badge svg { width: 64px; height: 64px; }
+    .badge svg { width: 88px; height: 93px; }
+    .insigne { width: 46px; height: 50px; vertical-align: middle; margin-inline-end: 8px; }
     .certs { list-style: none; display: grid; gap: 8px; }
     .certs li { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
     .certs svg { width: 26px; height: 26px; flex: none; color: var(--gold-d); }
@@ -70,6 +71,7 @@
     <img class="logo-clair" src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="141" height="48">
     <img class="logo-sombre" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="141" height="48"></a></header>
   <main id="profil"><div class="carte vide">Chargement…</div></main>
+  <script src="js/badges-3d.js?v=82"></script>
   <script src="js/profil-public-data.js?v=82"></script>
   <script src="js/ya-supabase.js?v=82"></script>
   <script>
@@ -81,12 +83,7 @@
     const nf = n => Number(n || 0).toLocaleString('fr-FR');
     const id = new URLSearchParams(location.search).get('id') || '';
     const introuvable = () => { zone.innerHTML = '<div class="carte vide"><b>Profil introuvable</b>Ce profil n’existe pas ou n’est plus public.<p style="margin-top:16px"><a href="academy.html">Découvrir Yousfi Academy</a></p></div>'; };
-    const engrenage = (() => { let d = ''; const n = 14, st = Math.PI * 2 / n;
-      for (let i = 0; i < n; i++) { const a = i * st; [[a - st * .28, 41], [a - st * .16, 48], [a + st * .16, 48], [a + st * .28, 41], [a + st * .5, 41]].forEach(([g, r], k) => { d += (i === 0 && k === 0 ? 'M' : 'L') + (Math.sin(g) * r).toFixed(1) + ' ' + (-Math.cos(g) * r).toFixed(1) + ' '; }); }
-      return d + 'Z'; })();
-    const medaille = (b, k) => `<svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="g${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF1C9"/><stop offset=".45" stop-color="#D4AF6A"/><stop offset="1" stop-color="#8A6A2C"/></linearGradient></defs>
-      <path d="${engrenage}" fill="url(#g${k})"/><circle r="33" fill="#0A2647"/><circle r="33" fill="none" stroke="url(#g${k})" stroke-width="1.5"/>
-      <g transform="translate(-16 -16) scale(1.333)" fill="none" stroke="#F7D78A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P.icones[b.ico] || ''}</g></svg>`;
+    const medaille = b => window.YABadges3D.medaille(P.icones[b.ico] || '', true);
     if (!/^[0-9a-f-]{36}$/i.test(id)) return introuvable();
     window.YASupa.charger({ auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }).then(sb => sb.rpc('profil_public', { id })).then(({ data: p, error }) => {
       if (error || !p) return introuvable();
@@ -108,7 +105,7 @@
         <div class="corps">
           ${photo ? `<img class="photo" src="${esc(photo)}" alt="">` : `<div class="photo">${esc((p.nom || '?').trim().charAt(0).toUpperCase())}</div>`}
           <h1>${esc(p.nom || 'Étudiant')}${p.fondateur ? ' <span class="tag">Fondateur</span>' : ''}</h1>
-          <p class="grade">${esc(grade(L))} · Niveau ${L} / 100</p>
+          <p class="grade">${window.YABadges3D.insigne(L, 'insigne')}${esc(grade(L))} · Niveau ${L} / 200</p>
           ${f.statut ? `<p class="statut">${STATUTS[f.statut] || ''}${f.statut_detail ? ` · <span dir="auto">${esc(f.statut_detail)}</span>` : ''}</p>` : ''}
           <p class="meta">Étudiant en génie mécanique sur Yousfi Academy${depuis ? ' depuis ' + esc(depuis) : ''}</p>
           <div class="chiffres"><div><b>${nf(p.xp)}</b><span>points d’expérience</span></div>
@@ -121,7 +118,7 @@
         ${section('Langues', puces(f.langues))}
         ${(p.certificats || []).length ? `<section><h2>Certificats obtenus <small>${p.certificats.length}</small></h2><ul class="certs">${p.certificats.map(c => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg><span><b>${esc(c)}</b><br><small style="color:var(--muted)">Toutes les leçons terminées et les quiz réussis (75 % ou plus)</small></span></li>`).join('')}</ul></section>` : ''}
         <section><h2>Badges <small>${obtenus.length} / ${P.badges.length}</small></h2>
-          ${obtenus.length ? `<div class="badges">${obtenus.map((b, k) => `<div class="badge" title="${esc(b.desc)}">${medaille(b, k)}<span>${esc(b.titre)}</span></div>`).join('')}</div>` : '<p style="color:var(--muted)">Pas encore de badge.</p>'}</section>
+          ${obtenus.length ? `<div class="badges">${obtenus.map(b => `<div class="badge" title="${esc(b.desc)}">${medaille(b)}<span>${esc(b.titre)}</span></div>`).join('')}</div>` : '<p style="color:var(--muted)">Pas encore de badge.</p>'}</section>
         <div class="cta"><span>Yousfi Academy : le génie mécanique, expliqué simplement. Cours, quiz et certificats gratuits.</span><a href="academy.html">Découvrir l’Académie</a></div>
       </article>`;
     }).catch(introuvable);

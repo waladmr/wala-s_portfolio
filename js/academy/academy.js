@@ -25,7 +25,7 @@
 
   const state = { cat: 'all', q: '' };
   const NOM_LANGUE = { fr: 'Français', en: 'Anglais', es: 'Espagnol', ar: 'Arabe' };
-  const langueQuiz = n => { const v = n.video && vid(n.video), p = v && v.playlist && plist(v.playlist); return (p && p.langue) || 'fr'; };
+  const langueQuiz = n => { const v = n.video && vid(n.video), p = v && v.playlist && plist(v.playlist); if (v && /\(English\)/i.test(v.titre)) return 'en'; return (p && p.langue) || 'fr'; };
   const solo = () => A.videos.filter(v => !v.playlist || !plist(v.playlist));
   const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};
 
@@ -273,6 +273,12 @@
     reel: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M10.5 9.2v5.6l4.6-2.8z"/>',
     iso: '<text x="12" y="15.5" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" stroke="none" font-family="Space Grotesk, sans-serif">ISO</text><circle cx="12" cy="12" r="9.5"/>'
   };
+  const quizParfaits = () => { const q = vqScores(); return A.videos.filter(v => (v.quiz || []).length && q[v.id] != null && q[v.id] >= v.quiz.length).length; };
+  const semaines = () => { const m = {}; new Set(store.get('ya-days', [])).forEach(j => { const d = new Date(j + 'T12:00:00Z'); if (isNaN(d)) return; d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); const k = d.toISOString().slice(0, 10); m[k] = (m[k] || 0) + 1; }); return Object.values(m); };
+  const joursSemaine = () => Math.max(0, ...semaines());
+  const semainesRegulieres = () => semaines().filter(n => n >= 5).length;
+  const leconsDe = c => A.videos.filter(v => v.categorie === c && isSeen(v.id)).length;
+  const xpServeur = k => (store.get('ya-xp-detail', null) || {})[k] || 0;
   const BADGES = [
     { id: 'premiers-pas', ico: 'bolt',      titre: 'Premier tour de vis',      desc: 'Regarder une première vidéo.',                          p: () => [Math.min(seen().length, 1), 1] },
     { id: 'lecteur',      ico: 'plan',      titre: 'Lecteur de plans',         desc: 'Lire 3 notes de cours.',                                p: () => [Math.min(store.get('ya-notes-lues', []).length, 3), 3] },
@@ -293,35 +299,32 @@
     { id: 'tous-reels',   ico: 'reel',      titre: 'Collection de reels',      desc: 'Regarder tous les reels publiés jusqu’au bout.',        p: () => { const r = REELS().map(x => x.id), v = reelsVus(); return [r.filter(id => v.includes(id)).length, r.length]; } },
     { id: 'quiz-videos',  ico: 'gauge',     titre: 'Contrôle continu',         desc: 'Répondre au quiz de 5 vidéos.',                         p: () => [Math.min(Object.keys(vqScores()).length, 5), 5] },
     { id: 'champion-semaine', ico: 'couronne', titre: 'Champion de la semaine', desc: 'Finir 1er du classement de la semaine.',       p: () => [Math.min(store.get('ya-champion', 0), 1), 1] },
-    { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] }
+    { id: 'polyglotte',   ico: 'iso',       titre: 'Normes internationales',   desc: "Utiliser l'Académie dans 2 langues.",                   p: () => [Math.min(store.get('ya-langs', []).length, 2), 2] },
+    { id: 'serie-10', ico: 'process', titre: 'Petite série', desc: 'Terminer 10 leçons.', p: () => [Math.min(seen().length, 10), 10] },
+    { id: 'serie-30', ico: 'process', titre: 'Grande série', desc: 'Terminer 30 leçons.', p: () => [Math.min(seen().length, 30), 30] },
+    { id: 'banc-essai', ico: 'tensile', titre: "Banc d'essai", desc: 'Répondre au quiz de 20 vidéos.', p: () => [Math.min(Object.keys(vqScores()).length, 20), 20] },
+    { id: 'zero-defaut', ico: 'caliper', titre: 'Zéro défaut', desc: 'Réussir 5 quiz de vidéos sans faute.', p: () => [Math.min(quizParfaits(), 5), 5] },
+    { id: 'aeronautique', ico: 'certified', titre: 'Qualité aéronautique', desc: 'Réussir 15 quiz de vidéos sans faute.', p: () => [Math.min(quizParfaits(), 15), 15] },
+    { id: 'croisiere', ico: 'gauge', titre: 'Vitesse de croisière', desc: 'Étudier 5 jours dans la même semaine.', p: () => [Math.min(joursSemaine(), 5), 5] },
+    { id: 'permanent', ico: 'piston', titre: 'Régime permanent', desc: 'Réussir 4 semaines régulières.', p: () => [Math.min(semainesRegulieres(), 4), 4] },
+    { id: 'carte-ingenieur', ico: 'plan', titre: "Carte d'ingénieur", desc: 'Compléter votre profil : bio, établissement et 3 compétences.', p: () => [xpServeur('profil') ? 1 : 0, 1] },
+    { id: 'metallurgiste', ico: 'ibeam', titre: 'Métallurgiste', desc: 'Terminer 6 leçons de matériaux.', p: () => [Math.min(leconsDe('materiaux'), 6), 6] },
+    { id: 'hydraulicien', ico: 'gears', titre: 'Hydraulicien', desc: 'Terminer 3 leçons de mécanique des fluides.', p: () => [Math.min(leconsDe('fluides'), 3), 3] }
   ];
   const fondateurCompte = () => { try { return !!(API.compte && API.compte.estAdmin && API.compte.estAdmin()); } catch (e) { return false; } };
   const earned = () => (fondateurCompte() ? BADGES.slice() : BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; }));
 
-  const gearPath = (R, r, teeth) => {
-    let d = ''; const st = Math.PI * 2 / teeth;
-    for (let i = 0; i < teeth; i++) {
-      const a = i * st, pts = [[a - st * .28, r], [a - st * .16, R], [a + st * .16, R], [a + st * .28, r], [a + st * .5, r]];
-      pts.forEach(([ang, rad], k) => { d += (i === 0 && k === 0 ? 'M' : 'L') + (Math.sin(ang) * rad).toFixed(1) + ' ' + (-Math.cos(ang) * rad).toFixed(1) + ' '; });
-    }
-    return d + 'Z';
-  };
-  const GEAR = gearPath(48, 41, 14);
-  let gid = 0;
   function medal(b, small) {
-    const [a, n] = b.p(), on = fondateurCompte() || (n > 0 && a >= n), g = 'mg' + (gid++);
+    const [a, n] = b.p(), on = fondateurCompte() || (n > 0 && a >= n);
     return `<div class="medal${on ? ' on' : ''}${small ? ' sm' : ''}" title="${T(b.titre)} — ${T(b.desc)}">
-      <svg class="mgear" viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1">
-        ${on ? '<stop offset="0" stop-color="#FFF1C9"/><stop offset=".45" stop-color="#D4AF6A"/><stop offset="1" stop-color="#8A6A2C"/>' : '<stop offset="0" stop-color="#6B7A92"/><stop offset="1" stop-color="#2C384C"/>'}</linearGradient></defs>
-        <path d="${GEAR}" fill="url(#${g})"/><circle r="33" class="mg-in"/><circle r="33" fill="none" stroke="url(#${g})" stroke-width="1.5" opacity=".7"/>
-        <g transform="translate(-16 -16) scale(1.333)" class="mg-ico" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${MI[b.ico]}</g></svg>
+      ${window.YABadges3D.medaille(MI[b.ico], on)}
       ${on ? '' : `<span class="mlock" aria-hidden="true">${ico('lock')}</span>`}
       ${small ? '' : `<b>${T(b.titre)}</b><span class="mdesc">${T(b.desc)}</span>
       ${on ? `<span class="mok">✓ ${T('Débloqué')}</span>` : `<span class="mbar"><span style="width:${n ? Math.round(a / n * 100) : 0}%"></span></span><span class="mprog">${a} / ${n}</span>`}`}
     </div>`;
   }
 
-  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15, reel: 10 };
+  const XPV = { video: 50, note: 20, pdf: 15, quizQ: 15, quizPerfect: 30, cert: 150, com: 20, prop: 40, pomo: 25, task: 10, badge: 50, day: 15, reel: 10, palier: 100, semaine: 60 };
   function xpSources() {
     const q = quizBests();
     return [
@@ -337,6 +340,11 @@
       { k: 'Tâches terminées', ico: 'process', v: Math.min(store.get('ya-todo', []).filter(x => x.done).length, 200) * XPV.task, rule: '+' + XPV.task + ' ' + t('par tâche') },
       { k: "Jours d'étude", ico: 'gauge', v: store.get('ya-days', []).length * XPV.day, rule: '+' + XPV.day + ' ' + t('par jour') },
       { k: 'Commentaires et propositions', ico: 'gears', v: Math.min(store.get('ya-coms', 0), 20) * XPV.com + Math.min(store.get('ya-props', 0), 5) * XPV.prop, rule: '+' + XPV.com + ' / +' + XPV.prop },
+      { k: 'Paliers de leçons', ico: 'process', v: Math.floor(seen().length / 10) * XPV.palier, rule: '+' + XPV.palier + ' ' + t('toutes les 10 leçons') },
+      { k: 'Paliers de quiz sans faute', ico: 'caliper', v: Math.floor(quizParfaits() / 5) * XPV.palier, rule: '+' + XPV.palier + ' ' + t('tous les 5 quiz sans faute') },
+      { k: 'Semaines régulières', ico: 'gauge', v: Math.max(semainesRegulieres() * XPV.semaine, xpServeur('semaines')), rule: '+' + XPV.semaine + ' ' + t('par semaine de 5 jours') },
+      { k: 'Avis sur les formations', ico: 'compass', v: xpServeur('avis'), rule: '+30 ' + t('par avis') },
+      { k: 'Profil complet', ico: 'plan', v: xpServeur('profil'), rule: '+80 ' + t('une seule fois') },
       ...EXT_XP.flatMap(f => f()),
       { k: 'Badges débloqués', ico: 'wrench', v: earned().length * XPV.badge, rule: '+' + XPV.badge + ' ' + t('par badge') }
     ];
@@ -347,10 +355,14 @@
   const RANKS = ["Recrue de l'atelier", 'Soldat mécanicien', 'Caporal ajusteur', 'Caporal-chef monteur', 'Sergent tourneur',
     'Sergent-chef fraiseur', 'Adjudant soudeur', 'Adjudant-chef usineur', 'Major technicien', 'Aspirant dessinateur',
     'Sous-lieutenant projeteur', 'Lieutenant concepteur', "Capitaine du bureau d'études", 'Commandant de production', 'Lieutenant-colonel ingénieur',
-    'Colonel ingénieur en chef', 'Général de brigade technique', 'Général de division mécanique', "Général de corps d'ingénierie", 'Maréchal de la mécanique'];
+    'Colonel ingénieur en chef', 'Général de brigade technique', 'Général de division mécanique', "Général de corps d'ingénierie", 'Maréchal de la mécanique',
+    'Maître des matériaux', 'Maître de la résistance', 'Maître des fluides', 'Maître de la dynamique', 'Maître thermicien',
+    'Architecte des mécanismes', 'Architecte des structures', 'Architecte des turbines', 'Architecte des moteurs', 'Architecte des systèmes',
+    'Virtuose de la conception', 'Virtuose du calcul', 'Virtuose de la simulation', 'Virtuose de la fabrication', "Virtuose de l'innovation",
+    "Légende de l'atelier", "Légende du bureau d'études", "Légende de l'ingénierie", "Grand Maître de l'Académie", 'Titan de la mécanique'];
   const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
-  const MAXL = 100;
-  const lvlStart = L => 50 * (L - 1) + 6 * (L - 1) * (L - 2);
+  const MAXL = 200;
+  const lvlStart = L => { const n = Math.min(L, 100) - 1; return 50 * n + 6 * n * (n - 1) + 1250 * Math.max(L - 100, 0); };
   const gradeOf = L => ({ r: Math.floor((L - 1) / 5), e: (L - 1) % 5 });
   const gradeName = L => { const g = gradeOf(L); return t(RANKS[g.r]) + ' ' + ROMAN[g.e]; };
   function levelInfo(x) {
@@ -358,22 +370,7 @@
     const cur = x - lvlStart(L), need = L < MAXL ? lvlStart(L + 1) - lvlStart(L) : 0;
     return { L, x, cur, need, pct: need ? Math.min(100, cur / need * 100) : 100, ...gradeOf(L) };
   }
-  const TIERS = [['#E8B98A', '#A86B3C', '#6E4423'], ['#F1F5FA', '#A9B7CC', '#5E6C82'], ['#FFF1C9', '#D4AF6A', '#8A6A2C'], ['#FFD6DC', '#E0465E', '#7A1426']];
-  const star = (x, y, s) => { let d = ''; for (let i = 0; i < 10; i++) { const a = Math.PI / 5 * i - Math.PI / 2, rr = i % 2 ? s * .42 : s; d += (i ? 'L' : 'M') + (x + Math.cos(a) * rr).toFixed(1) + ' ' + (y + Math.sin(a) * rr).toFixed(1); } return `<path d="${d}Z"/>`; };
-  function insignia(L, cls) {
-    const { r, e } = gradeOf(L), tier = r < 5 ? 0 : r < 10 ? 1 : r < 16 ? 2 : 3, c = TIERS[tier], g = 'ig' + (gid++);
-    let marks = '';
-    if (r === 0) marks = '<circle r="6" fill="none" stroke-width="3"/>';
-    else if (r <= 4) { const n = Math.min(r, 3); for (let i = 0; i < n; i++) marks += `<path d="M-15 ${-8 + i * 8 - (n - 1) * 4} L0 ${0 + i * 8 - (n - 1) * 4} L15 ${-8 + i * 8 - (n - 1) * 4}" fill="none" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>`; if (r === 4) marks += '<rect x="-15" y="-22" width="30" height="3.6" rx="1.5" stroke="none"/>'; }
-    else if (r <= 9) { const n = r - 4; for (let i = 0; i < n; i++) marks += `<rect x="-14" y="${-(n * 6) / 2 + i * 6}" width="28" height="3.6" rx="1.2" stroke="none"/>`; }
-    else if (r <= 15) { const n = r - 9, pos = n <= 3 ? Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * 12, 0]) : Array.from({ length: n }, (_, i) => i < Math.ceil(n / 2) ? [(i - (Math.ceil(n / 2) - 1) / 2) * 12, -6] : [(i - Math.ceil(n / 2) - (Math.floor(n / 2) - 1) / 2) * 12, 7]); pos.forEach(([x, y]) => { marks += star(x, y, 5.5); }); }
-    else { const n = r - 14, sp = n >= 5 ? 10.5 : 12; for (let i = 0; i < n; i++) marks += star((i - (n - 1) / 2) * sp, r === 19 ? -6 : 0, r === 19 ? 5 : 6);
-      if (r === 19) marks += '<path d="M-22 2 Q-20 16 -4 19 M22 2 Q20 16 4 19" fill="none" stroke-width="2.4" stroke-linecap="round"/><path d="M-19 9l-5-2M-14 15l-5 0M19 9l5-2M14 15l5 0" fill="none" stroke-width="2" stroke-linecap="round"/>'; }
-    const pips = Array.from({ length: 5 }, (_, i) => `<circle cx="${(i - 2) * 7}" cy="27" r="2.4" class="${i <= e ? 'pip on' : 'pip'}"/>`).join('');
-    return `<svg class="insig ${cls || ''}" viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient></defs>
-      <path d="${GEAR}" fill="url(#${g})"/><circle r="36" class="ig-in"/><circle r="36" fill="none" stroke="url(#${g})" stroke-width="1.5"/>
-      <g fill="url(#${g})" stroke="url(#${g})" transform="translate(0 -4)">${marks}</g>${pips}</svg>`;
-  }
+  const insignia = (L, cls) => window.YABadges3D.insigne(L, cls);
 
   const popWrap = document.createElement('div'); popWrap.className = 'pops'; popWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(popWrap);
   function pop(html, href, big) {
@@ -1431,13 +1428,13 @@
 
   V.badges = () => {
     const x = xpTotal(), li = levelInfo(x), src = xpSources(), k = earned().length, st = streak();
-    return `<div class="wrap page">${crumbs([['#tableau', T('Mon apprentissage')], ['', T('Grades et badges')]])}${head('Mon apprentissage', 'Grades et badges', "Gagnez de l'XP à chaque leçon et montez en grade : 100 niveaux, de Recrue de l'atelier à Maréchal de la mécanique. Votre progression est enregistrée sur votre compte.")}
+    return `<div class="wrap page">${crumbs([['#tableau', T('Mon apprentissage')], ['', T('Grades et badges')]])}${head('Mon apprentissage', 'Grades et badges', "Gagnez de l'XP à chaque leçon et montez en grade : 200 niveaux, de Recrue de l'atelier à Titan de la mécanique. Votre progression est enregistrée sur votre compte.")}
       <section class="rankcard rv">
         <div class="rc-ins">${insignia(li.L, 'big-ins')}</div>
         <div class="rc-txt"><span class="kicker">${T('Votre grade')}</span><h2>${esc(gradeName(li.L))}</h2>
           <p class="rc-lvl"><b>${T('Niveau')} ${li.L}</b> / ${MAXL} · ${nf(x)} XP${st ? ` · ${st} ${T(st === 1 ? 'jour' : 'jours')}` : ''}</p>
           <div class="xpbar xpbar--big"><span style="width:${li.pct}%"></span></div>
-          <p class="vmeta">${li.L < MAXL ? `${nf(li.cur)} / ${nf(li.need)} XP — ${T('encore')} <b>${nf(li.need - li.cur)} XP</b> ${T('pour passer')} <b>${esc(gradeName(li.L + 1))}</b>` : T('Grade maximal atteint. Respect, Maréchal !')}</p></div>
+          <p class="vmeta">${li.L < MAXL ? `${nf(li.cur)} / ${nf(li.need)} XP — ${T('encore')} <b>${nf(li.need - li.cur)} XP</b> ${T('pour passer')} <b>${esc(gradeName(li.L + 1))}</b>` : T('Grade maximal atteint. Respect, Titan !')}</p></div>
       </section>
 
       <section class="block rv"><h2>${T("Comment gagner de l'XP")}</h2>
@@ -1447,11 +1444,11 @@
       <section class="block rv"><div class="bhead"><h2>${T('Badges')} <small>${k} / ${BADGES.length}</small></h2></div>
         <div class="medals">${BADGES.map(b => `<div>${medal(b)}</div>`).join('')}</div></section>
 
-      <section class="block rv"><h2>${T('Les 100 grades')}</h2><p class="vmeta" style="margin-bottom:14px">${T('20 grades de 5 échelons chacun. Les chevrons, barrettes et étoiles de l\'insigne évoluent avec le grade.')}</p>
+      <section class="block rv"><h2>${T('Les 200 grades')}</h2><p class="vmeta" style="margin-bottom:14px">${T('40 grades de 5 échelons chacun, soit 200 insignes à débloquer.')}</p>
         <ol class="ranks">${RANKS.map((rk, r) => { const L0 = r * 5 + 1, L1 = L0 + 4, cur = li.r === r, done = li.r > r;
           return `<li class="${cur ? 'cur' : done ? 'done' : 'lock'}">${insignia(cur ? li.L : done ? L1 : L0, 'row-ins')}
             <span class="rk-name"><b>${T(rk)}</b><em>${T('Niveaux')} ${L0}–${L1} · ${nf(lvlStart(L0))} XP</em></span>
-            <span class="rk-pips">${ROMAN.map((ro, e) => `<i class="${(done || (cur && e <= li.e)) ? 'on' : ''}">${ro}</i>`).join('')}</span></li>`; }).join('')}</ol></section>
+            <span class="rk-pips">${ROMAN.map((ro, e) => `<i class="${L0 + e <= li.L ? 'on' : ''}" title="${T(rk)} ${ro} · ${T('Niveau')} ${L0 + e}">${insignia(L0 + e, 'pip-ins')}<b>${L0 + e}</b></i>`).join('')}</span></li>`; }).join('')}</ol></section>
     </div>`;
   };
 
@@ -1720,6 +1717,7 @@
       const { data, error } = await sb.rpc('mon_xp');
       if (!error && data) {
         classementEnvoye = cle; classementQuand = 0;
+        store.set('ya-xp-detail', data.detail || null);
         store.set('ya-parrainage-xp', (data.detail && data.detail.parrainage) || 0);
         const avant = store.get('ya-xp-serveur', 0);
         if (data.xp !== avant) { store.set('ya-xp-serveur', data.xp); updateChip(); }
