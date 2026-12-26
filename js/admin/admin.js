@@ -412,24 +412,27 @@
   const STATUTS_ENS = { demande: 'Demande à étudier', actif: 'Enseignant', refuse: 'Demande refusée', retire: 'Accès retiré' };
   const STATUTS_LECON = { attente: 'À valider', a_corriger: 'Renvoyée pour correction', publiee: 'En ligne', refusee: 'Refusée' };
   const ERREURS_ENS = { YA103: 'Cette vidéo est déjà dans l’Académie.', YA104: 'Choisissez une formation : le thème proposé n’existe plus.', YA105: 'Le PDF de l’enseignant est introuvable.', YA107: 'Déjà traité. La page a été actualisée.', YA108: 'Écrivez une remarque pour l’enseignant.' };
-  const erreurEns = e => ERREURS_ENS[e && e.code] || messageErreur(e);
+  const STATUTS_PROF = { acceptee: 'Accepté, compte pas encore créé', inscrite: 'Compte créé', refusee: 'Demande refusée' };
+  const erreurEns = e => e && e.captcha ? 'La vérification anti-robots n’a pas répondu. Attendez qu’elle soit cochée, puis réessayez.' : ERREURS_ENS[e && e.code] || messageErreur(e);
   async function compterEnseignants() {
     try {
-      const [a, b] = await Promise.all([etat.sb.from('enseignants').select('user_id', { count: 'exact', head: true }).eq('statut', 'demande'), etat.sb.from('propositions_lecons').select('id', { count: 'exact', head: true }).eq('statut', 'attente')]);
-      if (a.error || b.error) return;
-      etat.aValider = (a.count || 0) + (b.count || 0); afficherMenu();
+      const [d, a, b] = await Promise.all([etat.sb.from('demandes_professeurs').select('id', { count: 'exact', head: true }).eq('statut', 'demande'), etat.sb.from('enseignants').select('user_id', { count: 'exact', head: true }).eq('statut', 'demande'), etat.sb.from('propositions_lecons').select('id', { count: 'exact', head: true }).eq('statut', 'attente')]);
+      if (d.error || a.error || b.error) return;
+      etat.aValider = (d.count || 0) + (a.count || 0) + (b.count || 0); afficherMenu();
     } catch (e) {}
   }
   async function afficherEnseignants(c) {
     c.innerHTML = '<div class="entete"><h1>Enseignants</h1></div><div class="carte"><small>Chargement…</small></div>';
     const sb = etat.sb;
-    const [e, p] = await Promise.all([sb.from('enseignants').select('*, profils(nom)').order('demande_le', { ascending: false }), sb.from('propositions_lecons').select('*, profils(nom)').order('envoyee_le', { ascending: false }).limit(200)]);
+    const [i, e, p] = await Promise.all([sb.from('demandes_professeurs').select('*').order('demandee_le', { ascending: false }).limit(200), sb.from('enseignants').select('*, profils(nom)').order('demande_le', { ascending: false }), sb.from('propositions_lecons').select('*, profils(nom)').order('envoyee_le', { ascending: false }).limit(200)]);
     if (etat.section !== 'enseignants') return;
-    if (e.error || p.error) { c.querySelector('.carte').innerHTML = `<p class="erreur">${echap(messageErreur(e.error || p.error))}</p>`; return; }
+    if (i.error || e.error || p.error) { c.querySelector('.carte').innerHTML = `<p class="erreur">${echap(messageErreur(i.error || e.error || p.error))}</p>`; return; }
     const nom = x => (x.profils && x.profils.nom) || 'Membre', date = d => new Date(d).toLocaleDateString('fr-FR');
     const demandes = e.data.filter(x => x.statut === 'demande'), autres = e.data.filter(x => x.statut !== 'demande');
     const file = p.data.filter(x => x.statut === 'attente'), suivi = p.data.filter(x => x.statut !== 'attente');
-    etat.aValider = demandes.length + file.length; afficherMenu();
+    const candidats = i.data.filter(x => x.statut === 'demande'), invites = i.data.filter(x => x.statut !== 'demande' && x.statut !== 'inscrite');
+    etat.aValider = candidats.length + demandes.length + file.length; afficherMenu();
+    const lienMail = x => `<a href="mailto:${encodeURIComponent(x.email)}">${echap(x.email)}</a>`;
     const profil = id => `${SITE}academy.html#profil-${encodeURIComponent(id)}`;
     const lecon = x => `<article class="lecon-attente" data-lecon="${echap(x.id)}">
         <a href="https://www.youtube.com/watch?v=${echap(x.youtube)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${echap(x.youtube)}/mqdefault.jpg" alt="Voir la vidéo sur YouTube" loading="lazy"></a>
@@ -443,7 +446,11 @@
           <p class="erreur" role="alert" hidden></p>
           <div class="actions-ens"><button type="button" class="btn btn-principal" data-ens-publier>Valider et mettre en ligne</button><button type="button" class="btn" data-ens-renvoi="a_corriger">Demander une correction</button><button type="button" class="btn btn-danger" data-ens-renvoi="refusee">Refuser</button></div></div></article>`;
     c.innerHTML = `<div class="entete"><h1>Enseignants</h1></div>
-      <div class="carte"><h2>Demandes ${demandes.length ? `<span class="pastille">${demandes.length}</span>` : ''}</h2>${demandes.length ? `<ul class="historique">${demandes.map(x => `<li data-membre="${echap(x.user_id)}"><b><a href="${profil(x.user_id)}" target="_blank" rel="noopener">${echap(nom(x))}</a></b> · ${echap(x.specialite)}<br><small>${date(x.demande_le)}</small><p class="texte-libre">${echap(x.motivation)}</p>
+      <div class="carte"><h2>Nouveaux professeurs ${candidats.length ? `<span class="pastille">${candidats.length}</span>` : ''}</h2>${candidats.length ? `<ul class="historique">${candidats.map(x => `<li data-candidat="${echap(x.id)}"><b>${echap(x.nom)}</b> · ${echap(x.specialite)}<br><small>${lienMail(x)} · ${date(x.demandee_le)}</small><p class="texte-libre">${echap(x.motivation)}</p><p class="erreur" role="alert" hidden></p>
+          <div class="actions-ens"><button type="button" class="btn btn-principal" data-prof="accepter">Accepter et envoyer l’e-mail</button><button type="button" class="btn btn-danger" data-prof="refuser">Refuser</button></div></li>`).join('')}</ul>` : '<small>Aucune demande.</small>'}
+        ${invites.length ? `<h3>Demandes traitées</h3><ul class="historique">${invites.map(x => `<li data-candidat="${echap(x.id)}"><b>${echap(x.nom)}</b> · ${echap(x.specialite)}<br><small>${lienMail(x)} · ${STATUTS_PROF[x.statut]}${x.statut === 'acceptee' ? (x.mail_le ? ' · e-mail envoyé le ' + date(x.mail_le) : ' · e-mail non envoyé') : ''}</small><p class="erreur" role="alert" hidden></p>
+          <div class="actions-ens">${x.statut === 'acceptee' ? '<button type="button" class="btn btn-petit btn-principal" data-prof="envoyer">Renvoyer l’e-mail</button><button type="button" class="btn btn-petit btn-danger" data-prof="refuser">Annuler l’accord</button>' : '<button type="button" class="btn btn-petit" data-prof="accepter">Accepter finalement</button>'}</div></li>`).join('')}</ul>` : ''}<div class="captcha" id="captchaProf"></div></div>
+      <div class="carte"><h2>Demandes des membres ${demandes.length ? `<span class="pastille">${demandes.length}</span>` : ''}</h2>${demandes.length ? `<ul class="historique">${demandes.map(x => `<li data-membre="${echap(x.user_id)}"><b><a href="${profil(x.user_id)}" target="_blank" rel="noopener">${echap(nom(x))}</a></b> · ${echap(x.specialite)}<br><small>${date(x.demande_le)}</small><p class="texte-libre">${echap(x.motivation)}</p>
           <label>Remarque (facultatif) <input maxlength="500" data-ens-remarque></label><p class="erreur" role="alert" hidden></p>
           <div class="actions-ens"><button type="button" class="btn btn-principal" data-ens-decider="actif">Accepter</button><button type="button" class="btn btn-danger" data-ens-decider="refuse">Refuser</button></div></li>`).join('')}</ul>` : '<small>Aucune demande.</small>'}</div>
       <div class="carte"><h2>Leçons à valider ${file.length ? `<span class="pastille">${file.length}</span>` : ''}</h2>${file.map(lecon).join('') || '<small>Aucune leçon à valider.</small>'}</div>
@@ -456,6 +463,25 @@
       catch (x) { bs.forEach(b => { b.disabled = false; }); err.textContent = erreurEns(x); err.hidden = false; }
     };
     const rpc = async (n, a) => { const r = await sb.rpc(n, a); if (r.error) throw r.error; return r.data; };
+    const verif = i.data.some(x => x.statut !== 'inscrite') ? YASupa.captcha($('captchaProf')) : null;
+    const envoyerMail = async x => {
+      const captchaToken = await verif.jeton();
+      if (YASupa.CFG.turnstile && !captchaToken) throw { captcha: true };
+      const r = await sb.auth.signInWithOtp({ email: x.email, options: { shouldCreateUser: true, data: { nom: x.nom, professeur: true }, emailRedirectTo: SITE + 'academy.html', captchaToken } });
+      verif.reinit();
+      if (r.error) throw r.error;
+      await rpc('admin_professeur_mail', { p_id: x.id });
+    };
+    c.querySelectorAll('[data-candidat]').forEach(li => li.querySelectorAll('[data-prof]').forEach(b => b.onclick = () => {
+      const x = i.data.find(y => y.id === li.dataset.candidat), a = b.dataset.prof;
+      if (a === 'refuser' && !confirm(x.statut === 'acceptee' ? 'Annuler l’accord donné à ' + x.nom + ' ?' : 'Refuser la demande de ' + x.nom + ' ?')) return;
+      agir(li, async () => {
+        if (a !== 'envoyer') await rpc('admin_professeur_decider', { p_id: x.id, p_accepter: a === 'accepter' });
+        if (a === 'refuser') return;
+        try { await envoyerMail(x); }
+        catch (e) { if (a === 'envoyer') throw e; alert('Demande acceptée, mais l’e-mail n’est pas parti : ' + erreurEns(e) + ' Utilisez « Renvoyer l’e-mail ».'); }
+      });
+    }));
     c.querySelectorAll('[data-membre]').forEach(li => li.querySelectorAll('[data-ens-decider]').forEach(b => b.onclick = () => {
       const s = b.dataset.ensDecider, r = li.querySelector('[data-ens-remarque]');
       if (s === 'retire' && !confirm('Retirer l’accès enseignant ? Ses leçons en ligne restent.')) return;
@@ -888,7 +914,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'profils_fiches', 'enseignants', 'propositions_lecons', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
+        'profils', 'profils_fiches', 'enseignants', 'demandes_professeurs', 'propositions_lecons', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');

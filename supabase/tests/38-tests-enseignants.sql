@@ -173,7 +173,8 @@ do $$ declare n uuid; r uuid; m uuid; begin
   begin perform public.admin_professeur_decider(n, true); raise exception 'ÉCHEC : double accord'; exception when sqlstate 'YA107' then null; end;
   begin perform public.admin_professeur_decider(n, null); raise exception 'ÉCHEC : décision vide'; exception when sqlstate 'YA107' then null; end;
   perform public.admin_professeur_decider(r, false);
-  if not public.admin_professeur_decider(m, true) or not exists (select 1 from public.enseignants where user_id = 'd9d9d9d9-4949-4000-8000-000000000014' and statut = 'actif') then raise exception 'ÉCHEC : membre existant'; end if;
+  if not public.admin_professeur_decider(m, true) then raise exception 'ÉCHEC : membre existant non reconnu'; end if;
+  if not exists (select 1 from public.enseignants where user_id = 'd9d9d9d9-4949-4000-8000-000000000014' and statut = 'actif') then raise exception 'ÉCHEC : membre existant'; end if;
   if (select mail_le from public.demandes_professeurs where id = n) is null then raise exception 'ÉCHEC : date d''envoi'; end if;
   raise notice 'OK  le fondateur accepte ou refuse ; un membre accepté devient professeur';
 end $$;

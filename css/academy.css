@@ -2010,3 +2010,16 @@ html[data-noir] .tbubble { background: #141414; box-shadow: 0 0 0 1px var(--line
   .ens-lecon { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .ens-etat { padding: 18px 16px; }
 }
+.porte-choix { display: grid; gap: 12px; }
+.porte-choix button { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 14px; width: 100%; padding: 18px 16px; text-align: start; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg2); color: var(--ink); font: inherit; cursor: pointer; }
+.porte-choix button:hover, .porte-choix button:focus-visible { border-color: var(--primary); }
+.porte-choix .ic { width: 30px; height: 30px; justify-self: center; color: var(--primary); }
+.porte-choix button > span { display: grid; gap: 3px; }
+.porte-choix b { font-size: 17px; }
+.porte-choix button > span > span { font-size: 14px; line-height: 1.45; color: var(--body); }
+.porte-suivi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; text-align: start; }
+.porte-suivi li { border-top: 3px solid var(--line2); padding-top: 7px; font-size: 12.5px; line-height: 1.3; color: var(--body); }
+.porte-suivi .fait, .porte-suivi [aria-current] { border-color: var(--primary); }
+.porte-suivi [aria-current] { color: var(--ink); font-weight: 700; }
+.porte .cpt-form textarea { width: 100%; box-sizing: border-box; padding: 12px 13px; background: var(--bg2); color: var(--ink); border: 1px solid var(--line2); border-radius: 8px; font: 15px/1.5 var(--fb); resize: vertical; }
+.porte-bas br + .linkbtn { margin-top: 10px; }

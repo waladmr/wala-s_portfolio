@@ -27,6 +27,8 @@ window.YA_PLUGINS.push(function (Y) {
     }
   }
 
+  const aFinir = () => !!(user && user.user_metadata && user.user_metadata.professeur === true && !user.user_metadata.pret);
+
   function charger() {
     if (sb) return Promise.resolve(sb);
     return window.YASupa.charger({ auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }).then(c => {
@@ -49,7 +51,7 @@ window.YA_PLUGINS.push(function (Y) {
       if (o.type === 'recovery') recuperation = true;
       const { error } = await sb.auth.verifyOtp({ token_hash: o.token_hash, type: o.type === 'signup' ? 'email' : o.type });
       if (error) { recuperation = false; console.warn('Lien e-mail :', error.message); Y.toast(t('Ce lien n’est plus valable. Demandez-en un nouveau.'), 7000); }
-      else if (o.type !== 'recovery') Y.toast(t('Adresse confirmée : votre compte est actif.'), 6000);
+      else if (o.type !== 'recovery' && !aFinir()) Y.toast(t('Adresse confirmée : votre compte est actif.'), 6000);
     }
     if (jetons) {
       const j = jetons; jetons = null;
@@ -353,17 +355,35 @@ window.YA_PLUGINS.push(function (Y) {
     <img class="logo-h logo-sombre porte-logo" src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="188" height="64">`;
 
   const champ = (nom, label, type, ac, extra) => `<label class="porte-champ"><span>${T(label)}</span><input name="${nom}" type="${type}" autocomplete="${ac}" required ${extra || ''}></label>`;
+  const champPhoto = () => `<label class="porte-photo"><span class="porte-photo-ap">${ico('user')}</span><span><b>${T('Photo de profil')}</b> <em>(${T('facultatif')})</em></span>
+          <input type="file" accept="image/*" data-photo-inscription hidden></label>`;
+  const suivi = n => `<ol class="porte-suivi">${[t('Demande'), t('Accord par e-mail'), t('Création du compte')].map((l, i) => `<li${i + 1 < n ? ' class="fait"' : i + 1 === n ? ' aria-current="step"' : ''}>${l}</li>`).join('')}</ol>`;
   function formulaire(m) {
     if (m === 'nouveau') return `<form class="cpt-form" data-f="nouveau" novalidate>
         ${champ('mdp', 'Nouveau mot de passe', 'password', 'new-password', 'minlength="8"')}
         <button class="btn btn--primary porte-btn" type="submit">${T('Enregistrer et entrer')}</button><p class="cpt-msg" role="status" aria-live="polite"></p></form>`;
+    if (envoye === 'professeur') return `${suivi(2)}<div class="porte-envoye">${ico('checkc')}<b>${T('Demande envoyée')}</b>
+        <p>${T('Le fondateur étudie votre demande. S’il l’accepte, vous recevrez un e-mail avec le lien pour créer votre compte.')}</p>
+        <p class="vmeta">${T('Pensez à regarder dans les courriers indésirables.')}</p>
+        <button type="button" class="btn btn--primary porte-btn" data-mode="connexion">${T('Retour à la connexion')}</button></div>`;
     if (envoye) return `<div class="porte-envoye">${ico('mail')}<b>${T('Vérifiez votre boîte mail')}</b><p>${esc(envoye)}</p>
         <p class="vmeta">${T('Pensez à regarder dans les courriers indésirables.')}</p>
         <button type="button" class="btn btn--primary porte-btn" data-mode="connexion">${T('Retour à la connexion')}</button></div>`;
+    if (m === 'choix') return `<div class="porte-choix">${[['inscription', 'book', 'Étudiant', 'Suivre les cours, les quiz et obtenir des certificats.'], ['professeur', 'bulb', 'Professeur', 'Proposer des leçons, après accord du fondateur.']].map(([k, i, l, d]) => `<button type="button" data-mode="${k}">${ico(i)}<span><b>${T(l)}</b><span>${T(d)}</span></span></button>`).join('')}</div>`;
+    if (m === 'professeur') return `${suivi(1)}<form class="cpt-form" data-f="professeur" novalidate>
+        <label class="porte-champ"><span>${T('Nom et prénom')}</span><input name="nom" maxlength="80" autocomplete="name" required></label>
+        ${champ('email', 'Adresse e-mail', 'email', 'email')}
+        <label class="porte-champ"><span>${T('Votre spécialité')}</span><input name="specialite" maxlength="100" required dir="auto" placeholder="${T('Ex. : résistance des matériaux')}"></label>
+        <label class="porte-champ"><span>${T('Votre parcours et ce que vous voulez enseigner')}</span><textarea name="motivation" rows="4" maxlength="1000" required dir="auto"></textarea></label>
+        <button class="btn btn--primary porte-btn" type="submit">${T('Envoyer la demande')}</button><p class="cpt-msg" role="status" aria-live="polite"></p></form>`;
+    if (m === 'finir') return `${suivi(3)}<form class="cpt-form" data-f="finir" novalidate>${champPhoto()}
+        <label class="porte-champ"><span>${T('Nom et prénom')}</span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(user.user_metadata.nom || '')}"></label>
+        <label class="porte-champ"><span>${T('Adresse e-mail')}</span><input type="email" autocomplete="username" readonly value="${esc(user.email || '')}"></label>
+        ${champ('mdp', 'Mot de passe (8 caractères minimum)', 'password', 'new-password', 'minlength="8"')}
+        <button class="btn btn--primary porte-btn" type="submit">${T('Créer mon compte professeur')}</button><p class="cpt-msg" role="status" aria-live="polite"></p></form>`;
     const insc = m === 'inscription', oubli = m === 'oubli';
     return `<form class="cpt-form" data-f="${m}" novalidate>
-        ${insc ? `<label class="porte-photo"><span class="porte-photo-ap">${ico('user')}</span><span><b>${T('Photo de profil')}</b> <em>(${T('facultatif')})</em></span>
-          <input type="file" accept="image/*" data-photo-inscription hidden></label>` : ''}
+        ${insc ? champPhoto() : ''}
         ${insc ? `<label class="porte-champ"><span>${T('Nom et prénom')}</span><input name="nom" maxlength="80" autocomplete="name" required value="${esc(store.get('ya-nom', ''))}"></label>` : ''}
         ${champ('email', 'Adresse e-mail', 'email', 'email')}
         ${oubli ? '' : champ('mdp', insc ? 'Mot de passe (8 caractères minimum)' : 'Mot de passe', 'password', insc ? 'new-password' : 'current-password', 'minlength="8"')}
@@ -375,10 +395,10 @@ window.YA_PLUGINS.push(function (Y) {
   }
   const LANGUES = [['fr', 'Français'], ['ar', 'العربية'], ['en', 'English'], ['es', 'Español']];
   function porteHTML() {
-    const m = recuperation && user ? 'nouveau' : mode;
-    const bas = m === 'connexion' ? `${T('Vous n’avez pas de compte ?')} <button type="button" class="linkbtn" data-mode="inscription">${T('Inscrivez-vous')}</button>`
-      : m === 'nouveau' ? '' : `${T('Vous avez déjà un compte ?')} <button type="button" class="linkbtn" data-mode="connexion">${T('Connectez-vous')}</button>`;
-    const titre = { inscription: 'Créer un compte étudiant', oubli: 'Mot de passe oublié', nouveau: 'Nouveau mot de passe' }[m] || 'Espace étudiant';
+    const m = aFinir() ? 'finir' : recuperation && user ? 'nouveau' : mode;
+    const bas = m === 'connexion' ? `${T('Vous n’avez pas de compte ?')} <button type="button" class="linkbtn" data-mode="choix">${T('Inscrivez-vous')}</button>`
+      : m === 'nouveau' || m === 'finir' ? '' : `${T('Vous avez déjà un compte ?')} <button type="button" class="linkbtn" data-mode="connexion">${T('Connectez-vous')}</button>`;
+    const titre = { choix: 'Vous êtes…', professeur: 'Devenir professeur', finir: 'Votre compte professeur', inscription: 'Créer un compte étudiant', oubli: 'Mot de passe oublié', nouveau: 'Nouveau mot de passe' }[m] || 'Se connecter';
     return `<header class="pt-tete">${LOGO}
       <nav class="porte-langues" aria-label="${T('Langue')}">${LANGUES.map(([c, l]) => `<button type="button" data-langue="${c}" ${Y.lang() === c ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</nav></header>
     <div class="pt-haut"><div class="pt-txt"><h1>${T('L’académie numérique du génie mécanique')}</h1>
@@ -387,7 +407,7 @@ window.YA_PLUGINS.push(function (Y) {
       <div class="porte-carte"><h2>${T(titre)}</h2>
         ${formulaire(m)}
       </div>
-      ${bas ? `<div class="porte-carte porte-bas">${bas}</div>` : ''}
+      ${bas ? `<div class="porte-carte porte-bas">${bas}${(m === 'inscription' || m === 'professeur') && !envoye ? `<br><button type="button" class="linkbtn" data-mode="choix">${T(m === 'professeur' ? 'Je suis étudiant' : 'Je suis professeur')}</button>` : ''}</div>` : ''}
     </div></div>
     <section class="pt-bloc"><h2>${T('Les disciplines du génie mécanique')}</h2><div class="discs">${Y.DISCIPLINES.map(([, n, s]) => Y.ligneDiscipline(s, n)).join('')}</div></section>
     <section class="pt-bloc"><h2>${T('De la première leçon au certificat')}</h2>${Y.etapes()}</section>
@@ -413,7 +433,7 @@ window.YA_PLUGINS.push(function (Y) {
           <button type="button" class="btn btn--danger" data-suppr-compte>${T('Supprimer définitivement mon compte')}</button><p class="cpt-msg" role="status"></p></details>` : ''}`;
   }
   function lier(box) {
-    box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; envoye = ''; dessiner(); const i = document.querySelector('#porte input'); if (i) i.focus(); }));
+    box.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; envoye = ''; dessiner(); const i = document.querySelector('#porte input:not([hidden]), #porte .porte-choix button'); if (i) i.focus(); }));
     box.querySelectorAll('[data-langue]').forEach(b => b.addEventListener('click', () => { if (window.i18n) i18n.set(b.dataset.langue); }));
     const re = box.querySelector('[data-reessayer]'); if (re) re.addEventListener('click', () => { etat = 'deconnecte'; dessiner(); demarrer(); });
     const deco = box.querySelector('[data-deco]');
@@ -487,15 +507,15 @@ window.YA_PLUGINS.push(function (Y) {
       return !error;
     } catch (e) { return false; }
   }
-  function dessiner() {
+  function dessiner(tout) {
     const c = document.getElementById('compte'); if (c) { c.innerHTML = carteCompte(); c.hidden = !user; lier(c); }
     const p = document.getElementById('porte');
-    if (p) {
-      const actif = p.contains(document.activeElement) && document.activeElement.tagName === 'INPUT';
-      const saisie = actif ? [...p.querySelectorAll('input')].map(i => [i.name, i.value]) : null;
+    if (p && !(tout !== true && aFinir() && p.querySelector('[data-f="finir"]'))) {
+      const actif = p.contains(document.activeElement) && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+      const saisie = actif || tout === true ? [...p.querySelectorAll('input[name], textarea')].map(i => [i.name, i.value]) : null;
       const m2 = p.querySelector('form') && p.querySelector('form').dataset.f;
       p.innerHTML = porteHTML(); lier(p);
-      if (saisie && p.querySelector('form') && p.querySelector('form').dataset.f === m2) saisie.forEach(([n, v]) => { const i = p.querySelector(`input[name="${n}"]`); if (i) i.value = v; });
+      if (saisie && p.querySelector('form') && p.querySelector('form').dataset.f === m2) saisie.forEach(([n, v]) => { const i = p.querySelector(`[name="${n}"]`); if (i) i.value = v; });
     }
   }
 
@@ -506,11 +526,11 @@ window.YA_PLUGINS.push(function (Y) {
     dessiner();
   }
   function ouvrir() {
-    if (recuperation) return verrouiller();
+    if (recuperation || aFinir()) return verrouiller();
     document.documentElement.classList.remove('verrou');
     const p = document.getElementById('porte'); if (p) p.remove();
   }
-  document.addEventListener('langchange', () => dessiner());
+  document.addEventListener('langchange', () => dessiner(true));
 
   const MSG = {
     'Invalid login credentials': 'E-mail ou mot de passe incorrect.',
@@ -522,15 +542,23 @@ window.YA_PLUGINS.push(function (Y) {
     const v = k => (f.elements[k] ? f.elements[k].value.trim() : '');
     const dire = (cl, m) => { msg.className = 'cpt-msg ' + cl; msg.textContent = m; };
     const m = f.dataset.f;
-    if (m !== 'nouveau' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return dire('ko', t('Adresse e-mail invalide.'));
-    if (m === 'inscription' && v('nom').split(/\s+/).length < 2) return dire('ko', t('Indiquez votre nom et votre prénom.'));
-    if ((m === 'inscription' || m === 'nouveau') && f.elements.mdp.value.length < 8) return dire('ko', t('Le mot de passe doit contenir au moins 8 caractères.'));
+    if (m !== 'nouveau' && m !== 'finir' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))) return dire('ko', t('Adresse e-mail invalide.'));
+    if ((m === 'inscription' || m === 'professeur' || m === 'finir') && v('nom').split(/\s+/).length < 2) return dire('ko', t('Indiquez votre nom et votre prénom.'));
+    if (m === 'professeur' && v('specialite').length < 2) return dire('ko', t('Indiquez votre spécialité.'));
+    if (m === 'professeur' && v('motivation').length < 20) return dire('ko', t('Présentez votre parcours en une phrase au moins (20 caractères).'));
+    if ((m === 'inscription' || m === 'nouveau' || m === 'finir') && f.elements.mdp.value.length < 8) return dire('ko', t('Le mot de passe doit contenir au moins 8 caractères.'));
     if (m === 'connexion' && !f.elements.mdp.value) return dire('ko', t('Entrez votre mot de passe.'));
     btn.disabled = true; dire('', t('Un instant…'));
     try {
       await charger();
-      const captchaToken = m === 'nouveau' || !f._captcha ? undefined : await f._captcha.jeton();
-      if (window.YASupa.CFG.turnstile && m !== 'nouveau' && !captchaToken) { btn.disabled = false; return dire('ko', t('Cochez la vérification « Je ne suis pas un robot ».')); }
+      if (m === 'professeur') {
+        const { error } = await sb.rpc('demander_professeur', { p_email: v('email'), p_nom: v('nom'), p_specialite: v('specialite'), p_motivation: v('motivation') });
+        if (error) throw error;
+        envoye = 'professeur'; dessiner(); return;
+      }
+      const sansCaptcha = m === 'nouveau' || m === 'finir';
+      const captchaToken = sansCaptcha || !f._captcha ? undefined : await f._captcha.jeton();
+      if (window.YASupa.CFG.turnstile && !sansCaptcha && !captchaToken) { btn.disabled = false; return dire('ko', t('Cochez la vérification « Je ne suis pas un robot ».')); }
       let r;
       if (m === 'connexion') r = await sb.auth.signInWithPassword({ email: v('email'), password: f.elements.mdp.value, options: { captchaToken } });
       else if (m === 'inscription') {
@@ -545,6 +573,17 @@ window.YA_PLUGINS.push(function (Y) {
       } else if (m === 'oubli') {
         r = await sb.auth.resetPasswordForEmail(v('email'), { redirectTo: PAGE, captchaToken });
         if (!r.error) { envoye = t('Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d’être envoyé à') + ' ' + v('email') + '.'; dessiner(); return; }
+      } else if (m === 'finir') {
+        const nom = v('nom').slice(0, 80), ph = f.querySelector('[data-photo-inscription]');
+        r = await sb.auth.updateUser({ password: f.elements.mdp.value, data: { nom, pret: true } });
+        if (!r.error) {
+          user = r.data.user; recuperation = false;
+          if (ph && ph._photo) try { localStorage.setItem(ATTENTE, JSON.stringify({ email: user.email, data: ph._photo })); } catch (e) {}
+          try { await sb.from('profils').update({ nom }).eq('id', user.id); } catch (e) {}
+          nomCompte = nom; brut('ya-nom', nom);
+          ouvrir(); location.hash = '#enseigner'; Y.toast(t('Bienvenue parmi les professeurs de l’Académie.'), 6000);
+          connecte(); return;
+        }
       } else if (m === 'nouveau') {
         r = await sb.auth.updateUser({ password: f.elements.mdp.value });
         if (!r.error) { recuperation = false; Y.toast(t('Mot de passe modifié.')); ouvrir(); dessiner(); return; }
@@ -552,7 +591,7 @@ window.YA_PLUGINS.push(function (Y) {
       if (r.error) throw r.error;
     } catch (err) {
       if (f._captcha) f._captcha.reinit();
-      dire('ko', t(MSG[err.message] || (err.status === 429 ? 'Trop de tentatives : réessayez dans quelques minutes.' : err.message === 'hors ligne' ? 'Connexion impossible : vérifiez votre accès à Internet, puis réessayez.' : 'Une erreur est survenue. Vérifiez votre connexion et réessayez.')));
+      dire('ko', t(MSG[err.message] || (err.code === 'YA106' ? 'Trop de demandes aujourd’hui. Réessayez demain.' : err.status === 429 ? 'Trop de tentatives : réessayez dans quelques minutes.' : err.message === 'hors ligne' ? 'Connexion impossible : vérifiez votre accès à Internet, puis réessayez.' : 'Une erreur est survenue. Vérifiez votre connexion et réessayez.')));
       btn.disabled = false;
     }
   }
