@@ -296,4 +296,97 @@ grant execute on function public.est_enseignant(), public.depot_proposition_auto
   public.proposition_retirer(uuid), public.admin_enseignant_decider(uuid, text, text), public.admin_proposition_renvoyer(uuid, text, text),
   public.admin_proposition_publier(uuid, text, text), public.enseignants_publics() to authenticated;
 
+create table if not exists public.demandes_professeurs (
+  id           uuid primary key default gen_random_uuid(),
+  email        text not null unique check (email = lower(btrim(email)) and char_length(email) <= 200 and email ~ '^[^[:space:]@<>"]+@[^[:space:]@<>"]+[.][^[:space:]@<>"]+$'),
+  nom          text not null check (char_length(btrim(nom)) between 3 and 80),
+  specialite   text not null check (char_length(btrim(specialite)) between 2 and 100),
+  motivation   text not null check (char_length(btrim(motivation)) between 20 and 1000),
+  statut       text not null default 'demande' check (statut in ('demande', 'acceptee', 'inscrite', 'refusee')),
+  user_id      uuid references public.profils (id) on delete cascade,
+  demandee_le  timestamptz not null default now(),
+  decidee_le   timestamptz,
+  mail_le      timestamptz
+);
+create index if not exists demandes_professeurs_statut on public.demandes_professeurs (statut, demandee_le desc);
+create index if not exists demandes_professeurs_membre on public.demandes_professeurs (user_id) where user_id is not null;
+alter table public.demandes_professeurs enable row level security;
+drop policy if exists "demandes professeurs : lire" on public.demandes_professeurs;
+create policy "demandes professeurs : lire" on public.demandes_professeurs for select to authenticated using ((select public.est_admin()));
+revoke all on public.demandes_professeurs from anon, authenticated;
+grant select on public.demandes_professeurs to authenticated;
+
+create or replace function public.demander_professeur(p_email text, p_nom text, p_specialite text, p_motivation text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare adresse text := lower(btrim(p_email)); d public.demandes_professeurs;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('demander_professeur', 0));
+  select * into d from public.demandes_professeurs where email = adresse;
+  if found and (d.statut <> 'refusee' or d.decidee_le > now() - interval '7 days') then return; end if;
+  if (select count(*) from public.demandes_professeurs x where x.demandee_le > now() - interval '1 day') >= 30 then
+    raise exception 'trop de demandes' using errcode = 'YA106';
+  end if;
+  insert into public.demandes_professeurs (email, nom, specialite, motivation) values (adresse, btrim(p_nom), btrim(p_specialite), btrim(p_motivation))
+  on conflict (email) do update set nom = excluded.nom, specialite = excluded.specialite, motivation = excluded.motivation, statut = 'demande', demandee_le = now(), decidee_le = null, mail_le = null;
+  perform public.annoncer_fondateur('Nouvelle demande de compte professeur', btrim(p_nom) || ' · ' || btrim(p_specialite));
+end;
+$$;
+
+create or replace function public.professeur_activer(p_user uuid, p_email text) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare d public.demandes_professeurs;
+begin
+  select * into d from public.demandes_professeurs where email = lower(btrim(p_email)) and statut = 'acceptee' for update;
+  if not found then return false; end if;
+  insert into public.enseignants (user_id, statut, specialite, motivation, demande_le, decide_le) values (p_user, 'actif', d.specialite, d.motivation, d.demandee_le, now())
+  on conflict (user_id) do update set statut = 'actif', remarque = null, decide_le = now();
+  update public.demandes_professeurs set statut = 'inscrite', user_id = p_user where id = d.id;
+  perform public.annoncer_perso(p_user, 'Votre compte enseignant est accepté', null, '#enseigner');
+  return true;
+end;
+$$;
+
+create or replace function public.professeur_adresse_confirmee() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.email is not null and new.email_confirmed_at is not null then
+    begin
+      perform public.professeur_activer(new.id, new.email);
+    exception when others then raise warning 'professeur : %', sqlerrm;
+    end;
+  end if;
+  return null;
+end;
+$$;
+drop trigger if exists b_professeur_confirme on auth.users;
+create trigger b_professeur_confirme after insert or update of email_confirmed_at on auth.users
+  for each row execute function public.professeur_adresse_confirmee();
+
+create or replace function public.admin_professeur_decider(p_id uuid, p_accepter boolean) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare d public.demandes_professeurs; membre uuid;
+begin
+  if not coalesce(public.est_admin(), false) then raise exception 'réservé au fondateur' using errcode = '42501'; end if;
+  update public.demandes_professeurs set statut = case when p_accepter then 'acceptee' else 'refusee' end, decidee_le = now(), mail_le = null
+  where id = p_id and p_accepter is not null and statut in ('demande', case when p_accepter then 'refusee' else 'acceptee' end) returning * into d;
+  if not found then raise exception 'rien à changer' using errcode = 'YA107'; end if;
+  if not p_accepter then return false; end if;
+  select u.id into membre from auth.users u where lower(u.email) = d.email and u.email_confirmed_at is not null limit 1;
+  return membre is not null and public.professeur_activer(membre, d.email);
+end;
+$$;
+
+create or replace function public.admin_professeur_mail(p_id uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not coalesce(public.est_admin(), false) then raise exception 'réservé au fondateur' using errcode = '42501'; end if;
+  update public.demandes_professeurs set mail_le = now() where id = p_id and statut in ('acceptee', 'inscrite');
+end;
+$$;
+
+revoke all on function public.professeur_activer(uuid, text), public.professeur_adresse_confirmee() from public, anon, authenticated;
+revoke all on function public.demander_professeur(text, text, text, text), public.admin_professeur_decider(uuid, boolean), public.admin_professeur_mail(uuid) from public, anon;
+grant execute on function public.demander_professeur(text, text, text, text) to anon, authenticated;
+grant execute on function public.admin_professeur_decider(uuid, boolean), public.admin_professeur_mail(uuid) to authenticated;
+
 select 'ok' as enseignants;

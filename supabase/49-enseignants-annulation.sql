@@ -1,3 +1,7 @@
+drop trigger if exists b_professeur_confirme on auth.users;
+drop function if exists public.professeur_adresse_confirmee(), public.professeur_activer(uuid, text), public.demander_professeur(text, text, text, text),
+  public.admin_professeur_decider(uuid, boolean), public.admin_professeur_mail(uuid);
+drop table if exists public.demandes_professeurs;
 drop policy if exists "propositions : déposer" on storage.objects;
 drop policy if exists "propositions : lire" on storage.objects;
 drop policy if exists "propositions : supprimer" on storage.objects;

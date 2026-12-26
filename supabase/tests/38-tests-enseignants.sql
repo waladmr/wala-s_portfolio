@@ -131,3 +131,70 @@ delete from public.annonces where genre in ('perso', 'bilan') and (genre = 'pers
 delete from auth.users where id::text like 'd9d9d9d9-4949-%';
 delete from storage.objects where bucket_id = 'propositions';
 drop function public.t49(jsonb);
+reset role; reset request.jwt.claim.sub;
+insert into auth.users (id, email, raw_user_meta_data) values ('d9d9d9d9-4949-4000-8000-000000000009', 'ensadm@test.local', '{"nom":"Chef"}');
+insert into public.roles_utilisateurs (user_id, role) values ('d9d9d9d9-4949-4000-8000-000000000009', 'admin');
+insert into auth.users (id, email, email_confirmed_at) values ('d9d9d9d9-4949-4000-8000-000000000014', 'membre@test.local', now());
+set role anon;
+do $$ declare k text[]; begin
+  foreach k slice 1 in array array[['pas-une-adresse','Prof Test','RDM'], ['a@b.tn','P','RDM'], ['a@b.tn','Prof Test',''], ['"><img@b.tn','Prof Test','RDM']] loop
+    begin perform public.demander_professeur(k[1], k[2], k[3], repeat('motif ', 5)); raise exception 'ÉCHEC : accepté %', k; exception when check_violation then null; end;
+  end loop;
+  perform public.demander_professeur(' Nouveau@Test.local ', 'Prof Nouveau', 'RDM', 'J’enseigne la RDM depuis dix ans.');
+  perform public.demander_professeur('nouveau@test.local', 'Autre Nom', 'RDM', 'J’enseigne la RDM depuis dix ans.');
+  perform public.demander_professeur('refus@test.local', 'Prof Refus', 'RDM', 'J’enseigne la RDM depuis dix ans.');
+  perform public.demander_professeur('membre@test.local', 'Prof Membre', 'RDM', 'J’enseigne la RDM depuis dix ans.');
+  begin perform 1 from public.demandes_professeurs; raise exception 'ÉCHEC : demandes lisibles'; exception when insufficient_privilege then null; end;
+  begin perform public.admin_professeur_decider(gen_random_uuid(), true); raise exception 'ÉCHEC : décision sans compte'; exception when insufficient_privilege then null; end;
+  begin perform public.professeur_activer(gen_random_uuid(), 'nouveau@test.local'); raise exception 'ÉCHEC : activation directe'; exception when insufficient_privilege then null; end;
+  raise notice 'OK  demande de professeur sans compte, sans rien pouvoir lire ni décider';
+end $$;
+reset role;
+insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('d9d9d9d9-4949-4000-8000-000000000010', 'tricheur@test.local', now(), '{"nom":"Tricheur","professeur":true}');
+insert into auth.users (id, email, email_confirmed_at) values ('d9d9d9d9-4949-4000-8000-000000000011', 'refus@test.local', now());
+do $$ begin
+  if exists (select 1 from public.enseignants where user_id::text like 'd9d9d9d9-4949-4000-8000-00000000001%') then raise exception 'ÉCHEC : professeur sans accord'; end if;
+  raise notice 'OK  sans accord, une inscription reste un compte étudiant';
+end $$;
+set role authenticated; set request.jwt.claim.sub = 'd9d9d9d9-4949-4000-8000-000000000010';
+do $$ begin
+  if exists (select 1 from public.demandes_professeurs) then raise exception 'ÉCHEC : demandes visibles'; end if;
+  begin perform public.admin_professeur_decider(gen_random_uuid(), true); raise exception 'ÉCHEC : décision étudiant'; exception when insufficient_privilege then null; end;
+  begin perform public.admin_professeur_mail(gen_random_uuid()); raise exception 'ÉCHEC : envoi étudiant'; exception when insufficient_privilege then null; end;
+end $$;
+set request.jwt.claim.sub = 'd9d9d9d9-4949-4000-8000-000000000009';
+do $$ declare n uuid; r uuid; m uuid; begin
+  if (select count(*) from public.demandes_professeurs) <> 3 or (select nom from public.demandes_professeurs where email = 'nouveau@test.local') <> 'Prof Nouveau' then raise exception 'ÉCHEC : demandes'; end if;
+  select id into n from public.demandes_professeurs where email = 'nouveau@test.local';
+  select id into r from public.demandes_professeurs where email = 'refus@test.local';
+  select id into m from public.demandes_professeurs where email = 'membre@test.local';
+  if public.admin_professeur_decider(n, true) then raise exception 'ÉCHEC : compte inexistant activé'; end if;
+  perform public.admin_professeur_mail(n);
+  begin perform public.admin_professeur_decider(n, true); raise exception 'ÉCHEC : double accord'; exception when sqlstate 'YA107' then null; end;
+  begin perform public.admin_professeur_decider(n, null); raise exception 'ÉCHEC : décision vide'; exception when sqlstate 'YA107' then null; end;
+  perform public.admin_professeur_decider(r, false);
+  if not public.admin_professeur_decider(m, true) or not exists (select 1 from public.enseignants where user_id = 'd9d9d9d9-4949-4000-8000-000000000014' and statut = 'actif') then raise exception 'ÉCHEC : membre existant'; end if;
+  if (select mail_le from public.demandes_professeurs where id = n) is null then raise exception 'ÉCHEC : date d''envoi'; end if;
+  raise notice 'OK  le fondateur accepte ou refuse ; un membre accepté devient professeur';
+end $$;
+reset role; reset request.jwt.claim.sub;
+insert into auth.users (id, email, raw_user_meta_data) values ('d9d9d9d9-4949-4000-8000-000000000012', 'nouveau@test.local', '{"nom":"Prof Nouveau"}');
+do $$ begin
+  if exists (select 1 from public.enseignants where user_id = 'd9d9d9d9-4949-4000-8000-000000000012') then raise exception 'ÉCHEC : professeur sans adresse confirmée'; end if;
+  update auth.users set email_confirmed_at = now() where id = 'd9d9d9d9-4949-4000-8000-000000000012';
+  if (select statut from public.enseignants where user_id = 'd9d9d9d9-4949-4000-8000-000000000012') is distinct from 'actif' or (select statut from public.demandes_professeurs where email = 'nouveau@test.local') <> 'inscrite' then raise exception 'ÉCHEC : professeur non activé'; end if;
+  raise notice 'OK  le compte professeur s''ouvre seulement après l''accord et la confirmation de l''adresse';
+  perform public.demander_professeur('refus@test.local', 'Prof Refus', 'RDM', 'J’enseigne la RDM depuis dix ans.');
+  if (select statut from public.demandes_professeurs where email = 'refus@test.local') <> 'refusee' then raise exception 'ÉCHEC : relance immédiate'; end if;
+  for i in 1..27 loop perform public.demander_professeur('p' || i || '@test.local', 'Prof Test', 'RDM', 'J’enseigne la RDM depuis dix ans.'); end loop;
+  begin perform public.demander_professeur('p99@test.local', 'Prof Test', 'RDM', 'J’enseigne la RDM depuis dix ans.'); raise exception 'ÉCHEC : limite'; exception when sqlstate 'YA106' then null; end;
+  raise notice 'OK  30 demandes par jour au plus';
+end $$;
+delete from auth.users where id = 'd9d9d9d9-4949-4000-8000-000000000012';
+do $$ begin
+  if exists (select 1 from public.demandes_professeurs where email = 'nouveau@test.local') then raise exception 'ÉCHEC : demande gardée'; end if;
+  raise notice 'OK  compte supprimé : la demande part aussi';
+end $$;
+delete from public.demandes_professeurs;
+delete from public.annonces where genre = 'perso' or titre = 'Nouvelle demande de compte professeur';
+delete from auth.users where id::text like 'd9d9d9d9-4949-%';
