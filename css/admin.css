@@ -173,3 +173,14 @@ h2 .pastille { display: inline-block; margin-left: 8px; padding: 2px 10px; borde
 input, select, textarea { background: var(--card); color: var(--ink); }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .barre :focus-visible { outline-color: var(--gold); }
+
+.lecon-attente { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 20px; padding: 20px 0; border-top: 1px solid var(--line); }
+.lecon-attente:first-of-type { border-top: 0; }
+.lecon-attente img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; display: block; }
+.lecon-attente h3 { margin: 0; overflow-wrap: anywhere; }
+.lecon-attente ul { list-style: none; padding-inline-start: 0; margin: 4px 0; }
+.lecon-attente ol li { margin-bottom: 10px; }
+.lecon-attente summary { cursor: pointer; }
+.texte-libre { white-space: pre-line; overflow-wrap: anywhere; margin: 6px 0; }
+.actions-ens { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+@media (max-width: 720px) { .lecon-attente { grid-template-columns: minmax(0, 1fr); } }

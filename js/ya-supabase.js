@@ -63,6 +63,7 @@
           youtube: vide(x.youtube), video: vide(x.fichier), miniature: vide(x.miniature), description: vide(x.description) };
         if (v.note_id) o.note = v.note_id;
         if (v.document_id) o.document = v.document_id;
+        if (v.enseignant_id) o.enseignant = v.enseignant_id;
         o.quiz = vqs.filter(q => q.video_id === v.id).map(q => ({ q: q.question, choix: q.choix, bonne: q.bonne, explication: vide(q.explication) }));
         return o;
       }),

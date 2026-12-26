@@ -1960,3 +1960,53 @@ html[lang="ar"] .pt-txt h1 { line-height: 1.35; }
   .fondateur-bas .fd-bloc { grid-column: 1; padding: 18px; }
 }
 html[data-noir] .tbubble { background: #141414; box-shadow: 0 0 0 1px var(--line2); }
+
+.ens-bloc { margin-top: 28px; }
+.ens-bloc h2 { font-size: 22px; margin-bottom: 14px; }
+.ens-tete { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 16px; }
+.ens-tete h2 { margin: 0; }
+.ens-etat { display: flex; gap: 16px; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--card); }
+.ens-etat > .ic { flex: none; width: 26px; height: 26px; color: var(--primary); }
+.ens-etat > div { min-width: 0; flex: 1; display: grid; gap: 8px; }
+.ens-etat h2 { margin: 0; }
+.ens-chiffres { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 18px; border-block: 1px solid var(--line); }
+.ens-chiffres div { padding: 12px 0; }
+.ens-chiffres dt { font-size: 13.5px; color: var(--body); }
+.ens-chiffres dd { margin: 0; font: 600 24px var(--fs); }
+.ens-lecons { list-style: none; margin: 0; padding: 0; }
+.ens-lecon { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; padding: 18px 0; border-top: 1px solid var(--line); }
+.ens-lecon:first-child { border-top: 0; }
+.ens-lecon > img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r); background: var(--bg2); }
+.ens-lecon > div { display: grid; gap: 7px; align-content: start; }
+.ens-lecon h3 { font-size: 18px; overflow-wrap: anywhere; }
+.ens-statut { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--body); }
+.ens-statut .ic { width: 16px; height: 16px; }
+.ens-statut--publiee { color: var(--ok); }
+.ens-statut--a_corriger { color: var(--accent, var(--primary)); }
+.ens-statut--refusee { color: var(--ko); }
+.ens-remarque { margin: 0; padding: 10px 14px; border-inline-start: 3px solid var(--primary); background: var(--bg2); }
+.ens-remarque b { font-size: 13.5px; }
+.ens-remarque p { white-space: pre-line; overflow-wrap: anywhere; }
+.ens-equipe { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.ens-equipe a { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--card); color: var(--ink); }
+.ens-equipe a > span:last-child { display: grid; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.ens-equipe em { font-style: normal; color: var(--body); font-size: 13px; }
+.ens-apercu { width: 100%; max-width: 320px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r); }
+.ens-questions { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ens-question { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; }
+.ens-question ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ens-question ol li { display: flex; align-items: center; gap: 8px; }
+.ens-q-tete { display: flex; align-items: center; justify-content: space-between; }
+.ens-bonne { position: relative; flex: none; cursor: pointer; }
+.ens-bonne input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ens-bonne span { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line2); border-radius: 50%; font-weight: 600; }
+.ens-bonne input:checked + span { background: var(--ok); border-color: var(--ok); color: var(--card); }
+.ens-bonne input:focus-visible + span { outline: 3px solid var(--primary); outline-offset: 2px; }
+.ens-fichier { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ens-fichier label { min-width: 0; }
+.ens-fichier label span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ens-dialogue [hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .ens-lecon { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .ens-etat { padding: 18px 16px; }
+}

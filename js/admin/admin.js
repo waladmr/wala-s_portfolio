@@ -367,6 +367,7 @@
     ['accueil', '⌂', 'Tableau de bord'],
     ['Contenu'],
     ['videos'], ['playlists'], ['documents'], ['notes'],
+    ['enseignants', '✎', 'Enseignants'],
     ['Mechanical Hub'],
     ['reels'],
     ['Organisation'],
@@ -378,7 +379,7 @@
     $('menu').innerHTML = MENU.map(m => {
       if (m.length === 1 && !SECTIONS[m[0]]) return `<div class="titre-groupe">${echap(m[0])}</div>`;
       const [id, ic, ti] = SECTIONS[m[0]] ? [m[0], SECTIONS[m[0]].icone, SECTIONS[m[0]].titre] : m;
-      const n = SECTIONS[id] ? etat.A[SECTIONS[id].cle].length : '';
+      const n = SECTIONS[id] ? etat.A[SECTIONS[id].cle].length : id === 'enseignants' && etat.aValider ? etat.aValider : '';
       return `<button type="button" data-section="${id}" class="${etat.section === id ? 'actif' : ''}"><span>${ic}</span>${echap(ti)}<span class="compteur">${n}</span></button>`;
     }).join('');
   }
@@ -388,6 +389,7 @@
     const c = $('contenu');
     if (etat.section === 'accueil') return afficherAccueil(c);
     if (etat.section === 'reglages') return afficherReglages(c);
+    if (etat.section === 'enseignants') return afficherEnseignants(c);
     const S = SECTIONS[etat.section], l = etat.A[S.cle], base = etat.base.A[S.cle] || [];
     const filtreHtml = etat.section === 'videos'
       ? `<select id="filtre"><option value="__tout__">Toutes les formations</option>${optPlaylists().map(([v, t]) => `<option value="${echap(v)}" ${etat.filtre === v ? 'selected' : ''}>${echap(t)}</option>`).join('')}</select>` : '';
@@ -405,6 +407,89 @@
     $('liste').innerHTML = html || `<div class="vide-liste">Rien pour l’instant. Cliquez sur « Ajouter ».</div>`;
     $('ajouter').onclick = () => editer(etat.section, null);
     if ($('filtre')) $('filtre').onchange = e => { etat.filtre = e.target.value; afficher(); };
+  }
+
+  const STATUTS_ENS = { demande: 'Demande à étudier', actif: 'Enseignant', refuse: 'Demande refusée', retire: 'Accès retiré' };
+  const STATUTS_LECON = { attente: 'À valider', a_corriger: 'Renvoyée pour correction', publiee: 'En ligne', refusee: 'Refusée' };
+  const ERREURS_ENS = { YA103: 'Cette vidéo est déjà dans l’Académie.', YA104: 'Choisissez une formation : le thème proposé n’existe plus.', YA105: 'Le PDF de l’enseignant est introuvable.', YA107: 'Déjà traité. La page a été actualisée.', YA108: 'Écrivez une remarque pour l’enseignant.' };
+  const erreurEns = e => ERREURS_ENS[e && e.code] || messageErreur(e);
+  async function compterEnseignants() {
+    try {
+      const [a, b] = await Promise.all([etat.sb.from('enseignants').select('user_id', { count: 'exact', head: true }).eq('statut', 'demande'), etat.sb.from('propositions_lecons').select('id', { count: 'exact', head: true }).eq('statut', 'attente')]);
+      if (a.error || b.error) return;
+      etat.aValider = (a.count || 0) + (b.count || 0); afficherMenu();
+    } catch (e) {}
+  }
+  async function afficherEnseignants(c) {
+    c.innerHTML = '<div class="entete"><h1>Enseignants</h1></div><div class="carte"><small>Chargement…</small></div>';
+    const sb = etat.sb;
+    const [e, p] = await Promise.all([sb.from('enseignants').select('*, profils(nom)').order('demande_le', { ascending: false }), sb.from('propositions_lecons').select('*, profils(nom)').order('envoyee_le', { ascending: false }).limit(200)]);
+    if (etat.section !== 'enseignants') return;
+    if (e.error || p.error) { c.querySelector('.carte').innerHTML = `<p class="erreur">${echap(messageErreur(e.error || p.error))}</p>`; return; }
+    const nom = x => (x.profils && x.profils.nom) || 'Membre', date = d => new Date(d).toLocaleDateString('fr-FR');
+    const demandes = e.data.filter(x => x.statut === 'demande'), autres = e.data.filter(x => x.statut !== 'demande');
+    const file = p.data.filter(x => x.statut === 'attente'), suivi = p.data.filter(x => x.statut !== 'attente');
+    etat.aValider = demandes.length + file.length; afficherMenu();
+    const profil = id => `${SITE}academy.html#profil-${encodeURIComponent(id)}`;
+    const lecon = x => `<article class="lecon-attente" data-lecon="${echap(x.id)}">
+        <a href="https://www.youtube.com/watch?v=${echap(x.youtube)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${echap(x.youtube)}/mqdefault.jpg" alt="Voir la vidéo sur YouTube" loading="lazy"></a>
+        <div class="pile"><div><h3>${echap(x.titre)}</h3><small><a href="${profil(x.auteur_id)}" target="_blank" rel="noopener">${echap(nom(x))}</a> · ${echap(x.niveau)}${x.duree ? ' · ' + echap(x.duree) : ''} · ${date(x.envoyee_le)}</small></div>
+          <p class="texte-libre">${echap(x.description)}</p>
+          ${x.remarque ? `<p class="texte-libre"><b>Votre dernière remarque :</b> ${echap(x.remarque)}</p>` : ''}
+          ${x.quiz.length ? `<details><summary>Quiz : ${x.quiz.length} question${x.quiz.length > 1 ? 's' : ''}</summary><ol>${x.quiz.map(q => `<li><b>${echap(q.q)}</b><ul>${q.choix.map((r, i) => `<li>${i === +q.bonne ? '✓ <b>' + echap(r) + '</b>' : echap(r)}</li>`).join('')}</ul>${q.explication ? `<small>${echap(q.explication)}</small>` : ''}</li>`).join('')}</ol></details>` : '<small>Sans quiz</small>'}
+          ${x.fichier ? `<div><button type="button" class="btn btn-petit" data-ens-pdf>Ouvrir la fiche PDF : ${echap(x.fichier_titre)}</button></div>` : ''}
+          <label>Mettre dans <select data-ens-formation><option value="">Vidéo indépendante</option>${optPlaylists().filter(([v]) => v).map(([v, t]) => `<option value="${echap(v)}"${v === x.playlist_id ? ' selected' : ''}>${echap(t)}</option>`).join('')}</select></label>
+          <label>Remarque pour l’enseignant <textarea rows="2" maxlength="1000" data-ens-remarque></textarea></label>
+          <p class="erreur" role="alert" hidden></p>
+          <div class="actions-ens"><button type="button" class="btn btn-principal" data-ens-publier>Valider et mettre en ligne</button><button type="button" class="btn" data-ens-renvoi="a_corriger">Demander une correction</button><button type="button" class="btn btn-danger" data-ens-renvoi="refusee">Refuser</button></div></div></article>`;
+    c.innerHTML = `<div class="entete"><h1>Enseignants</h1></div>
+      <div class="carte"><h2>Demandes ${demandes.length ? `<span class="pastille">${demandes.length}</span>` : ''}</h2>${demandes.length ? `<ul class="historique">${demandes.map(x => `<li data-membre="${echap(x.user_id)}"><b><a href="${profil(x.user_id)}" target="_blank" rel="noopener">${echap(nom(x))}</a></b> · ${echap(x.specialite)}<br><small>${date(x.demande_le)}</small><p class="texte-libre">${echap(x.motivation)}</p>
+          <label>Remarque (facultatif) <input maxlength="500" data-ens-remarque></label><p class="erreur" role="alert" hidden></p>
+          <div class="actions-ens"><button type="button" class="btn btn-principal" data-ens-decider="actif">Accepter</button><button type="button" class="btn btn-danger" data-ens-decider="refuse">Refuser</button></div></li>`).join('')}</ul>` : '<small>Aucune demande.</small>'}</div>
+      <div class="carte"><h2>Leçons à valider ${file.length ? `<span class="pastille">${file.length}</span>` : ''}</h2>${file.map(lecon).join('') || '<small>Aucune leçon à valider.</small>'}</div>
+      ${autres.length ? `<div class="carte"><h2>Comptes</h2><ul class="historique">${autres.map(x => `<li data-membre="${echap(x.user_id)}"><b><a href="${profil(x.user_id)}" target="_blank" rel="noopener">${echap(nom(x))}</a></b> · ${echap(x.specialite)}<br><small>${STATUTS_ENS[x.statut]}${x.decide_le ? ' · ' + date(x.decide_le) : ''}</small><p class="erreur" role="alert" hidden></p>
+          <div class="actions-ens">${x.statut === 'actif' ? '<button type="button" class="btn btn-petit btn-danger" data-ens-decider="retire">Retirer l’accès</button>' : '<button type="button" class="btn btn-petit" data-ens-decider="actif">Donner l’accès</button>'}</div></li>`).join('')}</ul></div>` : ''}
+      ${suivi.length ? `<div class="carte"><h2>Leçons traitées</h2><ul class="historique">${suivi.map(x => `<li><b>${echap(x.titre)}</b> · ${echap(nom(x))}<br><small>${STATUTS_LECON[x.statut]} · ${date(x.decidee_le || x.envoyee_le)}${x.video_id ? ` · <a href="${SITE}academy.html#video-${encodeURIComponent(x.video_id)}" target="_blank" rel="noopener">Voir la leçon</a>` : ''}</small></li>`).join('')}</ul></div>` : ''}`;
+    const agir = async (zone, f) => {
+      const err = zone.querySelector('.erreur'), bs = [...zone.querySelectorAll('button')]; err.hidden = true; bs.forEach(b => { b.disabled = true; });
+      try { await f(); if (etat.section === 'enseignants') await afficherEnseignants(c); else compterEnseignants(); }
+      catch (x) { bs.forEach(b => { b.disabled = false; }); err.textContent = erreurEns(x); err.hidden = false; }
+    };
+    const rpc = async (n, a) => { const r = await sb.rpc(n, a); if (r.error) throw r.error; return r.data; };
+    c.querySelectorAll('[data-membre]').forEach(li => li.querySelectorAll('[data-ens-decider]').forEach(b => b.onclick = () => {
+      const s = b.dataset.ensDecider, r = li.querySelector('[data-ens-remarque]');
+      if (s === 'retire' && !confirm('Retirer l’accès enseignant ? Ses leçons en ligne restent.')) return;
+      agir(li, () => rpc('admin_enseignant_decider', { p_user: li.dataset.membre, p_statut: s, p_remarque: r ? r.value : null }));
+    }));
+    c.querySelectorAll('[data-lecon]').forEach(z => {
+      const x = p.data.find(y => y.id === z.dataset.lecon), pdf = z.querySelector('[data-ens-pdf]');
+      if (pdf) pdf.onclick = async () => {
+        const f = window.open('', '_blank'), r = await sb.storage.from('propositions').createSignedUrl(x.fichier, 600);
+        if (r.error) { if (f) f.close(); const err = z.querySelector('.erreur'); err.textContent = ERREURS_ENS.YA105; err.hidden = false; return; }
+        if (f) { f.opener = null; f.location = r.data.signedUrl; } else location.href = r.data.signedUrl;
+      };
+      z.querySelectorAll('[data-ens-renvoi]').forEach(b => b.onclick = () => {
+        const s = b.dataset.ensRenvoi, r = z.querySelector('[data-ens-remarque]').value.trim();
+        if (s === 'refusee' && r && !confirm('Refuser définitivement cette leçon ?')) return;
+        agir(z, async () => { await rpc('admin_proposition_renvoyer', { p_id: x.id, p_statut: s, p_remarque: r }); if (s === 'refusee' && x.fichier) sb.storage.from('propositions').remove([x.fichier]).catch(() => {}); });
+      });
+      z.querySelector('[data-ens-publier]').onclick = () => {
+        if (!confirm('Mettre cette leçon en ligne pour tous les étudiants ?')) return;
+        agir(z, async () => {
+          let nomFiche = null;
+          if (x.fichier) {
+            const d = await sb.storage.from('propositions').download(x.fichier); if (d.error) throw { code: 'YA105' };
+            nomFiche = 'enseignant-' + x.id + '-' + Date.now().toString(36) + '.pdf';
+            const u = await sb.storage.from('fiches').upload(nomFiche, d.data, { contentType: 'application/pdf', upsert: false }); if (u.error) throw u.error;
+          }
+          try { await rpc('admin_proposition_publier', { p_id: x.id, p_playlist: z.querySelector('[data-ens-formation]').value || null, p_fichier: nomFiche ? 'supabase://fiches/' + nomFiche : null }); }
+          catch (e2) { if (nomFiche) sb.storage.from('fiches').remove([nomFiche]).catch(() => {}); throw e2; }
+          if (x.fichier) sb.storage.from('propositions').remove([x.fichier]).catch(() => {});
+          toast('Leçon en ligne.');
+          if (!nbModifs()) { const A = await YASupa.lire(sb); etat.base = { A: copie(A) }; etat.A = copie(A); majEtat(); }
+        });
+      };
+    });
   }
 
   async function afficherAccueil(c) {
@@ -803,7 +888,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'profils_fiches', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
+        'profils', 'profils_fiches', 'enseignants', 'propositions_lecons', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');
@@ -914,7 +999,8 @@
     etat.base = { A: copie(A) }; etat.A = copie(A); etat.filtre = '__tout__';
     $('avatar').hidden = true; $('compte').hidden = false; $('publierZone').hidden = false; $('menuBtn').hidden = false;
     $('ecranConnexion').hidden = true; $('ecranAdmin').hidden = false;
-    majEtat(); afficher();
+    if (location.hash === '#enseignants') etat.section = 'enseignants';
+    majEtat(); afficher(); compterEnseignants();
   }
   async function codeDemande(sb) {
     try { const { data } = await sb.auth.mfa.getAuthenticatorAssuranceLevel(); return !!(data && data.nextLevel === 'aal2' && data.currentLevel !== 'aal2'); }

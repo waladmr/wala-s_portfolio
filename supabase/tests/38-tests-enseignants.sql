@@ -30,6 +30,7 @@ set request.jwt.claim.sub = 'd9d9d9d9-4949-4000-8000-000000000009';
 do $$ begin
   if (select count(*) from public.enseignants where statut = 'demande') <> 2 then raise exception 'ÉCHEC : demandes invisibles'; end if;
   if not exists (select 1 from public.annonces where genre = 'bilan' and titre like 'Nouvelle demande%') then raise exception 'ÉCHEC : fondateur non prévenu'; end if;
+  if exists (select 1 from public.annonces where genre = 'perso') then raise exception 'ÉCHEC : notification d''un autre visible'; end if;
   perform public.admin_enseignant_decider('d9d9d9d9-4949-4000-8000-000000000001', 'actif');
   perform public.admin_enseignant_decider('d9d9d9d9-4949-4000-8000-000000000002', 'actif', 'Bienvenue');
   raise notice 'OK  le fondateur est prévenu et accepte les demandes';
@@ -52,7 +53,8 @@ do $$ declare moi uuid := auth.uid(); k text; n uuid; begin
   begin perform public.proposition_enregistrer(null, public.t49('{"categorie":"inconnu"}')); raise exception 'ÉCHEC : thème'; exception when sqlstate 'YA104' then null; end;
   begin perform public.proposition_enregistrer(null, public.t49(jsonb_build_object('fichier', moi || '/absent.pdf', 'fichier_titre', 'Fiche'))); raise exception 'ÉCHEC : fichier absent'; exception when sqlstate 'YA105' then null; end;
   raise notice 'OK  propositions incomplètes ou mal formées refusées';
-  n := public.proposition_enregistrer(null, public.t49(jsonb_build_object('fichier', moi || '/fiche-1.pdf', 'fichier_titre', 'Fiche torsion')));
+  n := public.proposition_enregistrer(null, public.t49(jsonb_build_object('fichier', moi || '/fiche-1.pdf', 'fichier_titre', 'Fiche torsion', 'pages', 4)));
+  if (select pages from public.propositions_lecons where id = n) <> 4 then raise exception 'ÉCHEC : pages'; end if;
   begin perform public.proposition_enregistrer(null, public.t49()); raise exception 'ÉCHEC : vidéo en double'; exception when sqlstate 'YA103' then null; end;
   begin update public.propositions_lecons set statut = 'publiee' where id = n; raise exception 'ÉCHEC : écriture directe'; exception when insufficient_privilege then null; end;
   begin perform public.admin_proposition_publier(n, null); raise exception 'ÉCHEC : auto-publication'; exception when insufficient_privilege then null; end;

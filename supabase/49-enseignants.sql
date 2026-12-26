@@ -44,6 +44,7 @@ create table if not exists public.propositions_lecons (
   quiz           jsonb not null default '[]' check (public.quiz_propose_valide(quiz)),
   fichier        text,
   fichier_titre  text check (char_length(btrim(fichier_titre)) between 3 and 120),
+  pages          smallint check (pages between 1 and 500),
   remarque       text check (char_length(remarque) <= 1000),
   video_id       text references public.videos (id) on delete set null,
   envoyee_le     timestamptz not null default now(),
@@ -69,7 +70,7 @@ alter table public.annonces drop constraint if exists annonces_perso_check;
 alter table public.annonces add constraint annonces_perso_check check ((genre = 'perso') = (destinataire is not null));
 drop policy if exists "annonces : lecture" on public.annonces;
 create policy "annonces : lecture" on public.annonces for select to authenticated
-  using (genre not in ('bilan', 'perso') or (genre = 'perso' and destinataire = (select auth.uid())) or (select public.est_admin()));
+  using (genre not in ('bilan', 'perso') or (genre = 'perso' and destinataire = (select auth.uid())) or (genre = 'bilan' and (select public.est_admin())));
 
 create or replace function public.annonces_prevenir() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -185,7 +186,8 @@ begin
     if not found or avant.statut not in ('attente', 'a_corriger') then raise exception 'non modifiable' using errcode = '42501'; end if;
     update public.propositions_lecons set statut = 'attente', titre = btrim(p ->> 'titre'), categorie_id = coalesce(pl.categorie_id, p ->> 'categorie'), playlist_id = pl.id,
       niveau = p ->> 'niveau', youtube = yt, duree = nullif(p ->> 'duree', ''), description = btrim(p ->> 'description'), quiz = coalesce(p -> 'quiz', '[]'),
-      fichier = nullif(p ->> 'fichier', ''), fichier_titre = case when nullif(p ->> 'fichier', '') is not null then btrim(p ->> 'fichier_titre') end, envoyee_le = now()
+      fichier = nullif(p ->> 'fichier', ''), fichier_titre = case when nullif(p ->> 'fichier', '') is not null then btrim(p ->> 'fichier_titre') end,
+      pages = case when nullif(p ->> 'fichier', '') is not null and p ->> 'pages' ~ '^[0-9]{1,3}$' then (p ->> 'pages')::smallint end, envoyee_le = now()
     where id = p_id;
     nouveau := p_id;
   else
@@ -193,9 +195,10 @@ begin
        or (select count(*) from public.propositions_lecons x where x.auteur_id = moi and x.envoyee_le > now() - interval '1 day') >= 10 then
       raise exception 'trop de propositions' using errcode = 'YA106';
     end if;
-    insert into public.propositions_lecons (auteur_id, titre, categorie_id, playlist_id, niveau, youtube, duree, description, quiz, fichier, fichier_titre)
+    insert into public.propositions_lecons (auteur_id, titre, categorie_id, playlist_id, niveau, youtube, duree, description, quiz, fichier, fichier_titre, pages)
     values (moi, btrim(p ->> 'titre'), coalesce(pl.categorie_id, p ->> 'categorie'), pl.id, p ->> 'niveau', yt, nullif(p ->> 'duree', ''), btrim(p ->> 'description'), coalesce(p -> 'quiz', '[]'),
-      nullif(p ->> 'fichier', ''), case when nullif(p ->> 'fichier', '') is not null then btrim(p ->> 'fichier_titre') end)
+      nullif(p ->> 'fichier', ''), case when nullif(p ->> 'fichier', '') is not null then btrim(p ->> 'fichier_titre') end,
+      case when nullif(p ->> 'fichier', '') is not null and p ->> 'pages' ~ '^[0-9]{1,3}$' then (p ->> 'pages')::smallint end)
     returning id into nouveau;
   end if;
   if avant.id is null or avant.statut = 'a_corriger' then
@@ -262,7 +265,7 @@ begin
   if x.fichier is not null then
     docid := 'ens-' || x.id::text;
     insert into public.documents (id, titre, categorie_id, fichier, pages, ordre, publie)
-    values (docid, x.fichier_titre, cat, p_fichier, 1, (select coalesce(max(d.ordre), 0) + 1 from public.documents d), true);
+    values (docid, x.fichier_titre, cat, p_fichier, x.pages, (select coalesce(max(d.ordre), 0) + 1 from public.documents d), true);
   end if;
   insert into public.videos (id, playlist_id, categorie_id, niveau, duree, ordre, document_id, publie, enseignant_id)
   values (vid, pl.id, cat, x.niveau, x.duree, (select coalesce(max(v.ordre), 0) + 1 from public.videos v where v.playlist_id is not distinct from pl.id), docid, true, x.auteur_id);

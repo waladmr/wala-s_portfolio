@@ -931,7 +931,7 @@
               <div><dt>${T('Niveau')}</dt><dd>${T(v.niveau || '—')}</dd></div>
               <div><dt>${T('Durée')}</dt><dd>${v.duree ? esc(v.duree) : ready(v) ? '—' : T('À venir')}</dd></div>
               <div><dt>${T('Domaine')}</dt><dd>${T(c.titre)}</dd></div>
-              <div><dt>${T('Fondateur')}</dt><dd>${esc(FMT().nom)}</dd></div>
+              ${v.enseignant ? `<div><dt>${T('Enseignant')}</dt><dd><a href="#profil-${esc(v.enseignant)}" data-enseignant="${esc(v.enseignant)}" dir="auto">${T('Voir le profil')}</a></dd></div>` : `<div><dt>${T('Fondateur')}</dt><dd>${esc(FMT().nom)}</dd></div>`}
             </dl>
             <button type="button" class="linkbtn" data-share>${ico('link')}${T('Copier le lien de la leçon')}</button>
           </section>
@@ -1225,7 +1225,7 @@
     return l.length ? `<ul class="moments-liste">${l.join('')}</ul>` : '';
   }
 
-  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Formations', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb']];
+  const PAGES_PALETTE = [['accueil', 'Accueil', 'home'], ['catalogue', 'Catalogue', 'search'], ['playlists', 'Formations', 'list'], ['videos', 'Vidéos', 'play'], ['documents', 'Fiches PDF', 'file'], ['notes', 'Notes de cours', 'note'], ['hub', 'Mechanical Hub', 'spark'], ['reels', 'Reels', 'play'], ['tableau', 'Mon apprentissage', 'user'], ['liste', 'Ma liste', 'bookmark'], ['preferences', 'Préférences', 'gear'], ['classement', 'Classement', 'trend'], ['badges', 'Grades et badges', 'award'], ['partage', 'Mon profil public', 'link'], ['proposer', 'Proposer une vidéo', 'bulb'], ['enseigner', 'Enseigner', 'bulb']];
   const OUTILS_PALETTE = [['clock', 'Horloge'], ['pomo', 'Pomodoro'], ['todo', 'À faire'], ['cal', 'Calendrier'], ['calc', 'Calculatrice'], ['ing', 'Ingénieur'], ['rev', 'Révision'], ['board', 'Tableau blanc']];
   const sansAccents = x => String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   function resultatsPalette(q) {
@@ -1376,6 +1376,7 @@
           <a href="#liste">${ico('bookmark')}<span><b>${T('Ma liste')}</b><em>${maListe().length}</em></span>${ico('chevR', 'flip')}</a>
           <a href="#partage">${ico('link')}<span><b>${T('Mon profil public')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#classement">${ico('trend')}<span><b>${T('Classement')}</b></span>${ico('chevR', 'flip')}</a>
+          <a href="#enseigner">${ico('bulb')}<span><b>${T('Enseigner')}</b></span>${ico('chevR', 'flip')}</a>
           <a href="#badges">${ico('award')}<span><b>${T('Grades et badges')}</b><em>${earned().length} / ${BADGES.length} ${T('badges')}</em></span>${ico('chevR', 'flip')}</a>
         </nav>
         <a class="grade" href="#badges">${insignia(li.L, 'row-ins')}<span><b>${esc(gradeName(li.L))}</b><em>${T('Niveau')} ${li.L} / ${MAXL} · ${nf(xpTotal())} XP</em><span class="pbar pbar--gold"><span style="width:${li.pct}%"></span></span></span>${ico('chevR', 'flip')}</a>
@@ -1865,7 +1866,8 @@
   }
   const notifBtn = document.getElementById('notifBtn');
   let annonces = [], notifPanneau = null;
-  const genreAnnonce = a => a.genre === 'nouveaute' ? 'Nouveautés' : a.genre === 'bilan' ? 'Bilan de la semaine' : 'Annonce du fondateur';
+  const genreAnnonce = a => a.genre === 'nouveaute' ? 'Nouveautés' : a.genre === 'bilan' ? (/#enseignants$/.test(a.lien || '') ? 'Enseignants' : 'Bilan de la semaine') : a.genre === 'perso' ? 'Message personnel' : 'Annonce du fondateur';
+  const titreAnnonce = a => { if (a.genre !== 'perso') return a.titre; const i = a.titre.indexOf(' : '); return i < 0 ? t(a.titre) : t(a.titre.slice(0, i)) + ' : ' + a.titre.slice(i + 3); };
   const dateAnnonce = d => { try { return new Date(d).toLocaleDateString(LOC(), { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   async function lireAnnonces() {
     const c = compte(); if (!c || !c.utilisateur() || !notifBtn) return;
@@ -1882,7 +1884,7 @@
     const der = non[0], deja = store.get('ya-annonce-alerte', 0);
     if (der && der.id > deja && Date.now() - Date.parse(der.cree_le) < 15 * 864e5) {
       store.set('ya-annonce-alerte', der.id);
-      pop(`<span class="pop-annonce-ico">${ico('bolt')}</span><span><span class="kicker">${T(genreAnnonce(der))}</span><b>${esc(der.titre)}</b>${der.texte ? `<span class="mdesc">${esc(der.texte.slice(0, 140))}</span>` : ''}</span>`, der.lien || '#accueil', true);
+      pop(`<span class="pop-annonce-ico">${ico('bolt')}</span><span><span class="kicker">${T(genreAnnonce(der))}</span><b>${esc(titreAnnonce(der))}</b>${der.texte ? `<span class="mdesc">${esc(der.texte.slice(0, 140))}</span>` : ''}</span>`, der.lien || '#accueil', true);
     }
   }
   function montrerEpinglee() {
@@ -1897,7 +1899,7 @@
     const vue = store.get('ya-annonce-vue', 0);
     notifPanneau.innerHTML = `<header><b>${T('Notifications')}</b><button type="button" class="cl-fermer" aria-label="${T('Fermer')}">${ico('x')}</button></header>
       ${annonces.length ? `<ul>${annonces.map(a => `<li class="${a.id > vue ? 'nouveau' : ''}"><${a.lien ? `a href="${esc(a.lien)}"${/^https:/.test(a.lien) ? ' target="_blank" rel="noopener"' : ''}` : 'div'} class="notif-it">
-          <span class="notif-ico">${ico('bolt')}</span><span><b>${esc(a.titre)}</b>${a.texte ? `<span class="notif-txt"></span>` : ''}<em>${T(genreAnnonce(a))} · ${esc(dateAnnonce(a.cree_le))}</em></span></${a.lien ? 'a' : 'div'}></li>`).join('')}</ul>`
+          <span class="notif-ico">${ico('bolt')}</span><span><b dir="auto">${esc(titreAnnonce(a))}</b>${a.texte ? `<span class="notif-txt"></span>` : ''}<em>${T(genreAnnonce(a))} · ${esc(dateAnnonce(a.cree_le))}</em></span></${a.lien ? 'a' : 'div'}></li>`).join('')}</ul>`
         : `<p class="vmeta notif-vide">${T('Aucune notification pour le moment.')}</p>`}`;
     notifPanneau.querySelectorAll('.notif-txt').forEach((el, i) => { el.textContent = annonces.filter(a => a.texte)[i].texte; });
     document.body.appendChild(notifPanneau);

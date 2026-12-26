@@ -457,8 +457,11 @@ window.YA_PLUGINS.push(function (Y) {
       if (!user || mail !== String(user.email || '').toLowerCase()) { msg.className = 'cpt-msg ko'; msg.textContent = t('L’adresse ne correspond pas à votre compte.'); return; }
       if (!confirm(t('Dernière confirmation : supprimer définitivement votre compte ?'))) return;
       sup.disabled = true; msg.className = 'cpt-msg'; msg.textContent = t('Suppression…');
+      let depots = [];
+      try { const { data } = await sb.storage.from('propositions').list(user.id, { limit: 100 }); depots = (data || []).map(x => user.id + '/' + x.name); } catch (e) {}
       const { error } = await sb.rpc('supprimer_mon_compte');
       if (error) { sup.disabled = false; msg.className = 'cpt-msg ko'; msg.textContent = t('Suppression impossible pour le moment. Réessayez ou écrivez au fondateur.'); return; }
+      if (depots.length) try { await sb.storage.from('propositions').remove(depots); } catch (e) {}
       try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
       viderLocal();
       try { indexedDB.deleteDatabase('ya-tableau'); if (window.caches) await caches.delete('ya-hors-ligne'); } catch (e) {}
