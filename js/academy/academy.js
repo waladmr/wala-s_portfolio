@@ -27,6 +27,8 @@
   const racinePl = p => p.version_de || p.id;
   const versionsPl = p => A.playlists.filter(x => racinePl(x) === racinePl(p));
   const versionPl = p => { const l = versionsPl(p); return l.length < 2 ? p : l.find(x => x.langue === lang()) || l.find(x => x.langue === 'fr') || l[0]; };
+  const NOM_LANGUE = { fr: 'Français', en: 'Anglais', es: 'Espagnol', ar: 'Arabe' };
+  const langueQuiz = n => { const v = n.video && vid(n.video), p = v && v.playlist && plist(v.playlist); return (p && p.langue) || 'fr'; };
   const formations = () => A.playlists.filter(p => versionPl(p) === p);
   const lecons = () => { const ids = new Set(formations().map(p => p.id)); return A.videos.filter(v => !v.playlist || ids.has(v.playlist) || !plist(v.playlist)); };
   const solo = () => A.videos.filter(v => !v.playlist || !plist(v.playlist));
@@ -707,7 +709,7 @@
           <ul class="ch-facts">
             <li>${ico('layers')}${nl(k.vs.length)}</li>
             ${k.level ? `<li>${ico('chart')}${k.level}</li>` : ''}
-            <li>${ico('chat')}${T('Français')}</li>
+            <li>${ico('chat')}${T(NOM_LANGUE[p.langue] || 'Français')}</li>
             <li>${ico('award')}${T('Certificat de réussite')}</li>
           </ul>
         </div>
@@ -2235,9 +2237,9 @@
     return `<section class="quiz rv" data-quiz="${esc(n.id)}">
       <div class="qhead"><span class="qbadge" aria-hidden="true">${ico('quiz')}</span><div>
         <span class="kicker">${T(n.video ? 'Quiz de la vidéo' : 'Quiz de la leçon')}</span><h2>${T(n.video ? 'Vérifiez ce que vous avez retenu' : 'Testez vos connaissances')}</h2>
-        <span class="vmeta">${N} ${T('questions')}${best != null ? ` · ${T('Meilleur score')} : ${best}/${N}` : ''}${lang() !== 'fr' ? ` · <span class="fr-only">${T('Contenu en français')}</span>` : ''}</span></div></div>
+        <span class="vmeta">${N} ${T('questions')}${best != null ? ` · ${T('Meilleur score')} : ${best}/${N}` : ''}${lang() !== 'fr' && langueQuiz(n) === 'fr' ? ` · <span class="fr-only">${T('Contenu en français')}</span>` : ''}</span></div></div>
       <div class="qbar"><span></span></div>
-      <ol class="qlist" lang="fr" dir="ltr">${melanger(n.quiz.map((q, i) => [q, i])).map(([q, i], k) => `<li class="qitem" data-i="${i}">
+      <ol class="qlist" lang="${langueQuiz(n)}" dir="${langueQuiz(n) === 'ar' ? 'rtl' : 'ltr'}">${melanger(n.quiz.map((q, i) => [q, i])).map(([q, i], k) => `<li class="qitem" data-i="${i}">
         <p class="qq" id="qq-${esc(n.id)}-${i}"><b>${k + 1}.</b> ${esc(q.q)}</p>
         <div class="qopts" role="group" aria-labelledby="qq-${esc(n.id)}-${i}">${melanger(q.choix.map((_, x) => x)).map((x, y) => `<button type="button" class="qopt" data-j="${x}" aria-pressed="false"><i>${String.fromCharCode(65 + y)}</i><span>${esc(q.choix[x])}</span></button>`).join('')}</div></li>`).join('')}</ol>
       <div class="qvalider"><button type="button" class="btn btn--primary qvalide" disabled>${ico('checkc')}${T('Valider mes réponses')}</button><span class="qreste" aria-live="polite">0 / ${N}</span></div>
