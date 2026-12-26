@@ -16,15 +16,14 @@ window.YA_PLUGINS.push(function (Y) {
       CHUNKS.push({ type: 'note', href: '#note-' + n.id, src: n.titre, title, body, w: words(n.titre + ' ' + title + ' ' + title), wb: words(body) });
     });
   });
-  A.videos.forEach(v => CHUNKS.push({ type: 'video', id: v.id, href: '#video-' + v.id, src: v.titre, title: v.titre, body: v.description, w: words(v.titre + ' ' + v.titre), wb: words(v.description) }));
+  A.videos.forEach(v => CHUNKS.push({ type: 'video', href: '#video-' + v.id, src: v.titre, title: v.titre, body: v.description, w: words(v.titre + ' ' + v.titre), wb: words(v.description) }));
   A.documents.forEach(d => CHUNKS.push({ type: 'pdf', href: d.fichier, src: d.titre, title: d.titre, body: d.description, w: words(d.titre), wb: words(d.description) }));
   const SYN = { contrainte: ['sigma', 'σ'], fleche: ['deformee', 'deformation'], moment: ['mf'], perte: ['pertes', 'charge', 'darcy'], reynolds: ['re', 'regime', 'laminaire', 'turbulent'],
     vitesse: ['n', 'vc', 'avance'], usinage: ['fraisage', 'tournage', 'coupe'], solidworks: ['cao', 'esquisse', 'cswa'], traction: ['compression', 'allongement', 'hooke'] };
   function search(q) {
     let qw = words(q); qw = qw.concat(...qw.map(w => SYN[w] || []));
     if (!qw.length) return [];
-    const permises = new Set(Y.lecons().map(v => v.id));
-    return CHUNKS.filter(c => c.type !== 'video' || permises.has(c.id)).map(c => {
+    return CHUNKS.map(c => {
       let s = 0; qw.forEach(w => { if (c.w.some(x => x.startsWith(w) || w.startsWith(x) && x.length > 3)) s += 3; if (c.wb.some(x => x.startsWith(w))) s += 1; });
       if (c.type === 'note') s *= 1.2; return { c, s };
     }).filter(x => x.s >= 2).sort((a, b) => b.s - a.s).slice(0, 3).map(x => x.c);

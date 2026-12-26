@@ -86,8 +86,7 @@
         { cle: 'titre', label: 'Titre', type: 'text', requis: true },
         { cle: 'id', label: 'Identifiant', type: 'id' },
         { cle: 'categorie', label: 'Thème', type: 'select', options: optCategories },
-        { cle: 'langue', label: 'Langue du cours', type: 'select', demi: true, options: () => LANGUES_COURS },
-        { cle: 'version_de', label: 'Même cours dans une autre langue', type: 'select', demi: true, options: () => [['', '— Aucun —']].concat(etat.A.playlists.filter(p => !p.version_de).map(p => [p.id, p.titre])) },
+        { cle: 'langue', label: 'Langue du cours', type: 'select', options: () => LANGUES_COURS },
         { cle: 'annee', label: 'Année du cycle ingénieur', type: 'annee', demi: true },
         { cle: 'module', label: 'Code du module (ex. GM12-21)', type: 'text', demi: true },
         { cle: 'description', label: 'Description', type: 'textarea' },
@@ -97,13 +96,7 @@
         { cle: 'miniature', label: 'Miniature de la formation (16:9)', type: 'image', chemin: (p, e) => 'formations/' + p.id + '-' + Date.now().toString(36) + '.' + e }
       ],
       nouveau: () => ({ id: '', titre: '', categorie: (etat.A.categories[0] || {}).id || '', annee: 1, module: '', description: '', objectifs: [], youtube_liste: '', miniature: '', acces_libre: false, langue: 'fr', version_de: '' }),
-      avantEnregistrer: p => {
-        if (!p.version_de) return;
-        if (p.version_de === p.id) throw new Error('Choisissez une autre formation que celle-ci');
-        if (etat.A.playlists.some(x => x.version_de === p.id)) throw new Error('Cette formation a déjà une autre version : reliez plutôt l’autre à celle-ci');
-        if (etat.A.playlists.some(x => x.id !== p.id && (x.id === p.version_de || x.version_de === p.version_de) && (x.langue || 'fr') === p.langue)) throw new Error('Ce cours existe déjà dans cette langue');
-      },
-      references: p => etat.A.videos.filter(v => v.playlist === p.id).map(v => 'la vidéo « ' + v.titre + ' »').concat(etat.A.playlists.filter(x => x.version_de === p.id).map(x => 'la formation « ' + x.titre + ' »'))
+      references: p => etat.A.videos.filter(v => v.playlist === p.id).map(v => 'la vidéo « ' + v.titre + ' »')
     },
     reels: {
       titre: 'Reels', icone: '▮', cle: 'reels', singulier: 'un reel',
