@@ -24,6 +24,11 @@
   const unSeen = id => store.set('ya-vues', seen().filter(x => x !== id));
 
   const state = { cat: 'all', q: '' };
+  const racinePl = p => p.version_de || p.id;
+  const versionsPl = p => A.playlists.filter(x => racinePl(x) === racinePl(p));
+  const versionPl = p => { const l = versionsPl(p); return l.length < 2 ? p : l.find(x => x.langue === lang()) || l.find(x => x.langue === 'fr') || l[0]; };
+  const formations = () => A.playlists.filter(p => versionPl(p) === p);
+  const lecons = () => { const ids = new Set(formations().map(p => p.id)); return A.videos.filter(v => !v.playlist || ids.has(v.playlist) || !plist(v.playlist)); };
   const solo = () => A.videos.filter(v => !v.playlist || !plist(v.playlist));
   const EXT_XP = [], HOME_SLOTS = [], EXT_MOUNTS = {};
 
@@ -468,7 +473,7 @@
   const ligneDiscipline = (sym, titre, compte, href, id) => `<${href ? `a href="${href}" data-domaine="${esc(id)}"` : 'div'} class="disc"><span class="disc-s" aria-hidden="true">${esc(sym)}</span><b>${T(titre)}</b>${compte ? `<span class="disc-n">${compte}</span>` : ''}${href ? ico('arrowR', 'flip') : ''}</${href ? 'a' : 'div'}>`;
   function disciplines() {
     return `<div class="discs">${A.categories.map(c => {
-      const f = A.playlists.filter(p => p.categorie === c.id), v = A.videos.filter(x => x.categorie === c.id && ready(x)).length;
+      const f = formations().filter(p => p.categorie === c.id), v = lecons().filter(x => x.categorie === c.id && ready(x)).length;
       return { v, h: ligneDiscipline(c.icone || '·', c.titre, v ? nv(v) : f.length ? T('En préparation') : '', '#catalogue', c.id), garder: v || f.length };
     }).filter(x => x.garder).sort((a, b) => (b.v > 0) - (a.v > 0)).map(x => x.h).join('')}</div>`;
   }
@@ -477,8 +482,8 @@
     const F = FMT(), last = vid(store.get('ya-derniere', ''));
     const lp = last && plist(last.playlist), lk = lp && course(lp);
     const started = A.playlists.map(course).filter(k => k.done && k.done < k.vs.length);
-    const pop = A.playlists.slice().sort((a, b) => course(b).avail - course(a).avail || inPl(b.id).length - inPl(a.id).length);
-    const plDispo = pop.filter(p => course(p).avail), vidsPretes = A.videos.filter(ready);
+    const pop = formations().sort((a, b) => course(b).avail - course(a).avail || inPl(b.id).length - inPl(a.id).length);
+    const plDispo = pop.filter(p => course(p).avail), vidsPretes = lecons().filter(ready);
     const fact = (n, l, h) => `<a href="${h}"><b>${n}</b><span>${T(l)}</span></a>`;
     return `
     <div class="wrap"><div id="annonceEpinglee" class="epinglee" hidden></div></div>
@@ -567,8 +572,8 @@
   const cf = { dom: [], niv: [], fmt: [], dur: [], q: '', sort: 'pert' };
   const durOf = it => { const m = it.type === 'formation' ? (inPl(it.p.id).every(v => mins(v.duree)) ? course(it.p).time : 0) : mins(it.v.duree); return !m ? 'nd' : m < 10 ? 'court' : m <= 30 ? 'moyen' : 'long'; };
   const lvOf = it => it.type === 'formation' ? course(it.p).lv : [it.v.niveau];
-  const catItems = () => [...A.playlists.map(p => ({ type: 'formation', p, cat: p.categorie, title: p.titre, txt: p.titre + ' ' + p.description + ' ' + (p.objectifs || []).join(' ') })),
-    ...A.videos.map(v => ({ type: 'lecon', v, cat: v.categorie, title: v.titre, txt: v.titre + ' ' + v.description }))];
+  const catItems = () => [...formations().map(p => ({ type: 'formation', p, cat: p.categorie, title: p.titre, txt: p.titre + ' ' + p.description + ' ' + (p.objectifs || []).join(' ') })),
+    ...lecons().map(v => ({ type: 'lecon', v, cat: v.categorie, title: v.titre, txt: v.titre + ' ' + v.description }))];
   const FILTERS = [
     ['dom', 'Domaine', () => A.categories.map(c => [c.id, c.titre]), it => [it.cat]],
     ['niv', 'Niveau', () => LV.map(l => [l, l]), lvOf],
@@ -644,15 +649,15 @@
     document.getElementById('catSort').addEventListener('change', e => { cf.sort = e.target.value; refresh(); });
     if (window.innerWidth < 900) document.querySelector('.fbox').open = FILTERS.some(([k]) => cf[k].length);
   }
-  const plTries = () => A.playlists.slice().sort((a, b) => (course(b).avail > 0) - (course(a).avail > 0));
+  const plTries = () => formations().sort((a, b) => (course(b).avail > 0) - (course(a).avail > 0));
 
   V.playlists = () => {
-    const dispo = A.playlists.filter(p => course(p).avail).length;
+    const toutes = formations(), dispo = toutes.filter(p => course(p).avail).length;
     const pretes = plTries().filter(p => course(p).avail), attente = plTries().filter(p => !course(p).avail), seules = solo().filter(ready);
     const sec = (titre, nb, contenu) => contenu ? `<section class="sec annee-sec"><div class="sec-head"><h2>${T(titre)}</h2><span class="annee-n">${nb}</span></div>${contenu}</section>` : '';
     const pls = (titre, liste) => sec(titre, liste.length + ' ' + T(liste.length === 1 ? 'formation' : 'formations'), liste.length ? `<div class="cgrid cgrid--wide">${liste.map(ccard).join('')}</div>` : '');
     return `<div class="wrap page">${head('Yousfi Academy', 'Toutes les formations', 'Des parcours complets et ordonnés, calqués sur le programme du cycle ingénieur en génie mécanique : chaque vidéo s\'appuie sur la précédente, jusqu\'au certificat de réussite.')}
-      <p class="page-stat"><b>${dispo}</b> ${T(dispo === 1 ? 'formation disponible' : 'formations disponibles')} · <b>${A.playlists.length - dispo}</b> ${T('en préparation')} · <a href="#videos">${T('Voir toutes les vidéos')}${ico('arrowR')}</a></p>
+      <p class="page-stat"><b>${dispo}</b> ${T(dispo === 1 ? 'formation disponible' : 'formations disponibles')} · <b>${toutes.length - dispo}</b> ${T('en préparation')} · <a href="#videos">${T('Voir toutes les vidéos')}${ico('arrowR')}</a></p>
       ${pls('Disponibles', pretes)}
       ${sec('Vidéos indépendantes', nv(seules.length), seules.length ? `<div class="vgrid">${seules.map(vcard).join('')}</div>` : '')}
       ${pls('En préparation', attente)}</div>`;
@@ -661,7 +666,7 @@
   const vq = v => esc(norm([v.titre, v.description, (plist(v.playlist) || {}).titre, cat(v.categorie).titre, t(v.titre)].join(' ')));
   const vcardQ = v => vcard(v).replace('<a class="vcard"', `<a class="vcard" data-q="${vq(v)}"`);
   V.videos = () => {
-    const tout = byCat(A.videos), prets = tout.filter(ready), bientot = tout.filter(v => !ready(v));
+    const tout = byCat(lecons()), prets = tout.filter(ready), bientot = tout.filter(v => !ready(v));
     return `<div class="wrap page">${head('Vidéos', 'Toutes les vidéos', 'Chaque leçon en vidéo, à regarder seule ou dans sa playlist. Filtrez par thème ou cherchez une notion.')}
       <div class="vtools">
         <label class="csearch">${ico('search')}<input id="vidQ" type="search" placeholder="${T('Chercher une vidéo : flambement, Bernoulli, engrenage…')}" aria-label="${T('Chercher une vidéo')}"></label>
@@ -953,7 +958,7 @@
               <span class="ol-st">${isSeen(x.id) ? ico('checkc') : x.id === v.id ? ico('play', 'ic-play') : verrou(x) ? ico('lock') : `<i>${i + 1}</i>`}</span>
               <span class="ol-t"><b>${T(x.titre)}</b><em>${ready(x) ? (x.duree ? esc(x.duree) : T('Vidéo')) : T('À venir')}</em></span></a></li>`).join('')}</ol></div>`
           : `<div class="outline"><div class="ol-head"><span class="eyebrow">${T('Dans le même domaine')}</span><b>${T(c.titre)}</b></div>
-            <div class="mini">${A.videos.filter(x => x.categorie === v.categorie && x.id !== v.id).slice(0, 4).map(vcard).join('') || `<p class="vmeta">${T('Plus de leçons bientôt.')}</p>`}</div></div>`}
+            <div class="mini">${lecons().filter(x => x.categorie === v.categorie && x.id !== v.id).slice(0, 4).map(vcard).join('') || `<p class="vmeta">${T('Plus de leçons bientôt.')}</p>`}</div></div>`}
         </aside>
       </div></div>`;
   };
@@ -1237,8 +1242,8 @@
     pages.forEach(([k, n, ic]) => { const sc = score(n, t(n)); if (sc) r.push({ g: 'Pages', ic, titre: t(n), href: '#' + k, sc }); });
     OUTILS_PALETTE.forEach(([k, n]) => { const sc = score(n, t(n)); if (sc) r.push({ g: 'Outils', ic: 'clock', titre: t(n), outil: [k], sc }); });
     if (mots.length) {
-      A.playlists.forEach(p => { const sc = score(p.titre, t(p.titre)); if (sc) r.push({ g: 'Formations', ic: 'list', titre: t(p.titre), href: '#playlist-' + p.id, sc }); });
-      A.videos.forEach(v => { const sc = score(v.titre, t(v.titre)); if (sc) r.push({ g: 'Leçons', ic: 'play', titre: t(v.titre), href: '#video-' + v.id, sc }); });
+      formations().forEach(p => { const sc = score(p.titre, t(p.titre)); if (sc) r.push({ g: 'Formations', ic: 'list', titre: t(p.titre), href: '#playlist-' + p.id, sc }); });
+      lecons().forEach(v => { const sc = score(v.titre, t(v.titre)); if (sc) r.push({ g: 'Leçons', ic: 'play', titre: t(v.titre), href: '#video-' + v.id, sc }); });
       A.notes.forEach(n => { const sc = score(n.titre, t(n.titre)); if (sc) r.push({ g: 'Notes de cours', ic: 'note', titre: t(n.titre), href: '#note-' + n.id, sc }); });
       if (window.YAOutils && YAOutils.chercher) (YAOutils.chercher(q) || []).slice(0, 8).forEach(o => r.push({ g: 'Outils', ic: 'clock', titre: o.titre, sous: o.genre, outil: o.ouvrir, sc: 1 }));
     }
@@ -1455,7 +1460,7 @@
 
 
   const shuffle = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  const bank = () => [...A.notes, ...A.videos.map(vquiz).filter(Boolean)].flatMap(n => (n.quiz || []).map((q, i) => ({ key: n.id + '-' + i, n, q })));
+  const bank = () => [...A.notes, ...lecons().map(vquiz).filter(Boolean)].flatMap(n => (n.quiz || []).map((q, i) => ({ key: n.id + '-' + i, n, q })));
   const SEC_PER_Q = 60;
   let exam = { phase: 'setup', cats: A.categories.map(c => c.id), size: 10 };
   let examTimer = null;
@@ -1581,10 +1586,10 @@
   V.recherche = () => {
     const q = state.q.trim().toLowerCase();
     const hit = (...xs) => xs.some(x => x && (x.toLowerCase().includes(q) || t(x).toLowerCase().includes(q)));
-    const vs = q ? A.videos.filter(v => hit(v.titre, v.description, cat(v.categorie).titre)) : [];
+    const vs = q ? lecons().filter(v => hit(v.titre, v.description, cat(v.categorie).titre)) : [];
     const ds = q ? A.documents.filter(d => hit(d.titre, d.description)) : [];
     const ns = q ? A.notes.filter(n => hit(n.titre, n.resume, n.html.replace(/<[^>]+>/g, ' '))) : [];
-    const ps = q ? A.playlists.filter(p => hit(p.titre, p.description, ...(p.objectifs || []))) : [];
+    const ps = q ? formations().filter(p => hit(p.titre, p.description, ...(p.objectifs || []))) : [];
     const total = ps.length + vs.length + ds.length + ns.length;
     return `<div class="wrap page">${head('Recherche', 'Résultats de recherche', '', `<p class="q">« ${esc(state.q)} » · ${total} ${T(total === 1 ? 'résultat' : 'résultats')}</p>`)}
       ${ps.length ? `<h2 class="sh">${T('Formations')}</h2><div class="rlist">${ps.map(p => rrow({ type: 'formation', p })).join('')}</div>` : ''}
@@ -2608,13 +2613,18 @@
   }
 
   window.addEventListener('hashchange', () => render());
-  document.addEventListener('langchange', () => { track('lang', lang()); render(true); });
+  document.addEventListener('langchange', () => {
+    track('lang', lang());
+    const m = /^#playlist-(.+)$/.exec(location.hash), p = m && plist(decodeURIComponent(m[1])), v = p && versionPl(p);
+    if (v && v !== p) history.replaceState(null, '', '#playlist-' + encodeURIComponent(v.id));
+    render(true);
+  });
   document.addEventListener('ya-progress', () => checkBadges());
   if (standalone) store.set('ya-app', 1);
   bump('ya-langs', lang());
   bump('ya-days', dayKey(new Date()));
   const API = {
-    prefs, A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
+    prefs, A, V, T, t, esc, lecons, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
     drawBadge, niveauBadge, medal, avatarEleve, gradeName, planche, etapes, ligneDiscipline, DISCIPLINES,
     bank: () => bank(), visPct, reelsVus, vquiz, verrou, srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
