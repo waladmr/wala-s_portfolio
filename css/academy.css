@@ -2061,3 +2061,4 @@ html[data-noir] .tbubble { background: #141414; box-shadow: 0 0 0 1px var(--line
 .avis-liste li { display: flex; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); }
 .avis-liste li > div { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
 .avis-liste p { flex-basis: 100%; margin-top: 4px; }
+.par-regle { margin: 0 0 18px; font-size: 17px; color: var(--ink); }

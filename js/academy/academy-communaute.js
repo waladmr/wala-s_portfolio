@@ -17,7 +17,8 @@
       if (!z.isConnected) return;
       const url = location.origin + location.pathname.replace(/[^/]*$/, 'academy.html') + '?parrain=' + encodeURIComponent(d.code), reussies = d.amis.filter(a => a.valide).length;
       const message = t('Rejoins-moi sur Yousfi Academy : des cours de génie mécanique gratuits.') + ' ' + url;
-      z.innerHTML = `<div class="partage-lien"><input readonly value="${esc(url)}" dir="ltr" aria-label="${T('Votre lien d’invitation')}"><button type="button" class="btn" data-copier>${ico('link')}${T('Copier le lien')}</button></div>
+      z.innerHTML = `<p class="par-regle">${T('+100 XP pour vous et +50 XP pour votre ami quand il termine sa première leçon. Jusqu’à 20 amis récompensés.')}</p>
+        <div class="partage-lien"><input readonly value="${esc(url)}" dir="ltr" aria-label="${T('Votre lien d’invitation')}"><button type="button" class="btn" data-copier>${ico('link')}${T('Copier le lien')}</button></div>
         <div class="partage-actions">${navigator.share ? `<button type="button" class="btn btn--primary" data-envoyer>${ico('send')}${T('Partager')}</button>` : ''}
           <a class="btn ${navigator.share ? 'btn--ghost' : 'btn--primary'}" href="https://wa.me/?text=${encodeURIComponent(message)}" target="_blank" rel="noopener">${ico('chat')}WhatsApp</a></div>
         <dl class="ens-chiffres par-chiffres">${[['Amis inscrits', d.amis.length], ['Première leçon terminée', reussies], ['XP gagnés', d.xp || 0]].map(([l, v]) => `<div><dt>${T(l)}</dt><dd>${nf(v)}</dd></div>`).join('')}</dl>
@@ -29,7 +30,7 @@
       };
       const p = z.querySelector('[data-envoyer]'); if (p) p.onclick = () => navigator.share({ title: 'Yousfi Academy', text: t('Rejoins-moi sur Yousfi Academy : des cours de génie mécanique gratuits.'), url }).catch(() => {});
     }
-    Y.view('inviter', () => `<div class="wrap page narrow">${Y.crumbs([['#tableau', T('Profil')], ['', T('Inviter un ami')]])}${Y.head('Communauté', 'Inviter un ami', '+100 XP pour vous et +50 XP pour votre ami quand il termine sa première leçon. Jusqu’à 20 amis récompensés.')}
+    Y.view('inviter', () => `<div class="wrap page narrow">${Y.crumbs([['#tableau', T('Profil')], ['', T('Inviter un ami')]])}${Y.head('Communauté', 'Inviter un ami', '')}
       <div id="parrainageZone"><div class="squelette" aria-busy="true"><span class="sq sq-ligne"></span><span class="sq" style="height:44px;width:70%"></span></div></div></div>`, { title: 'Inviter un ami', nav: 'tableau', mount: root => monterParrainage(root) });
 
     const note = n => n.toLocaleString(LOC(), { maximumFractionDigits: 1 });
@@ -49,7 +50,7 @@
       const vieux = root.querySelector('.avis-bloc'); if (vieux) vieux.remove();
       root.querySelectorAll('[data-avis-resume]').forEach(x => x.remove());
       if (!publies.length && !mien && !fini) return;
-      const moy = publies.length ? publies.reduce((s, x) => s + x.note, 0) / publies.length : 0, nb = `${publies.length} ${t(publies.length === 1 ? 'avis' : 'avis (pluriel)')}`;
+      const moy = publies.length ? publies.reduce((s, x) => s + x.note, 0) / publies.length : 0, nb = `${publies.length} ${t(publies.length === 1 ? 'avis' : 'avis reçus')}`;
       const box = document.createElement('section'); box.className = 'box avis-bloc'; box.id = 'avis';
       box.innerHTML = `<h2>${T('Avis des étudiants')}</h2>
         ${publies.length ? `<p class="avis-moyenne"><b>${note(moy)}</b>${etoiles(moy)}<span>${nb}</span></p>` : ''}

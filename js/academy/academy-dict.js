@@ -2465,7 +2465,7 @@ Object.assign(window.I18N_DICT, {
   "Aucun ami inscrit pour le moment.": ["No friends signed up yet.", "Ningún amigo inscrito por ahora.", "لا يوجد أصدقاء مسجلون بعد."],
   "sur 5": ["out of 5", "de 5", "من 5"],
   "avis": ["review", "opinión", "رأي"],
-  "avis (pluriel)": ["reviews", "opiniones", "آراء"],
+  "avis reçus": ["reviews", "opiniones", "آراء"],
   "Non publié": ["Not published", "No publicada", "غير منشور"],
   "Avis des étudiants": ["Student reviews", "Opiniones de los estudiantes", "آراء الطلاب"],
   "Votre commentaire (facultatif)": ["Your comment (optional)", "Su comentario (opcional)", "تعليقك (اختياري)"],
