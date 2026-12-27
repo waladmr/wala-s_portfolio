@@ -906,12 +906,19 @@
     c.save(); c.strokeStyle = coul; c.fillStyle = coul; c.lineWidth = 2.5; c.textBaseline = 'top'; c.font = titre;
     const cadre = (x, y, w, h, t) => { c.strokeRect(x, y, w, h); if (t) { c.font = titre; c.fillText(t, x + 14, y + 12); } };
     const ligneTexte = (x, y, w, t) => { c.font = petit; c.fillText(t, x, y); const tw = c.measureText(t).width; c.beginPath(); c.setLineDash([4, 6]); c.moveTo(x + tw + 8, y + 20); c.lineTo(x + w, y + 20); c.stroke(); c.setLineDash([]); };
-    if (nom === 'exercice') {
+    const droit = H > W;
+    if (droit && nom === 'exercice') {
+      ligneTexte(40, 30, 400, L('Exercice n°')); ligneTexte(470, 30, 210, L('Date')); ligneTexte(710, 30, 250, L('Chapitre'));
+      cadre(40, 80, 450, 400, L('Données')); cadre(510, 80, 450, 400, L('Inconnues')); cadre(40, 510, 920, 1040, L('Solution'));
+    } else if (nom === 'exercice') {
       ligneTexte(40, 30, 700, L('Exercice n°')); ligneTexte(800, 30, 360, L('Date')); ligneTexte(1200, 30, 360, L('Chapitre'));
       cadre(40, 80, 740, 330, L('Données')); cadre(820, 80, 740, 330, L('Inconnues'));
       cadre(40, 440, 1520, 520, L('Solution'));
     }
-    if (nom === 'tp') {
+    if (droit && nom === 'tp') {
+      ligneTexte(40, 30, 620, L('TP :')); ligneTexte(690, 30, 270, L('Date'));
+      cadre(40, 80, 450, 320, L('Objectif')); cadre(510, 80, 450, 320, L('Matériel')); cadre(40, 430, 920, 760, L('Mesures et calculs')); cadre(40, 1220, 920, 330, L('Conclusion'));
+    } else if (nom === 'tp') {
       ligneTexte(40, 30, 1000, L('TP :')); ligneTexte(1080, 30, 480, L('Date'));
       cadre(40, 80, 740, 260, L('Objectif')); cadre(820, 80, 740, 260, L('Matériel'));
       cadre(40, 370, 1520, 360, L('Mesures et calculs')); cadre(40, 760, 1520, 200, L('Conclusion'));
@@ -924,7 +931,7 @@
       pointe(c, 30, cy, W - 30, cy, 3); pointe(c, cx, H - 20, cx, 20, 3);
       c.lineWidth = 2; c.font = '500 15px IBM Plex Sans, sans-serif'; c.textAlign = 'center'; c.beginPath();
       for (let k = -18; k <= 18; k++) { if (!k) continue; const x = cx + k * pas; if (x < 50 || x > W - 50) continue; c.moveTo(x, cy - 6); c.lineTo(x, cy + 6); if (k % 2 === 0) c.fillText(String(k).replace('-', '−'), x, cy + 10); }
-      for (let k = -11; k <= 11; k++) { if (!k) continue; const y = cy - k * pas; if (y < 40 || y > H - 40) continue; c.moveTo(cx - 6, y); c.lineTo(cx + 6, y); if (k % 2 === 0) { c.textAlign = 'right'; c.fillText(String(k).replace('-', '−'), cx - 10, y - 8); c.textAlign = 'center'; } }
+      for (let k = -19; k <= 19; k++) { if (!k) continue; const y = cy - k * pas; if (y < 40 || y > H - 40) continue; c.moveTo(cx - 6, y); c.lineTo(cx + 6, y); if (k % 2 === 0) { c.textAlign = 'right'; c.fillText(String(k).replace('-', '−'), cx - 10, y - 8); c.textAlign = 'center'; } }
       c.stroke(); c.font = 'italic 24px "Cambria Math", serif'; c.textAlign = 'left'; c.fillText('x', W - 40, cy + 12); c.fillText('y', cx + 12, 20); c.fillText('O', cx - 26, cy + 8);
     }
     if (nom === 'cartouche') {
@@ -935,8 +942,8 @@
       c.fillText(L('Nom'), x + 12, y + 70); c.fillText(L('Échelle'), x + 322, y + 70); c.fillText(L('Date'), x + 12, y + 125); c.fillText('Yousfi Academy', x + 322, y + 125);
     }
     if (nom === 'cornell') {
-      c.beginPath(); c.moveTo(420, 30); c.lineTo(420, 760); c.moveTo(30, 760); c.lineTo(W - 30, 760); c.stroke();
-      c.fillText(L('Questions / mots-clés'), 40, 30); c.fillText(L('Notes'), 440, 30); c.fillText(L('Résumé'), 40, 775);
+      const bas = H * .76, col = droit ? 320 : 420; c.beginPath(); c.moveTo(col, 30); c.lineTo(col, bas); c.moveTo(30, bas); c.lineTo(W - 30, bas); c.stroke();
+      c.fillText(L('Questions / mots-clés'), 40, 30); c.fillText(L('Notes'), col + 20, 30); c.fillText(L('Résumé'), 40, bas + 15);
     }
     if (nom === 'colonnes') {
       c.beginPath(); c.moveTo(W / 2, 30); c.lineTo(W / 2, H - 30); c.moveTo(30, 80); c.lineTo(W - 30, 80); c.stroke();

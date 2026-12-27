@@ -38,9 +38,9 @@
     obj(1, () => ajoute('<< /Type /Catalog /Pages 2 0 R >>'));
     obj(2, () => ajoute(`<< /Type /Pages /Kids [${pages.map((_, i) => (3 + i * 3) + ' 0 R').join(' ')}] /Count ${n} >>`));
     pages.forEach((pg, i) => {
-      const o = 3 + i * 3, H = +(LP * pg.hauteur / pg.largeur).toFixed(2);
-      const contenu = `q ${LP} 0 0 ${H} 0 0 cm /Im0 Do Q`;
-      obj(o, () => ajoute(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${LP} ${H}] /Resources << /XObject << /Im0 ${o + 2} 0 R >> >> /Contents ${o + 1} 0 R >>`));
+      const o = 3 + i * 3, L = pg.points ? +pg.points.toFixed(2) : LP, H = +(L * pg.hauteur / pg.largeur).toFixed(2);
+      const contenu = `q ${L} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+      obj(o, () => ajoute(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${L} ${H}] /Resources << /XObject << /Im0 ${o + 2} 0 R >> >> /Contents ${o + 1} 0 R >>`));
       obj(o + 1, () => { ajoute(`<< /Length ${enc.encode(contenu).length} >>\nstream\n`); ajoute(contenu); ajoute('\nendstream'); });
       obj(o + 2, () => { ajoute(`<< /Type /XObject /Subtype /Image /Width ${pg.largeur} /Height ${pg.hauteur} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpeg.length} >>\nstream\n`); ajoute(pg.jpeg); ajoute('\nendstream'); });
     });

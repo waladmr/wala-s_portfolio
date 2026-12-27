@@ -172,6 +172,12 @@ async function academie(contexte) {
       if (!(await page.locator('.wb-pop .wb-fen-tete .wb-x').count())) echec(nom, 'fenêtre Maths sans en-tête harmonisé');
       await auditer(page, 'Tableau blanc');
       await page.locator('.wb-pop .wb-x').click();
+      const formatPage = () => page.evaluate(() => { const c = document.querySelector('.wb-overlay .wb-view'); return c.width + 'x' + c.height; });
+      for (const attendu of ['1000x1600', '1600x1000']) {
+        await page.locator('.wb-overlay .wb-pages [data-act="pivoter"]').click();
+        await pause(400);
+        const f = await formatPage(); if (f !== attendu) echec(nom, `tableau blanc : page ${f} au lieu de ${attendu}`);
+      }
       const totalPages = () => page.evaluate(() => +document.querySelector('.wb-overlay .wb-tete-num').textContent.split('/')[1]);
       const pagesAvant = await totalPages();
       for (let k = 0; k < 3; k++) {

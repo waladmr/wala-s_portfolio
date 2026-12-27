@@ -139,10 +139,10 @@ html[dir="rtl"] .cal-head .tbtn { transform: scaleX(-1); }
 .wb-s i { display: block; border-radius: 50%; background: var(--ink); }
 .wb-s.on { border-color: var(--gold); }
 .wb-zone { position: relative; }
-.wb-stage { position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); touch-action: none; background: #0B1628; }
+.wb-stage { position: relative; width: 100%; aspect-ratio: var(--wb-f, 1.6); border-radius: var(--r); overflow: hidden; border: 1px solid var(--line); touch-action: none; background: #0B1628; }
 .wb-stage.wb-zoomed { overflow: auto; overscroll-behavior: contain; }
 .wb-stage.wb-drop { outline: 3px dashed var(--gold); outline-offset: -6px; }
-.wb-paper { position: relative; aspect-ratio: 16 / 10; min-width: 100%; }
+.wb-paper { position: relative; aspect-ratio: var(--wb-f, 1.6); min-width: 100%; }
 .wb-view { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 .wb-tool-text .wb-view { cursor: text; }
 .wb-tool-select .wb-view { cursor: default; }
@@ -163,6 +163,12 @@ html[dir="rtl"] .cal-head .tbtn { transform: scaleX(-1); }
 }
 .wb--full .wb-zone { flex: 1 1 auto; min-height: 0; container-type: size; display: grid; place-items: center; }
 .wb--full .wb-stage { width: min(100cqw, 160cqh); }
+.wb--full .wb-stage.wb-portrait { --wb-l: min(100cqw, 62.5cqh); width: var(--wb-l); }
+.wb--full .wb-stage.wb-portrait.wb-zoomed { width: min(100cqw, calc(var(--wb-l) * var(--wb-z))); height: min(100cqh, calc(var(--wb-l) * var(--wb-z) * 1.6)); aspect-ratio: auto; }
+.wb--full .wb-portrait.wb-zoomed .wb-paper { width: calc(var(--wb-l) * var(--wb-z)) !important; }
+.wb-pivoter { display: inline-flex; align-items: center; gap: 6px; }
+.wb-pivoter svg { width: 17px; height: 17px; flex: none; }
+.wb-orient { margin-bottom: 10px; }
 .wb--full .wb-pages { padding: 0; }
 .wb--full .wb-t { width: 38px; height: 38px; }
 .wb--full .wb-t svg { width: 20px; height: 20px; }
@@ -672,3 +678,5 @@ html[dir="rtl"] .wb-groupe.ferme .wb-gt svg { transform: rotate(90deg); }
 }
 body[data-view="messages"] .tbubble { display: none; }
 html[data-sans-outils] .tbubble { display: none; }
+
+.wb-modeles-page--portrait .wb-modele canvas { width: auto; height: 150px; max-width: 100%; margin-inline: auto; }

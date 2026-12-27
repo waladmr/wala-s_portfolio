@@ -2917,4 +2917,9 @@ Object.assign(window.I18N_DICT, {
   "Nouveau quiz": ["New quiz", "Nuevo quiz", "اختبار جديد"],
   "Fermer": ["Close", "Cerrar", "إغلاق"],
   "Courbe de l’essai": ["Test curve", "Curva del ensayo", "منحنى الاختبار"],
+  "Portrait": ["Portrait", "Vertical", "عمودي"],
+  "Paysage": ["Landscape", "Horizontal", "أفقي"],
+  "Orientation de la page": ["Page orientation", "Orientación de la página", "اتجاه الصفحة"],
+  "Passer la page en portrait": ["Switch the page to portrait", "Poner la página en vertical", "تحويل الصفحة إلى الوضع العمودي"],
+  "Passer la page en paysage": ["Switch the page to landscape", "Poner la página en horizontal", "تحويل الصفحة إلى الوضع الأفقي"],
 });

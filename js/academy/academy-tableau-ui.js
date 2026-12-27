@@ -1,8 +1,9 @@
 window.YATableauUI = function (ctx) {
   const { get, set, t, T, esc, LOC, pad, today, ICON, panel, toggle, render, say, toastBox, monterCalc } = ctx;
   const YT = window.YATableau;
-  const BW = 1600, BH = 1000;
+  let BW = 1600, BH = 1000, portrait = false, formatNouveau = null;
   const toile = (w = BW, h = BH) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const formatDe = p => p ? [1000, 1600] : [1600, 1000];
   const ink = toile(), ictx = ink.getContext('2d');
   const fond = toile(), fctx = fond.getContext('2d');
   let fondVide = true, fondBlob = null, fondSale = false;
@@ -62,12 +63,18 @@ window.YATableauUI = function (ctx) {
     return liste.map(o => { const r = {}; for (const k in o) if (k[0] !== '_') r[k] = o[k]; return r; });
   }
   let repeindre = () => {};
+  function appliquerFormat(p) {
+    portrait = !!p; [BW, BH] = formatDe(portrait);
+    [ink, fond].concat(vue ? [vue] : []).forEach(cv => { cv.width = BW; cv.height = BH; });
+    if (scene) { scene.classList.toggle('wb-portrait', portrait); scene.style.setProperty('--wb-f', BW / BH); }
+  }
   let jetonPage = 0;
   async function chargerPage(i) {
     const j = ++jetonPage;
     const rec = (await YT.stockage.lire(ordre[i]).catch(() => null)) || {};
     const [a, b, objs] = await Promise.all([imageBlob(rec.ink), imageBlob(rec.fond), hydrater(rec.objets)]);
     if (j !== jetonPage) return;
+    if (!!rec.portrait !== portrait) appliquerFormat(rec.portrait);
     ictx.clearRect(0, 0, BW, BH); if (a) ictx.drawImage(a, 0, 0);
     fctx.clearRect(0, 0, BW, BH); if (b) fctx.drawImage(b, 0, 0);
     fondVide = !b; fondBlob = rec.fond || null; fondSale = false;
@@ -78,13 +85,13 @@ window.YATableauUI = function (ctx) {
   const versions = {}; let enCours = Promise.resolve();
   function garderPage() {
     if (!pret || !ordre[cur]) return enCours;
-    const id = ordre[cur], v = versions[id] = (versions[id] || 0) + 1, j = jetonPage;
+    const id = ordre[cur], droit = portrait, v = versions[id] = (versions[id] || 0) + 1, j = jetonPage;
     const pI = versBlob(ink, 'image/png');
     let pF;
     if (fondSale) { pF = fondVide ? Promise.resolve(null) : versBlob(fond, FORMAT_FOND, .92); fondSale = false; pF.then(b => { if (j === jetonPage) fondBlob = b; }); }
     else pF = Promise.resolve(fondBlob);
     const pO = serialiser(objets.slice()), au = audios.slice();
-    const tache = Promise.all([pI, pF, pO]).then(([i, f, o]) => versions[id] === v ? YT.stockage.ecrire(id, { ink: i, fond: f, objets: o, audios: au }) : null)
+    const tache = Promise.all([pI, pF, pO]).then(([i, f, o]) => versions[id] === v ? YT.stockage.ecrire(id, { ink: i, fond: f, objets: o, audios: au, portrait: droit }) : null)
       .catch(() => say(t('Mémoire de l’appareil pleine : téléchargez le PDF puis supprimez des pages.')));
     enCours = Promise.all([enCours, tache]);
     return enCours;
@@ -123,9 +130,10 @@ window.YATableauUI = function (ctx) {
     if (o.valeurs) c.valeurs = o.valeurs.map(r => (r || []).slice());
     return c;
   };
-  const etat = avecFond => ({ ink: ictx.getImageData(0, 0, BW, BH), fond: avecFond ? (fondVide ? 'vide' : fctx.getImageData(0, 0, BW, BH)) : undefined, objets: objets.map(cloner) });
+  const etat = avecFond => ({ portrait, ink: ictx.getImageData(0, 0, BW, BH), fond: avecFond ? (fondVide ? 'vide' : fctx.getImageData(0, 0, BW, BH)) : undefined, objets: objets.map(cloner) });
   const snap = avecFond => { undo.push(etat(avecFond)); if (undo.length > 15) undo.shift(); redo.length = 0; };
   const restaurer = e => {
+    if (e.portrait !== portrait) appliquerFormat(e.portrait);
     ictx.putImageData(e.ink, 0, 0);
     if (e.fond !== undefined) { if (e.fond === 'vide') { fctx.clearRect(0, 0, BW, BH); fondVide = true; } else { fctx.putImageData(e.fond, 0, 0); fondVide = false; } fondSale = true; }
     if (e.objets) objets = e.objets.map(cloner);
@@ -144,29 +152,28 @@ window.YATableauUI = function (ctx) {
   }
 
   const LOGOS = {};
-  const logo = sombre => LOGOS[sombre ? 's' : 'c'] || (LOGOS[sombre ? 's' : 'c'] = chargerImage('assets/branding/logo-institutionnel-fond-' + (sombre ? 'sombre' : 'clair') + '.svg').then(im => { LOGOS[(sombre ? 's' : 'c') + 'img'] = im; papierCle = ''; demander(); return im; }));
-  let papierCache = null, papierCle = '';
-  function papier(c) {
-    const sombre = estSombre(c), im = LOGOS[(sombre ? 's' : 'c') + 'img'];
+  const logo = sombre => LOGOS[sombre ? 's' : 'c'] || (LOGOS[sombre ? 's' : 'c'] = chargerImage('assets/branding/logo-institutionnel-fond-' + (sombre ? 'sombre' : 'clair') + '.svg').then(im => { LOGOS[(sombre ? 's' : 'c') + 'img'] = im; demander(); return im; }));
+  const papiers = {};
+  function papier(c, droit = portrait) {
+    const sombre = estSombre(c), im = LOGOS[(sombre ? 's' : 'c') + 'img'], [W, H] = formatDe(droit);
     if (!im) logo(sombre);
-    const cle = c.bg + '|' + c.motif + '|' + (im ? 1 : 0);
-    if (papierCache && papierCle === cle) return papierCache;
-    const cv = papierCache || toile(), x = cv.getContext('2d');
-    x.globalAlpha = 1; x.fillStyle = YT.FONDS[c.bg].coul; x.fillRect(0, 0, BW, BH);
-    YT.dessinerMotif(x, c.motif, c.bg, BW, BH);
-    if (im) { const h = BH * .72, w = h * (im.naturalWidth || 1220) / (im.naturalHeight || 1300); x.globalAlpha = sombre ? .12 : .1; x.drawImage(im, (BW - w) / 2, (BH - h) / 2, w, h); x.globalAlpha = 1; }
-    papierCache = cv; papierCle = cle; return cv;
+    const cle = c.bg + '|' + c.motif + '|' + (im ? 1 : 0), p = papiers[droit ? 'p' : 'l'] || (papiers[droit ? 'p' : 'l'] = { cv: toile(W, H), cle: '' });
+    if (p.cle === cle) return p.cv;
+    const x = p.cv.getContext('2d');
+    x.globalAlpha = 1; x.fillStyle = YT.FONDS[c.bg].coul; x.fillRect(0, 0, W, H);
+    YT.dessinerMotif(x, c.motif, c.bg, W, H);
+    if (im) { const f = (im.naturalWidth || 1220) / (im.naturalHeight || 1300), h = Math.min(H * .72, W * .72 / f), w = h * f; x.globalAlpha = sombre ? .12 : .1; x.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); x.globalAlpha = 1; }
+    p.cle = cle; return p.cv;
   }
+  const lirePage = async i => i === cur ? { portrait } : (await YT.stockage.lire(ordre[i]).catch(() => null)) || {};
   async function dessinerPage(x, i, c, W, H) {
-    x.save(); x.scale(W / BW, H / BH);
-    x.drawImage(papier(c), 0, 0);
+    const rec = await lirePage(i), ici = i === cur, droit = ici ? portrait : !!rec.portrait, [w, h] = formatDe(droit), k = Math.min(W / w, H / h);
+    const [a, b, objs] = ici ? [] : await Promise.all([imageBlob(rec.ink), imageBlob(rec.fond), hydrater(rec.objets)]);
+    x.save(); x.translate((W - w * k) / 2, (H - h * k) / 2); x.scale(k, k);
+    x.drawImage(papier(c, droit), 0, 0);
     const opts = { fond: YT.FONDS[c.bg].coul };
-    if (i === cur) { if (!fondVide) x.drawImage(fond, 0, 0); x.drawImage(ink, 0, 0); objets.forEach(o => { const e = o._edit; delete o._edit; YT.dessinerObjet(x, o, opts); if (e) o._edit = e; }); }
-    else {
-      const rec = (await YT.stockage.lire(ordre[i]).catch(() => null)) || {};
-      const [a, b, objs] = await Promise.all([imageBlob(rec.ink), imageBlob(rec.fond), hydrater(rec.objets)]);
-      if (b) x.drawImage(b, 0, 0); if (a) x.drawImage(a, 0, 0); objs.forEach(o => YT.dessinerObjet(x, o, opts));
-    }
+    if (ici) { if (!fondVide) x.drawImage(fond, 0, 0); x.drawImage(ink, 0, 0); objets.forEach(o => { const e = o._edit; delete o._edit; YT.dessinerObjet(x, o, opts); if (e) o._edit = e; }); }
+    else { if (b) x.drawImage(b, 0, 0); if (a) x.drawImage(a, 0, 0); objs.forEach(o => YT.dessinerObjet(x, o, opts)); }
     x.restore();
   }
 
@@ -189,6 +196,34 @@ window.YATableauUI = function (ctx) {
     if (!scene || !feuille || !feuille.clientWidth) return { x: 0, y: 0, w: BW, h: BH };
     const k = BW / feuille.clientWidth;
     return { x: scene.scrollLeft * k, y: scene.scrollTop * k, w: Math.min(BW, scene.clientWidth * k), h: Math.min(BH, scene.clientHeight * k) };
+  }
+  const copierVue = (x, cv) => {
+    if (!vue) return; const k = Math.min(cv.width / vue.width, cv.height / vue.height), w = vue.width * k, h = vue.height * k;
+    if (w < cv.width - 1) { x.fillStyle = '#0B1628'; x.fillRect(0, 0, cv.width, cv.height); }
+    x.drawImage(vue, (cv.width - w) / 2, (cv.height - h) / 2, w, h);
+  };
+  function zoneEncre(c) {
+    const d = new Uint32Array(c.getImageData(0, 0, BW, BH).data.buffer); let x0 = BW, y0 = BH, x1 = -1, y1 = -1;
+    for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) if (d[y * BW + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  function pivoter(p) {
+    if (!pret || !!p === portrait) return;
+    terminer(); snap(true);
+    const zones = [zoneEncre(ictx), fondVide ? null : zoneEncre(fctx), ...objets.map(o => YT.bboxObjet(o))].filter(Boolean), copie = cv => { const d = toile(); d.getContext('2d').drawImage(cv, 0, 0); return d; };
+    const a = copie(ink), b = fondVide ? null : copie(fond), W0 = BW, H0 = BH;
+    appliquerFormat(p); sel = []; apercu = null; marquee = null; survol = null;
+    if (zones.length) {
+      const x = Math.min(...zones.map(z => z.x)), y = Math.min(...zones.map(z => z.y)), B = { x, y, w: Math.max(...zones.map(z => z.x + z.w)) - x, h: Math.max(...zones.map(z => z.y + z.h)) - y };
+      const k = B.w <= BW && B.h <= BH ? 1 : Math.min((BW - 40) / B.w, (BH - 40) / B.h, 1), borner = (v, taille, max) => Math.max(0, Math.min(max - taille, v));
+      const N = { w: B.w * k, h: B.h * k }; N.x = k === 1 ? borner(B.x, B.w, BW) : (BW - N.w) / 2; N.y = k === 1 ? borner(B.y, B.h, BH) : borner(Math.max(20, B.y * k), N.h, BH - 20);
+      const poser = (c, cv) => c.drawImage(cv, N.x - B.x * k, N.y - B.y * k, W0 * k, H0 * k);
+      poser(ictx, a); if (b) { poser(fctx, b); fondSale = true; }
+      objets.forEach(o => { YT.redimObjet(o, cloner(o), B, N); if (o.type === 'note') o.taille = Math.max(8, (o.taille || 24) * k); });
+    }
+    [regle, rapporteur].forEach(i => { if (i) { i.x = Math.min(BW, i.x); i.y = Math.min(BH, i.y); } });
+    if (compas) compas.c = [Math.min(BW, compas.c[0]), Math.min(BH, compas.c[1])];
+    persist(); majFlottant(); refresh();
   }
   const centreVisible = () => { const z = zoneVisible(); return [z.x + z.w / 2, z.y + z.h / 2]; };
   const terminer = () => { commitText(); validerTableau(); rognage = null; };
@@ -243,6 +278,8 @@ window.YATableauUI = function (ctx) {
   const maths = { points: '', pstyle: 'les2', ptend: 'aucune', valeurs: false, nomX: '', nomY: '', titre: '', onglet: 'sym', formule: '\\sigma = \\frac{F}{S}', fns: ['sin(x)', '', ''], xmin: '-10', xmax: '10', ymin: '', ymax: '', grille: true, calc: '', deg: false, hist: [] };
   let pdfEtat = null;
   const IC = {
+    portrait: '<rect x="6" y="3" width="12" height="18" rx="1.5"/>',
+    paysage: '<rect x="3" y="6" width="18" height="12" rx="1.5"/>',
     instr: '<path d="M3 17 17 3l4 4L7 21z"/><path d="M7 13l2 2M10 10l2 2M13 7l2 2"/>',
     present: '<rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8M10 8l4 2-4 2z"/>',
     micro: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
@@ -318,8 +355,8 @@ window.YATableauUI = function (ctx) {
         <div class="wb-float" hidden></div>
         <div class="wb-rec" ${video ? '' : 'hidden'}><i></i><b class="wb-rec-t">${video ? mmssSec(Math.round((Date.now() - video.debut) / 1000)) : '0:00'}</b><button type="button" class="tbtn" data-act="video">${T('Arrêter')}</button></div>
         ${pop ? `<div class="wb-pop" role="dialog" aria-label="${T(TITRES_POP[pop] || '')}"><header class="wb-fen-tete"><b>${T(TITRES_POP[pop] || '')}</b><button type="button" class="wb-x" data-act="pop-close" aria-label="${T('Fermer')}">${SVG('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header><div class="wb-pop-body">${vuePop(pop, c)}</div></div>` : ''}
-        ${isFull && !presentation ? `<p class="wb-tourner">${T('↻ Tournez le téléphone pour un tableau plus grand.')}</p>` : ''}
-        <div class="wb-stage wb-tool-${c.tool}${c.zoom > 1 ? ' wb-zoomed' : ''}"><div class="wb-paper" style="width:${c.zoom * 100}%"><canvas class="wb-view" width="${BW}" height="${BH}"></canvas></div></div>
+        ${isFull && !presentation && !portrait ? `<p class="wb-tourner">${T('↻ Tournez le téléphone pour un tableau plus grand.')}</p>` : ''}
+        <div class="wb-stage wb-tool-${c.tool}${c.zoom > 1 ? ' wb-zoomed' : ''}${portrait ? ' wb-portrait' : ''}" style="--wb-f:${BW / BH};--wb-z:${c.zoom}"><div class="wb-paper" style="width:${c.zoom * 100}%"><canvas class="wb-view" width="${BW}" height="${BH}"></canvas></div></div>
         ${dock}
         ${calcOuverte ? `<div class="wb-calcfen" role="dialog" aria-label="${T('Calculatrice scientifique')}" style="${calcPos ? `left:${calcPos[0]}px;top:${calcPos[1]}px` : ''}"><header class="wb-calcfen-tete wb-fen-tete"><b>${T('Calculatrice')}</b><button type="button" class="wb-x" data-act="calc" aria-label="${T('Fermer')}">${SVG('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header><div class="wb-calc-box"></div></div>` : ''}
       </div>
@@ -365,8 +402,9 @@ window.YATableauUI = function (ctx) {
         <button type="button" class="tbtn" data-act="move-r" ${ordre && cur < ordre.length - 1 ? '' : 'disabled'}>${T('Déplacer')} ▶</button>
         <button type="button" class="tbtn" data-act="dup">${T('Dupliquer la page')}</button>
         <button type="button" class="tbtn" data-act="delpage" ${ordre && ordre.length > 1 ? '' : 'disabled'}>${T('Supprimer la page')}</button></div>`;
-    if (p === 'modeles') return `<div class="wb-modeles-page">${YT.MODELES_PAGE.map(m => `<button type="button" class="wb-modele" data-modele-page="${m}"><canvas width="192" height="120" data-apercu-modele="${m}"></canvas><span>${T(NOMS_MODELES[m])}</span></button>`).join('')}</div>
-      <label class="wb-check"><input type="checkbox" data-modele-ici> ${T('Appliquer à la page actuelle au lieu d’en créer une (remplace son fond)')}</label>`;
+    if (p === 'modeles') { const droit = formatNouveau == null ? portrait : formatNouveau; return `<div class="wb-choix wb-orient" role="group" aria-label="${T('Orientation de la page')}">${[[false, 'Paysage'], [true, 'Portrait']].map(([v, n]) => `<button type="button" class="wb-fond${v === droit ? ' on' : ''}" data-orient="${v ? 1 : 0}" aria-pressed="${v === droit}">${SVG(v ? IC.portrait : IC.paysage)} ${T(n)}</button>`).join('')}</div>
+      <div class="wb-modeles-page${droit ? ' wb-modeles-page--portrait' : ''}">${YT.MODELES_PAGE.map(m => `<button type="button" class="wb-modele" data-modele-page="${m}"><canvas width="${droit ? 120 : 192}" height="${droit ? 192 : 120}" data-apercu-modele="${m}"></canvas><span>${T(NOMS_MODELES[m])}</span></button>`).join('')}</div>
+      <label class="wb-check"><input type="checkbox" data-modele-ici> ${T('Appliquer à la page actuelle au lieu d’en créer une (remplace son fond)')}</label>`; }
     if (p === 'instr') return `<div class="wb-choix">
         <button type="button" class="wb-fond${regle ? ' on' : ''}" data-act="regle">${SVG(IC.instr)} ${T('Règle')}</button>
         <button type="button" class="wb-fond${rapporteur ? ' on' : ''}" data-act="rapporteur">${SVG('<path d="M3 18a9 9 0 0 1 18 0z"/><path d="M12 18 7 10M12 18v-3"/>')} ${T('Rapporteur')}</button>
@@ -429,6 +467,7 @@ window.YATableauUI = function (ctx) {
       <button type="button" class="tbtn${pop === 'modeles' ? ' on' : ''}" data-pop="modeles">＋ ${T('Nouvelle page')}</button>
       ${btn(`data-act="delpage" ${n > 1 ? '' : 'disabled'}`, 'Supprimer la page', ICON.del)}
       ${btn('data-pop="pages"', 'Toutes les pages', SVG('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'), 'wb-t' + (pop === 'pages' ? ' on' : ''))}
+      <button type="button" class="tbtn wb-pivoter" data-act="pivoter" title="${T(portrait ? 'Passer la page en paysage' : 'Passer la page en portrait')}" aria-label="${T(portrait ? 'Passer la page en paysage' : 'Passer la page en portrait')}">${SVG(portrait ? IC.paysage : IC.portrait)} ${T(portrait ? 'Paysage' : 'Portrait')}</button>
       <span class="wb-voix">${btn('data-act="micro"', micro ? 'Arrêter l’enregistrement' : 'Enregistrer une note vocale sur cette page', SVG(micro ? '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>' : IC.micro) + (micro ? `<b class="wb-chrono">${mmssSec(Math.round((Date.now() - micro.debut) / 1000))}</b>` : ''), 'wb-t' + (micro ? ' wb-t--rec wb-t--large' : ''))}
         ${audios.length ? btn('data-pop="audio"', 'Notes vocales de la page', SVG(IC.son) + `<b class="wb-badge">${audios.length}</b>`, 'wb-t' + (pop === 'audio' ? ' on' : '')) : ''}</span>
       <span class="wb-zoom">${btn(`data-zoom="-1" ${c.zoom > 1 ? '' : 'disabled'}`, 'Dézoomer', SVG('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M21 21l-5-5"/>'))}<b>${Math.round(c.zoom * 100)} %</b>${btn(`data-zoom="1" ${c.zoom < 3 ? '' : 'disabled'}`, 'Zoomer', SVG('<circle cx="11" cy="11" r="7"/><path d="M8 11h6M11 8v6M21 21l-5-5"/>'))}</span>
@@ -1017,7 +1056,7 @@ window.YATableauUI = function (ctx) {
     saveCfg(c); refresh();
   }
   function majOutils() { if (!racine) return; const c = bcfg(); racine.querySelectorAll('.wb-outils [data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === c.tool); b.setAttribute('aria-pressed', String(b.dataset.tool === c.tool)); }); if (scene) scene.className = scene.className.replace(/wb-tool-\S+/, 'wb-tool-' + c.tool); }
-  function ouvrirPop(p) { pop = pop === p ? null : p; refresh(); }
+  function ouvrirPop(p) { pop = pop === p ? null : p; formatNouveau = null; refresh(); }
   function fermerPopLeger() {
     if (pop === 'pdf' && pdfEtat && !pdfEtat.occupe) { pdfEtat.doc.fermer(); pdfEtat = null; }
     pop = null;
@@ -1073,8 +1112,9 @@ window.YATableauUI = function (ctx) {
     const lib = LIBELLES_MODELES();
     pe.querySelectorAll('canvas[data-apercu-modele]').forEach(cv => {
       const x = cv.getContext('2d'); x.fillStyle = YT.FONDS[c.bg].coul; x.fillRect(0, 0, cv.width, cv.height);
-      x.save(); x.scale(cv.width / BW, cv.height / BH); YT.dessinerModele(x, cv.dataset.apercuModele, BW, BH, lib); x.restore();
+      const [W, H] = formatDe(cv.height > cv.width); x.save(); x.scale(cv.width / W, cv.height / H); YT.dessinerModele(x, cv.dataset.apercuModele, W, H, lib); x.restore();
     });
+    pe.querySelectorAll('[data-orient]').forEach(b => b.addEventListener('click', () => { formatNouveau = b.dataset.orient === '1'; refresh(); }));
     const ici = pe.querySelector('[data-modele-ici]'); if (ici) { ici.checked = modeleIci; ici.addEventListener('change', () => { modeleIci = ici.checked; }); }
     pe.querySelectorAll('[data-modele-page]').forEach(b => b.addEventListener('click', () => modeleIci ? appliquerModele(b.dataset.modelePage) : ajouterPage(b.dataset.modelePage)));
     pe.querySelectorAll('[data-suppr-audio]').forEach(b => b.addEventListener('click', () => { audios = audios.filter(a => a.id !== b.dataset.supprAudio); persist(); majPages(); refresh(); }));
@@ -1196,10 +1236,11 @@ window.YATableauUI = function (ctx) {
     try {
       for (let k = 0; k < nb; k++) {
         if (etat) etat.textContent = t('Page') + ' ' + (k + 1) + ' / ' + nb + '…';
-        const cv = await P.doc.rendre(de + k, BW - 40, BH - 40), f2 = toile(), x = f2.getContext('2d');
-        const ox = Math.round((BW - cv.width) / 2), oy = Math.round((BH - cv.height) / 2);
+        let cv = await P.doc.rendre(de + k, 960, 1560); const droit = cv.height > cv.width, [W, H] = formatDe(droit); if (!droit) cv = await P.doc.rendre(de + k, W - 40, H - 40);
+        const f2 = toile(W, H), x = f2.getContext('2d');
+        const ox = Math.round((W - cv.width) / 2), oy = Math.round((H - cv.height) / 2);
         x.shadowColor = 'rgba(0,0,0,.35)'; x.shadowBlur = 16; x.fillStyle = '#FFFFFF'; x.fillRect(ox, oy, cv.width, cv.height); x.shadowBlur = 0; x.drawImage(cv, ox, oy);
-        const id = nouvelId(); await YT.stockage.ecrire(id, { ink: null, fond: await versBlob(f2, FORMAT_FOND, .92) }); ids.push(id);
+        const id = nouvelId(); await YT.stockage.ecrire(id, { ink: null, fond: await versBlob(f2, FORMAT_FOND, .92), portrait: droit }); ids.push(id);
       }
     } catch (e) { console.error(e); say(t('Ce PDF n’a pas pu être ouvert.')); }
     if (ids.length) { ordre.splice(cur + 1, 0, ...ids); P.doc.fermer(); pdfEtat = null; pop = null; await allerPage(cur + 1); say(ids.length + ' ' + t('pages ajoutées')); }
@@ -1213,21 +1254,22 @@ window.YATableauUI = function (ctx) {
     catch (e) { P.occupe = false; say(t('Ce PDF n’a pas pu être ouvert.')); }
   }
 
-  async function fondModele(nom) {
+  async function fondModele(nom, droit) {
     if (!nom || nom === 'vierge') return null;
-    const cv = toile(); YT.dessinerModele(cv.getContext('2d'), nom, BW, BH, LIBELLES_MODELES()); return cv;
+    const [W, H] = formatDe(droit), cv = toile(W, H); YT.dessinerModele(cv.getContext('2d'), nom, W, H, LIBELLES_MODELES()); return cv;
   }
   async function ajouterPage(nom) {
     if (!pret) return;
     terminer(); clearTimeout(saveT); garderPage();
-    const id = nouvelId(), cv = await fondModele(nom);
-    if (cv) await YT.stockage.ecrire(id, { ink: null, fond: await versBlob(cv, 'image/png') });
+    const droit = formatNouveau == null ? portrait : formatNouveau, id = nouvelId(), cv = await fondModele(nom, droit); formatNouveau = null;
+    if (cv || droit) await YT.stockage.ecrire(id, { ink: null, fond: cv ? await versBlob(cv, 'image/png') : null, portrait: droit });
     ordre.splice(cur + 1, 0, id); pop = null;
     await allerPage(cur + 1); refresh();
   }
   async function appliquerModele(nom) {
+    if (formatNouveau != null) { pivoter(formatNouveau); formatNouveau = null; }
     terminer(); snap(true);
-    const cv = await fondModele(nom);
+    const cv = await fondModele(nom, portrait);
     fctx.clearRect(0, 0, BW, BH); if (cv) fctx.drawImage(cv, 0, 0);
     fondVide = !cv; fondSale = true; persist(); pop = null; refresh();
   }
@@ -1276,7 +1318,7 @@ window.YATableauUI = function (ctx) {
     };
     const boucle = () => {
       if (!video) return;
-      if (vue) x.drawImage(vue, 0, 0, cv.width, cv.height);
+      copierVue(x, cv);
       video.raf = requestAnimationFrame(boucle);
     };
     video = { rec, debut: Date.now(), raf: 0, minuteur: setInterval(() => { const b = racine && racine.querySelector('.wb-rec-t'); if (b && video) b.textContent = mmssSec(Math.round((Date.now() - video.debut) / 1000)); }, 1000) };
@@ -1311,6 +1353,7 @@ window.YATableauUI = function (ctx) {
     if (a === 'ins-points') { try { const r = graphePoints(c, 960, 640); if (r) placer(r.canvas); else say(t('Écrivez au moins un point : x ; y')); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
     if (a === 'ex-points') { maths.points = EXEMPLE_POINTS; maths.titre = maths.titre || t('Essai de traction'); maths.ptend = 'aucune'; maths.pstyle = 'lisse'; refresh(); }
     if (a === 'ins-calc') { try { const r = calculer(true); if (r != null) placer(texteImage(maths.calc.trim() + ' = ' + r, c.color, 22 + c.size * 4)); } catch (e) { say(t('Erreur') + ' : ' + e.message); } }
+    if (a === 'pivoter') pivoter(!portrait);
     if (a === 'auto') { c.auto = !c.auto; saveCfg(c); say(t(c.auto ? 'Formes auto activées : vos lignes, cercles et rectangles seront redressés.' : 'Formes auto désactivées.')); refresh(); }
     if (a === 'aimant') { c.aimant = false; saveCfg(c); refresh(); }
     if (a === 'regle') { regle = regle ? null : { x: centreVisible()[0], y: centreVisible()[1], a: 0 }; refresh(); }
@@ -1352,11 +1395,11 @@ window.YATableauUI = function (ctx) {
 
   async function composerPage(i, c, n) {
     await Promise.all([logo(estSombre(c))]);
-    const out = toile(), x = out.getContext('2d');
-    await dessinerPage(x, i, c, BW, BH);
+    const [W, H] = formatDe((await lirePage(i)).portrait), out = toile(W, H), x = out.getContext('2d');
+    await dessinerPage(x, i, c, W, H);
     x.font = '600 20px IBM Plex Sans, sans-serif'; x.fillStyle = estSombre(c) ? 'rgba(243,217,164,.6)' : 'rgba(138,106,44,.7)';
-    x.textAlign = 'right'; x.fillText('Yousfi Academy', BW - 24, BH - 22);
-    if (n > 1) { x.textAlign = 'left'; x.fillText(i + 1 + ' / ' + n, 24, BH - 22); }
+    x.textAlign = 'right'; x.fillText('Yousfi Academy', W - 24, H - 22);
+    if (n > 1) { x.textAlign = 'left'; x.fillText(i + 1 + ' / ' + n, 24, H - 22); }
     return out;
   }
   let exportEnCours = false;
@@ -1366,7 +1409,7 @@ window.YATableauUI = function (ctx) {
     say(t('Préparation du PDF…'));
     for (let i = 0; i < n; i++) {
       const cv = await composerPage(i, c, n), b = await versBlob(cv, 'image/jpeg', q);
-      liste.push({ jpeg: new Uint8Array(await b.arrayBuffer()), largeur: BW, hauteur: BH });
+      liste.push({ jpeg: new Uint8Array(await b.arrayBuffer()), largeur: cv.width, hauteur: cv.height, points: 841.89 * cv.width / 1600 });
     }
     return new Blob([YAFichiers.pdfPages(liste, 'Tableau — Yousfi Academy')], { type: 'application/pdf' });
   }
@@ -1405,11 +1448,11 @@ window.YATableauUI = function (ctx) {
   let diffusion = null;
   function flux() {
     openFull(); if (diffusion) diffusion.finir();
-    const cv = toile(1280, 800), x = cv.getContext('2d'), copier = () => { if (vue) x.drawImage(vue, 0, 0, cv.width, cv.height); };
+    const cv = toile(1280, 800), x = cv.getContext('2d'), copier = () => { copierVue(x, cv); };
     copier(); const piste = cv.captureStream(12).getVideoTracks()[0], g = setInterval(copier, 90); try { piste.contentHint = 'detail'; } catch (e) {}
     const d = diffusion = { finir: () => { d.arreter(); piste.dispatchEvent(new Event('ended')); }, arreter: () => { clearInterval(g); piste.stop(); if (diffusion === d) diffusion = null; } };
     const traits = new Map(), tracer = (id, pts, coul) => {
-      if (!vue || !pret) return; let a = traits.get(id); if (!a) { if (!geste) snap(); a = [pts[0], pts[1]]; if (traits.size > 40) traits.clear(); }
+      if (!vue || !pret) return; if (portrait) pts = pts.map((v, i) => i % 2 ? v * 1.6 : (v - 487.5) * 1.6); let a = traits.get(id); if (!a) { if (!geste) snap(); a = [pts[0], pts[1]]; if (traits.size > 40) traits.clear(); }
       ictx.save(); ictx.lineCap = 'round'; ictx.lineJoin = 'round'; ictx.strokeStyle = coul; ictx.lineWidth = 5; ictx.beginPath(); ictx.moveTo(a[0], a[1]);
       for (let i = 0; i < pts.length; i += 2) { ictx.lineTo(pts[i] + .1, pts[i + 1] + .1); a = [pts[i], pts[i + 1]]; } ictx.stroke(); ictx.restore(); traits.set(id, a); persist(); demander();
     };
