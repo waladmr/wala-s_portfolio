@@ -2,6 +2,15 @@ import * as THREE from '../vendor/three/build/three.module.js';
 import { OrbitControls } from '../vendor/three/examples/jsm/controls/OrbitControls.js';
 export { THREE };
 
+export function ambiance(rendu, couleur) {
+  const studio = new THREE.Scene(), pan = (c, i, p, s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(...p); studio.add(m); };
+  studio.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: couleur || 0x26313F, side: THREE.BackSide })));
+  pan(0xffffff, 9, [0, 14, 0], [12, .4, 7]); pan(0xDCE9FF, 6, [-14, 4, 5], [.4, 8, 10]); pan(0xFFE3B0, 7, [13, 5, -4], [.4, 7, 7]); pan(0xffffff, 3, [2, 2, 15], [9, 3, .4]);
+  const pm = new THREE.PMREMGenerator(rendu), env = pm.fromScene(studio, .03); pm.dispose();
+  studio.traverse(x => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } });
+  return env;
+}
+
 export function creer(hote, O, o) {
   const petit = matchMedia('(pointer: coarse)').matches;
   let rendu;
@@ -16,11 +25,7 @@ export function creer(hote, O, o) {
   ctrl.target.set(...(o.cible || [0, 0, 0])); ctrl.enableDamping = true; ctrl.dampingFactor = .09; ctrl.enablePan = false;
   ctrl.minDistance = o.min || 4; ctrl.maxDistance = o.max || 40; ctrl.maxPolarAngle = o.angleMax || 1.5; if (o.angleMin) ctrl.minPolarAngle = o.angleMin;
   ctrl.autoRotateSpeed = .5;
-  const studio = new THREE.Scene(), pan = (c, i, p, s) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...s), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(...p); studio.add(m); };
-  studio.add(new THREE.Mesh(new THREE.SphereGeometry(20, 24, 16), new THREE.MeshBasicMaterial({ color: o.ambiance || 0x26313F, side: THREE.BackSide })));
-  pan(0xffffff, 9, [0, 14, 0], [12, .4, 7]); pan(0xDCE9FF, 6, [-14, 4, 5], [.4, 8, 10]); pan(0xFFE3B0, 7, [13, 5, -4], [.4, 7, 7]); pan(0xffffff, 3, [2, 2, 15], [9, 3, .4]);
-  const pm = new THREE.PMREMGenerator(rendu), env = pm.fromScene(studio, .03); scene.environment = env.texture; scene.environmentIntensity = o.env == null ? .75 : o.env; pm.dispose();
-  studio.traverse(x => { if (x.isMesh) { x.geometry.dispose(); x.material.dispose(); } });
+  const env = ambiance(rendu, o.ambiance); scene.environment = env.texture; scene.environmentIntensity = o.env == null ? .75 : o.env;
   const soleil = new THREE.DirectionalLight(o.couleurSoleil || 0xFFF4E0, o.soleil == null ? 2.2 : o.soleil); soleil.position.set(...(o.posSoleil || [6, 12, 7])); soleil.castShadow = true;
   const c = o.champ || 9; Object.assign(soleil.shadow.camera, { left: -c, right: c, top: c, bottom: -c, near: 1, far: 60 }); soleil.shadow.mapSize.setScalar(petit ? 1024 : 2048); soleil.shadow.bias = -.0006; soleil.shadow.normalBias = .03; scene.add(soleil);
   if (o.hemi) scene.add(new THREE.HemisphereLight(...o.hemi));

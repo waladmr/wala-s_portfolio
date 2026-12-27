@@ -2343,7 +2343,7 @@
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
     if (!PRATIQUE && NAV[h] === 'pratique') return { view: 'accueil' };
-    const m = h.match(/^(video|playlist|formation|note|reel|messages|profil|duel|usine)-(.+)$/);
+    const m = h.match(/^(video|playlist|formation|note|reel|messages|profil|duel|usine|evasion|quizlive)-(.+)$/);
     if (m) return { view: m[1] === 'formation' ? 'playlist' : m[1], id: m[2] };
     return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
   }
