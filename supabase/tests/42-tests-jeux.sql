@@ -3,11 +3,7 @@ reset role; reset request.jwt.claim.sub; reset request.jwt.claims;
 create or replace function pg_temp.devenir(u uuid) returns void language plpgsql as $$ begin
   perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), false); perform set_config('request.jwt.claims', case when u is null then '' else jsonb_build_object('sub', u, 'role', 'authenticated')::text end, false); end $$;
 do $$ declare j uuid[]; a uuid; b uuid; c uuid; d uuid; e jsonb; f jsonb; code text; i integer; bonne integer; xa integer; begin
-  select array_agg(z.id) into j from (select p.id from public.profils p where p.desactive_le is null and not exists (select 1 from public.roles_utilisateurs r where r.user_id = p.id) order by p.id limit 3) z;
-  if coalesce(cardinality(j), 0) < 3 then
-    for i in 1..3 - coalesce(cardinality(j), 0) loop insert into auth.users (id, email) values (gen_random_uuid(), 'jeux' || i || '@essai.test'); end loop;
-    select array_agg(z.id) into j from (select p.id from public.profils p where p.desactive_le is null and not exists (select 1 from public.roles_utilisateurs r where r.user_id = p.id) order by p.id limit 3) z;
-  end if;
+  for i in 1..3 loop insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'jeux' || i || '@essai.test', jsonb_build_object('nom', 'Joueur ' || i)) returning id into a; j := j || a; end loop;
   a := j[1]; b := j[2]; c := j[3];
   if c is null then raise exception 'ÉCHEC : pas assez de comptes'; end if;
   delete from public.blocages where bloqueur_id in (a, b, c) or bloque_id in (a, b, c);
