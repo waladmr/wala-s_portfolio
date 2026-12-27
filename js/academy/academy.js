@@ -1154,7 +1154,7 @@
     if (tempsAccu < 60) return;
     const m = tempsJours(), k = dayKey(new Date()), avant = Math.floor((m[k] || 0) / 60);
     m[k] = (m[k] || 0) + tempsAccu; tempsAccu = 0;
-    Object.keys(m).sort().slice(0, -60).forEach(x => delete m[x]);
+    Object.keys(m).sort().slice(0, -400).forEach(x => delete m[x]);
     store.set('ya-temps', m);
     const obj = prefs().objectif, apres = Math.floor(m[k] / 60);
     if (avant < obj && apres >= obj) toast(t('Objectif du jour atteint !') + ' ' + obj + ' min', 5000);
