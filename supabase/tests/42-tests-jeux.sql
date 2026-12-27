@@ -10,7 +10,7 @@ do $$ declare j uuid[]; a uuid; b uuid; c uuid; d uuid; e jsonb; f jsonb; code t
   end if;
   a := j[1]; b := j[2]; c := j[3];
   if c is null then raise exception 'ÉCHEC : pas assez de comptes'; end if;
-  delete from public.blocages where bloqueur in (a, b, c) or bloque in (a, b, c);
+  delete from public.blocages where bloqueur_id in (a, b, c) or bloque_id in (a, b, c);
   perform pg_temp.devenir(a);
   d := public.duel_creer('fr', false); e := public.duel_etat(d); code := e ->> 'code';
   if e ->> 'phase' <> 'attente' or e ? 'question' then raise exception 'ÉCHEC : attente %', e; end if;
