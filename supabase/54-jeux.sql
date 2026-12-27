@@ -337,7 +337,7 @@ create or replace function public.jeu_score(p_jeu text, p_niveau integer, p_scor
 language plpgsql security definer set search_path = '' as $$
 declare moi uuid := public.msg_moi(); mini integer;
 begin
-  mini := case when p_jeu = 'pont' then (array[150, 250, 350, 450, 550, 700])[p_niveau] when p_jeu = 'moteur' and p_niveau = 1 then 120 end;
+  mini := case when p_jeu = 'pont' then (array[50, 100, 280, 380, 360, 800])[p_niveau] when p_jeu = 'moteur' and p_niveau = 1 then 120 end;
   if mini is null or p_score is null or p_score < mini or p_score > 1000000 then raise exception 'YA:score_invalide' using errcode = '22023'; end if;
   insert into public.jeux_scores as s (user_id, jeu, niveau, score) values (moi, p_jeu, p_niveau, p_score)
     on conflict (user_id, jeu, niveau) do update set score = excluded.score, fait_le = now() where excluded.score < s.score;

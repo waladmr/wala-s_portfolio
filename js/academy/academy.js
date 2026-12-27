@@ -1607,6 +1607,7 @@
     return `<div class="hub">
       <div class="hub-hero"><div class="wrap"><span class="eyebrow">Mechanical Hub</span>
         <h1>${T('Le génie mécanique, autrement')}</h1></div></div>
+      ${window.YAJeux ? `<div class="wrap page hub-jeux">${window.YAJeux.grille()}</div>` : ''}
       <div class="wrap page hub-grid">${blocs.map(([i, ti, tx, href, nb]) => href
           ? `<a class="hub-card hub-card--lien" href="${href}"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><span class="hub-go">${nb ? esc(nb) + ' · ' : ''}${T('Ouvrir')}${ico('arrowR')}</span></a>`
           : `<section class="hub-card"><span class="hub-ico">${ico(i)}</span><h2>${T(ti)}</h2><span class="hub-soon">${T('Bientôt disponible')}</span></section>`).join('')}
@@ -2342,7 +2343,7 @@
   function parse() {
     const h = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
     if (!PRATIQUE && NAV[h] === 'pratique') return { view: 'accueil' };
-    const m = h.match(/^(video|playlist|formation|note|reel|messages|profil)-(.+)$/);
+    const m = h.match(/^(video|playlist|formation|note|reel|messages|profil|duel|usine)-(.+)$/);
     if (m) return { view: m[1] === 'formation' ? 'playlist' : m[1], id: m[2] };
     return { view: V[h] && !['video', 'playlist', 'note', 'reel', 'notfound'].includes(h) ? h : (h === 'accueil' ? 'accueil' : 'notfound') };
   }
@@ -2617,6 +2618,7 @@
     prefs, A, V, T, t, esc, store, lang, track, ico, cover, course, vcard, rrow, crumbs, logH, checkBadges, render, toast, note, cat, vid, ready, nf, dayKey, insignia, BADGES, MI, isSeen,
     drawBadge, niveauBadge, medal, avatarEleve, gradeName, planche, etapes, ligneDiscipline, DISCIPLINES,
     bank: () => bank(), visPct, reelsVus, vquiz, verrou, srsRecord, srsDue, srsAll, SRS_INT, quizHTML, mountQuiz, head, nv,
+    niveau: () => levelInfo(xpTotal()), streak, quizParfaits,
     view(name, fn, opts) { V[name] = fn; opts = opts || {}; if (opts.title) TITLES[name] = opts.title; NAV[name] = opts.nav || 'pratique'; if (opts.mount) (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(opts.mount); },
     onMount(name, fn) { (EXT_MOUNTS[name] = EXT_MOUNTS[name] || []).push(fn); },
     xp(fn) { EXT_XP.push(fn); },
