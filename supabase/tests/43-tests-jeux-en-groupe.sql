@@ -1,0 +1,80 @@
+\set ON_ERROR_STOP 1
+reset role; reset request.jwt.claim.sub; reset request.jwt.claims;
+create or replace function pg_temp.devenir(u uuid) returns void language plpgsql as $$ begin
+  perform set_config('request.jwt.claim.sub', coalesce(u::text, ''), false); perform set_config('request.jwt.claims', case when u is null then '' else jsonb_build_object('sub', u, 'role', 'authenticated')::text end, false); end $$;
+do $$ declare j uuid[]; a uuid; b uuid; c uuid; d uuid; e jsonb; f jsonb; k text; i integer; g integer; x integer; rep numeric; bonne integer; begin
+  for i in 1..5 loop insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'groupe' || i || '@essai.test', jsonb_build_object('nom', 'Équipier ' || i)) returning id into a; j := j || a; end loop;
+  a := j[1]; b := j[2]; c := j[3];
+  perform pg_temp.devenir(a); d := public.evasion_creer(); e := public.evasion_etat(d); k := e ->> 'code';
+  if e ->> 'statut' <> 'attente' or e ? 'indices' then raise exception 'ÉCHEC : salle %', e; end if;
+  perform pg_temp.devenir(b);
+  begin perform public.evasion_etat(d); raise exception 'ÉCHEC : salle lue par un tiers'; exception when no_data_found then null; end;
+  if public.evasion_rejoindre(lower(k)) <> d then raise exception 'ÉCHEC : rejoindre'; end if;
+  if public.evasion_demarrer(d) ->> 'statut' <> 'attente' then raise exception 'ÉCHEC : démarrée par un invité'; end if;
+  perform pg_temp.devenir(c); perform public.evasion_rejoindre(k); perform pg_temp.devenir(j[4]); perform public.evasion_rejoindre(k); perform pg_temp.devenir(j[5]);
+  begin perform public.evasion_rejoindre(k); raise exception 'ÉCHEC : cinquième joueur'; exception when raise_exception then if sqlerrm not like 'YA:salle_pleine%' then raise; end if; end;
+  perform pg_temp.devenir(j[4]); perform public.evasion_quitter(d);
+  perform pg_temp.devenir(a); e := public.evasion_demarrer(d);
+  if e ->> 'statut' <> 'encours' or e::text like '%"rep"%' then raise exception 'ÉCHEC : départ ou réponse visible %', e; end if;
+  g := jsonb_array_length(e -> 'indices');
+  perform pg_temp.devenir(b); g := g + jsonb_array_length(public.evasion_etat(d) -> 'indices'); perform pg_temp.devenir(c); g := g + jsonb_array_length(public.evasion_etat(d) -> 'indices');
+  if g <> 4 then raise exception 'ÉCHEC : indices partagés %', g; end if;
+  e := public.evasion_repondre(d, 0, -5);
+  if (e ->> 'juste')::boolean or (e ->> 'erreurs')::integer <> 1 or (e ->> 'reste')::numeric > 1740000 then raise exception 'ÉCHEC : pénalité %', e; end if;
+  e := public.evasion_aide(d, 0); if jsonb_array_length(e -> 'indices') <> 4 then raise exception 'ÉCHEC : aide %', e; end if;
+  e := public.evasion_dire(d, '  Q = 60  '); if e -> 'messages' -> 0 ->> 't' <> 'Q = 60' then raise exception 'ÉCHEC : message %', e; end if;
+  for i in 1..34 loop e := public.evasion_dire(d, 'm' || i); end loop;
+  if jsonb_array_length(e -> 'messages') <> 30 or (e -> 'messages' -> -1 ->> 'i')::integer <> 35 then raise exception 'ÉCHEC : limite des messages'; end if;
+  raise notice 'OK  salle : 4 joueurs au plus, indices partagés, réponses cachées, pénalités, messages';
+  for i in 0..5 loop select (enigmes -> i ->> 'rep')::numeric into rep from public.evasions where id = d; e := public.evasion_repondre(d, i, rep); if not (e ->> 'juste')::boolean then raise exception 'ÉCHEC : bonne réponse refusée % %', i, e; end if; end loop;
+  if e ->> 'statut' <> 'gagne' or jsonb_array_length(e -> 'reponses') <> 6 then raise exception 'ÉCHEC : fin %', e; end if;
+  if public.xp_jeux(a) <> 80 or public.xp_jeux(c) <> 80 or public.xp_jeux(j[4]) <> 0 then raise exception 'ÉCHEC : XP évasion %', public.xp_jeux(a); end if;
+  d := public.evasion_creer(); perform public.evasion_demarrer(d); update public.evasions set debut = now() - interval '31 minutes' where id = d;
+  if public.evasion_etat(d) ->> 'statut' <> 'perdu' then raise exception 'ÉCHEC : temps écoulé'; end if;
+  for i in 1..200 loop f := public.evasion_enigmes(); if jsonb_array_length(f) <> 6 or exists (select 1 from jsonb_array_elements(f) z where z ->> 'rep' is null or (z ->> 'rep')::numeric <= 0 or jsonb_array_length(z -> 'ind') <> 4) then raise exception 'ÉCHEC : énigme %', f; end if; end loop;
+  raise notice 'OK  évasion gagnée, XP, temps écoulé, 200 tirages valides';
+
+  delete from public.video_questions where question like 'QD %';
+  insert into public.quiz_questions (note_id, question, choix, bonne) select (select id from public.notes limit 1), 'QD ' || z, array['A', 'B', 'C'], 1 from generate_series(1, 8) z;
+  perform pg_temp.devenir(b);
+  if (public.quiz_direct_sources() ->> 'peut')::boolean then raise exception 'ÉCHEC : étudiant animateur'; end if;
+  begin perform public.quiz_direct_creer('fr', null, 5, 20); raise exception 'ÉCHEC : quiz créé par un étudiant'; exception when insufficient_privilege then null; end;
+  insert into public.roles_utilisateurs (user_id, role) values (a, 'admin') on conflict do nothing; perform pg_temp.devenir(a);
+  if not (public.quiz_direct_sources() ->> 'peut')::boolean then raise exception 'ÉCHEC : administrateur refusé'; end if;
+  d := public.quiz_direct_creer('fr', null, 5, 20); e := public.quiz_direct_etat(d); k := e ->> 'code';
+  if public.quiz_direct_suivant(d, 0) ->> 'phase' <> 'salle' then raise exception 'ÉCHEC : départ sans joueur'; end if;
+  for i in 2..5 loop perform pg_temp.devenir(j[i]); if i < 5 then perform public.quiz_direct_rejoindre(k); end if; end loop;
+  begin perform public.quiz_direct_etat(d); raise exception 'ÉCHEC : quiz lu par un tiers'; exception when no_data_found then null; end;
+  perform pg_temp.devenir(b); begin perform public.quiz_direct_suivant(d, 0); raise exception 'ÉCHEC : avancé par un joueur'; exception when no_data_found then null; end;
+  perform pg_temp.devenir(a); if jsonb_array_length(public.quiz_direct_etat(d) -> 'joueurs') <> 3 then raise exception 'ÉCHEC : joueurs'; end if;
+  for i in 0..4 loop
+    perform pg_temp.devenir(a); e := public.quiz_direct_suivant(d, case when i = 0 then 0 else i - 1 end);
+    if e ->> 'phase' <> 'question' or (e ->> 'numero')::integer <> i or e -> 'question' ? 'c' then raise exception 'ÉCHEC : question % %', i, e; end if;
+    update public.quiz_directs set depuis = clock_timestamp() - interval '2 seconds' where id = d; select (questions -> i ->> 'b')::integer into bonne from public.quiz_directs where id = d;
+    perform pg_temp.devenir(b); e := public.quiz_direct_repondre(d, i, bonne); if e ->> 'phase' <> 'question' or e -> 'question' ? 'b' then raise exception 'ÉCHEC : bonne réponse visible %', e; end if; perform public.quiz_direct_repondre(d, i, bonne);
+    perform pg_temp.devenir(c); perform public.quiz_direct_repondre(d, i, case when i < 2 then bonne else 1 - bonne end); perform pg_temp.devenir(j[4]);
+    if i < 4 then e := public.quiz_direct_repondre(d, i, case when bonne = 0 then 1 else 0 end); if e ->> 'phase' <> 'correction' or not e -> 'question' ? 'b' then raise exception 'ÉCHEC : correction %', e; end if;
+    else update public.quiz_directs set depuis = clock_timestamp() - interval '25 seconds' where id = d; if public.quiz_direct_etat(d) ->> 'phase' <> 'correction' then raise exception 'ÉCHEC : temps écoulé'; end if; end if;
+  end loop;
+  perform pg_temp.devenir(a); e := public.quiz_direct_suivant(d, 4);
+  if e ->> 'phase' <> 'fini' or (e -> 'premiers' -> 0 ->> 'id')::uuid <> b then raise exception 'ÉCHEC : podium %', e; end if;
+  if public.xp_jeux(b) <> 120 or public.xp_jeux(c) <> 110 or public.xp_jeux(j[4]) <> 20 or public.xp_jeux(a) <> 80 then raise exception 'ÉCHEC : XP quiz % % % %', public.xp_jeux(b), public.xp_jeux(c), public.xp_jeux(j[4]), public.xp_jeux(a); end if;
+  raise notice 'OK  quiz en direct : réservé aux professeurs, réponses cachées, podium et XP';
+  perform pg_temp.devenir(b); x := public.xp_jeux(b); perform public.jeu_score('crash', 1, 40); perform public.jeu_score('vent', 2, 60); perform public.jeu_score('sons', 6, 300);
+  if public.xp_jeux(b) <> x + 110 then raise exception 'ÉCHEC : XP des laboratoires'; end if;
+  begin perform public.jeu_score('vent', 4, 60); raise exception 'ÉCHEC : défi inconnu'; exception when invalid_parameter_value then null; end;
+  if (public.xp_detail(b) ->> 'jeux')::integer <> public.xp_jeux(b) then raise exception 'ÉCHEC : détail XP'; end if;
+  raise notice 'OK  XP du crash, de la soufflerie et du diagnostic sonore';
+  if exists (select 1 from public.classement where not fondateur and xp >= (select min(xp) from public.classement where fondateur)) then raise exception 'ÉCHEC : fondateur'; end if;
+  delete from public.quiz_questions where question like 'QD %'; delete from public.roles_utilisateurs where user_id = a and role = 'admin';
+end $$;
+do $$ begin
+  if has_table_privilege('authenticated', 'public.evasions', 'select') or has_table_privilege('authenticated', 'public.quiz_directs', 'select') or has_table_privilege('anon', 'public.quiz_direct_joueurs', 'select') then raise exception 'ÉCHEC : accès direct aux tables'; end if;
+  if has_function_privilege('anon', 'public.evasion_etat(uuid)', 'execute') or has_function_privilege('authenticated', 'public.evasion_enigmes()', 'execute') or has_function_privilege('authenticated', 'public.quiz_direct_banque()', 'execute') then raise exception 'ÉCHEC : fonctions ouvertes'; end if;
+  raise notice 'OK  tables fermées, fonctions internes protégées';
+end $$;
+select pg_temp.devenir(null);
+begin;
+\ir ../55-jeux-en-groupe-annulation.sql
+do $$ begin if to_regclass('public.evasions') is not null or to_regprocedure('public.quiz_direct_etat(uuid)') is not null then raise exception 'ÉCHEC : annulation'; end if; perform public.xp_jeux((select user_id from public.classement limit 1)); raise notice 'OK  annulation possible'; end $$;
+rollback;
