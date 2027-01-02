@@ -2927,4 +2927,5 @@ Object.assign(window.I18N_DICT, {
   "Zoom à 100 %": ["Zoom to 100%", "Zoom al 100 %", "تكبير 100 %"],
   "Zoom": ["Zoom", "Zoom", "التكبير"],
   "Glissez pour déplacer, tirez un coin pour redimensionner. Une couleur ou une taille choisie s’applique à la sélection.": ["Drag to move, pull a corner to resize. A colour or size you pick applies to the selection.", "Arrastra para mover, tira de una esquina para cambiar el tamaño. El color o tamaño elegido se aplica a la selección.", "اسحب للتحريك، واجذب زاوية لتغيير الحجم. اللون أو الحجم المختار يُطبَّق على التحديد."],
+  "Le téléphone n’a pas pu lire ce fichier. Enregistrez-le d’abord sur l’appareil, puis choisissez-le à nouveau.": ["Your phone couldn't read this file. Save it to the device first, then choose it again.", "El teléfono no pudo leer este archivo. Guárdalo primero en el dispositivo y vuelve a elegirlo.", "تعذّر على الهاتف قراءة هذا الملف. احفظه أولًا على الجهاز ثم اختره من جديد."],
 });

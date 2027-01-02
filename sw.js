@@ -36,18 +36,19 @@ self.addEventListener('fetch', e => {
   if (url.origin !== location.origin) return;
   if (/\.(mp4|webm)$/i.test(url.pathname) || req.headers.has('range')) return;
 
-  const isAsset = /\.(jpg|jpeg|png|webp|gif|svg|ico|pdf|woff2?)$/i.test(url.pathname);
+  const fige = /[?&]v=(?=[0-9]*[a-f])[0-9a-f]{7}$/.test(url.search);
+  const isAsset = fige || /\.(jpg|jpeg|png|webp|gif|svg|ico|pdf|woff2?)$/i.test(url.pathname);
   if (isAsset) {
     e.respondWith(caches.open(VERSION).then(async c => {
       const hit = await c.match(req) || await caches.match(req);
-      const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(() => hit);
+      const net = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; }).catch(async () => hit || (fige && await c.match(req, { ignoreSearch: true })) || Response.error());
       return hit || net;
     }));
   } else {
     e.respondWith(fetch(req).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return r;
-    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('academy.html'))));
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || (req.mode === 'navigate' ? caches.match('academy.html') : null)).then(r => r || Response.error())));
   }
 });
 

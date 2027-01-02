@@ -202,6 +202,7 @@
   const deja = new Set(); let envoyees = 0;
   function signalerErreur(message, source) {
     message = String(message || '').slice(0, 500);
+    if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) return;
     if (!message || /^Script error\.?$|ResizeObserver loop|Non-Error promise rejection|AbortError|NetworkError|Failed to fetch|Load failed/i.test(message)) return;
     if (deja.has(message) || envoyees >= 5) return;
     deja.add(message); envoyees++;
@@ -215,7 +216,7 @@
   }
   window.addEventListener('error', e => { if (e.message) signalerErreur(e.message, (e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ':' + (e.colno || '')); });
   window.addEventListener('unhandledrejection', e => { const r = e.reason; signalerErreur(r && (r.message || String(r)), r && r.stack ? String(r.stack).split('\n')[1] : 'promesse'); });
-  document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && !(/^blob/.test(e.blockedURI || '') && !e.sourceFile) && !/^https:\/\/connect\.facebook\.net\/|^(chrome|moz|safari-web)-extension/.test(e.blockedURI || '')) signalerErreur('Bloqué par la règle de sécurité : ' + e.effectiveDirective + ' ' + (e.blockedURI || ''), e.sourceFile || 'csp'); });
+  document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce' && !(e.blockedURI === 'eval' && !e.sourceFile) && !(/^blob/.test(e.blockedURI || '') && !e.sourceFile) && !/^https:\/\/connect\.facebook\.net\/|^(chrome|moz|safari-web)-extension/.test(e.blockedURI || '')) signalerErreur('Bloqué par la règle de sécurité : ' + e.effectiveDirective + ' ' + (e.blockedURI || ''), e.sourceFile || 'csp'); });
 
   window.YASupa = { CFG, charger, lire, ecrire, urlsFiches, captcha, signalerErreur, estHeic, decoderHeic, PREFIXE_PRIVE };
 })();

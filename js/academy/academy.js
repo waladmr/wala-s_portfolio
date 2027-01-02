@@ -314,10 +314,20 @@
   const fondateurCompte = () => { try { return !!(API.compte && API.compte.estAdmin && API.compte.estAdmin()); } catch (e) { return false; } };
   const earned = () => (fondateurCompte() ? BADGES.slice() : BADGES.filter(b => { const [a, n] = b.p(); return n > 0 && a >= n; }));
 
+  let badgesRelance = false;
+  const BADGES_VIDES = { medaille: () => '', insigne: () => '' };
+  function badges3D() {
+    if (window.YABadges3D) return window.YABadges3D;
+    if (!badgesRelance) {
+      badgesRelance = true;
+      const s = document.createElement('script'); s.src = 'js/badges-3d.js?v=82&r=1'; s.onload = () => { if (window.YABadges3D) render(true); }; document.body.appendChild(s);
+    }
+    return BADGES_VIDES;
+  }
   function medal(b, small) {
     const [a, n] = b.p(), on = fondateurCompte() || (n > 0 && a >= n);
     return `<div class="medal${on ? ' on' : ''}${small ? ' sm' : ''}" title="${T(b.titre)} — ${T(b.desc)}">
-      ${window.YABadges3D.medaille(MI[b.ico], on)}
+      ${badges3D().medaille(MI[b.ico], on)}
       ${on ? '' : `<span class="mlock" aria-hidden="true">${ico('lock')}</span>`}
       ${small ? '' : `<b>${T(b.titre)}</b><span class="mdesc">${T(b.desc)}</span>
       ${on ? `<span class="mok">✓ ${T('Débloqué')}</span>` : `<span class="mbar"><span style="width:${n ? Math.round(a / n * 100) : 0}%"></span></span><span class="mprog">${a} / ${n}</span>`}`}
@@ -370,7 +380,7 @@
     const cur = x - lvlStart(L), need = L < MAXL ? lvlStart(L + 1) - lvlStart(L) : 0;
     return { L, x, cur, need, pct: need ? Math.min(100, cur / need * 100) : 100, ...gradeOf(L) };
   }
-  const insignia = (L, cls) => window.YABadges3D.insigne(L, cls);
+  const insignia = (L, cls) => badges3D().insigne(L, cls);
 
   const popWrap = document.createElement('div'); popWrap.className = 'pops'; popWrap.setAttribute('aria-live', 'polite'); document.body.appendChild(popWrap);
   function pop(html, href, big) {

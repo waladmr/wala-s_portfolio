@@ -2203,10 +2203,17 @@
         } catch (e) { if (p.annule || !direct) throw e; return Object.assign(infos, direct); }
       } finally { stop.forEach(f => f()); v.pause(); v.removeAttribute('src'); v.load(); v.remove(); URL.revokeObjectURL(url); }
     }
+    async function copieLocale(fi) {
+      for (let k = 0; ; k++) {
+        try { return new File([await fi.arrayBuffer()], fi.name || 'fichier', { type: fi.type }); }
+        catch (e) { if (k >= 2) throw new Error('illisible'); await new Promise(ok => setTimeout(ok, 400)); }
+      }
+    }
     async function ajouterAutre(fi, genre, cid) {
       const p = { genre, etat: 'prep', nom: (fi.name || 'document.pdf').slice(0, 120), taille: fi.size };
       if (genre === 'fichier') {
         if (fi.size > 15728640) { Y.toast(t('PDF trop lourd : 15 Mo au maximum.')); return; }
+        try { fi = await copieLocale(fi); } catch (e) { Y.toast(t('Le téléphone n’a pas pu lire ce fichier. Enregistrez-le d’abord sur l’appareil, puis choisissez-le à nouveau.'), 7000); return; }
         const debut = new Uint8Array(await fi.slice(0, 1024).arrayBuffer()); let s = ''; debut.forEach(x => { s += String.fromCharCode(x); });
         if (!s.includes('%PDF-')) { Y.toast(t('Ce fichier n’est pas un PDF valable.')); return; }
         Object.assign(p, { etat: 'pret', blob: new Blob([fi], { type: 'application/pdf' }), mime: 'application/pdf', ext: 'pdf' });
@@ -2214,6 +2221,8 @@
       }
       M.pieces.push(p); majSaisie(cid);
       try {
+        if (fi.size <= FICHIER_MAX) fi = await copieLocale(fi);
+        if (p.annule) return;
         const r = await preparerVideo(fi, p, n => { p.avance = n; if (n && p.noeud && p.noeud.isConnected) p.noeud.textContent = n + ' %'; else if (M.ouverte === cid) majSaisie(cid); });
         if (p.annule) return;
         Object.assign(p, r, { etat: 'pret', taille: r.blob.size, apercu: URL.createObjectURL(r.blob) });
@@ -2221,8 +2230,8 @@
         const i = M.pieces.indexOf(p); if (i >= 0) M.pieces.splice(i, 1);
         if (!p.annule) {
           const m = (e && e.message) || '';
-          Y.toast(t(m === 'longue' ? 'Vidéo trop longue : 3 minutes au maximum.' : m === 'compression' ? 'Vidéo trop lourde pour être préparée sur cet appareil. Choisissez-en une plus courte.' : 'Vidéo illisible sur cet appareil.'), 6000);
-          if (m !== 'longue' && window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : vidéo non préparée (' + (fi.type || 'type inconnu') + ', ' + Math.round(fi.size / 1024) + ' Ko) ' + m, 'messagerie');
+          Y.toast(t(m === 'illisible' ? 'Le téléphone n’a pas pu lire ce fichier. Enregistrez-le d’abord sur l’appareil, puis choisissez-le à nouveau.' : m === 'longue' ? 'Vidéo trop longue : 3 minutes au maximum.' : m === 'compression' ? 'Vidéo trop lourde pour être préparée sur cet appareil. Choisissez-en une plus courte.' : 'Vidéo illisible sur cet appareil.'), 6000);
+          if (m !== 'longue' && m !== 'illisible' && window.YASupa.signalerErreur) window.YASupa.signalerErreur('Messagerie : vidéo non préparée (' + (fi.type || 'type inconnu') + ', ' + Math.round(fi.size / 1024) + ' Ko) ' + m, 'messagerie');
         }
       }
       if (M.ouverte === cid) majSaisie(cid);
