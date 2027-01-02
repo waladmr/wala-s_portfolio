@@ -27,7 +27,7 @@ window.YAAdminAgenda = function (O) {
     a.filter(x => !x.genre || x.genre === 'annonce' || x.genre === 'nouveaute').forEach(x => l.push({ sec: 'annonces', titre: x.titre, quand: x.cree_le }));
     prevues = ap;
     ap.forEach(x => l.push({ sec: 'annonces', id: x.id, titre: x.titre, quand: x.envoyer_le, prevu: true }));
-    evenements = l.sort((x, y) => Date.parse(x.quand) - Date.parse(y.quand));
+    evenements = l.sort((x, y) => Date.parse(x.quand) - Date.parse(y.quand) || (y.sec === 'playlists') - (x.sec === 'playlists'));
   }
 
   function ouvrir(e) {
@@ -135,7 +135,7 @@ window.YAAdminAgenda = function (O) {
     const table = (titre, cols, l, rien) => `<section><h3>${titre}</h3>${l.length ? `<table><thead><tr>${cols.map((x, i) => `<th scope="col"${i ? ' class="num"' : ''}>${x}</th>`).join('')}</tr></thead><tbody>${l.map(x => `<tr>${x.map((y, i) => `<td${i ? ' class="num"' : ''}>${y}</td>`).join('')}</tr>`).join('')}</tbody></table>` : `<p>${rien}</p>`}</section>`;
     const pl = (n, un, des) => nombre(n) + ' ' + (n > 1 ? des : un), F = etat.A.config.formateur || {};
     c.innerHTML = `<article class="bilan" id="bilan"><header><img src="assets/branding/logo-horizontal-fond-clair.svg" alt="Yousfi Academy" width="175" height="60"><div><h2>Bilan de ${nomMois(B.debut + 'T12:00')}</h2><p>Du ${new Date(B.debut + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ')} au ${fin.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}${B.en_cours ? ' (mois en cours)' : ''}</p></div></header>
-      <div class="bilan-tuiles">${tuile(nombre(M.inscrits), 'Nouvelles inscriptions', ecart(M.inscrits, P && P.inscrits))}${tuile(nombre(M.comptes), 'Étudiants inscrits au total')}${tuile(nombre(M.actifs), 'Étudiants actifs' + suivi, ecart(M.actifs, P && P.actifs))}${tuile(nombre(M.lecons), 'Leçons terminées', ecart(M.lecons, P && P.lecons))}
+      <div class="bilan-tuiles">${tuile(nombre(M.inscrits), 'Nouvelles inscriptions', ecart(M.inscrits, P && P.inscrits))}${tuile(nombre(M.comptes), 'Étudiants inscrits au total')}${tuile(nombre(M.actifs), 'Étudiants actifs' + suivi, B.suivi_depuis && B.suivi_depuis.slice(0, 7) < B.debut.slice(0, 7) && Date.parse(B.debut) - Date.parse(B.suivi_depuis) >= 28 * 864e5 ? ecart(M.actifs, P && P.actifs) : '')}${tuile(nombre(M.lecons), 'Leçons terminées', ecart(M.lecons, P && P.lecons))}
         ${tuile(nombre(M.reponses), 'Réponses aux quiz', ecart(M.reponses, P && P.reponses))}${tuile(reussite == null ? '—' : reussite + ' %', 'Bonnes réponses', ecart(reussite, P && taux(P), ' points'))}${tuile(nombre(M.certificats), 'Certificats délivrés', ecart(M.certificats, P && P.certificats))}${tuile(nombre(sorties), 'Nouveaux contenus', sorties ? [B.sorties.formations && pl(B.sorties.formations, 'formation', 'formations'), B.sorties.videos && pl(B.sorties.videos, 'vidéo', 'vidéos'), B.sorties.reels && pl(B.sorties.reels, 'reel', 'reels')].filter(Boolean).join(', ') : '')}</div>
       <div class="bilan-graphes">${graphe('Étudiants actifs par jour', B.actifs_jour, 'actif(s)')}${graphe('Inscriptions par jour', B.inscriptions_jour, 'inscription(s)', 'or')}</div>
       ${table('Les vidéos les plus suivies', ['Vidéo', 'Terminée par'], B.videos.map(v => [`${echap(v.titre)}${v.formation ? `<small>${echap(v.formation)}</small>` : ''}`, pl(v.n, 'étudiant', 'étudiants')]), 'Aucune vidéo terminée ce mois-ci.')}

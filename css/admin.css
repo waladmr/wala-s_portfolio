@@ -385,7 +385,7 @@ input, select, textarea { background: var(--card); color: var(--ink); }
 .jour .icone-btn { width: 30px; height: 30px; color: var(--muted); }
 .sortie { position: relative; display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; min-height: 28px; padding: 3px 8px; border: 1px solid transparent; border-radius: 6px; background: var(--ok-fond); color: var(--ink); font: 500 12.5px/1.35 var(--fb); text-align: start; cursor: pointer; }
 .sortie > span:not(.lecteur) { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.sortie .ic { align-self: flex-start; margin-top: 1px; width: 15px; height: 15px; color: var(--ok); }
+.sortie .ic { width: 15px; height: 15px; color: var(--ok); }
 .sortie--prevue { background: var(--or-fond); border: 1px dashed var(--accent); }
 .sortie--prevue .ic { color: var(--accent); }
 .sortie--plus { background: none; color: var(--body); font-weight: 600; }
@@ -426,7 +426,7 @@ html .contenu .bilan .graphe--or { --serie: #85591A; }
 .bilan-tuile span { display: block; margin-top: 2px; font-size: 13.5px; }
 .bilan-tuile small { display: block; margin-top: 6px; color: var(--muted); font-size: 12.5px; line-height: 1.35; }
 .bilan-graphes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }
-.bilan .graphe-cadre { height: 130px; }
+.bilan .graphe-cadre { height: 130px; grid-template-rows: minmax(0, 1fr); }
 .bilan .graphe details { display: none; }
 .bilan section { margin-top: 28px; }
 .bilan h3 { margin: 0 0 8px; font: 600 17px/1.3 var(--fb); }
@@ -457,4 +457,18 @@ html .contenu .bilan .graphe--or { --serie: #85591A; }
   .bilan-graphes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   .bilan :is(tr, .bilan-tuile, figure, footer) { break-inside: avoid; }
   .bilan h3 { break-after: avoid; }
+  .bilan header { padding-bottom: 12px; }
+  .bilan-tuiles { margin: 14px 0 18px; }
+  .bilan-tuile { padding: 9px 11px; }
+  .bilan-tuile b { font-size: 21px; }
+  .bilan-tuile span { font-size: 12px; line-height: 1.35; }
+  .bilan-tuile small { margin-top: 3px; font-size: 11px; }
+  .bilan .graphe-cadre { height: 105px; }
+  .bilan .graphe-dates { margin-top: 14px; }
+  .bilan section { margin-top: 18px; }
+  .bilan h3 { font-size: 15px; }
+  .bilan table { font-size: 12px; }
+  .bilan th { padding: 5px 8px; font-size: 11px; }
+  .bilan td { padding: 4px 8px; line-height: 1.35; }
+  .bilan td small { font-size: 10.5px; }
 }
