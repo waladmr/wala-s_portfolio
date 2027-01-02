@@ -178,6 +178,17 @@ async function academie(contexte) {
         await pause(400);
         const f = await formatPage(); if (f !== attendu) echec(nom, `tableau blanc : page ${f} au lieu de ${attendu}`);
       }
+      await page.locator('.wb-overlay .wb-pages [data-act="infini"]').click();
+      await pause(400);
+      const niveau = () => page.evaluate(() => { const b = document.querySelector('.wb-overlay .wb-cam b'); return b ? b.textContent : ''; });
+      const zoomAvant = await niveau();
+      for (let k = 0; k < 6; k++) await page.locator('.wb-overlay [data-cam="plus"]').click();
+      if (!zoomAvant || (await niveau()) === zoomAvant) echec(nom, `tableau blanc : le zoom de la page infinie ne change pas (${zoomAvant})`);
+      await page.locator('.wb-overlay [data-cam="tout"]').click();
+      await auditer(page, 'Tableau blanc infini');
+      await page.locator('.wb-overlay .wb-pages [data-act="infini"]').click();
+      await pause(400);
+      const retour = await formatPage(); if (retour !== '1600x1000') echec(nom, `tableau blanc : retour de la page infinie en ${retour}`);
       const totalPages = () => page.evaluate(() => +document.querySelector('.wb-overlay .wb-tete-num').textContent.split('/')[1]);
       const pagesAvant = await totalPages();
       for (let k = 0; k < 3; k++) {

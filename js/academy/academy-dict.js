@@ -2922,4 +2922,9 @@ Object.assign(window.I18N_DICT, {
   "Orientation de la page": ["Page orientation", "Orientación de la página", "اتجاه الصفحة"],
   "Passer la page en portrait": ["Switch the page to portrait", "Poner la página en vertical", "تحويل الصفحة إلى الوضع العمودي"],
   "Passer la page en paysage": ["Switch the page to landscape", "Poner la página en horizontal", "تحويل الصفحة إلى الوضع الأفقي"],
+  "Page infinie": ["Infinite page", "Página infinita", "صفحة لا نهائية"],
+  "Infinie": ["Infinite", "Infinita", "لا نهائية"],
+  "Zoom à 100 %": ["Zoom to 100%", "Zoom al 100 %", "تكبير 100 %"],
+  "Zoom": ["Zoom", "Zoom", "التكبير"],
+  "Glissez pour déplacer, tirez un coin pour redimensionner. Une couleur ou une taille choisie s’applique à la sélection.": ["Drag to move, pull a corner to resize. A colour or size you pick applies to the selection.", "Arrastra para mover, tira de una esquina para cambiar el tamaño. El color o tamaño elegido se aplica a la selección.", "اسحب للتحريك، واجذب زاوية لتغيير الحجم. اللون أو الحجم المختار يُطبَّق على التحديد."],
 });

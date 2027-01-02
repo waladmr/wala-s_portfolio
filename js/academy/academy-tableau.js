@@ -753,7 +753,25 @@
     });
     return lignes;
   }
+  function transformer(o, k, dx = 0, dy = 0) {
+    const f = p => p.length > 2 ? [p[0] * k + dx, p[1] * k + dy, p[2]] : [p[0] * k + dx, p[1] * k + dy], n = { ...o };
+    ['p0', 'p1', 'c'].forEach(c => { if (o[c]) n[c] = f(o[c]); });
+    if (o.pts) n.pts = o.pts.map(f);
+    if (o.x != null) { n.x = o.x * k + dx; n.y = o.y * k + dy; }
+    ['w', 'h', 'r', 'lw', 'taille'].forEach(c => { if (o[c] != null) n[c] = o[c] * k; });
+    n.ech = (o.ech || 1) * k; delete n._b;
+    return n;
+  }
+  function boiteTrait(o) {
+    if (o._b) return o._b;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const q of o.pts) { if (q[0] < x0) x0 = q[0]; if (q[0] > x1) x1 = q[0]; if (q[1] < y0) y0 = q[1]; if (q[1] > y1) y1 = q[1]; }
+    const m = o.lw / 2;
+    return o._b = { x: x0 - m, y: y0 - m, w: x1 - x0 + 2 * m, h: y1 - y0 + 2 * m };
+  }
   function bboxObjet(o) {
+    if (o.type === 'trait') return boiteTrait(o);
+    if (o.ech && o.ech !== 1) { const k = o.ech, b = bboxObjet({ ...transformer(o, 1 / k), ech: 1 }); return { x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k }; }
     switch (o.type) {
       case 'texte': {
         mesure.font = POLICE_TEXTE(o.taille); const lignes = String(o.txt || ' ').split('\n');
@@ -770,19 +788,21 @@
     }
   }
   function deplacerObjet(o, dx, dy) {
-    const t = p => [p[0] + dx, p[1] + dy];
+    const t = p => p.length > 2 ? [p[0] + dx, p[1] + dy, p[2]] : [p[0] + dx, p[1] + dy];
+    delete o._b;
     if (o.p0) { o.p0 = t(o.p0); o.p1 = t(o.p1); }
     else if (o.c) o.c = t(o.c);
     else if (o.pts) o.pts = o.pts.map(t);
     else { o.x += dx; o.y += dy; }
   }
   function redimObjet(o, a, B, N) {
-    const sx = B.w > 1 ? N.w / B.w : 1, sy = B.h > 1 ? N.h / B.h : 1;
-    const f = p => [N.x + (p[0] - B.x) * sx, N.y + (p[1] - B.y) * sy];
+    const mini = a.ech || 1, sx = B.w > mini ? N.w / B.w : 1, sy = B.h > mini ? N.h / B.h : 1;
+    const f = p => { const q = [N.x + (p[0] - B.x) * sx, N.y + (p[1] - B.y) * sy]; if (p.length > 2) q.push(p[2]); return q; };
+    delete o._b;
     if (a.p0) { o.p0 = f(a.p0); o.p1 = f(a.p1); }
     else if (a.c) { o.c = f(a.c); o.r = a.r * (sx + sy) / 2; }
-    else if (a.pts) o.pts = a.pts.map(f);
-    else { [o.x, o.y] = f([a.x, a.y]); if (a.type === 'texte') o.taille = Math.max(8, a.taille * sy); else { o.w = Math.max(8, a.w * sx); o.h = Math.max(8, a.h * sy); } }
+    else if (a.pts) { o.pts = a.pts.map(f); if (a.type === 'trait') o.lw = a.lw * Math.sqrt(sx * sy); }
+    else { [o.x, o.y] = f([a.x, a.y]); if (a.type === 'texte') o.taille = Math.max(8 * mini, a.taille * sy); else { o.w = Math.max(8 * mini, a.w * sx); o.h = Math.max(8 * mini, a.h * sy); } }
   }
   function dessinerCote(c, o) {
     const [x0, y0] = o.p0, [x1, y1] = o.p1, L = Math.hypot(x1 - x0, y1 - y0); if (L < 2) return;
@@ -802,7 +822,7 @@
   }
   function dessinerNote(c, o) {
     c.save();
-    c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 14; c.shadowOffsetY = 5;
+    const ks = Math.min(4, Math.abs(c.getTransform().a) || 1); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 14 * ks; c.shadowOffsetY = 5 * ks;
     c.fillStyle = o.couleur; c.beginPath(); if (c.roundRect) c.roundRect(o.x, o.y, o.w, o.h, 6); else c.rect(o.x, o.y, o.w, o.h); c.fill();
     c.shadowColor = 'transparent';
     c.fillStyle = 'rgba(0,0,0,.07)'; c.fillRect(o.x, o.y, o.w, Math.min(22, o.h * .12));
@@ -812,8 +832,91 @@
     lignes.forEach((l, i) => c.fillText(l, o.x + 16, o.y + 30 + i * t * 1.3));
     c.restore();
   }
+  function cheminTrait(c, pts, lw) {
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    if (pts.length === 1) { c.lineTo(pts[0][0] + lw * .01, pts[0][1] + lw * .01); return; }
+    for (let k = 1; k < pts.length; k++) { const a = pts[k - 1], b = pts[k]; c.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+    c.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+  }
+  function dessinerTrait(c, o, opts) {
+    const pts = o.pts, lw = o.lw; if (!pts || !pts.length) return;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = o.couleur; c.lineWidth = lw;
+    if (o.genre === 'highlighter') {
+      const f = Object.values(FONDS).find(x => x.coul === (opts && opts.fond)); c.globalAlpha *= f && !f.sombre ? .38 : .7;
+      cheminTrait(c, pts, lw); c.stroke();
+    } else if (o.genre === 'neon') {
+      const k = Math.abs(c.getTransform().a) || 1;
+      c.shadowColor = o.couleur; c.shadowBlur = Math.min(120, (12 * (o.ech || 1) + lw * 1.5) * k); cheminTrait(c, pts, lw); c.stroke(); c.stroke();
+      c.shadowBlur = 0; c.strokeStyle = '#FFFFFF'; c.globalAlpha *= .75; c.lineWidth = lw * .4; c.stroke();
+    } else if (pts[0].length > 2 && pts.length > 1) {
+      let m = pts[0];
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k], n = k === pts.length - 1 ? b : [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        c.lineWidth = lw * b[2]; c.beginPath(); c.moveTo(m[0], m[1]); c.quadraticCurveTo(a[0], a[1], n[0], n[1]); c.stroke(); m = n;
+      }
+    } else { if (pts[0].length > 2) c.lineWidth = lw * pts[0][2]; cheminTrait(c, pts, lw); c.stroke(); }
+    c.restore();
+  }
+  function distanceSegment(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, k = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy); }
+  function toucheTrait(o, p, m) {
+    const b = boiteTrait(o); if (p[0] < b.x - m || p[0] > b.x + b.w + m || p[1] < b.y - m || p[1] > b.y + b.h + m) return false;
+    const d = m + o.lw / 2, pts = o.pts; if (pts.length === 1) return Math.hypot(p[0] - pts[0][0], p[1] - pts[0][1]) <= d;
+    for (let k = 1; k < pts.length; k++) if (distanceSegment(p, pts[k - 1], pts[k]) <= d) return true;
+    return false;
+  }
+  function lisser(pts, R) {
+    if (pts.length < 3) return pts;
+    const suite = [pts[0]]; let m = pts[0];
+    for (let k = 1; k < pts.length; k++) {
+      const p = pts[k - 1], q = pts[k], n = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], N = Math.min(12, Math.ceil((Math.hypot(p[0] - m[0], p[1] - m[1]) + Math.hypot(n[0] - p[0], n[1] - p[1])) / (R * .5)));
+      if (q.length > 2) n.push((p[2] + q[2]) / 2);
+      for (let i = 1; i <= N; i++) { const t = i / N, z = 1 - t; suite.push(p.map((v, c) => z * z * m[c] + 2 * z * t * v + t * t * n[c])); }
+      m = n;
+    }
+    suite.push(pts[pts.length - 1]); return suite;
+  }
+  function gommerTrait(o, a, b, R) {
+    const q = boiteTrait(o);
+    if (Math.max(a[0], b[0]) + R < q.x || Math.min(a[0], b[0]) - R > q.x + q.w || Math.max(a[1], b[1]) + R < q.y || Math.min(a[1], b[1]) - R > q.y + q.h) return null;
+    const dedans = p => distanceSegment(p, a, b) < R, morceaux = []; let suite = [], coupe = false;
+    const poser = p => { if (dedans(p)) { coupe = true; if (suite.length) morceaux.push(suite); suite = []; } else suite.push(p); };
+    const milieu = (p, q) => { const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; if (p.length > 2) m.push((p[2] + q[2]) / 2); return m; };
+    const couper = (p, q, n) => {
+      const L = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      if (n > 40 || L < R * .3 || distanceSegment(milieu(p, q), a, b) > R + L / 2) return poser(q);
+      const m = milieu(p, q); couper(p, m, n + 1); couper(m, q, n + 1);
+    };
+    const pts = lisser(o.pts, R); poser(pts[0]);
+    for (let k = 1; k < pts.length; k++) couper(pts[k - 1], pts[k], 0);
+    if (!coupe) return null;
+    if (suite.length) morceaux.push(suite);
+    return morceaux.filter(m => m.length > 1).map(pts => { const n = { ...o, pts, id: o.id + Math.random().toString(36).slice(2, 6) }; delete n._b; return n; });
+  }
+  const MOTIF_INFINI = { grid: [40, 16], mm: [10, 6], lines: [50, 20], dots: [40, 16] };
+  function pasInfini(motif, s) { const [base, min] = MOTIF_INFINI[motif] || MOTIF_INFINI.grid; return base * Math.pow(5, Math.ceil(Math.log(min / (base * s)) / Math.log(5))); }
+  function dessinerMotifInfini(c, motif, fond, v) {
+    if (!MOTIF_INFINI[motif]) return;
+    const sombre = (FONDS[fond] || FONDS.dark).sombre, ligne = a => sombre ? `rgba(143,180,255,${a})` : `rgba(15,35,70,${a})`;
+    const min = MOTIF_INFINI[motif][1], pas = pasInfini(motif, v.s), fin = Math.min(1, Math.max(.15, (pas * v.s - min) / min + .15)), lisse = v.k / v.s;
+    const reste = (a, p) => ((a % p) + p) % p;
+    const tracer = (p, a) => {
+      const q = p * v.k; c.strokeStyle = ligne(a); c.lineWidth = lisse; c.beginPath();
+      if (motif !== 'lines') for (let x = -reste(v.x, p) * v.k; x < v.W; x += q) { c.moveTo(x, 0); c.lineTo(x, v.H); }
+      for (let y = -reste(v.y, p) * v.k; y < v.H; y += q) { c.moveTo(0, y); c.lineTo(v.W, y); }
+      c.stroke();
+    };
+    const points = (p, a, t) => { const q = p * v.k; c.fillStyle = ligne(a); for (let x = -reste(v.x, p) * v.k; x < v.W; x += q) for (let y = -reste(v.y, p) * v.k; y < v.H; y += q) c.fillRect(x - t / 2, y - t / 2, t, t); };
+    c.save();
+    if (motif === 'dots') { points(pas, .4 * fin, 2 * lisse); points(pas * 5, .45 * (1 - fin) + .05, 2.4 * lisse); }
+    else if (motif === 'mm') { tracer(pas, .07 * fin); tracer(pas * 5, .15); }
+    else if (motif === 'lines') { tracer(pas, .16 * fin); tracer(pas * 5, .16 * (1 - fin) + .02); }
+    else { tracer(pas, .12 * fin); tracer(pas * 5, .1); }
+    c.restore();
+  }
   function dessinerObjet(c, o, opts) {
     if (o._edit && o.type !== 'tableau') return;
+    if (o.type === 'trait') return dessinerTrait(c, o, opts);
+    if (o.ech && o.ech !== 1) { const k = o.ech; c.save(); c.scale(k, k); dessinerObjet(c, { ...transformer(o, 1 / k), ech: 1 }, opts); c.restore(); return; }
     c.save();
     switch (o.type) {
       case 'texte': c.fillStyle = o.couleur; c.font = POLICE_TEXTE(o.taille); c.textBaseline = 'top'; String(o.txt || '').split('\n').forEach((l, i) => c.fillText(l, o.x, o.y + i * o.taille * 1.28)); break;
@@ -953,10 +1056,10 @@
   }
 
   const REGLE = { L: 1000, H: 84 };
-  function versLocal(inst, p) { const dx = p[0] - inst.x, dy = p[1] - inst.y, c = Math.cos(-inst.a), s = Math.sin(-inst.a); return [dx * c - dy * s, dx * s + dy * c]; }
-  function versPage(inst, q) { const c = Math.cos(inst.a), s = Math.sin(inst.a); return [inst.x + q[0] * c - q[1] * s, inst.y + q[0] * s + q[1] * c]; }
+  function versLocal(inst, p) { const k = inst.k || 1, dx = (p[0] - inst.x) / k, dy = (p[1] - inst.y) / k, c = Math.cos(-inst.a), s = Math.sin(-inst.a); return [dx * c - dy * s, dx * s + dy * c]; }
+  function versPage(inst, q) { const k = inst.k || 1, c = Math.cos(inst.a) * k, s = Math.sin(inst.a) * k; return [inst.x + q[0] * c - q[1] * s, inst.y + q[0] * s + q[1] * c]; }
   function dessinerRegle(c, r, sombre) {
-    c.save(); c.translate(r.x, r.y); c.rotate(r.a);
+    c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.scale(r.k || 1, r.k || 1);
     const L = REGLE.L, H = REGLE.H;
     c.fillStyle = sombre ? 'rgba(212,175,106,.28)' : 'rgba(212,175,106,.35)'; c.strokeStyle = 'rgba(212,175,106,.95)'; c.lineWidth = 2;
     c.beginPath(); if (c.roundRect) c.roundRect(-L / 2, -H / 2, L, H, 8); else c.rect(-L / 2, -H / 2, L, H); c.fill(); c.stroke();
@@ -972,16 +1075,17 @@
     c.restore();
   }
   function zoneRegle(r, p, tol) {
+    tol /= r.k || 1;
     const [u, v] = versLocal(r, p), L = REGLE.L, H = REGLE.H;
     if (Math.hypot(u - (L / 2 - 36), v - 10) < 24 * tol) return 'rot';
     if (Math.abs(u) <= L / 2 && v >= -H / 2 && v <= H / 2) return 'corps';
     if (Math.abs(u) <= L / 2 && v < -H / 2 && v > -H / 2 - 34 * tol) return 'bord';
     return null;
   }
-  function surRegle(r, p, lw) { const [u] = versLocal(r, p); return versPage(r, [Math.max(-REGLE.L / 2, Math.min(REGLE.L / 2, u)), -REGLE.H / 2 - lw / 2]); }
+  function surRegle(r, p, lw) { const [u] = versLocal(r, p); return versPage(r, [Math.max(-REGLE.L / 2, Math.min(REGLE.L / 2, u)), -REGLE.H / 2 - lw / 2 / (r.k || 1)]); }
   const RAPP = { R: 300 };
   function dessinerRapporteur(c, r, sombre) {
-    c.save(); c.translate(r.x, r.y); c.rotate(r.a);
+    c.save(); c.translate(r.x, r.y); c.rotate(r.a); c.scale(r.k || 1, r.k || 1);
     const R = RAPP.R;
     c.fillStyle = sombre ? 'rgba(77,142,255,.2)' : 'rgba(45,107,228,.16)'; c.strokeStyle = 'rgba(77,142,255,.95)'; c.lineWidth = 2;
     c.beginPath(); c.moveTo(-R, 0); c.arc(0, 0, R, Math.PI, 2 * Math.PI); c.closePath(); c.fill(); c.stroke();
@@ -1000,6 +1104,7 @@
     c.restore();
   }
   function zoneRapporteur(r, p, tol) {
+    tol /= r.k || 1;
     const [u, v] = versLocal(r, p);
     if (Math.hypot(u - (RAPP.R - 40), v + 22) < 24 * tol) return 'rot';
     if (v <= 4 && Math.hypot(u, v) <= RAPP.R) return 'corps';
@@ -1007,6 +1112,6 @@
   }
 
   window.YATableau = { compiler, nombre, texteMaths, SYMBOLES, rendreFormule, tracer, lirePoints, regression, FORMES, dessinerForme, dessinerTableau, FONDS, dessinerMotif, effacerObjet, stockage, ouvrirPdf,
-    NOTE_COULEURS, bboxObjet, deplacerObjet, redimObjet, dessinerObjet, reconnaitre, MODELES_PAGE, dessinerModele,
+    NOTE_COULEURS, transformer, toucheTrait, gommerTrait, pasInfini, dessinerMotifInfini, bboxObjet, deplacerObjet, redimObjet, dessinerObjet, reconnaitre, MODELES_PAGE, dessinerModele,
     REGLE, RAPP, dessinerRegle, zoneRegle, surRegle, dessinerRapporteur, zoneRapporteur, versLocal, versPage };
 })();

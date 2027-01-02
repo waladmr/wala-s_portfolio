@@ -169,6 +169,16 @@ html[dir="rtl"] .cal-head .tbtn { transform: scaleX(-1); }
 .wb-pivoter { display: inline-flex; align-items: center; gap: 6px; }
 .wb-pivoter svg { width: 17px; height: 17px; flex: none; }
 .wb-orient { margin-bottom: 10px; }
+.wb-btn-infini.on { border-color: var(--gold); color: var(--gold); }
+.wb--full .wb-stage.wb-infini { width: 100cqw; height: 100cqh; aspect-ratio: auto; }
+.wb-infini .wb-paper { height: 100%; aspect-ratio: auto; }
+.wb-cam { position: absolute; z-index: 6; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(12,16,24,.88); }
+.wb-cam .wb-t { color: #E5E7EB; }
+.wb-cam .wb-t:hover { background: rgba(255,255,255,.12); color: #fff; }
+.wb-cam-n { min-width: 62px; min-height: 34px; padding: 0 6px; border: 0; border-radius: 8px; background: none; color: #fff; font: 700 13px IBM Plex Sans, sans-serif; font-variant-numeric: tabular-nums; cursor: pointer; }
+.wb-cam-n:hover { background: rgba(255,255,255,.12); }
+.wb-float:not([hidden]) ~ .wb-cam { bottom: auto; top: 10px; }
+.wb--present .wb-cam { bottom: 66px; }
 .wb--full .wb-pages { padding: 0; }
 .wb--full .wb-t { width: 38px; height: 38px; }
 .wb--full .wb-t svg { width: 20px; height: 20px; }
