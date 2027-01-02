@@ -322,12 +322,14 @@
     }
   }
 
-  function editer(nomSection, index, cible0) {
+  function editer(nomSection, index, cible0, quand) {
     const S = SECTIONS[nomSection], liste = etat.A[S.cle], nouveau = index == null;
     const obj = nouveau ? S.nouveau() : copie(liste[index]);
     const corps = $('fenetreCorps'); corps.innerHTML = '';
     const defs = S.sansId ? S.champs : S.champs;
     const ctx = formulaire(corps, defs, obj, nouveau);
+    const sortie = S.brouillon ? champSortie(nomSection, nouveau ? null : liste[index], quand) : null;
+    if (sortie) corps.appendChild(sortie.el);
     if (ctx.champs.categorie) ctx.champs.categorie.input.addEventListener('change', () => obj._categorieTouchee = true);
     montrerFenetre(nouveau ? 'Ajouter ' + S.singulier : 'Modifier ' + S.singulier, 'Enregistrer');
     if (cible0 && ctx.champs[cible0]) { ctx.champs[cible0].el.scrollIntoView({ block: 'start' }); (ctx.champs[cible0].el.querySelector('textarea, input, button') || corps).focus({ preventScroll: true }); }
@@ -349,9 +351,12 @@
         delete cible._categorieTouchee;
         const final = nouveau ? cible : Object.assign(copie(liste[index]), cible);
         Object.keys(final).forEach(k => { if (S.champs.some(d => d.cle === k && d.facultatif) && final[k] === '') delete final[k]; });
+        const choix = sortie && sortie.lire(final);
+        if (choix && !choix.accepter()) return;
         if (nouveau) liste.push(final); else liste[index] = final;
+        if (choix) choix.appliquer(final);
         fermerFenetre(); majEtat(); afficher();
-        toast(nouveau ? 'Ajouté. Pensez à publier.' : 'Modifié. Pensez à publier.');
+        toast(choix && choix.quand ? 'Prévu pour le ' + dateHeure(choix.quand) + '. Appuyez sur « Publier » pour enregistrer.' : nouveau ? 'Ajouté. Pensez à publier.' : 'Modifié. Pensez à publier.', 5000);
       } catch (err) { $('fenetreErreur').textContent = err.message; }
     };
   }
@@ -389,6 +394,54 @@
   }
 
   const publie = x => x.publie !== false;
+  const prevu = x => !publie(x) && !!x.publier_le;
+  const pourChamp = d => { const x = new Date(d), z = n => String(n).padStart(2, '0'); return `${x.getFullYear()}-${z(x.getMonth() + 1)}-${z(x.getDate())}T${z(x.getHours())}:${z(x.getMinutes())}`; };
+  const arrondi = d => { const x = new Date(d); x.setSeconds(0, 0); x.setMinutes(Math.ceil(x.getMinutes() / 5) * 5); return x; };
+  function heureProposee(jour) {
+    const d = jour ? new Date(jour) : new Date(Date.now() + 864e5); d.setHours(18, 0, 0, 0);
+    return d.getTime() > Date.now() + 6e5 ? d : arrondi(Date.now() + 36e5);
+  }
+  function lireDate(champ) {
+    const d = new Date(champ.value);
+    if (!champ.value || isNaN(d)) throw new Error('Choisissez la date et l’heure.');
+    const x = arrondi(d);
+    if (x.getTime() <= Date.now()) throw new Error('Choisissez une date à venir.');
+    return x.toISOString();
+  }
+  function champSortie(nomSection, x, quand) {
+    const el = document.createElement('div'), depart = quand ? 'date' : !x || publie(x) ? 'ligne' : prevu(x) ? 'date' : 'brouillon'; el.className = 'deux champ-sortie';
+    el.innerHTML = `<div class="champ"><label for="sortieChoix">Mise en ligne</label><select id="sortieChoix"><option value="ligne">En ligne</option><option value="date">À une date précise</option><option value="brouillon">Brouillon, non visible</option></select></div>
+      <div class="champ" id="sortieZone"><label for="sortieDate">Date et heure</label><input type="datetime-local" id="sortieDate" step="300"></div>
+      <label class="case-sortie" id="sortieSuite" hidden><input type="checkbox" checked><span></span></label>`;
+    const choix = el.querySelector('#sortieChoix'), date = el.querySelector('#sortieDate'), zone = el.querySelector('#sortieZone'), suite = el.querySelector('#sortieSuite');
+    choix.value = depart; date.value = pourChamp(quand || (x && prevu(x) ? x.publier_le : heureProposee())); date.min = pourChamp(Date.now());
+    const initiale = date.value, change = () => choix.value !== (!x || publie(x) ? 'ligne' : prevu(x) ? 'date' : 'brouillon') || (choix.value === 'date' && (!x || !prevu(x) || date.value !== pourChamp(x.publier_le)));
+    const videos = () => {
+      if (nomSection !== 'playlists' || !x || !change()) return [];
+      const m = choix.value === 'date' ? new Date(date.value).getTime() : 0, suit = v => prevu(v) && v.publier_le === x.publier_le;
+      return etat.A.videos.filter(v => v.playlist === x.id && (choix.value === 'ligne' ? !publie(v) && (!prevu(v) || suit(v)) : choix.value === 'brouillon' ? publie(v) || suit(v) : publie(v) || !prevu(v) || suit(v) || Date.parse(v.publier_le) < m));
+    };
+    const maj = () => { zone.hidden = choix.value !== 'date'; const n = videos().length; suite.hidden = !n; suite.querySelector('span').textContent = n > 1 ? `Appliquer aussi à ses ${n} vidéos` : 'Appliquer aussi à sa vidéo'; };
+    choix.onchange = date.onchange = date.oninput = maj; maj();
+    const poser = (y, q) => { if (choix.value === 'ligne') { delete y.publie; delete y.publier_le; } else { y.publie = false; if (q) y.publier_le = q; else delete y.publier_le; } };
+    return { el, lire(cible) {
+      const garde = choix.value === 'date' && x && prevu(x) && date.value === initiale && !quand, q = choix.value === 'date' ? (garde ? x.publier_le : lireDate(date)) : null;
+      const p = nomSection === 'videos' && q && etat.A.playlists.find(y => y.id === cible.playlist);
+      if (p && !publie(p) && (!prevu(p) || Date.parse(p.publier_le) > Date.parse(q))) throw new Error(prevu(p) ? `La formation « ${p.titre} » sort le ${dateHeure(p.publier_le)} : choisissez cette date ou plus tard.` : `La formation « ${p.titre} » est en brouillon : mettez-la en ligne ou programmez-la d’abord.`);
+      const l = suite.querySelector('input').checked ? videos() : [], retirer = q && x && etat.base.A[SECTIONS[nomSection].cle].some(y => y.id === x.id && publie(y)) && publie(x);
+      return { quand: q, accepter: () => !retirer || confirm(`« ${cible.titre} » est déjà en ligne.\nLe retirer du site jusqu’au ${dateHeure(q)} ?`), appliquer: y => { poser(y, q); l.forEach(v => poser(v, q)); } };
+    } };
+  }
+  function fenetreSortie(nomSection, index, quand) {
+    const l = etat.A[SECTIONS[nomSection].cle], x = l[index]; let c = null;
+    ouvrirFenetre('Programmer « ' + x.titre + ' »', '', () => {
+      const choix = c.lire(x);
+      if (!choix.accepter()) throw new Error('Rien n’a été changé.');
+      choix.appliquer(x); majEtat(); afficher();
+      toast(choix.quand ? 'Prévu pour le ' + dateHeure(choix.quand) + '. Appuyez sur « Publier » pour enregistrer.' : 'Appuyez sur « Publier » pour enregistrer.', 5000);
+    });
+    c = champSortie(nomSection, x, quand || (prevu(x) ? null : heureProposee())); $('fenetreCorps').appendChild(c.el); $('sortieDate').focus();
+  }
   const nomVideo = id => (etat.A.videos.find(v => v.id === id) || { titre: id || '—' }).titre;
   const nomFormation = id => (etat.A.playlists.find(p => p.id === id) || { titre: id ? id : 'Hors formation' }).titre;
   const nomTheme = id => (etat.A.categories.find(c => c.id === id) || { titre: '—' }).titre;
@@ -423,6 +476,7 @@
     hub: { titre: 'Mechanical Hub', icone: 'hub', desc: 'Les espaces du Hub et les modèles 3D du portfolio.', onglets: [
       ['espaces', 'Vue d’ensemble', pageHub], ['modeles', 'Modèles 3D', pageModeles]] },
     reels: { titre: 'Shorts / Reels', icone: 'reel', desc: 'Les vidéos verticales affichées dans le Hub.', rendu: z => pageListe(z, 'reels') },
+    calendrier: { titre: 'Calendrier de contenu', court: 'Calendrier', icone: 'calendrier', desc: 'Les sorties de vidéos, de formations et de reels, et vos notifications, mois par mois.', rendu: z => agenda.calendrier(z) },
     utilisateurs: { groupe: 'Communauté', titre: 'Gestion des utilisateurs', court: 'Utilisateurs', icone: 'membres', desc: 'Retrouvez un compte, suivez sa progression et gérez son accès.', rendu: pageUtilisateurs },
     createurs: { titre: 'Gestion des créateurs', court: 'Créateurs', icone: 'createur', desc: 'Candidatures, leçons proposées et accès des enseignants.', onglets: [
       ['candidatures', 'Candidatures', z => afficherEnseignants(z, 'candidatures'), 'candidatures'], ['lecons', 'Leçons à valider', z => afficherEnseignants(z, 'lecons'), 'lecons'],
@@ -431,7 +485,7 @@
     messages: { titre: 'Messages et questions', court: 'Messages', icone: 'message', desc: 'Répondez aux étudiants, modérez et envoyez des annonces.', onglets: [
       ['questions', 'Questions', pageQuestions, 'questions'], ['signalees', 'Questions signalées', pageSignalements, 'signalements'], ['messagerie', 'Messagerie signalée', pageSigMsg, 'messagerie'], ['annonces', 'Notifications', pageAnnonces]] },
     statistiques: { groupe: 'Pilotage', titre: 'Statistiques et analyses', court: 'Statistiques', icone: 'stats', desc: 'Fréquentation, visionnage, résultats et visites par puce NFC.', onglets: [
-      ['etudiants', 'Étudiants', statsEtudiants], ['videos', 'Vidéos', statsVideos], ['quiz', 'Quiz', statsQuiz], ['nfc', 'Puce NFC et QR code', afficherNfc]] },
+      ['etudiants', 'Étudiants', statsEtudiants], ['videos', 'Vidéos', statsVideos], ['quiz', 'Quiz', statsQuiz], ['bilan', 'Bilan du mois', z => agenda.bilan(z)], ['nfc', 'Puce NFC et QR code', afficherNfc]] },
     parametres: { titre: 'Paramètres', icone: 'reglages', desc: 'Réglages du site, sauvegarde et suivi technique.', onglets: [
       ['general', 'Général', pageGeneral], ['sauvegarde', 'Sauvegarde', pageSauvegarde], ['erreurs', 'Erreurs récentes', afficherErreurs, 'erreurs']] },
     profil: { titre: 'Profil administrateur', icone: 'profil', desc: 'Votre compte, votre présentation publique et votre sécurité.', onglets: [
@@ -471,6 +525,7 @@
     const zone = page.querySelector('.corps-page');
     zone.innerHTML = attente();
     Promise.resolve().then(() => (O ? O[2] : P.rendu)(zone)).catch(e => panne(zone, e)).finally(() => { if (zone.isConnected) c.style.minHeight = ''; });
+    rattraper();
     window.scrollTo(0, meme ? y : 0);
     const actif = page.querySelector('.onglets .actif'); if (actif && !meme) actif.scrollIntoView({ block: 'nearest', inline: 'center' });
   }
@@ -488,7 +543,7 @@
 
   function etatLigne(nomSection, x) {
     const S = SECTIONS[nomSection], orig = (etat.base.A[S.cle] || []).find(b => b.id === x.id);
-    const b = S.brouillon ? (publie(x) ? badge('Publié', 'ok') : badge('Brouillon', 'attente')) : '';
+    const b = S.brouillon ? (publie(x) ? badge('Publié', 'ok') : prevu(x) ? badge('Prévu le ' + dateHeure(x.publier_le), 'info') : badge('Brouillon', 'attente')) : '';
     return b + (!orig ? ' ' + badge('Nouveau', 'info') : JSON.stringify(orig) !== JSON.stringify(x) ? ' ' + badge('Modifié', 'info') : S.brouillon ? '' : badge('En ligne', 'ok'));
   }
   const estModifie = (S, x) => { const o = (etat.base.A[S.cle] || []).find(b => b.id === x.id); return !o || JSON.stringify(o) !== JSON.stringify(x); };
@@ -506,7 +561,7 @@
     if (nomSection === 'videos') filtres.push({ cle: 'formation', label: 'Formation', ordre: true, options: [['', 'Toutes les formations']].concat(etat.A.playlists.map(p => [p.id, p.titre]), [['__hors__', 'Hors formation']]), test: (x, v) => (x.playlist || '__hors__') === v });
     if (/^(playlists|documents|notes|reels)$/.test(nomSection)) filtres.push({ cle: 'theme', label: 'Thème', options: [['', 'Tous les thèmes']].concat(optCategories()), test: (x, v) => x.categorie === v });
     if (nomSection === 'videos') filtres.push({ cle: 'niveau', label: 'Niveau', options: [['', 'Tous les niveaux']].concat(NIVEAUX.map(n => [n, n])), test: (x, v) => x.niveau === v });
-    filtres.push({ cle: 'statut', label: 'Statut', options: [['', 'Tous les statuts']].concat(S.brouillon ? [['publie', 'Publiés'], ['brouillon', 'Brouillons']] : [], [['modifie', 'Non publiés ou modifiés']]), test: (x, v) => v === 'publie' ? publie(x) : v === 'brouillon' ? !publie(x) : estModifie(S, x) });
+    filtres.push({ cle: 'statut', label: 'Statut', options: [['', 'Tous les statuts']].concat(S.brouillon ? [['publie', 'Publiés'], ['prevu', 'Programmés'], ['brouillon', 'Brouillons']] : [], [['modifie', 'Non publiés ou modifiés']]), test: (x, v) => v === 'publie' ? publie(x) : v === 'prevu' ? prevu(x) : v === 'brouillon' ? !publie(x) && !prevu(x) : estModifie(S, x) });
     actionPage(`<button type="button" class="btn btn-principal" id="ajouter">${ico('plus')}Ajouter ${echap(S.singulier)}</button>`);
     $('ajouter').onclick = () => editer(nomSection, null);
     const rang = new Map(l.map((x, i) => [x, i]));
@@ -514,10 +569,10 @@
       id: nomSection, lignes: l, filtres, icone: S.ic, nom: S.nom, noms: S.noms, vide: 'Rien pour l’instant. Utilisez le bouton « Ajouter ».',
       texte: x => [x.titre, x.id, x.description, x.resume, nomSection === 'videos' ? nomFormation(x.playlist) : '', x.module].join(' '),
       surFiltre: (k, v) => { if (k === 'formation') etat.filtre = v === '__hors__' ? '' : v; },
-      colonnes: [{ titre: 'Titre', cellule: x => `<div class="cellule-titre">${S.vignette(x)}<b>${echap(x.titre)}</b></div>`, tri: x => x.titre, classe: 'col-titre' }].concat(COLONNES[nomSection], [{ titre: 'Statut', cellule: x => etatLigne(nomSection, x), tri: x => publie(x) ? 1 : 0 }]),
+      colonnes: [{ titre: 'Titre', cellule: x => `<div class="cellule-titre">${S.vignette(x)}<b>${echap(x.titre)}</b></div>`, tri: x => x.titre, classe: 'col-titre' }].concat(COLONNES[nomSection], [{ titre: 'Statut', cellule: x => etatLigne(nomSection, x), tri: x => publie(x) ? 2 : prevu(x) ? 1 : 0 }]),
       actions: (x, libre) => { const i = rang.get(x), d = `data-sec="${nomSection}" data-i="${i}"`; return (VOIR[nomSection] && publie(x) ? lienIco('lien', 'Voir sur le site', SITE + 'academy.html#' + VOIR[nomSection](x)) : '')
         + btnIco('haut', 'Monter', `data-agir="monter" ${d}${libre ? '' : ' disabled'}`) + btnIco('bas', 'Descendre', `data-agir="descendre" ${d}${libre ? '' : ' disabled'}`)
-        + (S.brouillon ? btnIco(publie(x) ? 'masquer' : 'oeil', publie(x) ? 'Retirer du site' : 'Publier', `data-agir="statut" ${d}`) : '')
+        + (S.brouillon ? btnIco(publie(x) ? 'masquer' : 'oeil', publie(x) ? 'Retirer du site' : 'Publier', `data-agir="statut" ${d}`) + (publie(x) ? '' : btnIco('horloge', prevu(x) ? 'Changer la date de sortie' : 'Programmer la sortie', `data-agir="sortie" ${d}`)) : '')
         + btnIco('crayon', 'Modifier', `data-agir="editer" ${d}`) + btnIco('poubelle', 'Supprimer', `data-agir="supprimer" ${d}`, 'danger'); }
     });
   }
@@ -525,7 +580,7 @@
     const S = SECTIONS[nomSection], x = etat.A[S.cle][index], montrer = !publie(x);
     const suite = nomSection === 'playlists' ? etat.A.videos.filter(v => v.playlist === x.id && publie(v) !== montrer) : [];
     if (suite.length && !confirm(montrer ? `Remettre aussi ses ${suite.length} vidéo(s) en ligne ?\nAnnuler ne change rien.` : `Retirer « ${x.titre} » et ses ${suite.length} vidéo(s) du site ?\nRien n’est supprimé.`)) return;
-    [x].concat(suite).forEach(y => { if (montrer) delete y.publie; else y.publie = false; });
+    [x].concat(suite).forEach(y => { if (montrer) delete y.publie; else y.publie = false; delete y.publier_le; });
     majEtat(); afficher(); toast(montrer ? 'Sera en ligne après publication.' : 'Sera retiré du site après publication.');
   }
 
@@ -610,7 +665,10 @@
           <input name="autre" type="url" placeholder="https://…" aria-label="Adresse à ouvrir" hidden>
           <label>Garder en haut de l’accueil <select name="epingle"><option value="0">non</option><option value="1">1 jour</option><option value="3">3 jours</option><option value="7">7 jours</option><option value="30">30 jours</option></select></label>
           <button class="btn btn-principal" type="submit">${ico('envoyer')}Envoyer à tous les étudiants</button><p class="erreur" id="erreurAnnonce" role="alert" hidden></p>
-        </form></div><div id="listeAnnonces">${attente()}</div></div>`;
+        </form></div><div><div id="listePrevues"></div><div id="listeAnnonces">${attente()}</div></div></div>`;
+    actionPage(`<button type="button" class="btn" id="prevoirAnnonce">${ico('horloge')}Programmer une notification</button>`);
+    $('prevoirAnnonce').onclick = () => agenda.fenetreAnnonce(null);
+    agenda.annoncesPrevues($('listePrevues'));
     return lierAnnonces();
   }
 
@@ -1146,7 +1204,7 @@
     const b = $('sauvegarde'); b.disabled = true; b.textContent = 'Préparation…';
     try {
       const tables = ['config_site', 'categories', 'playlists', 'documents', 'notes', 'quiz_questions', 'videos', 'videos_versions', 'reels',
-        'profils', 'profils_fiches', 'enseignants', 'demandes_professeurs', 'propositions_lecons', 'avis_formations', 'parrainages', 'parrainage_codes', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'classement', 'erreurs_client', 'modeles_cad'];
+        'profils', 'profils_fiches', 'enseignants', 'demandes_professeurs', 'propositions_lecons', 'avis_formations', 'parrainages', 'parrainage_codes', 'roles_utilisateurs', 'progression_videos', 'tentatives_quiz', 'exercices_reussis', 'reels_aimes', 'questions', 'video_questions', 'etat_etudiant', 'signalements', 'certificats', 'annonces', 'annonces_programmees', 'classement', 'erreurs_client', 'modeles_cad'];
       const out = { projet: 'yousfi-academy', date: new Date().toISOString(), tables: {} };
       for (const tb of tables) {
         const { data, error } = await etat.sb.from(tb).select('*');
@@ -1218,7 +1276,8 @@
 
   async function publierTout() {
     const n = nbModifs(); if (!n) return;
-    if (!confirm(`Publier ${n} modification${n > 1 ? 's' : ''} sur le site et dans l'application ?`)) return;
+    const attend = ['playlists', 'videos', 'documents', 'notes', 'reels'].reduce((t, k) => t + (etat.A[k] || []).filter(x => prevu(x) && estModifie({ cle: k }, x)).length, 0);
+    if (!confirm(`Publier ${n} modification${n > 1 ? 's' : ''} sur le site et dans l'application ?${attend ? `\nDont ${attend} contenu${attend > 1 ? 's' : ''} programmé${attend > 1 ? 's' : ''}, qui ${attend > 1 ? 'sortiront à leur' : 'sortira à sa'} date.` : ''}`)) return;
     const fen = $('contenu'); fen.insertAdjacentHTML('afterbegin', '<ol class="journal" id="journalPub"></ol>');
     const j = (t, cl) => { const li = document.createElement('li'); li.textContent = t; if (cl) li.className = cl; $('journalPub').appendChild(li); li.scrollIntoView({ block: 'nearest' }); };
     $('publier').disabled = true;
@@ -1238,6 +1297,15 @@
     if (/JWT|session|expired/i.test(m)) return 'Session expirée : déconnectez-vous puis reconnectez-vous.';
     if (/Failed to fetch|NetworkError|hors ligne/i.test(m)) return 'Connexion impossible : vérifiez votre accès à Internet.';
     return m;
+  }
+
+  const agenda = window.YAAdminAgenda({ $, etat, echap, SECTIONS, SITE, publie, prevu, estModifie, editer, fenetreSortie, heureProposee, lireDate, pourChamp, dateHeure, toutes, ouvrirFenetre, fermerFenetre, actionPage, toast, messageErreur, panne, afficher });
+
+  let rattrape = 0;
+  function rattraper() {
+    if (Date.now() - rattrape < 60000 || nbModifs()) return;
+    if (!['playlists', 'videos', 'documents', 'notes', 'reels'].some(k => (etat.A[k] || []).some(x => prevu(x) && Date.parse(x.publier_le) < Date.now()))) return;
+    rattrape = Date.now(); recharger().then(afficher, () => {});
   }
 
   async function client() {
@@ -1334,6 +1402,7 @@
       else if (a === 'quiz') editer(sec, i, 'quiz');
       else if (a === 'supprimer') supprimer(sec, i);
       else if (a === 'statut') changerStatut(sec, i);
+      else if (a === 'sortie') fenetreSortie(sec, i);
       else deplacer(sec, i, a === 'monter' ? -1 : 1);
     });
     $('fenetreFermer').onclick = $('fenetreAnnuler').onclick = fermerFenetre;

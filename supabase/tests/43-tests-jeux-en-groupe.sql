@@ -52,7 +52,7 @@ do $$ declare j uuid[]; a uuid; b uuid; c uuid; d uuid; e jsonb; f jsonb; k text
     if e ->> 'phase' <> 'question' or (e ->> 'numero')::integer <> i or e -> 'question' ? 'c' then raise exception 'ÉCHEC : question % %', i, e; end if;
     update public.quiz_directs set depuis = clock_timestamp() - interval '2 seconds' where id = d; select (questions -> i ->> 'b')::integer into bonne from public.quiz_directs where id = d;
     perform pg_temp.devenir(b); e := public.quiz_direct_repondre(d, i, bonne); if e ->> 'phase' <> 'question' or e -> 'question' ? 'b' then raise exception 'ÉCHEC : bonne réponse visible %', e; end if; perform public.quiz_direct_repondre(d, i, bonne);
-    perform pg_temp.devenir(c); perform public.quiz_direct_repondre(d, i, case when i < 2 then bonne else 1 - bonne end); perform pg_temp.devenir(j[4]);
+    perform pg_temp.devenir(c); perform public.quiz_direct_repondre(d, i, case when i < 2 then bonne when bonne = 0 then 1 else 0 end); perform pg_temp.devenir(j[4]);
     if i < 4 then e := public.quiz_direct_repondre(d, i, case when bonne = 0 then 1 else 0 end); if e ->> 'phase' <> 'correction' or not e -> 'question' ? 'b' then raise exception 'ÉCHEC : correction %', e; end if;
     else update public.quiz_directs set depuis = clock_timestamp() - interval '25 seconds' where id = d; if public.quiz_direct_etat(d) ->> 'phase' <> 'correction' then raise exception 'ÉCHEC : temps écoulé'; end if; end if;
   end loop;

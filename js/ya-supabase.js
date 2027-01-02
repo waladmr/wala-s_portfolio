@@ -36,7 +36,7 @@
   }
 
   async function lire(sb, complet) {
-    const visible = x => complet || x.publie, etiquette = (x, o) => { if (!x.publie) o.publie = false; return o; };
+    const visible = x => complet || x.publie, etiquette = (x, o) => { if (!x.publie) { o.publie = false; if (x.publier_le) o.publier_le = new Date(x.publier_le).toISOString(); } return o; };
     const [conf, cats, pls, docs, notes, qs, vids, vers, reels, vqs] = await Promise.all([
       tout(sb, 'config_site', 'cle,valeur'),
       tout(sb, 'categories', '*', ['ordre']),
@@ -86,12 +86,13 @@
   }
 
   const nul = v => (v === '' || v == null ? null : v);
+  const sortie = x => ({ publie: x.publie !== false, publier_le: x.publie === false && x.publier_le ? x.publier_le : null });
   const LIGNES = {
     categories: (c, i) => ({ id: c.id, titre: c.titre, icone: nul(c.icone), couleur: nul(c.couleur), ordre: i }),
-    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), miniature: nul(p.miniature), acces_libre: p.acces_libre === true || p.acces_libre === 'true', langue: p.langue || 'fr', version_de: nul(p.version_de), ordre: i, publie: p.publie !== false }),
-    documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), playlist_id: nul(d.playlist), ordre: i, publie: d.publie !== false }),
-    notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, publie: n.publie !== false }),
-    reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, publie: r.publie !== false })
+    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), miniature: nul(p.miniature), acces_libre: p.acces_libre === true || p.acces_libre === 'true', langue: p.langue || 'fr', version_de: nul(p.version_de), ordre: i, ...sortie(p) }),
+    documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), playlist_id: nul(d.playlist), ordre: i, ...sortie(d) }),
+    notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, ...sortie(n) }),
+    reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, ...sortie(r) })
   };
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -112,7 +113,7 @@
       return { maj, sup };
     };
     const ligneVideo = (v) => ({ id: v.id, playlist_id: nul(v.playlist), categorie_id: v.categorie, niveau: nul(v.niveau), duree: nul(v.duree),
-      note_id: nul(v.note), document_id: nul(v.document), publie: v.publie !== false });
+      note_id: nul(v.note), document_id: nul(v.document), ...sortie(v) });
     const ligneVersion = v => ({ video_id: v.id, langue: 'fr', titre: v.titre, description: nul(v.description), fichier: nul(v.video), youtube: nul(v.youtube), miniature: nul(v.miniature) });
 
     for (const cle of ['categories', 'playlists', 'notes', 'documents']) {

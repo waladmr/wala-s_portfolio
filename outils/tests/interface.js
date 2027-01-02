@@ -292,7 +292,7 @@ async function administration(contexte, nom) {
   await page.goto(BASE + '/admin.html', { waitUntil: 'load' });
   await page.waitForSelector('#menu a', { state: 'attached', timeout: 15000 });
   const rubriques = await page.$$eval('#menu a', l => l.map(a => a.getAttribute('href')));
-  if (rubriques.length !== 14) echec(nom, `${rubriques.length} rubriques au lieu de 14`);
+  if (rubriques.length !== 15) echec(nom, `${rubriques.length} rubriques au lieu de 15`);
   for (const r of rubriques) {
     await page.evaluate(h => { location.hash = h; }, r); await pause(200);
     const onglets = await page.$$eval('.onglets a', l => l.map(a => a.getAttribute('href')));
@@ -309,6 +309,12 @@ async function administration(contexte, nom) {
   await page.evaluate(() => document.querySelector('.corps-page [aria-label="Retirer du site"]').click()); await pause(300);
   await page.evaluate(() => document.getElementById('publier').click()); await pause(1000);
   if (await page.evaluate(() => window.__base.videos[0].publie !== false)) echec(nom, 'retirer une vidéo du site ne s’enregistre pas');
+  await page.evaluate(() => { location.hash = '#videos'; }); await pause(2800);
+  await page.evaluate(() => document.querySelector('.corps-page [data-agir="sortie"]').click()); await pause(200);
+  await page.evaluate(() => { const d = new Date(Date.now() + 3 * 864e5), z = n => String(n).padStart(2, '0'), c = document.getElementById('sortieDate'); c.value = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T18:00`; document.getElementById('fenetreValider').click(); }); await pause(300);
+  await auditer(page, `${nom} programmation`);
+  await page.evaluate(() => document.getElementById('publier').click()); await pause(1000);
+  if (!await page.evaluate(() => { const v = window.__base.videos[0]; return v.publie === false && Date.parse(v.publier_le) > Date.now(); })) echec(nom, 'programmer une vidéo ne s’enregistre pas');
   await page.close();
 }
 
