@@ -37,7 +37,7 @@ end $$;
 insert into public.progression_videos (user_id, video_id) select '44444444-4444-4444-4444-444444444444', id from public.videos where id in ('prog-4') on conflict do nothing;
 set role anon;
 do $$ begin
-  if exists (select 1 from public.videos where id = 'prog-2') then raise exception 'ÉCHEC : vidéo programmée visible'; end if;
+  begin if exists (select 1 from public.videos where id = 'prog-2') then raise exception 'ÉCHEC : vidéo programmée visible'; end if; exception when insufficient_privilege then null; end;
   begin perform 1 from public.annonces_programmees; raise exception 'ÉCHEC : annonces prévues lisibles'; exception when insufficient_privilege then null; end;
   begin perform public.bilan_mois(current_date); raise exception 'ÉCHEC : bilan visiteur'; exception when insufficient_privilege then null; end;
   raise notice 'OK  visiteur : ne voit ni les sorties prévues ni le bilan';
