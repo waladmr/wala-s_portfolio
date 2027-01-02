@@ -453,7 +453,7 @@
     menu.innerHTML = Object.entries(PAGES).map(([id, P]) => {
       const n = (COMPTEURS[id] || []).reduce((a, k) => a + nb(k), 0), t = P.court || P.titre, actif = etat.section === id;
       return `${P.groupe ? `<div class="titre-groupe"><span>${echap(P.groupe)}</span></div>` : ''}<a href="#${id}" class="${actif ? 'actif' : ''}"${actif ? ' aria-current="page"' : ''} title="${echap(t)}">${ico(P.icone)}<span class="menu-nom">${echap(t)}</span>${n ? `<span class="compteur" aria-label="${n} à traiter">${n > 99 ? '99+' : n}</span>` : ''}</a>`;
-    }).join('') + `<button type="button" class="replier" id="replier" aria-label="Réduire ou agrandir le menu" title="Réduire ou agrandir le menu">${ico('replier')}<span class="menu-nom">Réduire le menu</span></button>`;
+    }).join('') + `<button type="button" class="replier" id="replier" aria-label="Réduire le menu" title="Réduire le menu" aria-pressed="${document.documentElement.hasAttribute('data-menu-reduit')}">${ico('replier')}<span class="menu-nom">Réduire le menu</span></button>`;
     menu.scrollTop = y;
     document.querySelectorAll('[data-compteur]').forEach(x => { const n = nb(x.dataset.compteur); x.textContent = n; x.hidden = !n; });
   }
@@ -1326,7 +1326,7 @@
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     });
     document.addEventListener('click', e => {
-      if (e.target.closest('#replier')) { const h = document.documentElement, r = h.toggleAttribute('data-menu-reduit'); try { localStorage.setItem('ya-admin-menu', r ? 'reduit' : ''); } catch (x) {} return; }
+      if (e.target.closest('#replier')) { const h = document.documentElement, r = h.toggleAttribute('data-menu-reduit'); $('replier').setAttribute('aria-pressed', r); try { localStorage.setItem('ya-admin-menu', r ? 'reduit' : ''); } catch (x) {} return; }
       const m = e.target.closest('#menu a'); if (m) { if (m.getAttribute('href') === location.hash) tiroir(false); return; }
       const b = e.target.closest('[data-agir]'); if (!b) return;
       const sec = b.dataset.sec, i = +b.dataset.i, a = b.dataset.agir;
