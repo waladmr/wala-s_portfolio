@@ -12,11 +12,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Yousfi Admin" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <script>(function(){var t;try{t=localStorage.getItem('ya-theme');}catch(e){}var h=document.documentElement,l=t==='light'||(t==='systeme'&&window.matchMedia&&!matchMedia('(prefers-color-scheme: dark)').matches);h.dataset.theme=l?'light':'dark';if(!l&&t!=='sombre')h.setAttribute('data-noir','');})();</script>
+  <script>(function(){var t;try{t=localStorage.getItem('ya-theme');}catch(e){}var h=document.documentElement,l=t==='light'||(t==='systeme'&&window.matchMedia&&!matchMedia('(prefers-color-scheme: dark)').matches);h.dataset.theme=l?'light':'dark';if(!l&&t!=='sombre')h.setAttribute('data-noir','');try{if(localStorage.getItem('ya-admin-menu')==='reduit')h.setAttribute('data-menu-reduit','');}catch(e){}})();</script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=83" />
+  <link rel="stylesheet" href="css/admin.css?v=84" />
   <link rel="preconnect" href="https://wqgnwbhwopzlwxnydgti.supabase.co" crossorigin />
   <link rel="preload" href="js/vendor/supabase-2.120.0-leger.js" as="script" />
   <link rel="stylesheet" href="css/cao.css?v=82" />
@@ -25,7 +25,7 @@
 <body>
   <header class="barre">
     <div class="barre-in">
-      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" hidden>☰</button>
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Menu" aria-controls="menu" aria-expanded="false" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <a class="marque" href="academy.html" target="_blank" rel="noopener"><img src="assets/branding/logo-horizontal-fond-sombre.svg" alt="Yousfi Academy" width="105" height="36" /><b>Admin</b></a>
       <div class="publier-zone" id="publierZone" hidden>
         <span class="en-attente" id="enAttente">Aucune modification</span>
@@ -65,20 +65,22 @@
   </main>
 
   <div class="appli" id="ecranAdmin" hidden>
-    <nav class="menu" id="menu" aria-label="Sections"></nav>
+    <nav class="menu" id="menu" aria-label="Rubriques"></nav>
+    <div class="menu-voile" id="menuVoile" hidden></div>
     <main class="contenu" id="contenu"></main>
   </div>
 
   <div class="voile" id="voile" hidden>
-    <form class="fenetre" id="fenetre" novalidate>
+    <form class="fenetre" id="fenetre" role="dialog" aria-modal="true" aria-labelledby="fenetreTitre" novalidate>
       <header><h2 id="fenetreTitre"></h2><button type="button" class="fermer" id="fenetreFermer" aria-label="Fermer">✕</button></header>
       <div class="fenetre-corps" id="fenetreCorps"></div>
-      <footer><span class="erreur" id="fenetreErreur"></span><button type="button" class="btn" id="fenetreAnnuler">Annuler</button><button type="submit" class="btn btn-principal">Enregistrer</button></footer>
+      <footer><span class="erreur" id="fenetreErreur" role="alert"></span><button type="button" class="btn" id="fenetreAnnuler">Annuler</button><button type="submit" class="btn btn-principal" id="fenetreValider">Enregistrer</button></footer>
     </form>
   </div>
 
-  <div class="toast" id="toast" hidden></div>
+  <div class="toast" id="toast" role="status" hidden></div>
   <script src="js/ya-supabase.js?v=82"></script>
-  <script src="js/admin/admin.js?v=82"></script>
+  <script src="js/admin/admin-ui.js?v=83"></script>
+  <script src="js/admin/admin.js?v=83"></script>
 </body>
 </html>

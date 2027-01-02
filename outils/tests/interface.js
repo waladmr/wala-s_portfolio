@@ -283,6 +283,35 @@ async function autresPages(contexte) {
   }
 }
 
+async function administration(contexte, nom) {
+  console.log(`• ${nom}`);
+  const page = await nouvellePage(contexte, nom);
+  const faux = require('fs').readFileSync(require('path').join(__dirname, 'admin-faux.js'), 'utf8');
+  await page.route('**/js/vendor/supabase-*-leger.js*', r => r.fulfill({ contentType: 'application/javascript', body: faux }));
+  await page.route('https://challenges.cloudflare.com/**', r => r.abort());
+  await page.goto(BASE + '/admin.html', { waitUntil: 'load' });
+  await page.waitForSelector('#menu a', { state: 'attached', timeout: 15000 });
+  const rubriques = await page.$$eval('#menu a', l => l.map(a => a.getAttribute('href')));
+  if (rubriques.length !== 14) echec(nom, `${rubriques.length} rubriques au lieu de 14`);
+  for (const r of rubriques) {
+    await page.evaluate(h => { location.hash = h; }, r); await pause(200);
+    const onglets = await page.$$eval('.onglets a', l => l.map(a => a.getAttribute('href')));
+    for (const h of onglets.length ? onglets : [r]) {
+      await page.evaluate(x => { location.hash = x; }, h);
+      await page.waitForFunction(() => { const c = document.querySelector('.corps-page'); return c && c.innerText.trim().length > 10 && !c.querySelector('.attente'); }, null, { timeout: 5000 }).catch(() => echec(nom, `${h} ne se charge pas`));
+      const e = await page.evaluate(() => ({ erreur: [...document.querySelectorAll('.corps-page .erreur')].map(x => x.textContent).filter(Boolean).join(' '), large: document.documentElement.scrollWidth > innerWidth + 1 }));
+      if (e.erreur) echec(nom, `${h} : ${e.erreur}`);
+      if (e.large) echec(nom, `${h} dépasse la largeur de l’écran`);
+    }
+    await auditer(page, `${nom} ${r}`);
+  }
+  await page.evaluate(() => { window.confirm = () => true; location.hash = '#videos'; }); await pause(300);
+  await page.evaluate(() => document.querySelector('.corps-page [aria-label="Retirer du site"]').click()); await pause(300);
+  await page.evaluate(() => document.getElementById('publier').click()); await pause(1000);
+  if (await page.evaluate(() => window.__base.videos[0].publie !== false)) echec(nom, 'retirer une vidéo du site ne s’enregistre pas');
+  await page.close();
+}
+
 (async () => {
   const navigateur = await chromium.launch();
   const contexte = await navigateur.newContext({ locale: 'fr-FR', serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 1280, height: 900 } });
@@ -290,8 +319,10 @@ async function autresPages(contexte) {
     await academie(contexte);
     await portfolio(contexte);
     await autresPages(contexte);
+    await administration(contexte, 'Administration');
     await regleSecurite(contexte);
     const mobile = await navigateur.newContext({ locale: 'fr-FR', serviceWorkers: 'block', reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await administration(mobile, 'Administration (téléphone)');
     console.log('• Académie (téléphone)');
     const page = await nouvellePage(mobile, 'Académie (téléphone)');
     await page.goto(`${BASE}/academy.html#accueil`, { waitUntil: 'load' });

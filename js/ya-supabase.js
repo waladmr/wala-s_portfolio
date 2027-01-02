@@ -35,7 +35,8 @@
     return data || [];
   }
 
-  async function lire(sb) {
+  async function lire(sb, complet) {
+    const visible = x => complet || x.publie, etiquette = (x, o) => { if (!x.publie) o.publie = false; return o; };
     const [conf, cats, pls, docs, notes, qs, vids, vers, reels, vqs] = await Promise.all([
       tout(sb, 'config_site', 'cle,valeur'),
       tout(sb, 'categories', '*', ['ordre']),
@@ -56,8 +57,8 @@
     return {
       config,
       categories: cats.map(c => ({ id: c.id, titre: c.titre, icone: vide(c.icone), couleur: vide(c.couleur) })),
-      playlists: pls.filter(p => p.publie).map(p => ({ id: p.id, titre: p.titre, categorie: p.categorie_id, annee: p.annee, module: vide(p.module), description: vide(p.description), objectifs: p.objectifs || [], youtube_liste: vide(p.youtube_liste), miniature: vide(p.miniature), acces_libre: !!p.acces_libre, langue: p.langue || 'fr', version_de: vide(p.version_de) })),
-      videos: videosTriees.filter(v => v.publie).map(v => {
+      playlists: pls.filter(visible).map(p => etiquette(p, { id: p.id, titre: p.titre, categorie: p.categorie_id, annee: p.annee, module: vide(p.module), description: vide(p.description), objectifs: p.objectifs || [], youtube_liste: vide(p.youtube_liste), miniature: vide(p.miniature), acces_libre: !!p.acces_libre, langue: p.langue || 'fr', version_de: vide(p.version_de) })),
+      videos: videosTriees.filter(visible).map(v => {
         const x = fr[v.id] || {};
         const o = { id: v.id, titre: vide(x.titre), categorie: v.categorie_id, playlist: vide(v.playlist_id), niveau: vide(v.niveau), duree: vide(v.duree),
           youtube: vide(x.youtube), video: vide(x.fichier), miniature: vide(x.miniature), description: vide(x.description) };
@@ -65,12 +66,12 @@
         if (v.document_id) o.document = v.document_id;
         if (v.enseignant_id) o.enseignant = v.enseignant_id;
         o.quiz = vqs.filter(q => q.video_id === v.id).map(q => ({ q: q.question, choix: q.choix, bonne: q.bonne, explication: vide(q.explication) }));
-        return o;
+        return etiquette(v, o);
       }),
-      documents: docs.filter(d => d.publie).map(d => ({ id: d.id, titre: d.titre, categorie: vide(d.categorie_id), fichier: vide(d.fichier), pages: d.pages || 1, description: vide(d.description), playlist: vide(d.playlist_id) })),
-      reels: reels.filter(r => r.publie).map(r => ({ id: r.id, titre: r.titre, categorie: vide(r.categorie_id), date: vide(r.date_publication), duree: vide(r.duree),
+      documents: docs.filter(visible).map(d => etiquette(d, { id: d.id, titre: d.titre, categorie: vide(d.categorie_id), fichier: vide(d.fichier), pages: d.pages || 1, description: vide(d.description), playlist: vide(d.playlist_id) })),
+      reels: reels.filter(visible).map(r => etiquette(r, { id: r.id, titre: r.titre, categorie: vide(r.categorie_id), date: vide(r.date_publication), duree: vide(r.duree),
         video: vide(r.fichier), miniature: vide(r.miniature), youtube: vide(r.youtube), description: vide(r.description) })),
-      notes: notes.filter(n => n.publie).map(n => ({ id: n.id, titre: n.titre, categorie: vide(n.categorie_id), lecture: n.lecture, resume: vide(n.resume),
+      notes: notes.filter(visible).map(n => etiquette(n, { id: n.id, titre: n.titre, categorie: vide(n.categorie_id), lecture: n.lecture, resume: vide(n.resume),
         quiz: qs.filter(q => q.note_id === n.id).map(q => ({ q: q.question, choix: q.choix, bonne: q.bonne, explication: vide(q.explication) })), html: vide(n.html) }))
     };
   }
@@ -87,10 +88,10 @@
   const nul = v => (v === '' || v == null ? null : v);
   const LIGNES = {
     categories: (c, i) => ({ id: c.id, titre: c.titre, icone: nul(c.icone), couleur: nul(c.couleur), ordre: i }),
-    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), miniature: nul(p.miniature), acces_libre: p.acces_libre === true || p.acces_libre === 'true', langue: p.langue || 'fr', version_de: nul(p.version_de), ordre: i, publie: true }),
-    documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), playlist_id: nul(d.playlist), ordre: i, publie: true }),
-    notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, publie: true }),
-    reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, publie: true })
+    playlists: (p, i) => ({ id: p.id, titre: p.titre, categorie_id: p.categorie, annee: p.annee || null, module: nul(p.module), description: nul(p.description), objectifs: p.objectifs || [], youtube_liste: nul(p.youtube_liste), miniature: nul(p.miniature), acces_libre: p.acces_libre === true || p.acces_libre === 'true', langue: p.langue || 'fr', version_de: nul(p.version_de), ordre: i, publie: p.publie !== false }),
+    documents: (d, i) => ({ id: d.id, titre: d.titre, categorie_id: nul(d.categorie), fichier: nul(d.fichier), pages: d.pages || null, description: nul(d.description), playlist_id: nul(d.playlist), ordre: i, publie: d.publie !== false }),
+    notes: (n, i) => ({ id: n.id, titre: n.titre, categorie_id: nul(n.categorie), lecture: n.lecture || null, resume: nul(n.resume), html: nul(n.html), ordre: i, publie: n.publie !== false }),
+    reels: (r, i) => ({ id: r.id, titre: r.titre, categorie_id: nul(r.categorie), date_publication: nul(r.date), duree: nul(r.duree), fichier: nul(r.video), youtube: nul(r.youtube), miniature: nul(r.miniature), description: nul(r.description), ordre: i, publie: r.publie !== false })
   };
   const egal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -111,7 +112,7 @@
       return { maj, sup };
     };
     const ligneVideo = (v) => ({ id: v.id, playlist_id: nul(v.playlist), categorie_id: v.categorie, niveau: nul(v.niveau), duree: nul(v.duree),
-      note_id: nul(v.note), document_id: nul(v.document), publie: true });
+      note_id: nul(v.note), document_id: nul(v.document), publie: v.publie !== false });
     const ligneVersion = v => ({ video_id: v.id, langue: 'fr', titre: v.titre, description: nul(v.description), fichier: nul(v.video), youtube: nul(v.youtube), miniature: nul(v.miniature) });
 
     for (const cle of ['categories', 'playlists', 'notes', 'documents']) {
